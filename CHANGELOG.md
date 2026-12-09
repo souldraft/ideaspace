@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.2 — 2026-12-10
+- **No more old versions** — if an older Ideaspace is still running in the tray, a newer one now closes it and takes over. Before, opening a new Ideaspace.exe could show the old version.
+- **Install on this PC** — the first time you open the downloaded Ideaspace.exe it offers to install itself (your Programs folder, with Start menu and desktop shortcuts). Open it from there and Windows stops asking "Run anyway" every time. Updating works the same way: open the new download and choose Yes.
+- The Update window explains the new way to update the Windows app.
+
 ## 2.9.1 — 2026-12-10
 - **Windows download as a zip** — `Ideaspace-Windows.zip` holds the app and a short "Start here" note. Right-click → Extract All, then double-click Ideaspace.exe. (The *Source code* zips on GitHub never contained the app.)
 - **Dark mode moved into 🎨 Canvas** — the 🌙 button is gone; pick ☀️ Light or 🌙 Dark at the top of the 🎨 canvas menu (or Ctrl+K → Dark mode).

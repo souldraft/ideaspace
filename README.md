@@ -124,7 +124,10 @@ Until it's in the Chrome Web Store: download **[ideaspace-extension.zip](https:/
 2. Right-click the zip → **Extract All…** → **Extract**. (Double-clicking a zip only *shows* what's inside — the app won't run from there.)
 3. Move the **Ideaspace** folder somewhere you'll keep it, for example `Documents`, and double-click **Ideaspace.exe**.
 4. Windows may show **"Windows protected your PC"** because the app isn't code-signed yet: click **More info → Run anyway**.
-5. Ideaspace opens in its own window, and its icon appears in the tray near the clock: **Open Ideaspace**, **Start with Windows**, **Open data folder**, **Quit**.
+5. Ideaspace asks **Install Ideaspace on this PC?** Choose **Yes**: it copies itself to your Programs folder (`%LOCALAPPDATA%\Programs\Ideaspace`) and adds Start menu and desktop shortcuts. Open it from those from now on and Windows won't ask again.
+6. Ideaspace opens in its own window, and its icon appears in the tray near the clock: **Open Ideaspace**, **Start with Windows**, **Open data folder**, **Quit**.
+
+**Updating:** download the new zip, extract it, open Ideaspace.exe and choose **Yes**. It closes the running copy and replaces it. An older Ideaspace that is still running is always closed for you, so you never end up looking at an old version. **Removing:** quit from the tray, then delete the `Ideaspace` folder in `%LOCALAPPDATA%\Programs` and the two shortcuts. Your boards in `%APPDATA%\Ideaspace` stay until you delete them.
 
 Boards are kept in `%APPDATA%\Ideaspace\boards.json` with a backup copy. Coming from Save Me? Your boards in `%APPDATA%\Save Me` are copied over on first start (the old folder is left untouched).
 
@@ -160,7 +163,9 @@ If Ideaspace helps you, you can tip ₹20 to ₹300 by UPI (GPay, PhonePe, Paytm
 | The 📌 button does nothing | The site may block pop-ups: allow them for that site, or the button opens Ideaspace in the same tab. With the Windows app, check that Ideaspace is running (tray icon) |
 | Boards missing in another browser | Each browser keeps its own boards. ⚙ Settings → Export backup, then Import backup in the other browser |
 | I can't find Ideaspace.exe | Download **Ideaspace-Windows.zip** from [Releases](https://github.com/souldraft/ideaspace/releases/latest) → **Assets** (not *Source code*), right-click → **Extract All**, then run Ideaspace.exe from the extracted folder |
-| "Windows protected your PC" | The app isn't code-signed yet. Click **More info → Run anyway** |
+| "Windows protected your PC" | The app isn't code-signed yet. Click **More info → Run anyway** once, then choose **Yes** to install. The installed copy doesn't ask again |
+| It asks "Run anyway" every time | You're opening it from the browser's download bar or from inside the zip. Extract the zip, open Ideaspace.exe, choose **Yes** to install, then use the Start menu or desktop shortcut |
+| I see an older version | Fixed in 2.9.2: a newer Ideaspace closes an older one that's still running. With older versions, quit Ideaspace from the tray (right-click the icon near the clock) first |
 | "Another program is using port 47123" | Close the other program (an old Save Me, for example) or restart your PC |
 | Defender flags Ideaspace.exe | A known false alarm with PyInstaller apps. Download only from this repo's Releases and compare the SHA-256 |
 | Saved links have no picture | Drag the 📌 Ideaspace button to your bookmarks bar again (⚙ Settings). Some sites don't offer a picture |

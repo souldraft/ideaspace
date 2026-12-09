@@ -28,7 +28,7 @@ from urllib.parse import parse_qs, urljoin, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 APP_NAME = "Ideaspace"
-VERSION = "2.9.1"
+VERSION = "2.9.2"
 OLD_NAME = "Save Me"  # the app's name before 2.0
 HOST, PORT = "127.0.0.1", 47123
 ORIGIN = f"http://{HOST}:{PORT}"
@@ -40,6 +40,9 @@ DATA_DIR = Path(os.environ.get("APPDATA", Path.home())) / APP_NAME
 DATA_FILE = DATA_DIR / "boards.json"
 BACKUP_FILE = DATA_DIR / "boards.backup.json"
 OLD_DATA_DIR = Path(os.environ.get("APPDATA", Path.home())) / OLD_NAME
+INSTALL_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Programs" / APP_NAME
+INSTALLED_EXE = INSTALL_DIR / f"{APP_NAME}.exe"
+NO_INSTALL_FLAG = DATA_DIR / "dont-ask-install"
 # The "saveme" ping id and the X-SaveMe header keep their old names, so old bookmark buttons keep working.
 
 _lock = threading.Lock()
@@ -52,6 +55,146 @@ def message_box(text, title=APP_NAME, error=False):
         ctypes.windll.user32.MessageBoxW(None, text, title, 0x10 if error else 0x40)
     except Exception:
         print(text)
+
+
+def ask_yes_no(text, title=APP_NAME):
+    try:
+        import ctypes
+        return ctypes.windll.user32.MessageBoxW(None, text, title, 0x04 | 0x20 | 0x40000) == 6  # Yes/No, question, topmost
+    except Exception:
+        return False
+
+
+def vtuple(v):
+    try:
+        return tuple(int(x) for x in str(v).split(".")[:3])
+    except ValueError:
+        return (0, 0, 0)
+
+
+def _run(args):
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    return subprocess.run(args, capture_output=True, text=True, creationflags=flags, timeout=30)
+
+
+def running_version():
+    """The version of the Ideaspace (or old Save Me) that owns the port, or None if none is running."""
+    try:
+        with urlopen(Request(ORIGIN + "/api/ping", headers={"Host": f"{HOST}:{PORT}"}), timeout=1.5) as r:
+            d = json.load(r)
+            return d.get("version", "0") if d.get("app") == "saveme" else None
+    except Exception:
+        return None
+
+
+def port_owner_pid():
+    try:
+        for line in _run(["netstat", "-ano", "-p", "TCP"]).stdout.splitlines():
+            parts = line.split()
+            if len(parts) >= 5 and parts[1] == f"{HOST}:{PORT}" and parts[3].upper() == "LISTENING":
+                return int(parts[4])
+    except Exception:
+        pass
+    return None
+
+
+def close_running_copy():
+    """Closes an Ideaspace that is already running (an older version, or before installing), and its window."""
+    try:  # 2.9.2 and later quit when asked
+        urlopen(Request(ORIGIN + "/api/quit", data=b"", method="POST", headers={"Host": f"{HOST}:{PORT}", "X-SaveMe": "1"}), timeout=2)
+    except Exception:
+        pass
+    for _ in range(10):
+        if running_version() is None:
+            break
+        time.sleep(0.3)
+    else:  # older versions can't be asked: end the program that owns the port, if it is Ideaspace / Save Me
+        pid = port_owner_pid()
+        if pid and pid != os.getpid():
+            name = _run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"]).stdout.lower()
+            if "ideaspace" in name or "save me" in name or "saveme" in name:
+                _run(["taskkill", "/PID", str(pid), "/F"])
+    # Leftover copies (each start of an old version could stay open), never this one or its launcher
+    _run(["taskkill", "/F", "/IM", f"{APP_NAME}.exe", "/FI", f"PID ne {os.getpid()}", "/FI", f"PID ne {os.getppid()}"])
+    # The old app window still shows the old page: close it (only windows using Ideaspace's own profile)
+    profile = str(DATA_DIR / "window").replace("'", "''")
+    _run(["powershell", "-NoProfile", "-Command",
+          f"Get-CimInstance Win32_Process | Where-Object {{ $_.CommandLine -like '*{profile}*' }} | "
+          "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"])
+    for _ in range(20):
+        if running_version() is None:
+            return True
+        time.sleep(0.25)
+    return False
+
+
+def make_shortcut(lnk, target):
+    lnk.parent.mkdir(parents=True, exist_ok=True)
+    q = lambda x: str(x).replace("'", "''")
+    _run(["powershell", "-NoProfile", "-Command",
+          f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{q(lnk)}');$s.TargetPath='{q(target)}';"
+          f"$s.WorkingDirectory='{q(target.parent)}';$s.Description='Ideaspace — collect, connect, present';$s.Save()"])
+
+
+def desktop_dir():
+    try:
+        out = _run(["powershell", "-NoProfile", "-Command", "[Environment]::GetFolderPath('Desktop')"]).stdout.strip()
+        if out:
+            return Path(out)
+    except Exception:
+        pass
+    return Path.home() / "Desktop"
+
+
+def install():
+    """Copies Ideaspace into %LOCALAPPDATA%\\Programs\\Ideaspace with Start menu and desktop shortcuts, then starts it there."""
+    INSTALL_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = INSTALLED_EXE.with_suffix(".new")
+    with open(sys.executable, "rb") as src, open(tmp, "wb") as dst:
+        shutil.copyfileobj(src, dst, 1024 * 1024)
+    os.replace(tmp, INSTALLED_EXE)
+    make_shortcut(Path(os.environ.get("APPDATA", Path.home())) / "Microsoft/Windows/Start Menu/Programs" / f"{APP_NAME}.lnk", INSTALLED_EXE)
+    make_shortcut(desktop_dir() / f"{APP_NAME}.lnk", INSTALLED_EXE)
+    if autostart_enabled():
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
+            winreg.SetValueEx(k, APP_NAME, 0, winreg.REG_SZ, f'"{INSTALLED_EXE}" --background')
+    subprocess.Popen([str(INSTALLED_EXE)], close_fds=True, cwd=str(INSTALL_DIR))
+
+
+def maybe_install():
+    """Run from a download (not the installed copy)? Offer to install, so Windows stops asking every time.
+    Returns True when the installed copy was started and this one should end."""
+    if not getattr(sys, "frozen", False) or os.name != "nt":
+        return False
+    try:
+        if Path(sys.executable).resolve().parent == INSTALL_DIR.resolve():
+            return False
+    except OSError:
+        return False
+    if NO_INSTALL_FLAG.exists():
+        return False
+    update = INSTALLED_EXE.exists()
+    text = (f"Update the installed Ideaspace to {VERSION}?" if update else "Install Ideaspace on this PC?") + (
+        "\n\nIdeaspace will be copied to your user's Programs folder, with shortcuts in the Start menu and on the desktop. "
+        "Open it from there and Windows won't ask \"Run anyway\" again.\n\n"
+        "Your boards stay where they are. Nothing is changed for other users.\n\n"
+        "Choose No to just run it from here (you won't be asked again).")
+    if not ask_yes_no(text):
+        try:
+            DATA_DIR.mkdir(parents=True, exist_ok=True)
+            NO_INSTALL_FLAG.write_text("Delete this file to be asked about installing Ideaspace again.\n")
+        except OSError:
+            pass
+        return False
+    if running_version() is not None:
+        close_running_copy()
+    try:
+        install()
+    except OSError as e:
+        message_box(f"Ideaspace could not be installed:\n{e}\n\nIt will run from here instead.", error=True)
+        return False
+    return True
 
 
 def migrate_old_data(old_dir=None, new_dir=None):
@@ -215,6 +358,15 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/index.html"):
             return self._send(200, APP_HTML.read_bytes(), "text/html; charset=utf-8")
         return self._send(404, b"Not found")
+
+    def do_POST(self):
+        if self.path != "/api/quit" or not self._allowed(api=True):
+            return self._send(403, b"Forbidden")
+        self._send(200, b"bye")
+        def bye():
+            _lock.acquire(timeout=10)  # never in the middle of writing boards
+            os._exit(0)
+        threading.Timer(0.2, bye).start()
 
     def do_PUT(self):
         if self.path != "/api/state" or not self._allowed(api=True):
@@ -389,6 +541,8 @@ def selftest():
         nonlocal ok
         ok &= bool(cond)
         print(("PASS " if cond else "FAIL ") + name)
+    check("version compare", vtuple("2.1.2") < vtuple("2.9.2") and vtuple("2.10.0") > vtuple("2.9.9"))
+    check("quit refused without X-SaveMe header", call("POST", "/api/quit", b"", {"Host": f"{HOST}:{PORT}"})[0] == 403)
 
     check("ping", call("GET", "/api/ping")[0] == 200)
     check("app page served", b"Ideaspace" in call("GET", "/")[1])
@@ -429,7 +583,13 @@ def main():
     if "--selftest" in sys.argv:
         sys.exit(selftest())
     background = "--background" in sys.argv
-    if already_running():
+    if not background and maybe_install():
+        return
+    running = running_version()
+    if running is not None and vtuple(running) < vtuple(VERSION):
+        # An older Ideaspace is still running (it would show its old version): replace it with this one.
+        close_running_copy()
+    elif running is not None:
         if not background:
             open_window()
         return

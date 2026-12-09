@@ -521,7 +521,7 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/ideaspace`,
   support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
 };
-const APP_VERSION = '2.9.1';
+const APP_VERSION = '2.9.2';
 const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
 const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
 const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];
@@ -1717,7 +1717,7 @@ async function openUpdates() {
   if (!ups.length) { area.replaceChildren(h('p', {}, '✅ You have the newest version — Ideaspace ' + APP_VERSION + '.'), h('p', { class: 'muted' }, 'When a new version comes out, a red number appears on the Update button.')); return; }
   const action = store.desktop
     ? h('div', {}, h('a', { class: 'btn pri', href: `https://github.com/${GH_USER}/ideaspace/releases/latest/download/Ideaspace.exe`, target: '_blank', rel: 'noopener', style: 'display:inline-flex;text-decoration:none' }, '⬇ Download Ideaspace ' + ups[0].tag),
-        h('p', { class: 'muted' }, 'Then quit Ideaspace from the tray icon (near the clock), replace your old Ideaspace.exe with the new one, and open it. Your boards stay where they are.'))
+        h('p', { class: 'muted' }, 'Open the downloaded Ideaspace.exe and choose Yes to update the installed copy — it closes the old one for you. Your boards stay where they are.'))
     : h('button', { class: 'btn pri', onclick: () => { close(); installWebUpdate(); } }, '⟳ Update now to ' + ups[0].tag);
   area.replaceChildren(
     h('p', {}, `You have Ideaspace ${APP_VERSION}. ${ups.length === 1 ? 'A new version is' : ups.length + ' new versions are'} ready:`),
