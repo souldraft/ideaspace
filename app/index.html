@@ -76,7 +76,21 @@ aside{background:#fff;border-right:1px solid var(--line);display:flex;flex-direc
 .tool .ic{width:42px;height:34px;border-radius:7px;background:#fff;box-shadow:var(--shadow);display:grid;place-items:center}
 .tool:hover{background:#f6f3ef}
 .tool.board .ic{background:#4f7df3;color:#fff}
-.tool.trash{margin-top:auto}
+.tool.upd{margin-top:auto}
+.tool.upd .ic{position:relative}
+.badge{position:absolute;top:-6px;right:-8px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#e03131;color:#fff;font:700 11.5px/19px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}
+.lbtn.ico{width:36px;padding:0;justify-content:center}
+.stabs{display:flex;gap:4px;background:#f2f0ed;border-radius:10px;padding:4px;margin:-4px 0 14px}
+.stabs button{flex:1;border:none;background:none;border-radius:7px;padding:8px 10px;font:600 14px system-ui,sans-serif;color:#6b6660;cursor:pointer}
+.stabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.repos{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;margin:6px 0}
+.repo{display:block;border:1px solid var(--line);border-radius:10px;padding:11px 13px;text-decoration:none;color:inherit}
+.repo:hover{border-color:var(--accent);background:#fff8f4}
+.repo b{color:var(--accent);font-size:15px}.repo p{margin:4px 0 6px;color:#5d5953;font-size:13.5px;line-height:1.45}
+.repo .meta{font-size:12px;color:#8a8580;display:flex;gap:12px}
+.rel{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;max-height:36vh;overflow:auto}
+.rel h4{margin:0 0 2px;font-size:15px}.rel .when{font-size:12px;color:#8a8580}
+.rel ul{margin:6px 0;padding-left:20px}.rel li{margin:3px 0;font-size:13.5px;line-height:1.45}.rel p{font-size:13.5px;margin:6px 0}
 .tool.trash.drop{background:#fde4dc}
 .tool.trash .ic{box-shadow:none;background:none}
 .divider{width:40px;height:1px;background:var(--line);margin:6px 0}
@@ -319,9 +333,8 @@ body.penmode .card{pointer-events:none}
     <div class="links">
       <button class="lbtn" id="installBtn" hidden title="Install Ideaspace as an app on this device">⬇<span>Install app</span></button>
       <button class="lbtn" id="howBtn" title="How to use"><b>?</b><span>How to use</span></button>
-      <a class="lbtn gh" id="ghBtn" target="_blank" rel="noopener" title="GitHub — all my repositories"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><span>GitHub</span></a>
-      <button class="lbtn tip" id="tipBtn" title="Tip the developer">☕<span>Tip the developer</span></button>
-      <button class="lbtn" id="supportBtn" title="Support — report a problem or ask a question"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Support</span></button>
+      <button class="lbtn gh ico" id="ghBtn" title="GitHub — see all my projects"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></button>
+      <button class="lbtn" id="supportBtn" title="Support — report a problem, ask a question or tip the developer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Support</span></button>
     </div>
     <button class="pill" id="unsortedBtn" title="Things you saved without choosing a board"><b id="unsortedN">0</b> Unsorted</button>
     <div class="search">
@@ -338,6 +351,7 @@ body.penmode .card{pointer-events:none}
     <button class="tool board" draggable="true" data-tool="board"><span class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="#fff"><rect x="2" y="2" width="7" height="7" rx="2"/><rect x="11" y="2" width="7" height="7" rx="3.5"/><rect x="2" y="11" width="7" height="7" rx="2"/><rect x="11" y="11" width="7" height="7" rx="2"/></svg></span>Board</button>
     <button class="tool" draggable="true" data-tool="image"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></span>Image</button>
     <div class="divider"></div>
+    <button class="tool upd" id="updateTool" draggable="false" title="Updates — see what’s new"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/><path d="M12 8v5l3 2"/></svg><b class="badge" id="updBadge" hidden></b></span>Update</button>
     <button class="tool trash" id="trashTool" draggable="false" title="Trash — drop cards here"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M5 7h20l-2 20H7z" fill="#d6d3cf"/><rect x="3" y="4" width="24" height="4" rx="1" fill="#bdb9b3"/></svg></span>Trash</button>
   </aside>
   <main id="main">
@@ -389,7 +403,7 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/ideaspace`,
   support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
 };
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.4.0';
 const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
 const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
 const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];
@@ -1344,6 +1358,7 @@ function openHowTo() {
     h('ol', {},
       h('li', {}, 'Shapes: rectangle ', K('R'), ', diamond ', K('D'), ', ellipse ', K('O'), ', text ', K('T'), '. Click a shape for colours, fill and the ✎ hand-drawn style.'),
       h('li', {}, 'Pen ', K('P'), ': draw freehand. ', K('Esc'), ' to stop.'),
+      h('li', {}, 'A red number on ', h('b', {}, '⟳ Update'), ' (above Trash) means a new version is out — click it to see what’s new and update.'),
       h('li', {}, 'Select many cards by dragging on empty space: left → right (blue) picks cards fully inside the box, right → left (green) picks every card it touches. ', K('Shift'), ' + click adds or removes a card, ', K('Ctrl'), ' + ', K('A'), ' selects all.'),
       h('li', {}, 'Move selected cards with ', h('b', {}, 'Move to…'), ' — to another board, space or a slide.'),
       h('li', {}, 'Zoom with ', K('Ctrl'), ' + mouse wheel. Move around with the mouse wheel, middle-button drag, or ', K('Space'), ' + drag.')),
@@ -1379,7 +1394,7 @@ function copyText(text, btn) {
   else fallback();
   function fallback() { const t = h('textarea', { value: text, style: 'position:fixed;opacity:0' }); document.body.append(t); t.select(); try { document.execCommand('copy'); done(); } catch {} t.remove(); }
 }
-function openTip() {
+function tipPanel() {
   let amount = 50;
   const amts = h('div', { class: 'amts' });
   const agree = h('input', { type: 'checkbox', checked: true });
@@ -1406,8 +1421,92 @@ function openTip() {
     h('label', { class: 'agree' }, agree, h('span', {}, 'I’m giving this voluntarily, from my own bank account, to support the developer. I understand it doesn’t buy or unlock anything, and it’s not refundable.')),
     payArea,
     h('p', { class: 'muted' }, 'Thank you! 🙏'));
-  modal('🍵 Buy me a chai', body);
-  draw();
+  return { body, draw };
+}
+function openTip() { openSupport('tip'); }
+
+/* --- GitHub: all of the developer's projects --- */
+const GH_USER = 'souldraft';
+async function openRepos() {
+  const list = h('div', { class: 'repos' }, h('p', { class: 'muted' }, 'Loading projects from GitHub…'));
+  modal('My projects on GitHub', h('div', {},
+    h('p', {}, 'Everything I build is free and open source. Pick one to open it on GitHub.'), list,
+    h('a', { class: 'btn', href: LINKS.github, target: '_blank', rel: 'noopener', style: 'display:inline-flex;text-decoration:none;margin-top:6px' }, 'See my profile on GitHub ↗')));
+  let repos;
+  try { repos = JSON.parse(sessionStorage.getItem('ideaspace.repos') || 'null'); } catch {}
+  if (!repos) {
+    try {
+      const r = await fetch(`https://api.github.com/users/${GH_USER}/repos?per_page=100&sort=updated`, { headers: { Accept: 'application/vnd.github+json' } });
+      if (!r.ok) throw new Error(r.status);
+      repos = (await r.json()).filter(x => !x.fork && !x.archived && x.name !== GH_USER && !/ is now /i.test(x.description || '')).map(x => ({ name: x.name, desc: x.description, url: x.html_url, home: x.homepage, lang: x.language, stars: x.stargazers_count, updated: x.pushed_at }));
+      try { sessionStorage.setItem('ideaspace.repos', JSON.stringify(repos)); } catch {}
+    } catch { list.replaceChildren(h('p', { class: 'warn' }, 'Couldn’t reach GitHub right now. Use the button below to see the projects there.')); return; }
+  }
+  const nice = n => n.replace(/[-_]+/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
+  list.replaceChildren(...repos.map(x => h('a', { class: 'repo', href: x.url, target: '_blank', rel: 'noopener' },
+    h('b', {}, nice(x.name)), x.desc ? h('p', {}, x.desc) : null,
+    h('div', { class: 'meta' }, x.lang ? h('span', {}, x.lang) : null, h('span', {}, '★ ' + x.stars), h('span', {}, 'updated ' + new Date(x.updated).toLocaleDateString())))));
+}
+
+/* --- Updates: a red number on the Update button when a newer Ideaspace is out --- */
+const vnum = v => String(v).replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0);
+const newer = (a, b) => { const x = vnum(a), y = vnum(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+let UPDATES = [];
+const updPref = (k, def) => { try { const v = localStorage.getItem('ideaspace.' + k); return v == null ? def : v === '1'; } catch { return def; } };
+async function checkUpdates(force) {
+  if (!force && !updPref('checkUpdates', true)) return UPDATES;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${GH_USER}/ideaspace/releases?per_page=30`, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error(r.status);
+    UPDATES = (await r.json()).filter(x => !x.draft && !x.prerelease && /^v?\d+\.\d+\.\d+$/.test(x.tag_name) && newer(x.tag_name, APP_VERSION))
+      .map(x => ({ tag: x.tag_name.replace(/^v/, ''), name: x.name || x.tag_name, date: x.published_at, notes: x.body || '', url: x.html_url }));
+  } catch { if (force) throw new Error('offline'); return UPDATES; }
+  const b = $('#updBadge'); if (b) { b.hidden = !UPDATES.length; b.textContent = UPDATES.length > 9 ? '9+' : String(UPDATES.length); }
+  const t = $('#updateTool'); if (t) t.title = UPDATES.length ? `Update — ${UPDATES.length} new version${UPDATES.length > 1 ? 's' : ''} (newest ${UPDATES[0].tag})` : 'Updates — you have the newest version';
+  if (UPDATES.length && !store.desktop && updPref('autoUpdate', true)) armAutoUpdate();
+  return UPDATES;
+}
+let autoArmed = false;
+function armAutoUpdate() { // installs quietly the next time the tab is in the background, so nothing interrupts your work
+  if (autoArmed) return; autoArmed = true;
+  document.addEventListener('visibilitychange', async () => { if (document.hidden && UPDATES.length) { try { await saveNow(); } catch {} installWebUpdate(true); } });
+}
+async function installWebUpdate(quiet) {
+  try { await saveNow(); } catch {}
+  try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch {}
+  if (!quiet) toast('Updating Ideaspace…');
+  setTimeout(() => location.reload(), quiet ? 0 : 400);
+}
+function mdLite(md) { // release notes: headings, bullets, **bold**, `code`, links
+  const out = h('div'); let ul = null;
+  const inline = t => { const span = h('span'); span.innerHTML = t.replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch])).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/&lt;kbd&gt;(.+?)&lt;\/kbd&gt;/g, '<kbd>$1</kbd>').replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>'); return span; };
+  md.split(/\r?\n/).filter(line => !/^\s*\|/.test(line) && !/SHA-?256/i.test(line)).forEach(line => {
+    const li = line.match(/^\s*[-*] (.*)/);
+    if (li) { if (!ul) { ul = h('ul'); out.append(ul); } ul.append(h('li', {}, inline(li[1]))); return; }
+    ul = null;
+    if (/^#+ /.test(line)) out.append(h('p', {}, h('b', {}, inline(line.replace(/^#+ /, ''))))); else if (line.trim()) out.append(h('p', {}, inline(line)));
+  });
+  return out;
+}
+async function openUpdates() {
+  const area = h('div', {}, h('p', { class: 'muted' }, 'Checking GitHub for a newer version…'));
+  const auto = h('input', { type: 'checkbox', checked: updPref('autoUpdate', true) });
+  auto.addEventListener('change', () => { try { localStorage.setItem('ideaspace.autoUpdate', auto.checked ? '1' : '0'); } catch {} });
+  const chk = h('input', { type: 'checkbox', checked: updPref('checkUpdates', true) });
+  chk.addEventListener('change', () => { try { localStorage.setItem('ideaspace.checkUpdates', chk.checked ? '1' : '0'); } catch {} });
+  const close = modal('Updates', h('div', {}, area,
+    h('label', { class: 'agree plain' }, chk, h('span', {}, 'Check for updates (asks GitHub for the list of versions — nothing about you or your boards is sent)')),
+    store.desktop ? null : h('label', { class: 'agree plain' }, auto, h('span', {}, 'Install updates automatically when Ideaspace is in the background'))));
+  let ups; try { ups = await checkUpdates(true); } catch { area.replaceChildren(h('p', { class: 'warn' }, 'Couldn’t reach GitHub. Check your internet connection and try again.')); return; }
+  if (!ups.length) { area.replaceChildren(h('p', {}, '✅ You have the newest version — Ideaspace ' + APP_VERSION + '.'), h('p', { class: 'muted' }, 'When a new version comes out, a red number appears on the Update button.')); return; }
+  const action = store.desktop
+    ? h('div', {}, h('a', { class: 'btn pri', href: `https://github.com/${GH_USER}/ideaspace/releases/latest/download/Ideaspace.exe`, target: '_blank', rel: 'noopener', style: 'display:inline-flex;text-decoration:none' }, '⬇ Download Ideaspace ' + ups[0].tag),
+        h('p', { class: 'muted' }, 'Then quit Ideaspace from the tray icon (near the clock), replace your old Ideaspace.exe with the new one, and open it. Your boards stay where they are.'))
+    : h('button', { class: 'btn pri', onclick: () => { close(); installWebUpdate(); } }, '⟳ Update now to ' + ups[0].tag);
+  area.replaceChildren(
+    h('p', {}, `You have Ideaspace ${APP_VERSION}. ${ups.length === 1 ? 'A new version is' : ups.length + ' new versions are'} ready:`),
+    ...ups.map(u => h('div', { class: 'rel' }, h('h4', {}, u.name), h('div', { class: 'when' }, new Date(u.date).toLocaleDateString()), mdLite(u.notes))),
+    action);
 }
 
 /* --- Support form (opens a pre-filled GitHub issue, or an email if SUPPORT_EMAIL is set) --- */
@@ -1420,7 +1519,7 @@ function appDetails() {
   const cards = Object.values(S.cards), boards = cards.filter(c => c.type === 'board').length;
   return [`Ideaspace ${APP_VERSION}`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height}, window ${innerWidth}x${innerHeight}`, `Language: ${navigator.language}`, `Data: ${boards} boards, ${cards.length - boards} cards`, `Address: ${BASE}`].join('\n');
 }
-function openSupport() {
+function openSupport(startTab) {
   const sid = supportId();
   const subj = h('select', { class: 'inp' }, ['Something isn’t working', 'Save to Ideaspace button problem', 'Lost or missing boards', 'Idea / feature request', 'Question', 'Other'].map(s => h('option', {}, s)));
   const email = h('input', { class: 'inp', type: 'email', placeholder: 'you@example.com' });
@@ -1472,8 +1571,17 @@ function openSupport() {
     h('label', { class: 'agree plain' }, details, h('span', {}, 'Include app details (version, browser, screen size)')),
     h('p', { class: 'muted' }, `Your support ID ${sid} is sent with the message. GitHub issues are public — please don’t include passwords or private details.`),
     err, send);
-  modal('💬 Support', body);
-  setTimeout(() => what.focus(), 50);
+  const tip = tipPanel();
+  const tabs = h('div', { class: 'stabs' });
+  const holder = h('div');
+  const show = which => {
+    tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === which));
+    holder.replaceChildren(which === 'tip' ? tip.body : body);
+    if (which === 'tip') tip.draw(); else setTimeout(() => what.focus(), 50);
+  };
+  tabs.append(h('button', { dataset: { t: 'help' }, onclick: () => show('help') }, '💬 Get help'), h('button', { dataset: { t: 'tip' }, onclick: () => show('tip') }, '🍵 Tip the developer'));
+  modal('Support', h('div', {}, tabs, holder));
+  show(startTab === 'tip' ? 'tip' : 'help');
 }
 function toPngBlob(file) {
   return new Promise((res, rej) => {
@@ -1548,8 +1656,9 @@ function initApp() {
   $('#unsortedBtn').onclick = () => openBoard('unsorted');
   $('#settingsBtn').onclick = openSettings;
   $('#howBtn').onclick = openHowTo;
-  $('#tipBtn').onclick = openTip;
-  $('#ghBtn').href = LINKS.github;
+  $('#ghBtn').onclick = openRepos;
+  $('#updateTool').onclick = openUpdates;
+  setTimeout(checkUpdates, 4000); setInterval(checkUpdates, 6 * 3600e3);
   $('#supportBtn').onclick = openSupport;
   try { if (!localStorage.getItem('saveme.seenHowTo')) { localStorage.setItem('saveme.seenHowTo', '1'); setTimeout(openHowTo, 400); } } catch {}
   $('#trashTool').onclick = openTrash;

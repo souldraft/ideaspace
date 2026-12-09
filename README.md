@@ -26,6 +26,8 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **📝 Cards** | Notes (6 colours), links, to-do lists, images and boards. Drag anywhere, resize, paste or drop in links and pictures |
 | **🧠 Mind maps** | Every card has a ⊕ on each side: click one to add a connected idea above, below, left or right, or drag it onto another card to connect them. <kbd>Tab</kbd> adds a connected idea, <kbd>Enter</kbd> a sibling. Lines can be curved or straight, dashed, coloured, labelled, with or without arrows |
 | **🔲 Select many** | Drag left → right for a blue window (cards fully inside) or right → left for a green crossing box (anything it touches). Move the group, trash it, or send it to another board, space or slide with **Move to…** |
+| **⟳ Updates** | The **Update** button (above Trash) shows a red number when a newer Ideaspace is out. Click it to read what's new and update in one click — or let it update by itself while the tab is in the background. The Windows app gets a download link |
+| **GitHub & Support** | The GitHub button lists all my free projects. **Support** has two tabs: get help (opens a GitHub issue) and tip the developer |
 | **✏️ Draw** | Rectangle, diamond, ellipse, text and a freehand pen, with an optional hand-drawn look |
 | **▶️ Present** | Frames are slides. **▶ Present** plays them full screen with smooth zooms (arrow keys, Esc). **⎙ PDF** saves them as a slide PDF. Frame sizes 16:9, 4:3, 1:1 and A4 |
 | **✨ Templates** | Mind map · Pitch deck (11 slides) · Project plan · Learning journal · Mood board |
@@ -98,6 +100,7 @@ Get-FileHash .\Ideaspace.exe -Algorithm SHA256
 - **No account, no tracking, no ads, no analytics.** Ideaspace has no server that holds your data.
 - **Your boards stay on your device:** in your browser's storage (IndexedDB), or in a file on your PC with the Windows app.
 - **Link previews for links you add by hand:** to show a picture and description, Ideaspace sends that link's web address (only the address) to [microlink.io](https://microlink.io). Links saved with the 📌 button don't need this. Turn it off in ⚙ Settings → Link previews.
+- **Update check and projects list:** Ideaspace asks GitHub's public API for the list of Ideaspace versions (for the red number on **Update**) and, when you press the GitHub button, for the developer's public projects. Nothing about you or your boards is sent. Update checks can be turned off in the Update window.
 - **Site icons** on link cards are loaded from each website itself (`https://site/favicon.ico`), not from a third-party icon service, so nobody else learns what you save.
 - **Link previews** in the Windows app are fetched by your own PC, only from public websites.
 - **The tip QR code** is drawn by a small library loaded from jsDelivr, only when you open the tip window.
@@ -107,7 +110,7 @@ Get-FileHash .\Ideaspace.exe -Algorithm SHA256
 
 Every feature is free, and the code is open source under the [MIT License](LICENSE). There's no paid version, trial or account.
 
-If Ideaspace helps you, you can tip ₹20 to ₹300 by UPI (GPay, PhonePe, Paytm…): click **Tip the developer** in the app or use the [donate box on the website](https://souldraft.github.io/ideaspace/#donate). Tips don't buy or unlock anything.
+If Ideaspace helps you, you can tip ₹20 to ₹300 by UPI (GPay, PhonePe, Paytm…): open **Support → Tip the developer** in the app or use the [donate box on the website](https://souldraft.github.io/ideaspace/#donate). Tips don't buy or unlock anything.
 
 ## Troubleshooting
 

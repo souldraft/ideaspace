@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.0 — 2026-12-09
+- **Update button** above Trash: a red number shows how many new versions are out. Click it to read what's new and **Update now** in one click. In the browser, Ideaspace can also update by itself while the tab is in the background (on by default, can be turned off). The Windows app gets a download link for the new Ideaspace.exe.
+- **GitHub button** is now just the GitHub logo; it opens a list of all my free projects.
+- **Tip the developer** moved inside **Support**, which now has two tabs: *Get help* and *Tip the developer*.
+
 ## 2.3.0 — 2026-12-09
 - **Select many cards, AutoCAD style:** drag on empty space from left to right for a **blue window** (picks only cards completely inside), or from right to left for a **green crossing box** (picks every card it touches). <kbd>Shift</kbd> + click adds or removes a card, <kbd>Shift</kbd> + drag adds to the selection, <kbd>Ctrl</kbd> + <kbd>A</kbd> selects everything, <kbd>Esc</kbd> clears it.
 - Drag any selected card and the whole group moves; drop it on a board or the trash to move them all. <kbd>Delete</kbd> trashes the whole selection (with Undo).
