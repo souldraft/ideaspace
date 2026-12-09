@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.9.1 — 2026-12-10
+- **Windows download as a zip** — `Ideaspace-Windows.zip` holds the app and a short "Start here" note. Right-click → Extract All, then double-click Ideaspace.exe. (The *Source code* zips on GitHub never contained the app.)
+- **Dark mode moved into 🎨 Canvas** — the 🌙 button is gone; pick ☀️ Light or 🌙 Dark at the top of the 🎨 canvas menu (or Ctrl+K → Dark mode).
+- **Dark mode fix** — text inside coloured shapes stays readable; the + tab button no longer glows.
+- **README rewritten** for everything new since 2.7: page view, commands, slides, groups, exports, history and sharing, with new screenshots.
+
 ## 2.9.0 — 2026-12-10
 - **📄 Page view (like Notion)** — read and write any board as a clean document. Every block is still a card on the board; type at the bottom to add notes, to-dos or links.
 - **⌘K Command palette** — every action and every board, a few keystrokes away. **Ctrl+F** finds on the board and flies to each match. **Ctrl+D** duplicates.

@@ -6,11 +6,23 @@
 
 <br clear="left">
 
-**[▶ Open Ideaspace](https://souldraft.github.io/ideaspace/app/)** · **[⬇ Download Ideaspace.exe](https://github.com/souldraft/ideaspace/releases/latest/download/Ideaspace.exe)** · [Website](https://souldraft.github.io/ideaspace/) · [The story behind it](https://souldraft.github.io/ideaspace/blog/second-brain-you-can-see.html)
+**[▶ Open Ideaspace](https://souldraft.github.io/ideaspace/app/)** · **[⬇ Download for Windows](https://github.com/souldraft/ideaspace/releases/latest/download/Ideaspace-Windows.zip)** · [Website](https://souldraft.github.io/ideaspace/) · [What's new](CHANGELOG.md) · [The story behind it](https://souldraft.github.io/ideaspace/blog/second-brain-you-can-see.html)
 
 ![Ideaspace home board](docs/screenshot-main.png)
 
-> **Save Me is now Ideaspace.** Your boards are still there in the browser, the Windows app copies your Save Me boards over the first time it starts, and old 📌 Save Me buttons and links keep working.
+## Get it
+
+| | How |
+|---|---|
+| **🌐 In your browser** | Open **[souldraft.github.io/ideaspace/app](https://souldraft.github.io/ideaspace/app/)**. No account, nothing to install. Works in Chrome, Edge, Firefox, Safari, Opera and Brave |
+| **🪟 Windows app** | Download **[Ideaspace-Windows.zip](https://github.com/souldraft/ideaspace/releases/latest/download/Ideaspace-Windows.zip)**, right-click it → **Extract All**, open the folder and double-click **Ideaspace.exe**. Or get the bare **[Ideaspace.exe](https://github.com/souldraft/ideaspace/releases/latest/download/Ideaspace.exe)** |
+| **🧩 Browser extension** | **[ideaspace-extension.zip](https://github.com/souldraft/ideaspace/releases/latest/download/ideaspace-extension.zip)** for Chrome, Edge, Brave and Opera ([how to add it](#browser-extension-chrome-edge-brave-opera)) |
+
+> **Looking for the .exe?** It is attached to each [release](https://github.com/souldraft/ideaspace/releases/latest) under **Assets**. The green **Code → Download ZIP** button and the **Source code (zip)** files contain only the source code, not the app.
+
+## What's new in 2.9
+
+📄 **Page view** like Notion · ⌘K **command palette** · **Ctrl+F** find on board · 🖌️ **style panel** · 🌳 **arrange** mind maps · ⌐ **elbow lines** · 🗺 **minimap** · #️⃣ **tags** · **Markdown** in notes · **smart paste** (lists, Excel tables, YouTube) · 🌙 **dark mode** and 🎨 **backgrounds** · 🕘 **version history** · 📤 **share a board as a link**. Before that: Keynote-style **slides**, **groups** and **lock**, bendable lines and **export** to PDF, PNG, SVG, Word, web page and Markdown. Full list in the [changelog](CHANGELOG.md).
 
 ## Why
 
@@ -18,62 +30,78 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 
 ## What it does
 
+### Collect
 | | |
 |---|---|
-| **📌 Save from any website** | The 📌 Ideaspace bookmark button saves the page you're on — with its picture, title and description — into the board you choose. Selected text comes along as a note. No extension needed |
-| **🗂️ Spaces and boards** | Tabs along the bottom, like sheets in Excel, for separate spaces (Work, Study, Personal…). Double-click a tab to rename it. Boards inside boards, with no limit |
-| **👁 Link viewer** | Click a link to read the page in a panel next to your board. **Open in browser ↗** or Ctrl+click opens a browser tab |
-| **📝 Cards** | Notes (6 colours), links, to-do lists, images and boards. Drag anywhere, resize, paste or drop in links and pictures |
-| **🧠 Mind maps** | Every card has a ⊕ on each side: click one to add a connected idea above, below, left or right, or drag it onto another card to connect them. <kbd>Tab</kbd> adds a connected idea, <kbd>Enter</kbd> a sibling. Lines can be curved or straight, dashed, coloured, labelled, with or without arrows |
-| **🔲 Select many** | Drag left → right for a blue window (cards fully inside) or right → left for a green crossing box (anything it touches). Move the group, trash it, or send it to another board, space or slide with **Move to…** |
-| **⇩ Export** | PDF (whole board or slides), PNG (standard or 3× high quality), SVG — or as a document: Word .docx, web page .html, Markdown, plain text, optionally with the boards inside. Made in your browser, nothing uploaded |
-| **▣ Groups & 🔒 Lock** | Select cards → **Group** (Ctrl+G) for a named, coloured box (Phase 1, Session 1…) that moves everything inside it. **Lock** stops cards or groups moving or changing |
-| **▦ Slides** | Keynote-style slide list: thumbnails, drag to reorder, duplicate, ＋ New slide, ⇶ Tidy. Present with transitions, slide overview (G), jump by number |
-| **📄 Page view** | Any board as a Notion-style document you can write in — every block is still a card |
-| **⌘K Commands & Ctrl+F** | Every action and board from the keyboard; find on the board and fly to each match |
-| **🖌️ Style panel** | Font, size, alignment, opacity, layers, duplicate, copy link, lock |
-| **🌳 Arrange & ⌐ elbow lines** | Tidy a mind map or tree in one click; right-angled connectors |
-| **Smart paste** | Lists → to-dos, Excel tables → grids, YouTube links → playable cards; Markdown in notes; #tags with a filter |
-| **🌙 Dark mode, 🎨 backgrounds, 🗺 minimap** | Colours and patterns per board, a minimap to jump around |
-| **🕘 History & 📤 share links** | Hourly copies for 30 days (restore a board or everything); share a board packed inside a link — nothing uploaded |
-| **⟳ Updates** | The **Update** button (above Trash) shows a red number when a newer Ideaspace is out. Click it to read what's new and update in one click — or let it update by itself while the tab is in the background. The Windows app gets a download link |
-| **GitHub & Support** | The GitHub button lists all my free projects. **Support** has two tabs: get help (opens a GitHub issue) and tip the developer |
-| **✏️ Draw** | Rectangle, diamond, ellipse, text and a freehand pen, with an optional hand-drawn look |
-| **▶️ Present** | Frames are slides. **▶ Present** plays them full screen with smooth zooms (arrow keys, Esc). **⇩ Export → PDF — slides** (or ⎙ PDF while presenting) saves them as a slide PDF. Frame sizes 16:9, 4:3, 1:1 and A4 |
-| **✨ Templates** | Mind map · Pitch deck (11 slides) · Project plan · Learning journal · Mood board · **＋ Create your own:** save any board as a reusable template |
-| **📈 Growth** | Boards, links, ideas and connections you've made, your streak, top sites, and a 26-week heatmap |
-| **↶ Undo / redo** | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> for every change |
-| **🔍 Search, Unsorted, Trash** | Find anything across all boards; things saved without a board land in Unsorted; deleted cards can be restored |
-| **⬇ Install** | Install it as an app from Chrome or Edge. Works offline once installed |
+| **📌 Save from any website** | The 📌 bookmark button (or the extension) saves the page you're on — picture, title, description — into the board you choose. Selected text comes along as a note |
+| **📝 Cards** | Notes (6 colours, with Markdown: `#` heading, `-` list, `[ ]` task, `**bold**`), links, to-do lists, images, YouTube videos that play in the card, and boards inside boards |
+| **📋 Smart paste** | Paste a list → a to-do list · a table from Excel or Sheets → a grid of notes · several links → several cards · a picture → an image card |
+| **🗂️ Spaces** | Tabs along the bottom, like sheets in Excel (Work, Study, Personal…). Double-click to rename |
+| **👁 Link viewer** | Read a saved page in a panel next to your board |
+
+### Connect
+| | |
+|---|---|
+| **🧠 Mind maps** | A ⊕ on every side of a card adds a connected idea; drag it onto another card to connect. <kbd>Tab</kbd> adds a child, <kbd>Enter</kbd> a sibling |
+| **〰️ Lines** | Curved, straight or ⌐ elbow; dashed, coloured, labelled, with or without arrows. Drag the round handle to bend a line any way you like |
+| **🌳 Arrange** | Tidy connected ideas into a mind map (both sides), a tree → or a tree ↓ in one click |
+| **▣ Groups & 🔒 Lock** | Select cards → **Group** (<kbd>Ctrl</kbd>+<kbd>G</kbd>) for a named, coloured box (Phase 1, Session 1…) that moves everything inside it. Save a group as a template. **Lock** stops cards moving or changing |
+| **🔲 Select many** | Drag left → right for a blue window, right → left for a green crossing box. Move, group, lock, trash, or send them to another board, space or slide |
+| **#️⃣ Tags** | Write `#idea`, `#later` in any card and filter the board by tag |
+
+### Write, present and share
+| | |
+|---|---|
+| **📄 Page view** | Any board as a clean, Notion-style document you can write in — every block is still a card on the board |
+| **▦ Slides** | Frames are slides. A Keynote-style slide list with thumbnails: drag to reorder, duplicate, ＋ New slide, ⇶ Tidy |
+| **▶️ Present** | Full screen with transitions (Move, Dissolve, Push), <kbd>G</kbd> for all slides, type a number + <kbd>Enter</kbd> to jump, <kbd>B</kbd> to blank the screen, a timer |
+| **⇩ Export** | PDF (whole board or slides) · PNG (standard or 3×) · SVG · Word .docx with pictures and outlines · web page · Markdown · plain text |
+| **📤 Share as a link** | The board is packed inside the link itself — nothing is uploaded. Whoever opens it can add a copy to their Ideaspace |
+| **✏️ Draw** | Rectangle, diamond, ellipse, text and freehand pen, with an optional hand-drawn look |
+| **✨ Templates** | Mind map · Pitch deck · Project plan · Learning journal · Mood board · ＋ your own boards and groups |
+
+### Work your way
+| | |
+|---|---|
+| **⌘K Commands** | <kbd>Ctrl</kbd>+<kbd>K</kbd> runs any action or jumps to any board. <kbd>Ctrl</kbd>+<kbd>F</kbd> finds on the board and flies to each match |
+| **🖌️ Style panel** | Font (hand-drawn, normal, code, serif), size, alignment, opacity, layers, duplicate, copy link, lock |
+| **🎨 Canvas · 🗺 minimap** | Light or dark theme, background colours and patterns (dots, grid, lines, plain) per board, and a minimap to jump around |
+| **🕘 Version history** | A copy every hour you work, kept for 30 days on your device. Restore one board or everything |
+| **↶ Undo · 🔍 Search · 🗑 Trash** | Undo every change, search across all boards, restore deleted cards |
+| **📈 Growth** | What you've built, your streak, top sites and a 26-week heatmap |
+| **⟳ Updates** | The **Update** button shows a red number when a new version is out and can update by itself |
 | **💾 Backup** | ⚙ Settings → Export / Import backup (one JSON file) |
 
 ### Screenshots
 
-| Mind maps | Boards |
+| Mind maps | Page view |
 |---|---|
-| ![Mind map](docs/screenshot-mindmap.png) | ![Boards](docs/screenshot-board.png) |
-| **Pitch deck (frames are slides)** | **Present** |
-| ![Pitch deck](docs/screenshot-pitch.png) | ![Presenting](docs/screenshot-present.png) |
-| **Templates** | **Growth** |
-| ![Templates](docs/screenshot-templates.png) | ![Growth](docs/screenshot-growth.png) |
+| ![Mind map](docs/screenshot-mindmap.png) | ![Page view](docs/screenshot-page.png) |
+| **Slides panel** | **Present** |
+| ![Slides panel](docs/screenshot-slides.png) | ![Presenting](docs/screenshot-present.png) |
+| **Dark mode and minimap** | **Command palette (Ctrl+K)** |
+| ![Dark mode](docs/screenshot-dark.png) | ![Command palette](docs/screenshot-commands.png) |
+| **Boards** | **Templates** |
+| ![Boards](docs/screenshot-board.png) | ![Templates](docs/screenshot-templates.png) |
 
-<img src="docs/screenshot-save.png" alt="Save to board window" width="380"> 
+<img src="docs/screenshot-save.png" alt="Save to board window" width="380">
 
 ## Keyboard shortcuts
 
 | Key | Does |
 |---|---|
-| <kbd>N</kbd> / <kbd>R</kbd> / <kbd>D</kbd> / <kbd>O</kbd> / <kbd>T</kbd> | New note / rectangle / diamond / ellipse / text |
-| <kbd>F</kbd> | New frame (slide) |
-| <kbd>P</kbd> | Pen on/off |
-| <kbd>Tab</kbd> / <kbd>Enter</kbd> | Add a connected idea / a sibling idea (while a card is selected or being typed in) |
+| <kbd>Ctrl</kbd>+<kbd>K</kbd> | Command palette: any action or board |
+| <kbd>Ctrl</kbd>+<kbd>F</kbd> | Find on this board (<kbd>Enter</kbd> next, <kbd>Shift</kbd>+<kbd>Enter</kbd> previous) |
+| <kbd>N</kbd> / <kbd>R</kbd> / <kbd>D</kbd> / <kbd>O</kbd> / <kbd>T</kbd> / <kbd>F</kbd> / <kbd>P</kbd> | Note / rectangle / diamond / ellipse / text / frame (slide) / pen |
+| <kbd>Tab</kbd> / <kbd>Enter</kbd> | Add a connected idea / a sibling idea |
+| <kbd>Ctrl</kbd>+<kbd>G</kbd> · <kbd>Ctrl</kbd>+<kbd>D</kbd> | Group the selection · duplicate the card |
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Undo / redo |
 | <kbd>Ctrl</kbd>+wheel, <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> | Zoom |
 | <kbd>Delete</kbd> | Delete the selected card or line |
-| Drag empty space → | Blue window: select cards fully inside |
-| Drag empty space ← | Green crossing: select every card it touches |
-| <kbd>Shift</kbd> + click · <kbd>Ctrl</kbd> + <kbd>A</kbd> | Add/remove a card · select all |
-| <kbd>Space</kbd> + drag · middle-button drag · mouse wheel | Move around the board |
+| Drag empty space → / ← | Blue window (fully inside) / green crossing (touching) |
+| <kbd>Shift</kbd>+click · <kbd>Ctrl</kbd>+<kbd>A</kbd> | Add/remove a card · select all |
+| <kbd>Space</kbd>+drag · middle-button drag · wheel | Move around the board |
+| While presenting: <kbd>→</kbd> <kbd>←</kbd> · <kbd>G</kbd> · number+<kbd>Enter</kbd> · <kbd>B</kbd> · <kbd>Esc</kbd> | Next/previous · all slides · jump · blank · stop |
 
 ## Browser extension (Chrome, Edge, Brave, Opera)
 
@@ -83,21 +111,22 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 
 Until it's in the Chrome Web Store: download **[ideaspace-extension.zip](https://github.com/souldraft/ideaspace/releases/latest/download/ideaspace-extension.zip)**, unzip it into a folder you'll keep, open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and choose the folder. The extension reads a page only when you ask it to save and collects nothing — see the [privacy policy](https://souldraft.github.io/ideaspace/privacy.html). Publishing steps and store texts are in [extension/STORE.md](extension/STORE.md).
 
-## Use it in your browser (any computer, any phone)
+## Use it in your browser
 
 1. Open **https://souldraft.github.io/ideaspace/app/**. No account, nothing to install.
 2. A short **How to use** guide opens the first time (**? How to use** reopens it).
 3. Open **⚙ Settings** and drag the **📌 Ideaspace** button onto your bookmarks bar (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> shows the bar).
+4. In Chrome or Edge you can press **⬇ Install app** to give it its own window.
 
-Works in Chrome, Edge, Firefox, Safari, Opera and Brave, on Windows, Mac, Linux, Android and iPhone.
+## Windows app (Windows 10/11, 64-bit)
 
-## Download for Windows (10/11, 64-bit)
+1. Download **[Ideaspace-Windows.zip](https://github.com/souldraft/ideaspace/releases/latest/download/Ideaspace-Windows.zip)**.
+2. Right-click the zip → **Extract All…** → **Extract**. (Double-clicking a zip only *shows* what's inside — the app won't run from there.)
+3. Move the **Ideaspace** folder somewhere you'll keep it, for example `Documents`, and double-click **Ideaspace.exe**.
+4. Windows may show **"Windows protected your PC"** because the app isn't code-signed yet: click **More info → Run anyway**.
+5. Ideaspace opens in its own window, and its icon appears in the tray near the clock: **Open Ideaspace**, **Start with Windows**, **Open data folder**, **Quit**.
 
-1. Go to [Releases](https://github.com/souldraft/ideaspace/releases/latest) and download **Ideaspace.exe** (one file, nothing to install).
-2. Put it in its own folder, for example `Documents\Ideaspace`, and double-click it. Windows may show **"Windows protected your PC"** because the app isn't code-signed yet: click **More info → Run anyway**.
-3. Ideaspace opens in its own window, and its icon appears in the tray near the clock: **Open Ideaspace**, **Start with Windows**, **Open data folder**, **Quit**.
-
-Boards are kept in `%APPDATA%\Ideaspace\boards.json` with a backup copy. Coming from Save Me? Your boards in `%APPDATA%\Save Me` are copied over on first start (the old folder is left untouched), and Save Me's "Start with Windows" setting is moved to Ideaspace.
+Boards are kept in `%APPDATA%\Ideaspace\boards.json` with a backup copy. Coming from Save Me? Your boards in `%APPDATA%\Save Me` are copied over on first start (the old folder is left untouched).
 
 Check the download against the SHA-256 on the release page:
 
@@ -109,6 +138,8 @@ Get-FileHash .\Ideaspace.exe -Algorithm SHA256
 
 - **No account, no tracking, no ads, no analytics.** Ideaspace has no server that holds your data.
 - **Your boards stay on your device:** in your browser's storage (IndexedDB), or in a file on your PC with the Windows app.
+- **Share links** carry the board inside the link (after the `#`, which browsers never send to a server). **Version history** stays on your device.
+- **YouTube cards** show a thumbnail from YouTube; the video itself loads (from youtube-nocookie.com) only when you press play.
 - **Link previews for links you add by hand:** to show a picture and description, Ideaspace sends that link's web address (only the address) to [microlink.io](https://microlink.io). Links saved with the 📌 button don't need this. Turn it off in ⚙ Settings → Link previews.
 - **Update check and projects list:** Ideaspace asks GitHub's public API for the list of Ideaspace versions (for the red number on **Update**) and, when you press the GitHub button, for the developer's public projects. Nothing about you or your boards is sent. Update checks can be turned off in the Update window.
 - **Site icons** on link cards are loaded from each website itself (`https://site/favicon.ico`), not from a third-party icon service, so nobody else learns what you save.
@@ -128,6 +159,7 @@ If Ideaspace helps you, you can tip ₹20 to ₹300 by UPI (GPay, PhonePe, Paytm
 |---|---|
 | The 📌 button does nothing | The site may block pop-ups: allow them for that site, or the button opens Ideaspace in the same tab. With the Windows app, check that Ideaspace is running (tray icon) |
 | Boards missing in another browser | Each browser keeps its own boards. ⚙ Settings → Export backup, then Import backup in the other browser |
+| I can't find Ideaspace.exe | Download **Ideaspace-Windows.zip** from [Releases](https://github.com/souldraft/ideaspace/releases/latest) → **Assets** (not *Source code*), right-click → **Extract All**, then run Ideaspace.exe from the extracted folder |
 | "Windows protected your PC" | The app isn't code-signed yet. Click **More info → Run anyway** |
 | "Another program is using port 47123" | Close the other program (an old Save Me, for example) or restart your PC |
 | Defender flags Ideaspace.exe | A known false alarm with PyInstaller apps. Download only from this repo's Releases and compare the SHA-256 |
@@ -140,11 +172,11 @@ If Ideaspace helps you, you can tip ₹20 to ₹300 by UPI (GPay, PhonePe, Paytm
 - **Browser app:** `app/index.html` is the whole app in one file. Serve the folder with any web server (`python -m http.server`) and open `/app/`.
 - **Windows app:** double-click `build.bat` (needs [Python 3.10+](https://www.python.org/downloads/)). It installs PyInstaller, pystray and Pillow, runs the self-test, and builds `dist\Ideaspace.exe`.
 - **Run without building:** `pip install pystray pillow`, then `python desktop\Ideaspace.py`.
-- **Self-test:** `python desktop\Ideaspace.py --selftest` (17 checks).
+- **Self-test:** `python desktop\Ideaspace.py --selftest` (18 checks).
 
 | File | Purpose |
 |---|---|
-| `app/index.html` | The whole app: spaces, boards, cards, connectors, shapes, pen, frames, presenting, templates, growth, save window, guide, tips, support |
+| `app/index.html` | The whole app: spaces, boards, cards, connectors, shapes, pen, slides, presenting, page view, exports, history, sharing, templates, growth, save window, guide |
 | `app/manifest.webmanifest`, `app/sw.js` | Install-as-app and offline support |
 | `index.html` | The website (GitHub Pages) |
 | `privacy.html` | Privacy policy (app and extension) |

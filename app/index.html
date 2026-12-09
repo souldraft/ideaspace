@@ -419,7 +419,7 @@ body.pagemode #rightbar,body.pagemode #slidesPanel,body.pagemode #stylePanel,bod
 body.dark{--bg:#1c1c1e;--ink:#e8e6e3;--muted:#9c978f;--line:#38373a;--shadow:0 1px 2px rgba(0,0,0,.4),0 2px 10px rgba(0,0,0,.35);background:#141416;color:var(--ink)}
 body.dark header,body.dark #tools,body.dark .float,body.dark #bottombar,body.dark #bottombar .bbtools,body.dark .modal,body.dark .palette,body.dark .results,body.dark #minimap{background:#242426;color:var(--ink)}
 body.dark .card{background:#2b2b2e;color:var(--ink)}body.dark .card.shape,body.dark .card.draw,body.dark .card.frame{background:none}body.dark .card.frame:not(.grp){border-color:#55534f;background:rgba(255,255,255,.03)}
-body.dark .card.note{color:#24221f}body.dark .card.note textarea,body.dark .card.note .md{color:#24221f}body.dark .card.shape textarea{color:var(--ink)!important}
+body.dark .card.note{color:#24221f}body.dark .card.note textarea,body.dark .card.note .md{color:#24221f}body.dark .card.shape[data-kind=text] textarea{color:var(--ink)!important}
 body.dark .card.frame.grp{background:color-mix(in srgb,var(--gc) 22%,transparent);border-color:color-mix(in srgb,var(--gc) 55%,transparent)}body.dark .grp .ftitle{background:color-mix(in srgb,var(--gc) 45%,#222)}
 body.dark textarea,body.dark input,body.dark select{color:inherit}body.dark select,body.dark .pbtn,body.dark .tag,body.dark .sfoot button,body.dark .plink,body.dark .pboard,body.dark .btn:not(.pri),body.dark .inp{background:#2e2e31;color:var(--ink);border-color:var(--line)}
 body.dark .hbtn,body.dark .lbtn,body.dark .pill,body.dark .search input{background:#2e2e31;color:var(--ink);border-color:var(--line)}body.dark .lbtn.gh{background:#000}
@@ -427,7 +427,7 @@ body.dark .tool .ic{background:#2e2e31;box-shadow:none}body.dark #tools svg,body
 body.dark .stab{color:#aaa}body.dark .stab.on{background:#2e2e31;color:#fff}body.dark .fbtn{color:var(--ink)}body.dark .fbtn.on,body.dark .pbtn.on,body.dark .pitem2.on{background:#3a2a22;color:#ff9b73}
 body.dark .cv{background-image:radial-gradient(#3b3b40 1px,transparent 1.3px)}body.dark .cv[data-pat=grid]{background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px)}body.dark .cv[data-pat=lines]{background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px)}body.dark .cv[data-pat=none]{background-image:none}
 body.dark .conn path[stroke="#5d5953"]{stroke:#b4afa8}body.dark .clabel{background:var(--bg);color:#ddd}body.dark .sitem:hover,body.dark .pblock:hover{background:rgba(255,255,255,.04)}
-body.dark .plink p{color:#bbb}body.dark .sadd{background:#2e2e31;color:var(--ink)}body.dark .tile .bt,body.dark .board .bt{color:var(--ink)}
+body.dark .plink p{color:#bbb}body.dark #spaces .sadd,body.dark .sadd{background:#242426;box-shadow:-10px 0 8px #242426;color:var(--ink)}body.dark .tile .bt,body.dark .board .bt{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -495,9 +495,8 @@ body.dark .plink p{color:#bbb}body.dark .sadd{background:#2e2e31;color:var(--ink
         <button class="fbtn" id="redoBtn" title="Redo (Ctrl+Y)" disabled>↷</button>
         <span class="fsep"></span>
         <button class="fbtn" id="tagBtn" title="Filter the board by #tags">#️⃣ <span class="t">Tags</span></button>
-        <button class="fbtn" id="bgBtn" title="Canvas background and theme">🎨</button>
+        <button class="fbtn" id="bgBtn" title="Canvas: background colour, pattern and light / dark theme">🎨</button>
         <button class="fbtn" id="mmBtn" title="Minimap">🗺</button>
-        <button class="fbtn" id="themeBtn" title="Dark mode">🌙</button>
         <button class="fbtn" id="cmdBtn" title="All commands (Ctrl+K)">⌘K</button>
         <span class="fsep"></span>
         <button class="fbtn" id="growthBtn" title="See how much you have built">📈 <span class="t">Growth</span></button>
@@ -522,7 +521,7 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/ideaspace`,
   support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
 };
-const APP_VERSION = '2.9.0';
+const APP_VERSION = '2.9.1';
 const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
 const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
 const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];
@@ -1580,7 +1579,7 @@ function openHowTo() {
       h('li', {}, K('Ctrl'), '+', K('K'), ' opens all commands and boards. ', K('Ctrl'), '+', K('F'), ' finds on this board. ', K('Ctrl'), '+', K('D'), ' duplicates.'),
       h('li', {}, 'Write #tags in notes (#idea, #later) and filter with #️⃣ Tags at the bottom. Notes understand Markdown: # heading, - list, [ ] task, **bold**.'),
       h('li', {}, 'Paste a list → a to-do list; paste a table from Excel → a grid of notes; paste a YouTube link → a video that plays in the card.'),
-      h('li', {}, '🌳 Arrange (on a connected card) tidies a mind map. 🎨 changes the canvas background, 🌙 dark mode, 🗺 the minimap, 🕘 version history is in ⚙ Settings, and 📤 Share (Ctrl+K) packs a board into a link.'),
+      h('li', {}, '🌳 Arrange (on a connected card) tidies a mind map. 🎨 changes the canvas — background colour, pattern and light or dark theme — 🗺 shows the minimap, 🕘 version history is in ⚙ Settings, and 📤 Share (Ctrl+K) packs a board into a link.'),
       h('li', {}, 'Click a line and drag its round handle to bend it any way you like (double-click the handle to reset).'),
       h('li', {}, h('b', {}, '⇩ Export'), ' (top right) saves the board as a PDF, picture or SVG — or as a Word, web page, Markdown or text document.'),
       h('li', {}, 'Short on ideas? Templates has a pitch deck, mind map, project plan and more.')),
@@ -1892,7 +1891,6 @@ function initApp() {
   $('#tagBtn').onclick = e => openTags(e.currentTarget);
   $('#bgBtn').onclick = e => openBgPicker(e.currentTarget);
   $('#mmBtn').onclick = () => toggleMinimap(); $('#mmBtn').classList.toggle('on', mmOn);
-  $('#themeBtn').onclick = () => toggleTheme(); $('#themeBtn').textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
   $('#cmdBtn').onclick = () => openPalette();
   setTimeout(() => snapshot(), 2000);
   document.body.classList.toggle('slidesopen', slidesOpen); $('#slidesBtn').classList.toggle('on', slidesOpen);
@@ -2625,12 +2623,12 @@ function openBgPicker(anchor) {
   const b = (S.boardBg || {})[cur] || {};
   const set = (k, v) => { S.boardBg = S.boardBg || {}; S.boardBg[cur] = Object.assign({}, S.boardBg[cur], { [k]: v }); save(); applyCanvasBg(); pop.remove(); openBgPicker(anchor); };
   const pop = popover(anchor, h('div', { class: 'bgpick' },
+    h('b', {}, 'Theme'),
+    h('div', { class: 'swrow' }, h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? '' : ' on'), onclick: () => { toggleTheme(false); pop.remove(); openBgPicker(anchor); } }, '☀️ Light'), h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? ' on' : ''), onclick: () => { toggleTheme(true); pop.remove(); openBgPicker(anchor); } }, '🌙 Dark')),
     h('b', {}, 'Canvas background'),
     h('div', { class: 'swrow' }, ...Object.entries(BG).map(([k, col]) => h('button', { class: 'sw' + ((b.color || 'paper') === k ? ' on' : ''), style: `background:${col}`, title: k, onclick: () => set('color', k) }))),
     h('b', {}, 'Pattern'),
-    h('div', { class: 'swrow' }, ...[['dots', '∴ Dots'], ['grid', '# Grid'], ['lines', '☰ Lines'], ['none', '▢ Plain']].map(([k, t]) => h('button', { class: 'pbtn' + ((b.pat || 'dots') === k ? ' on' : ''), onclick: () => set('pat', k) }, t))),
-    h('b', {}, 'Theme'),
-    h('div', { class: 'swrow' }, h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? '' : ' on'), onclick: () => { toggleTheme(false); pop.remove(); } }, '☀️ Light'), h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? ' on' : ''), onclick: () => { toggleTheme(true); pop.remove(); } }, '🌙 Dark'))));
+    h('div', { class: 'swrow' }, ...[['dots', '∴ Dots'], ['grid', '# Grid'], ['lines', '☰ Lines'], ['none', '▢ Plain']].map(([k, t]) => h('button', { class: 'pbtn' + ((b.pat || 'dots') === k ? ' on' : ''), onclick: () => set('pat', k) }, t)))));
 }
 function popover(anchor, content) {
   document.querySelectorAll('.pop').forEach(p => p.remove());
