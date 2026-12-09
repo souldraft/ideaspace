@@ -81,7 +81,7 @@ aside{background:#fff;border-right:1px solid var(--line);display:flex;flex-direc
 .tool.trash .ic{box-shadow:none;background:none}
 .divider{width:40px;height:1px;background:var(--line);margin:6px 0}
 #main{position:relative;overflow:hidden;min-width:0}
-#wrap{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch}
+#wrap{isolation:isolate;position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch}
 #sizer{position:relative}
 .cv{position:absolute;left:0;top:0;transform-origin:0 0;background-color:var(--bg);background-image:radial-gradient(#d2ccc4 1px,transparent 1.3px);background-size:22px 22px}
 .hint{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;color:var(--muted);pointer-events:none;max-width:420px}
@@ -103,6 +103,18 @@ input.plain{border:none;outline:none;background:transparent;width:100%;padding:0
 .lk-title{display:block;font-weight:600;font-size:15px;color:var(--accent2);text-decoration:underline;text-underline-offset:2px;word-break:break-word}
 .lk textarea{font-size:13.5px;color:#555;margin-top:6px;min-height:20px}
 .lk-img{display:block;width:100%;max-height:240px;object-fit:cover;border-radius:5px 5px 0 0;pointer-events:none;background:#f3f1ee}
+#viewer{position:fixed;top:0;right:0;bottom:0;width:min(760px,100%);background:#fff;box-shadow:-14px 0 44px rgba(0,0,0,.2);z-index:100000;display:flex;flex-direction:column;animation:vin .18s ease-out}
+#viewer.wide{width:100%}
+@keyframes vin{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
+#viewer .vbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+#viewer .vbar img{width:18px;height:18px;flex:none}
+#viewer .vt{flex:1;min-width:0}
+#viewer .vt b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viewer .vt span{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viewer .vnote{font-size:12.5px;color:var(--muted);padding:6px 14px;background:#faf8f5;border-bottom:1px solid var(--line)}
+#viewer iframe{flex:1;border:0;width:100%;background:#fff}
+.lk-wait{height:120px;border-radius:5px 5px 0 0;background:linear-gradient(90deg,#f3f1ee 0,#ebe7e1 50%,#f3f1ee 100%);background-size:200% 100%;animation:shim 1.2s linear infinite;display:grid;place-items:center;font-size:12.5px;color:#9a948d}
+@keyframes shim{to{background-position:-200% 0}}
 .lk-desc{font-size:13.5px;line-height:1.55;color:#4d4944;margin-top:10px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .sv-img{display:block;width:calc(100% + 32px);margin:-16px -16px 0;max-height:200px;object-fit:cover;border-radius:10px 10px 0 0}
 .sv-desc{font-size:13.5px;color:#5d5953;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -360,7 +372,7 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/ideaspace`,
   support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
 };
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.0.1';
 const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
 const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
 const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];
@@ -615,6 +627,7 @@ function openBoard(id) {
 }
 
 function render() {
+  setTimeout(autoPreviews, 300);
   renderCrumbs(); renderSpaces();
   const cv = canvas(); cv.innerHTML = '';
   const kids = children(cur).sort((a, b) => (a.z || 0) - (b.z || 0));
@@ -777,10 +790,11 @@ function cardEl(c) {
     el.append(ta('text', 'Start typing…'));
   } else if (c.type === 'link') {
     const host = hostOf(c.url), url = safeUrl(c.url);
-    if (safeUrl(c.img)) el.append(h('img', { class: 'lk-img', src: c.img, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload: sizeCanvas, onerror() { this.remove(); sizeCanvas(); } }));
+    if (safeUrl(c.img) || /^data:image\//.test(c.img || '')) el.append(h('img', { class: 'lk-img', src: c.img, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload: sizeCanvas, onerror() { this.remove(); sizeCanvas(); } }));
+    else if (PV_BUSY.has(c.id)) el.append(h('div', { class: 'lk-wait' }, 'Getting a preview…'));
     el.append(h('div', { class: 'lk' },
       h('div', { class: 'lk-top' }, url ? h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.style.visibility = 'hidden'; } }) : null, h('span', {}, c.url || host || '')),
-      h('a', { class: 'lk-title', href: url || '#', target: '_blank', rel: 'noopener noreferrer' }, c.title || c.url || 'Link'),
+      h('a', { class: 'lk-title', href: url || '#', target: '_blank', rel: 'noopener noreferrer', title: 'Click to view inside Ideaspace · Ctrl+click opens a browser tab', onclick(e) { if (!url || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openViewer(url, c.title); } }, c.title || c.url || 'Link'),
       c.desc ? h('div', { class: 'lk-desc' }, c.desc) : null,
       ta('text', 'Add a note…')));
   } else if (c.type === 'todo') {
@@ -876,7 +890,10 @@ function toolbar(c) {
   if (c.type === 'draw') tb.append(...dots(INK, c.color, v => upd('color', v), 'Colour'));
   if (c.type === 'note') Object.entries(NOTE_COLORS).forEach(([k, col]) => tb.append(h('button', { class: 'dot' + (c.color === k ? ' on' : ''), style: `background:${col}`, title: k, onclick: () => { c.color = k; save(); rerender(c.id); } })));
   if (c.type === 'link') {
-    if (safeUrl(c.url)) tb.append(h('button', { onclick: () => window.open(c.url, '_blank', 'noopener') }, 'Open ↗'));
+    if (safeUrl(c.url)) tb.append(
+      h('button', { title: 'View the page inside Ideaspace', onclick: () => openViewer(c.url, c.title) }, '👁 View'),
+      h('button', { title: 'Open in your browser', onclick: () => window.open(c.url, '_blank', 'noopener') }, 'Open ↗'),
+      h('button', { title: 'Get the picture and description again', onclick: () => { delete c.img; delete c.desc; fillPreview(c, true); } }, '↻ Preview'));
     tb.append(h('button', { onclick: async () => { const t = await ask('Rename link', 'Title', c.title || ''); if (t != null) { c.title = t; save(); rerender(c.id); } } }, 'Rename'));
   }
   const sel = h('select', { title: 'Move to another board or space' }, h('option', { value: '' }, 'Move to…'));
@@ -916,23 +933,84 @@ function addCard(type, x, y, props = {}) {
   const f = el && el.querySelector(type === 'todo' ? 'input.tt' : type === 'board' ? 'input.bt' : type === 'note' || type === 'shape' ? 'textarea' : type === 'frame' ? '.ftitle input' : null);
   f && f.focus();
 }
-/* Link previews (picture, title, description). The Save to Ideaspace button reads them from the page itself;
-   for pasted links the Windows app fetches them (a browser alone isn't allowed to read other sites). */
+/* Link previews (picture, title, description). The 📌 button reads them from the page itself. For links you add
+   by hand, the Windows app fetches them itself; otherwise Ideaspace asks microlink.io (a browser alone isn't
+   allowed to read other websites). If the page has no picture, a small screenshot of it is used instead.
+   Turn this off in ⚙ Settings → Link previews. */
 const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
+const previewsOn = () => localStorage.getItem('saveme.previews') !== 'off';
+const PV_BUSY = new Set();
+async function getJSON(url, opts = {}, ms = 20000) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  try { const r = await fetch(url, Object.assign({ signal: ac.signal }, opts)); return r.ok ? await r.json() : null; }
+  catch { return null; } finally { clearTimeout(t); }
+}
+async function pageShot(url) {
+  const j = await getJSON('https://api.microlink.io/?meta=false&screenshot=true&viewport.width=1280&viewport.height=800&url=' + encodeURIComponent(url), {}, 40000);
+  const shot = j && j.status === 'success' && j.data && j.data.screenshot && j.data.screenshot.url;
+  if (!safeUrl(shot)) return '';
+  try { // keep a small copy in the board, so the picture never expires
+    const b = await (await fetch(shot)).blob();
+    return await resizeImage(new File([b], 'shot.png', { type: b.type || 'image/png' }), 720);
+  } catch { return shot; }
+}
 async function getPreview(url) {
-  if (!store.desktop || !safeUrl(url)) return null;
-  try {
-    const r = await fetch('/api/preview?url=' + encodeURIComponent(url), { headers: { 'X-SaveMe': '1' } });
-    return r.ok ? r.json() : null;
-  } catch { return null; }
+  if (!safeUrl(url)) return null;
+  let p = store.desktop ? await getJSON('/api/preview?url=' + encodeURIComponent(url), { headers: { 'X-SaveMe': '1' } }) : null;
+  p = p || {};
+  if (!previewsOn()) return p.title || p.img ? p : null;
+  if (!safeUrl(p.img) || !p.desc) {
+    const j = await getJSON('https://api.microlink.io/?url=' + encodeURIComponent(url));
+    const d = j && j.status === 'success' ? j.data || {} : {};
+    p = { title: p.title || d.title || '', desc: p.desc || d.description || '', img: safeUrl(p.img) ? p.img : (d.image && d.image.url) || '' };
+  }
+  if (!safeUrl(p.img)) p.img = await pageShot(url);
+  return p.title || p.desc || p.img ? p : null;
 }
-async function fillPreview(c) {
-  const id = c.id, p = await getPreview(c.url); c = S.cards[id]; if (!p || !c) return; // S may have been reloaded meanwhile
-  if (p.img && safeUrl(p.img)) c.img = p.img;
-  if (p.desc && !c.desc) c.desc = clean(p.desc).slice(0, 400);
-  if (p.title && (!c.title || c.title === hostOf(c.url))) c.title = clean(p.title).slice(0, 200);
-  save(); rerender(c.id);
+async function fillPreview(c, manual) {
+  const id = c.id; c.pv = 1;
+  PV_BUSY.add(id); rerender(id);
+  const p = await getPreview(c.url);
+  PV_BUSY.delete(id); c = S.cards[id]; // S may have been reloaded meanwhile
+  if (!c) return;
+  c.pv = 1;
+  if (p) {
+    if (p.img && (safeUrl(p.img) || /^data:image\//.test(p.img))) c.img = p.img;
+    if (p.desc && !c.desc) c.desc = clean(p.desc).slice(0, 400);
+    if (p.title && (!c.title || c.title === hostOf(c.url) || c.title === c.url)) c.title = clean(p.title).slice(0, 200);
+  } else if (manual) toast(previewsOn() ? 'No preview found for this page' : 'Link previews are off (⚙ Settings)');
+  save(); rerender(id);
 }
+// Links saved before previews existed (or by hand in an older version) get one the first time they're shown.
+let pvRunning = false;
+async function autoPreviews() {
+  if (pvRunning || !previewsOn()) return;
+  const todo = children(cur).filter(c => c.type === 'link' && !c.img && !c.pv && safeUrl(c.url));
+  if (!todo.length) return;
+  pvRunning = true;
+  for (const c of todo.slice(0, 8)) if (S.cards[c.id] && !S.cards[c.id].pv) await fillPreview(S.cards[c.id]);
+  pvRunning = false;
+}
+
+/* Viewer: opens a link in a panel inside Ideaspace instead of a new browser window. */
+function openViewer(url, title) {
+  if (!safeUrl(url)) return;
+  closeViewer();
+  const frame = h('iframe', { src: url, referrerPolicy: 'no-referrer', allow: 'fullscreen; clipboard-write', title: title || url });
+  const panel = h('div', { id: 'viewer' },
+    h('div', { class: 'vbar' },
+      h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.style.visibility = 'hidden'; } }),
+      h('div', { class: 'vt' }, h('b', {}, title || hostOf(url)), h('span', {}, url)),
+      h('button', { class: 'btn', title: 'Wider / narrower', onclick: () => panel.classList.toggle('wide') }, '⤢'),
+      h('button', { class: 'btn', onclick: () => window.open(url, '_blank', 'noopener') }, 'Open in browser ↗'),
+      h('button', { class: 'btn', title: 'Close (Esc)', onclick: closeViewer }, '✕')),
+    h('div', { class: 'vnote' }, 'Some websites (Google, YouTube, banks, social media…) don’t allow being shown inside other apps. If the page stays blank, use “Open in browser ↗”.'),
+    frame);
+  document.body.append(panel);
+  document.addEventListener('keydown', viewerKey, true);
+}
+function viewerKey(e) { if (e.key === 'Escape' && $('#viewer')) { e.stopPropagation(); closeViewer(); } }
+function closeViewer() { const v = $('#viewer'); if (v) v.remove(); document.removeEventListener('keydown', viewerKey, true); }
 function viewCenter() { const w = $('#wrap'); return { x: (w.scrollLeft + w.clientWidth / 2) / zoom - 140 + (Math.random() * 60 - 30), y: (w.scrollTop + w.clientHeight / 2) / zoom - 80 + (Math.random() * 60 - 30) }; }
 let pendingImagePos = null;
 async function addImages(files, pos) {
@@ -1100,6 +1178,10 @@ function openSettings() {
     h('p', { style: 'font-size:12.5px' }, 'Tip: select some text on the page first and it is saved as a note with the link. Bookmarks bar hidden? Press Ctrl+Shift+B (⌘+Shift+B on Mac).'),
     store.desktop ? h('p', { class: 'warn', style: 'background:#eaf6ee;border-color:#b7e1c4;color:#1d5a32!important' }, 'You are using the Ideaspace desktop app. This button saves straight into it, as long as Ideaspace is running (look for its icon near the clock). Your boards are kept in a file on this PC.') : null,
     isFile ? h('p', { class: 'warn' }, 'You opened Ideaspace as a local file. Websites are not allowed to open local files, so the bookmark button only works once Ideaspace is online (e.g. GitHub Pages). Until then use “Save link” in the left toolbar.') : null,
+    h('h4', {}, 'Link previews'),
+    h('label', { style: 'display:flex;gap:10px;align-items:flex-start;cursor:pointer' },
+      h('input', { type: 'checkbox', checked: previewsOn(), style: 'width:18px;height:18px;margin-top:3px;flex:none', onchange(e) { localStorage.setItem('saveme.previews', e.target.checked ? 'on' : 'off'); toast(e.target.checked ? 'Link previews are on' : 'Link previews are off'); } }),
+      h('span', {}, 'Show a picture and description for links you add by hand. To get them, Ideaspace sends the link’s web address (only that) to microlink.io' + (store.desktop ? ' when the desktop app can’t find a picture itself' : '') + '. Links saved with the 📌 button don’t need this.')),
     h('h4', {}, 'Install as an app'),
     h('p', {}, 'Chrome / Edge: press “⬇ Install app” at the top (or the install icon in the address bar). iPhone / iPad: Share → Add to Home Screen. Windows: you can also download Ideaspace.exe from the website.'),
     h('h4', {}, 'Backup'),
@@ -1740,7 +1822,7 @@ function initSaveView() {
       const full = /^https?:\/\//i.test(u) ? u : 'https://' + u;
       if (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(full)) makeCard('image', target, { src: full, text: t || n });
       else {
-        if (!img && store.desktop) { const p = await getPreview(full); if (p) { img = safeUrl(p.img) || ''; desc = desc || clean(p.desc).slice(0, 400); } }
+        if (!img) { const p = await getPreview(full); if (p) { img = safeUrl(p.img) || ''; desc = desc || clean(p.desc).slice(0, 400); } }
         makeCard('link', target, { url: full, title: t || hostOf(full), text: n, img: full === url ? img : '', desc: full === url ? desc : '' });
       }
     } else makeCard('note', target, { text: [t, n].filter(Boolean).join('\n\n') });

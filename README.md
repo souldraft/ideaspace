@@ -22,6 +22,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 |---|---|
 | **📌 Save from any website** | The 📌 Ideaspace bookmark button saves the page you're on — with its picture, title and description — into the board you choose. Selected text comes along as a note. No extension needed |
 | **🗂️ Spaces and boards** | Tabs at the top for separate spaces (Work, Study, Personal…). Double-click a tab to rename it. Boards inside boards, with no limit |
+| **👁 Link viewer** | Click a link to read the page in a panel next to your board. **Open in browser ↗** or Ctrl+click opens a browser tab |
 | **📝 Cards** | Notes (6 colours), links, to-do lists, images and boards. Drag anywhere, resize, paste or drop in links and pictures |
 | **🧠 Mind maps** | Drag a card's ⊕ handle onto another card to connect them, or onto empty space to grow a new idea. <kbd>Tab</kbd> adds a connected idea, <kbd>Enter</kbd> a sibling. Lines can be curved or straight, dashed, coloured, labelled, with or without arrows |
 | **✏️ Draw** | Rectangle, diamond, ellipse, text and a freehand pen, with an optional hand-drawn look |
@@ -84,6 +85,7 @@ Get-FileHash .\Ideaspace.exe -Algorithm SHA256
 
 - **No account, no tracking, no ads, no analytics.** Ideaspace has no server that holds your data.
 - **Your boards stay on your device:** in your browser's storage (IndexedDB), or in a file on your PC with the Windows app.
+- **Link previews for links you add by hand:** to show a picture and description, Ideaspace sends that link's web address (only the address) to [microlink.io](https://microlink.io). Links saved with the 📌 button don't need this. Turn it off in ⚙ Settings → Link previews.
 - **Site icons** on link cards are loaded from each website itself (`https://site/favicon.ico`), not from a third-party icon service, so nobody else learns what you save.
 - **Link previews** in the Windows app are fetched by your own PC, only from public websites.
 - **The tip QR code** is drawn by a small library loaded from jsDelivr, only when you open the tip window.

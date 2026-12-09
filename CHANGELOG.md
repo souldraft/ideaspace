@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1 — 2026-12-09
+- **Previews for links you add by hand:** links you paste or add with the Link tool now get the page's picture, title and description too. If a page has no picture, a small screenshot of it is shown. Older links without a picture get one the first time you open their board. **↻ Preview** on a link's toolbar fetches it again. You can turn this off in ⚙ Settings → Link previews.
+- **View links inside Ideaspace:** clicking a link opens the page in a panel next to your board, instead of a new browser window. **Open in browser ↗** (or Ctrl+click) still opens a browser tab. Some sites (Google, YouTube, banks, social media) don't allow this; use Open in browser for those.
+- **Fix:** cards could appear on top of windows and panels.
+
 ## 2.0.0 — 2026-12-09 — Save Me is now Ideaspace
 **Collect → Connect → Present.** Save Me grows from a link saver into a visual workspace.
 - **New name and logo: Ideaspace.** The site moves to https://souldraft.github.io/ideaspace/ (old addresses forward there). Your boards are kept: in the browser nothing changes, and the Windows app copies your Save Me boards over the first time it starts.
