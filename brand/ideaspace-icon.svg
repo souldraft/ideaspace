@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Ideaspace</title>
+  <rect width="512" height="512" rx="116" fill="#F15A24"/>
+  <g fill="#FFFFFF">
+    <rect x="100" y="124" width="140" height="108" rx="22"/>
+    <rect x="272" y="124" width="140" height="108" rx="22"/>
+    <rect x="100" y="280" width="140" height="108" rx="22"/>
+  </g>
+  <g stroke="#FFFFFF" stroke-width="16" stroke-linecap="round">
+    <line x1="240" y1="178" x2="272" y2="178"/>
+    <line x1="170" y1="232" x2="170" y2="280"/>
+    <line x1="240" y1="334" x2="270" y2="334"/>
+  </g>
+  <path d="M342 262 Q342 334 414 334 Q342 334 342 406 Q342 334 270 334 Q342 334 342 262 Z" fill="#FFE9A8"/>
+</svg>
