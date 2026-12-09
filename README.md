@@ -26,10 +26,11 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **📝 Cards** | Notes (6 colours), links, to-do lists, images and boards. Drag anywhere, resize, paste or drop in links and pictures |
 | **🧠 Mind maps** | Every card has a ⊕ on each side: click one to add a connected idea above, below, left or right, or drag it onto another card to connect them. <kbd>Tab</kbd> adds a connected idea, <kbd>Enter</kbd> a sibling. Lines can be curved or straight, dashed, coloured, labelled, with or without arrows |
 | **🔲 Select many** | Drag left → right for a blue window (cards fully inside) or right → left for a green crossing box (anything it touches). Move the group, trash it, or send it to another board, space or slide with **Move to…** |
+| **⇩ Export** | PDF (whole board or slides), PNG (standard or 3× high quality), SVG — or as a document: Word .docx, web page .html, Markdown, plain text, optionally with the boards inside. Made in your browser, nothing uploaded |
 | **⟳ Updates** | The **Update** button (above Trash) shows a red number when a newer Ideaspace is out. Click it to read what's new and update in one click — or let it update by itself while the tab is in the background. The Windows app gets a download link |
 | **GitHub & Support** | The GitHub button lists all my free projects. **Support** has two tabs: get help (opens a GitHub issue) and tip the developer |
 | **✏️ Draw** | Rectangle, diamond, ellipse, text and a freehand pen, with an optional hand-drawn look |
-| **▶️ Present** | Frames are slides. **▶ Present** plays them full screen with smooth zooms (arrow keys, Esc). **⎙ PDF** saves them as a slide PDF. Frame sizes 16:9, 4:3, 1:1 and A4 |
+| **▶️ Present** | Frames are slides. **▶ Present** plays them full screen with smooth zooms (arrow keys, Esc). **⇩ Export → PDF — slides** (or ⎙ PDF while presenting) saves them as a slide PDF. Frame sizes 16:9, 4:3, 1:1 and A4 |
 | **✨ Templates** | Mind map · Pitch deck (11 slides) · Project plan · Learning journal · Mood board · **＋ Create your own:** save any board as a reusable template |
 | **📈 Growth** | Boards, links, ideas and connections you've made, your streak, top sites, and a 26-week heatmap |
 | **↶ Undo / redo** | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> for every change |

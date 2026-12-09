@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.0 — 2026-12-10
+- **Export** (top right, replaces the PDF button) — everything in one menu:
+  - *The board as it looks:* **PDF of the whole board** on one page, **PDF of the slides** (one page per frame), **PNG picture**, **PNG high quality** (3× sharper) and **SVG**. Link pictures, images, lines and hand-drawn shapes are all included.
+  - *As a document, top to bottom:* **Word (.docx)** with real headings, links and checklists · **Web page (.html)** with pictures · **Markdown (.md)** for Notion, Obsidian and GitHub · **Plain text (.txt)**. Slides become sections in order, connections are listed, and a switch adds the boards inside.
+- Everything is made in your browser — nothing is uploaded.
+
 ## 2.6.0 — 2026-12-10
 - **Your own templates:** open **Templates** and press **＋ Create your own** to save the board you're on — its cards, lines, shapes, slides and the boards inside it — as a template. It appears under *Your templates*; click it any time to get a fresh copy as a new board. Hover a template to rename ✎ or delete 🗑 it. Your templates are saved with your boards, so backups and the Windows app include them.
 
