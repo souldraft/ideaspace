@@ -30,7 +30,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **GitHub & Support** | The GitHub button lists all my free projects. **Support** has two tabs: get help (opens a GitHub issue) and tip the developer |
 | **✏️ Draw** | Rectangle, diamond, ellipse, text and a freehand pen, with an optional hand-drawn look |
 | **▶️ Present** | Frames are slides. **▶ Present** plays them full screen with smooth zooms (arrow keys, Esc). **⎙ PDF** saves them as a slide PDF. Frame sizes 16:9, 4:3, 1:1 and A4 |
-| **✨ Templates** | Mind map · Pitch deck (11 slides) · Project plan · Learning journal · Mood board |
+| **✨ Templates** | Mind map · Pitch deck (11 slides) · Project plan · Learning journal · Mood board · **＋ Create your own:** save any board as a reusable template |
 | **📈 Growth** | Boards, links, ideas and connections you've made, your streak, top sites, and a 26-week heatmap |
 | **↶ Undo / redo** | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> for every change |
 | **🔍 Search, Unsorted, Trash** | Find anything across all boards; things saved without a board land in Unsorted; deleted cards can be restored |

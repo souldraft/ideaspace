@@ -312,6 +312,14 @@ body.penmode .card{pointer-events:none}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
 .tcard{border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;background:#fff;text-align:left}
 .tcard:hover{border-color:var(--accent);box-shadow:0 0 0 2px #ffd8c8}
+.tcard.add{border:2px dashed #e6c3b2;background:#fffaf7;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.tcard.add .ti{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;font-size:28px;line-height:38px;text-align:center;font-weight:300}
+.tcard.mine{position:relative}
+.tcard .tact{position:absolute;top:8px;right:8px;display:none;gap:2px}
+.tcard.mine:hover .tact{display:flex}
+.tcard .tact span{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:13px;background:#f4f2ef}
+.tcard .tact span:hover{background:#e9e5e0}
+.tsec{margin:18px 0 8px;font-size:12px;letter-spacing:.06em;color:#8a8580;font-weight:700}
 .tcard .ti{font-size:26px}.tcard b{display:block;margin:6px 0 2px;font-size:15px}.tcard small{color:var(--muted);font-size:12.5px;line-height:1.4;display:block}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 16px}
 .stat{background:#f7f5f2;border-radius:10px;padding:10px 12px}.stat b{display:block;font-size:22px}.stat span{color:var(--muted);font-size:12.5px}
@@ -409,7 +417,7 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/ideaspace`,
   support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
 };
-const APP_VERSION = '2.5.0';
+const APP_VERSION = '2.6.0';
 const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
 const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
 const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];
@@ -1706,6 +1714,7 @@ function initApp() {
 function migrate(s) {
   if (!s.spaces || !s.spaces.length) s.spaces = [{ id: 'home', name: 'Space 1' }];
   if (!s.conns) s.conns = {};
+  if (!Array.isArray(s.myTemplates)) s.myTemplates = [];
   return s;
 }
 // Icon of the site itself, asked straight from that site (no third-party icon service sees what you save)
@@ -1992,11 +2001,47 @@ const TEMPLATES = [
   } },
 ];
 function openTemplates() {
-  const grid = h('div', { class: 'tgrid' });
+  const grid = h('div', { class: 'tgrid' }), mine = h('div', { class: 'tgrid' });
   let close;
+  const fillMine = () => {
+    mine.replaceChildren(h('button', { class: 'tcard add', title: 'Save the board you are on as a template you can reuse', onclick: async () => { if (await saveAsTemplate()) fillMine(); } },
+      h('div', { class: 'ti' }, '+'), h('b', {}, 'Create your own'), h('small', {}, `Save “${boardTitle(cur === 'unsorted' ? curSpace : cur)}” as a template to reuse any time.`)));
+    S.myTemplates.slice().sort((a, b) => b.created - a.created).forEach(t => mine.append(h('div', { class: 'tcard mine', role: 'button', tabindex: 0, onclick: () => { close(); useMyTemplate(t); } },
+      h('div', { class: 'tact' },
+        h('span', { title: 'Rename', onclick: async e => { e.stopPropagation(); const n = await ask('Rename template', 'Name', t.title); if (n) { t.title = n.slice(0, 60); save(); fillMine(); } } }, '✎'),
+        h('span', { title: 'Delete template', onclick: e => { e.stopPropagation(); if (confirm(`Delete the template “${t.title}”? Boards you already made from it stay.`)) { S.myTemplates = S.myTemplates.filter(x => x !== t); save(); fillMine(); } } }, '🗑')),
+      h('div', { class: 'ti' }, t.icon || '⭐'), h('b', {}, t.title), h('small', {}, `${t.cards.length} card${t.cards.length === 1 ? '' : 's'} · saved ${new Date(t.created).toLocaleDateString()}`))));
+  };
   TEMPLATES.forEach(t => grid.append(h('button', { class: 'tcard', onclick: () => { close(); useTemplate(t); } }, h('div', { class: 'ti' }, t.icon), h('b', {}, t.title), h('small', {}, t.desc))));
-  close = modal('Start from a template', h('div', {}, h('p', {}, 'Each template becomes a new board here, ready to edit.'), grid));
+  fillMine();
+  close = modal('Start from a template', h('div', {}, h('p', {}, 'Each template becomes a new board here, ready to edit.'),
+    h('div', { class: 'tsec' }, 'YOUR TEMPLATES'), mine, h('div', { class: 'tsec' }, 'READY-MADE'), grid));
   const m = document.querySelectorAll('.modal'); m[m.length - 1].classList.add('wide');
+}
+/* Your own templates: a copy of a board (and the boards inside it), kept with your data so backups include them. */
+async function saveAsTemplate() {
+  const root = cur === 'unsorted' ? curSpace : cur;
+  const ids = descendants(root).filter(id => S.cards[id] && !S.cards[id].trashed && alive(S.cards[id]));
+  if (!ids.length) { toast('This board is empty — add some cards first, then save it as a template.'); return false; }
+  const rb = S.cards[root];
+  const name = await ask('Save this board as a template', 'Template name', boardTitle(root));
+  if (!name) return false;
+  const set = new Set(ids);
+  const cards = ids.map(id => { const c = JSON.parse(JSON.stringify(S.cards[id])); if (c.board === root) c.board = '@root'; delete c.trashed; return c; });
+  const conns = Object.values(S.conns).filter(k => set.has(k.from) && set.has(k.to)).map(k => JSON.parse(JSON.stringify(k)));
+  S.myTemplates.push({ id: 't' + uid(), title: name.slice(0, 60), icon: (rb && rb.icon) || '⭐', color: (rb && rb.color) || '#f0b44c', created: Date.now(), cards, conns });
+  save(); toast(`Saved “${name}” as a template. Find it under Templates → Your templates.`);
+  return true;
+}
+function useMyTemplate(t) {
+  if (cur === 'unsorted') { openBoard(curSpace); return setTimeout(() => useMyTemplate(t), 50); }
+  const b = makeCard('board', cur, Object.assign({ title: t.title, icon: t.icon, color: t.color }, freeSpot(cur)));
+  const map = { '@root': b.id }; t.cards.forEach(c => map[c.id] = uid());
+  const now = Date.now();
+  t.cards.forEach(c => { const n = JSON.parse(JSON.stringify(c)); n.id = map[c.id]; n.board = map[c.board] || b.id; n.created = now; S.cards[n.id] = n; maxZ = Math.max(maxZ, n.z || 0); });
+  t.conns.forEach(k => { const id = uid(); S.conns[id] = Object.assign(JSON.parse(JSON.stringify(k)), { id, from: map[k.from], to: map[k.to] }); });
+  save(); openBoard(b.id);
+  setTimeout(() => { zoomFit(); toast(`“${t.title}” is ready — a fresh copy you can change freely.`); }, 80);
 }
 function useTemplate(t) {
   if (cur === 'unsorted') { openBoard(curSpace); return setTimeout(() => useTemplate(t), 50); }

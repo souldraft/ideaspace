@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.6.0 — 2026-12-10
+- **Your own templates:** open **Templates** and press **＋ Create your own** to save the board you're on — its cards, lines, shapes, slides and the boards inside it — as a template. It appears under *Your templates*; click it any time to get a fresh copy as a new board. Hover a template to rename ✎ or delete 🗑 it. Your templates are saved with your boards, so backups and the Windows app include them.
+
 ## 2.5.0 — 2026-12-10
 - **Excel-style bottom bar:** Spaces are now tabs along the bottom edge, like sheets in Excel — the open space is a white tab with an orange top line, **+** adds a space, double-click renames. Zoom, fit, undo/redo and Growth sit on the right end of the same bar, so the board itself stays clear. More buttons can be added to this bar later.
 
