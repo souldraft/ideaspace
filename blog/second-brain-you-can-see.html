@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A second brain you can see — the story behind Ideaspace</title>
+<meta name="description" content="Why saving bookmarks isn't the same as knowing, what 80 years of thinking tools teach us, and how Ideaspace turns collecting into connecting and presenting.">
+<meta name="theme-color" content="#f15a24">
+<meta property="og:title" content="A second brain you can see — the story behind Ideaspace">
+<meta property="og:description" content="From the bookmark graveyard to collect → connect → present.">
+<meta property="og:image" content="https://souldraft.github.io/ideaspace/docs/screenshot-mindmap.png">
+<link rel="icon" href="../brand/favicon-48.png">
+<style>
+:root{--accent:#f15a24;--accent2:#d9481a;--ink:#24221f;--muted:#6f6a64;--bg:#faf8f5;--line:#ebe6df}
+*{box-sizing:border-box}
+body{margin:0;font:18px/1.75 Georgia,"Iowan Old Style","Times New Roman",serif;color:var(--ink);background:var(--bg)}
+nav{position:sticky;top:0;z-index:10;background:rgba(250,248,245,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+nav .in{max-width:1000px;margin:0 auto;padding:0 22px;display:flex;align-items:center;gap:20px;height:60px}
+nav a{color:var(--muted);text-decoration:none;font-weight:600;font-size:15px}
+nav .brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:800;font-size:18px}
+nav .brand img{width:30px;height:30px}
+nav .sp{flex:1}
+nav .cta{background:var(--accent);color:#fff;padding:8px 14px;border-radius:9px}
+article{max-width:720px;margin:0 auto;padding:56px 22px 40px}
+.kicker{font:700 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent)}
+h1{font-size:clamp(34px,5.5vw,50px);line-height:1.1;margin:14px 0 14px;letter-spacing:-.8px}
+.dek{font-size:21px;color:var(--muted);margin:0 0 20px}
+.byline{font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:30px}
+h2{font:800 28px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;margin:46px 0 10px;letter-spacing:-.3px}
+h3{font:700 19px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;margin:26px 0 4px}
+p{margin:0 0 18px}
+a{color:var(--accent2)}
+blockquote{margin:26px 0;padding:4px 0 4px 22px;border-left:4px solid var(--accent);font-size:22px;color:#3d3a36;font-style:italic}
+figure{margin:30px -40px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;overflow:hidden}
+figure img{display:block;width:100%;border-radius:8px}
+figcaption{font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--muted);margin-top:10px;text-align:center}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin:26px 0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-size:16px;line-height:1.6}
+.box b{color:var(--accent2)}
+ul,ol{padding-left:24px;margin:0 0 18px}
+li{margin:6px 0}
+table{width:100%;border-collapse:collapse;font:15.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;margin:10px 0 24px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700}
+.refs{font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--muted)}
+.refs li{margin:8px 0}
+.end{margin:40px 0 0;padding:26px;border-radius:14px;background:#fff3c4;border:1px solid #f0c64a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-size:16px}
+.end a.btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:9px;margin-top:6px}
+footer{max-width:720px;margin:0 auto;padding:30px 22px 50px;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--muted);border-top:1px solid var(--line)}
+footer a{color:var(--muted)}
+@media (max-width:820px){figure{margin:26px 0}}
+</style>
+</head>
+<body>
+<nav><div class="in">
+  <a class="brand" href="../"><img src="../brand/icon-64.png" alt="">Ideaspace</a>
+  <span class="sp"></span>
+  <a href="../#how">How it works</a>
+  <a href="https://github.com/souldraft/ideaspace">GitHub</a>
+  <a class="cta" href="../app/">Open Ideaspace</a>
+</div></nav>
+
+<article>
+  <div class="kicker">The story behind Ideaspace</div>
+  <h1>A second brain you can see</h1>
+  <p class="dek">Why saving bookmarks isn't the same as knowing, what eighty years of thinking tools can teach us, and how one small app tries to turn collecting into connecting and presenting.</p>
+  <div class="byline">By Shiva Kaja (souldraft) · December 2026 · about 12 minutes</div>
+
+  <h2>The bookmark graveyard</h2>
+  <p>It starts with good intentions. You find a great article about a Revit plugin, a clear video about ISO 19650, a tool someone recommended, a picture that sparks an idea. You press the star. <em>I'll come back to this.</em></p>
+  <p>You do the same tomorrow, and the day after. A few months later the bookmarks bar is a wall of tiny icons, the "Other bookmarks" folder holds hundreds of links, and when you finally need that one article, you search the web for it again — because finding it again is faster than finding it in your own collection.</p>
+  <p>That was my problem, day after day. Saving felt productive, but the things I saved weren't becoming knowledge. They were sitting in a list, out of sight, cut off from the reason I saved them. Ideaspace began as a fix for exactly that: a place where saved things stay <em>visible</em>, next to the notes and ideas they belong to.</p>
+
+  <h2>Collecting is not knowing</h2>
+  <p>There is a name for this trap. In 2014 the writer Christian Tietze called it the <a href="https://zettelkasten.de/posts/collectors-fallacy/">collector's fallacy</a>: the feeling that gathering information is the same as learning it. Downloading a paper, saving a video or bookmarking a page gives a small rush of progress, but nothing has happened in your head yet.</p>
+  <blockquote>A saved link is a promise to think later. Most of those promises are never kept.</blockquote>
+  <p>The fix isn't to stop saving. It's to give every saved thing a <em>next step</em>: a place on a map, a connection to something you already know, and eventually a moment where you use it — in a decision, a design, a presentation. That's the whole idea of Ideaspace in one sentence.</p>
+
+  <h2>Eighty years of thinking on paper</h2>
+  <p>None of this is new. People have been building "outside brains" for a long time, and each of them got one important thing right.</p>
+  <h3>1945: the memex and the trail</h3>
+  <p>In his essay <a href="https://www.theatlantic.com/magazine/archive/1945/07/as-we-may-think/303881/">"As We May Think"</a>, the engineer Vannevar Bush imagined the <em>memex</em>, a desk that would store a person's books, records and notes. The key idea wasn't storage — it was the <em>trail</em>: tying two items together so one leads you to the other, the way the mind jumps by association. Every link between cards in Ideaspace is a small trail.</p>
+  <h3>Luhmann's slip box</h3>
+  <p>The German sociologist Niklas Luhmann kept a <a href="https://en.wikipedia.org/wiki/Zettelkasten">Zettelkasten</a> ("slip box") of roughly 90,000 index cards. Each card held one idea, and cards pointed to other cards. He credited this web of notes with helping him write dozens of books. The <a href="https://niklas-luhmann-archiv.de/">Luhmann archive</a> has scanned it, and it's worth a look: it's less a filing cabinet than a conversation partner. The lesson: <b>the value is in the connections, not the pile.</b></p>
+  <h3>Mind maps</h3>
+  <p>In the 1970s the British author Tony Buzan made <a href="https://en.wikipedia.org/wiki/Mind_map">mind maps</a> popular: one central idea, branches radiating out, keywords and colours instead of long sentences. Tools like XMind later brought them to the screen. The lesson: <b>a picture of how ideas relate is easier to hold in your head than a list.</b></p>
+  <h3>Boards and whiteboards</h3>
+  <p>Designers have always pinned things to walls. Apps like Milanote turned the mood board into a digital canvas, and Excalidraw showed that a slightly messy, hand-drawn look makes people more willing to sketch freely. The lesson: <b>where you put something is part of what it means.</b></p>
+
+  <h2>Why seeing helps you remember</h2>
+  <p>There are good reasons these tools work. I'm not a scientist, so here are the ideas in plain words, with links if you want to dig deeper.</p>
+  <ul>
+    <li><b>Places are easy to remember.</b> The <a href="https://en.wikipedia.org/wiki/Method_of_loci">method of loci</a> — the "memory palace" — goes back to ancient Greece and Rome: you remember things by imagining them placed along a familiar route. A board works the same way. You remember that the cost estimate was <em>top right, next to the red diamond</em>.</li>
+    <li><b>Words plus pictures beat words alone.</b> Psychologist Allan Paivio's <a href="https://en.wikipedia.org/wiki/Dual-coding_theory">dual-coding theory</a> suggests we store words and images in partly separate ways, so information that has both has two ways back into memory. A link card with the page's picture is easier to recognise than a title in a list.</li>
+    <li><b>Doing it yourself makes it stick.</b> The <a href="https://en.wikipedia.org/wiki/Generation_effect">generation effect</a> describes how we remember things better when we produce them ourselves rather than just read them. Drawing a line between two ideas and labelling it "leads to" or "depends on" is a tiny act of generation.</li>
+  </ul>
+
+  <h2>Collect → Connect → Present</h2>
+  <p>Putting it all together gave me three verbs. Ideaspace is built around them, in this order.</p>
+  <figure>
+    <svg viewBox="0 0 680 200" width="100%" role="img" aria-label="Collect, then connect, then present">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L8 5L1 9" fill="none" stroke="#8a8580" stroke-width="1.6"/></marker></defs>
+      <g font-family="-apple-system,Segoe UI,Arial,sans-serif" text-anchor="middle">
+        <rect x="20" y="40" width="180" height="120" rx="14" fill="#fff4bf" stroke="#e8cf6a"/>
+        <text x="110" y="88" font-size="22" font-weight="700" fill="#24221f">Collect</text>
+        <text x="110" y="114" font-size="14" fill="#6f6a64">links · notes · images</text>
+        <rect x="250" y="40" width="180" height="120" rx="14" fill="#dbe9fd" stroke="#9fc0ee"/>
+        <text x="340" y="88" font-size="22" font-weight="700" fill="#24221f">Connect</text>
+        <text x="340" y="114" font-size="14" fill="#6f6a64">mind maps · diagrams</text>
+        <rect x="480" y="40" width="180" height="120" rx="14" fill="#def3d4" stroke="#a6d39a"/>
+        <text x="570" y="88" font-size="22" font-weight="700" fill="#24221f">Present</text>
+        <text x="570" y="114" font-size="14" fill="#6f6a64">frames · slides · PDF</text>
+        <line x1="204" y1="100" x2="244" y2="100" stroke="#8a8580" stroke-width="2" marker-end="url(#ar)"/>
+        <line x1="434" y1="100" x2="474" y2="100" stroke="#8a8580" stroke-width="2" marker-end="url(#ar)"/>
+      </g>
+    </svg>
+    <figcaption>Each step gives what you saved a job to do.</figcaption>
+  </figure>
+
+  <h3>1. Collect — without losing context</h3>
+  <p>The 📌 Ideaspace button sits in your bookmarks bar like any bookmark, so it works in every browser without an extension. One click saves the page you're on — with its picture, title and description — into the board you choose. Select some text first, and the quote comes along as a note. Because the card shows the page's own picture, you recognise it later at a glance.</p>
+  <p>Spaces (the tabs at the top) keep different parts of life apart: work, study, a side project. Inside a space, boards can hold boards, as deep as you like.</p>
+
+  <h3>2. Connect — make the map</h3>
+  <p>Every card has a small ⊕ handle. Drag it onto another card to connect them; let go on empty space to grow a new idea right there. While typing in a note, press <b>Tab</b> to add a connected idea — the way mind-map apps work. Lines can be curved or straight, have arrows or not, be dashed, coloured and labelled.</p>
+  <p>For diagrams there are rectangles, diamonds, ellipses, text and a freehand pen, with an optional hand-drawn style. It sounds like decoration, but it matters: a rough sketch says "this is a draft, change it", and that invites thinking.</p>
+  <figure>
+    <img src="../docs/screenshot-bim.png" alt="Hand-drawn ISO 19650 information requirements diagram in Ideaspace">
+    <figcaption>The ISO 19650 information requirements template: OIR feeds PIR and AIR, which feed the EIR; the team's BEP produces the PIM, which becomes the AIM at handover.</figcaption>
+  </figure>
+
+  <h3>3. Present — the real test of understanding</h3>
+  <p>The fastest way to find out whether you understand something is to explain it to someone else. Richard Feynman's name is often attached to this idea — explain it in simple words, and the gaps show up immediately.</p>
+  <p>So in Ideaspace, any part of a board can become a slide. Draw a <b>frame</b> around it, press <b>▶ Present</b>, and the board turns into a full-screen presentation that glides from frame to frame. No copying into a separate slide program, no second version that goes out of date. The Pitch deck template gives you eleven ready-made slides, and <b>⎙ PDF</b> saves them for sending.</p>
+  <figure>
+    <img src="../docs/screenshot-present.png" alt="Presenting a slide full screen in Ideaspace">
+    <figcaption>The same board, presented. Arrow keys move between frames.</figcaption>
+  </figure>
+
+  <h2>Seeing how far you've come</h2>
+  <p>There is one more piece, and it's the one I care about most. In their research for <a href="https://hbr.org/2011/05/the-power-of-small-wins">"The Power of Small Wins"</a>, Teresa Amabile and Steven Kramer found that the feeling of making progress in meaningful work is one of the strongest everyday motivators.</p>
+  <p>Knowledge work hides progress. Nobody sees the hundred articles you read or the diagrams you drew. So Ideaspace has a <b>📈 Growth</b> page: how many boards, links, ideas and connections you have, a streak, and a six-month heatmap of what you added each day. It's a quiet reminder that you've been building something — and it makes it easy to remember, and show, how much you learned on your own.</p>
+
+  <h2>How it's built — and why</h2>
+  <div class="box">
+    <b>Local-first.</b> Your boards live on your device (in the browser, or in a file with the Windows app). There's no account and no server holding your data — an approach described well in Ink &amp; Switch's essay <a href="https://www.inkandswitch.com/local-first/">"Local-first software"</a>.<br><br>
+    <b>Private.</b> No tracking, no ads. Even the little website icons are fetched from the sites themselves, so no third-party service learns what you save.<br><br>
+    <b>Free and open.</b> Every feature is free, and the code is open source under the MIT License. Tips are welcome but unlock nothing.<br><br>
+    <b>Everywhere.</b> One web app for Chrome, Edge, Firefox, Safari, Opera and Brave, installable on phones and desktops, plus a small Windows app.
+  </div>
+
+  <h2>Where it fits</h2>
+  <p>Ideaspace doesn't try to beat the specialists at their own game. It tries to keep the three steps in one place, so nothing gets lost between apps.</p>
+  <table>
+    <tr><th>You might use…</th><th>Great at</th><th>Ideaspace's take</th></tr>
+    <tr><td>Bookmarks</td><td>Saving fast</td><td>Saving fast, and keeping it visible with context</td></tr>
+    <tr><td>Milanote-style boards</td><td>Visual collecting</td><td>Boards inside boards, plus mind maps and slides</td></tr>
+    <tr><td>XMind-style mind maps</td><td>Structured thinking</td><td>Mind-map lines between any cards — links, images, to-dos</td></tr>
+    <tr><td>Excalidraw-style whiteboards</td><td>Quick hand-drawn sketches</td><td>A hand-drawn style for shapes, next to your saved research</td></tr>
+    <tr><td>PowerPoint / Keynote</td><td>Polished decks</td><td>Present straight from the board you thought on</td></tr>
+  </table>
+  <p style="font-size:14px;color:var(--muted)">Product names belong to their owners. Ideaspace is an independent project and isn't affiliated with any of them.</p>
+
+  <h2>What's next</h2>
+  <p>Some ideas I'm exploring — ideas, not promises: selecting many cards at once, exporting a board as an image, more templates (study plans, research maps, client presentations), and an <em>optional</em> way to sync between your own devices without giving up privacy. If you have an idea, the <a href="https://github.com/souldraft/ideaspace/issues">GitHub issues</a> page is open.</p>
+
+  <h2>Start in five minutes</h2>
+  <ol>
+    <li><a href="../app/">Open Ideaspace</a> (or install it with "⬇ Install app").</li>
+    <li>Drag the 📌 Ideaspace button from ⚙ Settings to your bookmarks bar.</li>
+    <li>Next time you'd press the star, press 📌 instead and choose a board.</li>
+    <li>Once a week, open the board and connect what you saved: drag the ⊕ handles.</li>
+    <li>When you need to explain it, add frames and press ▶ Present.</li>
+  </ol>
+
+  <div class="end">
+    <b>The goal isn't a bigger collection. It's a clearer mind.</b><br>
+    Save less blindly, connect more, and show what you know.<br>
+    <a class="btn" href="../app/">Open Ideaspace — it's free</a>
+  </div>
+
+  <h2>References</h2>
+  <ol class="refs">
+    <li>Vannevar Bush, <a href="https://www.theatlantic.com/magazine/archive/1945/07/as-we-may-think/303881/">"As We May Think"</a>, The Atlantic, July 1945.</li>
+    <li>Christian Tietze, <a href="https://zettelkasten.de/posts/collectors-fallacy/">"The Collector's Fallacy"</a>, zettelkasten.de, 2014.</li>
+    <li><a href="https://niklas-luhmann-archiv.de/">Niklas Luhmann-Archiv</a> (Bielefeld University) and <a href="https://en.wikipedia.org/wiki/Zettelkasten">"Zettelkasten"</a>, Wikipedia.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Mind_map">"Mind map"</a>, Wikipedia.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Method_of_loci">"Method of loci"</a>, Wikipedia.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Dual-coding_theory">"Dual-coding theory"</a>, Wikipedia.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Generation_effect">"Generation effect"</a>, Wikipedia.</li>
+    <li>Teresa M. Amabile and Steven J. Kramer, <a href="https://hbr.org/2011/05/the-power-of-small-wins">"The Power of Small Wins"</a>, Harvard Business Review, May 2011.</li>
+    <li>Martin Kleppmann, Adam Wiggins, Peter van Hardenberg and Mark McGranaghan, <a href="https://www.inkandswitch.com/local-first/">"Local-first software"</a>, Ink &amp; Switch, 2019.</li>
+    <li>ISO 19650-1:2018, <a href="https://www.iso.org/standard/68078.html">Organization and digitization of information about buildings and civil engineering works, including BIM</a>.</li>
+  </ol>
+</article>
+
+<footer>
+  © 2026 Shiva Kaja (<a href="https://github.com/souldraft">souldraft</a>). Ideaspace is free and open source under the <a href="https://github.com/souldraft/ideaspace/blob/main/LICENSE">MIT License</a>. · <a href="../">Home</a> · <a href="../app/">Open Ideaspace</a>
+</footer>
+</body>
+</html>

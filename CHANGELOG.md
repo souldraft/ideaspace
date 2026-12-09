@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.0.0 — 2026-12-09 — Save Me is now Ideaspace
+**Collect → Connect → Present.** Save Me grows from a link saver into a visual workspace.
+- **New name and logo: Ideaspace.** The site moves to https://souldraft.github.io/ideaspace/ (old addresses forward there). Your boards are kept: in the browser nothing changes, and the Windows app copies your Save Me boards over the first time it starts.
+- **Spaces:** tabs at the top (Space 1 | Space 2 | +) for separate areas. Double-click to rename, drag a card onto a tab to move it there.
+- **Mind maps:** drag a card's ⊕ handle to connect cards or grow a new idea; Tab adds a connected idea, Enter a sibling. Lines: curved or straight, arrows, dashed, colours, labels.
+- **Draw:** rectangle, diamond, ellipse, text and a freehand pen, with a hand-drawn look.
+- **Frames and presenting:** frames are slides. ▶ Present plays them full screen; ⎙ PDF saves them as slides.
+- **Templates:** mind map, 11-slide pitch deck, BIM information requirements (ISO 19650), project plan, learning journal, mood board.
+- **📈 Growth:** what you've collected and built, streak, top sites and a 26-week heatmap.
+- **Zoom, pan, undo and redo** (Ctrl+Z / Ctrl+Y), plus keyboard shortcuts.
+- **Install as an app** (Chrome, Edge, Add to Home Screen) and offline support.
+- **Privacy:** site icons now come from the websites themselves instead of a third-party icon service.
+- **Open source:** MIT License.
+- **Fix:** the header buttons could sit on top of the logo.
+- **New article:** *A second brain you can see* — the idea behind Ideaspace.
+
 ## 1.3.1 — 2026-12-09
 - **Link previews:** saved links now show the page's picture, title and a short description, so they're easy to recognise. The 📌 Save Me button reads them from the page. In the Windows app, links you paste or type get a preview too. **Drag the 📌 Save Me button to your bookmarks bar again** (⚙ Settings) to get the new version.
 - **Fix:** in the Windows app, a card could briefly show old content right after saving.

@@ -1,14 +1,15 @@
-"""Save Me desktop (Windows).
+"""Ideaspace desktop (Windows).
 
-Runs Save Me on your PC:
+Runs Ideaspace on your PC:
   * a tiny web server on http://127.0.0.1:47123 (only this PC can reach it) that serves the app
-    and keeps your boards in %APPDATA%\\Save Me\\boards.json
+    and keeps your boards in %APPDATA%\\Ideaspace\\boards.json
   * opens the app in its own window (Microsoft Edge / Chrome "app" window, or your default browser)
-  * a tray icon near the clock: Open Save Me, Start with Windows, Open data folder, Quit
-The browser "Save Me" bookmark button saves into the desktop app while it is running.
+  * a tray icon near the clock: Open Ideaspace, Start with Windows, Open data folder, Quit
+The browser "Ideaspace" bookmark button saves into the desktop app while it is running.
+Boards from the old "Save Me" app are copied over the first time Ideaspace starts.
 
-Run:   python SaveMe.py            (or the built SaveMe.exe)
-Test:  python SaveMe.py --selftest
+Run:   python Ideaspace.py            (or the built Ideaspace.exe)
+Test:  python Ideaspace.py --selftest
 """
 import ipaddress
 import json
@@ -26,8 +27,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urljoin, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
-APP_NAME = "Save Me"
-VERSION = "1.3.1"
+APP_NAME = "Ideaspace"
+VERSION = "2.0.0"
+OLD_NAME = "Save Me"  # the app's name before 2.0
 HOST, PORT = "127.0.0.1", 47123
 ORIGIN = f"http://{HOST}:{PORT}"
 MAX_BODY = 200 * 1024 * 1024  # 200 MB of boards (images included)
@@ -37,6 +39,8 @@ APP_HTML = BASE_DIR / "app" / "index.html"
 DATA_DIR = Path(os.environ.get("APPDATA", Path.home())) / APP_NAME
 DATA_FILE = DATA_DIR / "boards.json"
 BACKUP_FILE = DATA_DIR / "boards.backup.json"
+OLD_DATA_DIR = Path(os.environ.get("APPDATA", Path.home())) / OLD_NAME
+# The "saveme" ping id and the X-SaveMe header keep their old names, so old bookmark buttons keep working.
 
 _lock = threading.Lock()
 _rev = 0
@@ -48,6 +52,18 @@ def message_box(text, title=APP_NAME, error=False):
         ctypes.windll.user32.MessageBoxW(None, text, title, 0x10 if error else 0x40)
     except Exception:
         print(text)
+
+
+def migrate_old_data(old_dir=None, new_dir=None):
+    """Copies boards from the old "Save Me" folder the first time Ideaspace runs. The old files are left in place."""
+    old_dir, new_dir = Path(old_dir or OLD_DATA_DIR), Path(new_dir or DATA_DIR)
+    if (new_dir / "boards.json").exists() or not (old_dir / "boards.json").exists():
+        return False
+    new_dir.mkdir(parents=True, exist_ok=True)
+    for name in ("boards.json", "boards.backup.json"):
+        if (old_dir / name).exists():
+            shutil.copy2(old_dir / name, new_dir / name)
+    return True
 
 
 def read_state():
@@ -124,7 +140,7 @@ def fetch_preview(url):
     if p.scheme not in ("http", "https") or not p.hostname or not _public_host(p.hostname):
         raise ValueError("blocked address")
     opener = build_opener(_SafeRedirect)
-    req = Request(url, headers={"User-Agent": f"Mozilla/5.0 (Windows NT 10.0; Win64; x64) SaveMe/{VERSION}",
+    req = Request(url, headers={"User-Agent": f"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Ideaspace/{VERSION}",
                                 "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en"})
     with opener.open(req, timeout=8) as r:
         if "html" not in (r.headers.get("Content-Type") or ""):
@@ -148,13 +164,13 @@ def fetch_preview(url):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "SaveMe/" + VERSION
+    server_version = "Ideaspace/" + VERSION
 
     def log_message(self, *args):
         pass
 
     def _allowed(self, api=False):
-        # Only this PC, and only pages served by Save Me itself (blocks DNS-rebinding and other websites).
+        # Only this PC, and only pages served by Ideaspace itself (blocks DNS-rebinding and other websites).
         if self.headers.get("Host") not in (f"{HOST}:{PORT}", f"localhost:{PORT}"):
             return False
         origin = self.headers.get("Origin")
@@ -278,13 +294,33 @@ def set_autostart(on):
                 pass
 
 
+def remove_old_autostart():
+    """The old Save Me app may still be set to start with Windows; Ideaspace replaces it."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_ALL_ACCESS) as k:
+            old = winreg.QueryValueEx(k, OLD_NAME)[0]
+            if "saveme" in old.lower().replace(" ", ""):
+                winreg.DeleteValue(k, OLD_NAME)
+                winreg.SetValueEx(k, APP_NAME, 0, winreg.REG_SZ, _launch_cmd())
+    except OSError:
+        pass
+
+
 def make_icon_image(size=64):
+    """The Ideaspace logo: three connected cards and a spark on orange."""
     from PIL import Image, ImageDraw
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    s = size / 64
-    d.rounded_rectangle([0, 0, size - 1, size - 1], radius=int(15 * s), fill=(241, 90, 36, 255))
-    d.polygon([(20 * s, 14 * s), (44 * s, 14 * s), (44 * s, 50 * s), (32 * s, 41 * s), (20 * s, 50 * s)], fill="white")
+    k = size / 512
+    d.rounded_rectangle([0, 0, size - 1, size - 1], radius=int(116 * k), fill=(241, 90, 36, 255))
+    for x0, y0 in ((76, 100), (276, 100), (76, 284)):
+        d.rounded_rectangle([x0 * k, y0 * k, (x0 + 160) * k, (y0 + 128) * k], radius=max(1, int(26 * k)), fill="white")
+    w = max(1, int(28 * k))
+    d.line([(236 * k, 164 * k), (276 * k, 164 * k)], fill="white", width=w)
+    d.line([(156 * k, 228 * k), (156 * k, 284 * k)], fill="white", width=w)
+    spark = [(356, 262), (372, 332), (442, 348), (372, 364), (356, 434), (340, 364), (270, 348), (340, 332)]
+    d.polygon([(x * k, y * k) for x, y in spark], fill=(255, 233, 168, 255))
     return img
 
 
@@ -309,13 +345,13 @@ def run_tray(server):
         server.shutdown()
 
     menu = pystray.Menu(
-        pystray.MenuItem("Open Save Me", on_open, default=True),
+        pystray.MenuItem("Open Ideaspace", on_open, default=True),
         pystray.MenuItem("Start with Windows", on_autostart, checked=lambda item: autostart_enabled()),
         pystray.MenuItem("Open data folder", on_folder),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem(f"Quit {APP_NAME}", on_quit),
     )
-    pystray.Icon("SaveMe", make_icon_image(), f"{APP_NAME} {VERSION} — running", menu).run()
+    pystray.Icon("Ideaspace", make_icon_image(), f"{APP_NAME} {VERSION} — running", menu).run()
 
 
 def selftest():
@@ -342,7 +378,7 @@ def selftest():
         print(("PASS " if cond else "FAIL ") + name)
 
     check("ping", call("GET", "/api/ping")[0] == 200)
-    check("app page served", b"Save Me" in call("GET", "/")[1])
+    check("app page served", b"Ideaspace" in call("GET", "/")[1])
     check("empty state = 204", call("GET", "/api/state", headers={"X-SaveMe": "1"})[0] == 204)
     st, _, h = call("PUT", "/api/state", b'{"cards":{"a":{"type":"note"}}}', {"X-SaveMe": "1", "Content-Type": "application/json"})
     check("save boards", st == 200 and h.get("X-Rev") == "1")
@@ -359,6 +395,10 @@ def selftest():
     parser.feed('<html><head><title>T</title><meta property="og:image" content="/pic.png"><meta name="description" content="D"></head></html>')
     check("reads page title / picture / description", parser.title == "T" and parser.meta.get("og:image") == "/pic.png" and parser.meta.get("description") == "D")
     check("backup file written", (call("PUT", "/api/state", b'{"cards":{}}', {"X-SaveMe": "1"})[0] == 200) and BACKUP_FILE.exists())
+    old, new = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp()) / "Ideaspace"
+    (old / "boards.json").write_text('{"cards":{"x":{}}}')
+    check("old Save Me boards are copied over", migrate_old_data(old, new) and (new / "boards.json").read_text() == '{"cards":{"x":{}}}')
+    check("never overwrites existing Ideaspace boards", not migrate_old_data(old, new))
     srv.shutdown()
     print("ALL PASSED" if ok else "SOME CHECKS FAILED")
     return 0 if ok else 1
@@ -373,14 +413,19 @@ def main():
             open_window()
         return
     if not APP_HTML.exists():
-        message_box(f"Save Me is missing its app file:\n{APP_HTML}", error=True)
+        message_box(f"Ideaspace is missing its app file:\n{APP_HTML}", error=True)
         return
+    try:
+        migrate_old_data()
+    except OSError:
+        pass
+    remove_old_autostart()
     global _rev
     _rev = 1 if DATA_FILE.exists() else 0
     try:
         server = ThreadingHTTPServer((HOST, PORT), Handler)
     except OSError:
-        message_box(f"Save Me could not start because another program is using port {PORT}.\n"
+        message_box(f"Ideaspace could not start because another program is using port {PORT}.\n"
                     "Close that program, or restart your PC, and try again.", error=True)
         return
     threading.Thread(target=server.serve_forever, daemon=True).start()

@@ -1,121 +1,142 @@
-# 📌 Save Me
+<img src="brand/icon-128.png" alt="" width="72" align="left">
 
-Save anything from the web onto visual boards. Collect links, notes, to-do lists and images on boards you can drag around, and save any web page with one click from any browser. Save Me runs in every modern browser, and there's a Windows desktop app too. It has a clean, warm interface, a built-in "How to use" guide, and your boards stay on your own device.
+# Ideaspace
 
-**[▶ Open Save Me in your browser](https://souldraft.github.io/save-me/app/)** · **[⬇ Download SaveMe.exe (latest release)](https://github.com/souldraft/save-me/releases/latest/download/SaveMe.exe)** · [Website](https://souldraft.github.io/save-me/)
+**Collect. Connect. Present.** Save anything from the web onto visual boards, connect ideas into mind maps, sketch hand-drawn diagrams, and present your board as slides — in one free, open-source app that runs in every browser, with a Windows app too.
 
-![Save Me home board](docs/screenshot-main.png)
+<br clear="left">
 
-## Use it in your browser (any computer, any phone)
+**[▶ Open Ideaspace](https://souldraft.github.io/ideaspace/app/)** · **[⬇ Download Ideaspace.exe](https://github.com/souldraft/ideaspace/releases/latest/download/Ideaspace.exe)** · [Website](https://souldraft.github.io/ideaspace/) · [The story behind it](https://souldraft.github.io/ideaspace/blog/second-brain-you-can-see.html)
 
-1. Open **https://souldraft.github.io/save-me/app/**. Nothing to install, and no account.
-2. A short **How to use** guide opens the first time. You can reopen it any time with the **? How to use** button.
-3. Open **⚙ Settings** and drag the **📌 Save Me** button onto your bookmarks bar (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> shows the bar).
+![Ideaspace home board](docs/screenshot-main.png)
 
-Works in Chrome, Edge, Firefox, Safari, Opera and Brave, on Windows, Mac, Linux, Android and iPhone.
+> **Save Me is now Ideaspace.** Your boards are still there in the browser, the Windows app copies your Save Me boards over the first time it starts, and old 📌 Save Me buttons and links keep working.
 
-## Download for Windows (10/11, 64-bit)
+## Why
 
-1. Go to [Releases](https://github.com/souldraft/save-me/releases/latest) and download **SaveMe.exe** (about 28 MB, one file, nothing to install).
-2. Put it in its own folder, for example `Documents\Save Me`.
-3. Double-click it. Windows may show a blue **"Windows protected your PC"** box because the app isn't code-signed yet. Click **More info → Run anyway**.
-4. Save Me opens in its own window, and a Save Me icon appears in the tray near the clock.
-
-The tray icon menu has **Open Save Me**, **Start with Windows**, **Open data folder** and **Quit**. Your boards are kept in `%APPDATA%\Save Me\boards.json`, with an automatic backup copy (`boards.backup.json`). While the desktop app is running, the 📌 Save Me bookmark button (from ⚙ Settings in the desktop app) saves straight into it.
-
-**Want to check the file?** Each release lists the SHA-256 of the .exe. In PowerShell:
-
-```powershell
-Get-FileHash .\SaveMe.exe -Algorithm SHA256
-```
-
-## Free, with optional donations
-
-Every feature is free. There's no paid version, trial or account.
-
-If Save Me is useful to you, you can donate ₹20 to ₹300 by UPI (GPay, PhonePe, Paytm…). Click **☕ Tip the developer** in the app, or use the [donate box on the website](https://souldraft.github.io/save-me/#donate), tick the box to confirm it's a voluntary gift, then scan the QR code. Donations don't buy or unlock anything.
+Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find *visible*, next to your own notes and ideas, so you can connect it, use it, and explain it. Read the full idea in **[A second brain you can see](https://souldraft.github.io/ideaspace/blog/second-brain-you-can-see.html)**.
 
 ## What it does
 
 | | |
 |---|---|
-| **Boards inside boards** | Make a board for each project, with an icon and a colour, and put boards inside boards |
-| **Cards** | Notes (6 colours), links (with site icon), to-do lists and images. Drag them anywhere and resize them |
-| **Link previews** | Saved links show the page's picture, title and description, so you recognise them at a glance. Links you paste in the Windows app get a preview too |
-| **Save from any website** | The 📌 Save Me bookmark button opens a small "Save to board" window for the page you're on. Selected text is saved as a note |
-| **Drag to file** | Drop a card on a board to move it inside, on the path at the top (Home › …) to move it up, or on Trash to delete it |
-| **Paste and drop** | Paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>) or drag in links, text and pictures |
-| **Search** | Finds any note, link or task across all boards and jumps to it |
-| **Unsorted inbox** | Things you save without picking a board land in Unsorted |
-| **Trash** | Deleted cards can be restored. Undo right after deleting |
-| **Backup** | ⚙ Settings → Export / Import backup (one JSON file) to move boards to another browser or PC |
-| **Private** | Boards stay on your device (browser storage, or a file on your PC with the desktop app). Nothing is uploaded |
+| **📌 Save from any website** | The 📌 Ideaspace bookmark button saves the page you're on — with its picture, title and description — into the board you choose. Selected text comes along as a note. No extension needed |
+| **🗂️ Spaces and boards** | Tabs at the top for separate spaces (Work, Study, Personal…). Double-click a tab to rename it. Boards inside boards, with no limit |
+| **📝 Cards** | Notes (6 colours), links, to-do lists, images and boards. Drag anywhere, resize, paste or drop in links and pictures |
+| **🧠 Mind maps** | Drag a card's ⊕ handle onto another card to connect them, or onto empty space to grow a new idea. <kbd>Tab</kbd> adds a connected idea, <kbd>Enter</kbd> a sibling. Lines can be curved or straight, dashed, coloured, labelled, with or without arrows |
+| **✏️ Draw** | Rectangle, diamond, ellipse, text and a freehand pen, with an optional hand-drawn look |
+| **▶️ Present** | Frames are slides. **▶ Present** plays them full screen with smooth zooms (arrow keys, Esc). **⎙ PDF** saves them as a slide PDF. Frame sizes 16:9, 4:3, 1:1 and A4 |
+| **✨ Templates** | Mind map · Pitch deck (11 slides) · BIM information requirements (ISO 19650) · Project plan · Learning journal · Mood board |
+| **📈 Growth** | Boards, links, ideas and connections you've made, your streak, top sites, and a 26-week heatmap |
+| **↶ Undo / redo** | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> for every change |
+| **🔍 Search, Unsorted, Trash** | Find anything across all boards; things saved without a board land in Unsorted; deleted cards can be restored |
+| **⬇ Install** | Install it as an app from Chrome or Edge (or Add to Home Screen on iPhone). Works offline once installed |
+| **💾 Backup** | ⚙ Settings → Export / Import backup (one JSON file) |
 
-## How to use
+### Screenshots
 
-1. **Make boards:** click a tool on the left (Note, Link, To-do, Board, Image), or drag it onto the canvas. Double-click an empty spot (or press <kbd>N</kbd>) for a quick note.
-2. **Open a board:** click its icon. Use the path at the top to go back.
-3. **Organise:** drag cards around. Click a card for colours, **Move to…** and 🗑. Drag the corner to make a card wider.
-4. **Save from websites:** on any page, click **📌 Save Me** on your bookmarks bar, choose a board with **▾**, then press **Save to …**.
+| Mind maps | Hand-drawn diagrams |
+|---|---|
+| ![Mind map](docs/screenshot-mindmap.png) | ![ISO 19650 information requirements](docs/screenshot-bim.png) |
+| **Pitch deck (frames are slides)** | **Present** |
+| ![Pitch deck](docs/screenshot-pitch.png) | ![Presenting](docs/screenshot-present.png) |
+| **Templates** | **Growth** |
+| ![Templates](docs/screenshot-templates.png) | ![Growth](docs/screenshot-growth.png) |
 
-![How to use guide](docs/screenshot-guide.png)
+<img src="docs/screenshot-save.png" alt="Save to board window" width="380"> 
 
-### Inside a board
+## Keyboard shortcuts
 
-![Inside a board](docs/screenshot-board.png)
+| Key | Does |
+|---|---|
+| <kbd>N</kbd> / <kbd>R</kbd> / <kbd>D</kbd> / <kbd>O</kbd> / <kbd>T</kbd> | New note / rectangle / diamond / ellipse / text |
+| <kbd>F</kbd> | New frame (slide) |
+| <kbd>P</kbd> | Pen on/off |
+| <kbd>Tab</kbd> / <kbd>Enter</kbd> | Add a connected idea / a sibling idea (while a card is selected or being typed in) |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Undo / redo |
+| <kbd>Ctrl</kbd>+wheel, <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> | Zoom |
+| <kbd>Delete</kbd> | Delete the selected card or line |
+| Drag empty space | Move around the board |
 
-### Save to board (the 📌 Save Me button)
+## Use it in your browser (any computer, any phone)
 
-<img src="docs/screenshot-save.png" alt="Save to board window" width="420">
+1. Open **https://souldraft.github.io/ideaspace/app/**. No account, nothing to install.
+2. A short **How to use** guide opens the first time (**? How to use** reopens it).
+3. Open **⚙ Settings** and drag the **📌 Ideaspace** button onto your bookmarks bar (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> shows the bar).
 
-### Tip the developer and Support
+Works in Chrome, Edge, Firefox, Safari, Opera and Brave, on Windows, Mac, Linux, Android and iPhone.
 
-![Tip the developer](docs/screenshot-tip.png)
+## Download for Windows (10/11, 64-bit)
 
-![Support form](docs/screenshot-support.png)
+1. Go to [Releases](https://github.com/souldraft/ideaspace/releases/latest) and download **Ideaspace.exe** (one file, nothing to install).
+2. Put it in its own folder, for example `Documents\Ideaspace`, and double-click it. Windows may show **"Windows protected your PC"** because the app isn't code-signed yet: click **More info → Run anyway**.
+3. Ideaspace opens in its own window, and its icon appears in the tray near the clock: **Open Ideaspace**, **Start with Windows**, **Open data folder**, **Quit**.
+
+Boards are kept in `%APPDATA%\Ideaspace\boards.json` with a backup copy. Coming from Save Me? Your boards in `%APPDATA%\Save Me` are copied over on first start (the old folder is left untouched), and Save Me's "Start with Windows" setting is moved to Ideaspace.
+
+Check the download against the SHA-256 on the release page:
+
+```powershell
+Get-FileHash .\Ideaspace.exe -Algorithm SHA256
+```
+
+## Privacy
+
+- **No account, no tracking, no ads, no analytics.** Ideaspace has no server that holds your data.
+- **Your boards stay on your device:** in your browser's storage (IndexedDB), or in a file on your PC with the Windows app.
+- **Site icons** on link cards are loaded from each website itself (`https://site/favicon.ico`), not from a third-party icon service, so nobody else learns what you save.
+- **Link previews** in the Windows app are fetched by your own PC, only from public websites.
+- **The tip QR code** is drawn by a small library loaded from jsDelivr, only when you open the tip window.
+- **Support** opens a pre-filled GitHub issue. GitHub issues are **public**: never include passwords or private information.
+
+## Free and open source, with optional tips
+
+Every feature is free, and the code is open source under the [MIT License](LICENSE). There's no paid version, trial or account.
+
+If Ideaspace helps you, you can tip ₹20 to ₹300 by UPI (GPay, PhonePe, Paytm…): click **Tip the developer** in the app or use the [donate box on the website](https://souldraft.github.io/ideaspace/#donate). Tips don't buy or unlock anything.
 
 ## Troubleshooting
 
-| Message / problem | Fix |
+| Problem | Fix |
 |---|---|
-| The 📌 Save Me button does nothing | The site may block pop-ups. Allow pop-ups for it, or the button opens Save Me in the same tab. With the desktop app, check that Save Me is running (tray icon near the clock) |
-| My boards are missing in another browser | Each browser keeps its own boards. Use ⚙ Settings → Export backup, then Import backup in the other browser |
-| "Windows protected your PC" when opening the .exe | The app isn't code-signed yet. Click **More info → Run anyway** |
-| "Save Me could not start because another program is using port 47123" | Close the other program or restart your PC. Save Me uses port 47123 on your own PC only |
-| Defender flags SaveMe.exe | A known false alarm with PyInstaller apps. Download only from this repo's Releases page and compare the SHA-256 |
-| Saved links have no picture | Drag the 📌 Save Me button to your bookmarks bar again (⚙ Settings): buttons added before version 1.3.1 don't send pictures. Some sites don't offer a preview picture |
-| The QR code doesn't show in Tip the developer | The QR code needs an internet connection. You can still pay to the UPI ID shown below it |
-| Anything else | Click 💬 **Support** in the app (it adds your support ID and app details), or [open an issue](https://github.com/souldraft/save-me/issues) |
-
-## Support
-
-In the app: **💬 Support** (top right). Pick a subject, describe the problem, and optionally attach a screenshot. **Send message** opens a pre-filled GitHub issue: press **Create** to send it. GitHub issues are public, so please don't include private information.
+| The 📌 button does nothing | The site may block pop-ups: allow them for that site, or the button opens Ideaspace in the same tab. With the Windows app, check that Ideaspace is running (tray icon) |
+| Boards missing in another browser | Each browser keeps its own boards. ⚙ Settings → Export backup, then Import backup in the other browser |
+| "Windows protected your PC" | The app isn't code-signed yet. Click **More info → Run anyway** |
+| "Another program is using port 47123" | Close the other program (an old Save Me, for example) or restart your PC |
+| Defender flags Ideaspace.exe | A known false alarm with PyInstaller apps. Download only from this repo's Releases and compare the SHA-256 |
+| Saved links have no picture | Drag the 📌 Ideaspace button to your bookmarks bar again (⚙ Settings). Some sites don't offer a picture |
+| PDF has a white margin / wrong size | In the print window choose **Save as PDF**, Margins: **None**, and turn on **Background graphics** |
+| Anything else | Click 💬 **Support** in the app, or [open an issue](https://github.com/souldraft/ideaspace/issues) |
 
 ## Build from source
 
-The source is here so you can see how the app works.
-
-- **Browser app:** `app/index.html` is the whole app in one file. Open it, or serve the folder with any web server.
-- **Windows app:** double-click `build.bat`. It installs the build tools (PyInstaller, pystray, Pillow), runs the self-test, and builds `dist\SaveMe.exe`. It needs [Python 3.10+](https://www.python.org/downloads/).
-- **Run without building:** `pip install pystray pillow`, then `python desktop\SaveMe.py`.
-- **Self-test:** `python desktop\SaveMe.py --selftest`
+- **Browser app:** `app/index.html` is the whole app in one file. Serve the folder with any web server (`python -m http.server`) and open `/app/`.
+- **Windows app:** double-click `build.bat` (needs [Python 3.10+](https://www.python.org/downloads/)). It installs PyInstaller, pystray and Pillow, runs the self-test, and builds `dist\Ideaspace.exe`.
+- **Run without building:** `pip install pystray pillow`, then `python desktop\Ideaspace.py`.
+- **Self-test:** `python desktop\Ideaspace.py --selftest` (17 checks).
 
 | File | Purpose |
 |---|---|
-| `app/index.html` | The whole Save Me app: boards, cards, drag and drop, search, trash, save window, guide, tips, support |
+| `app/index.html` | The whole app: spaces, boards, cards, connectors, shapes, pen, frames, presenting, templates, growth, save window, guide, tips, support |
+| `app/manifest.webmanifest`, `app/sw.js` | Install-as-app and offline support |
 | `index.html` | The website (GitHub Pages) |
-| `desktop/SaveMe.py` | Windows desktop app: local server on 127.0.0.1:47123, boards file, app window, tray icon, self-test |
-| `desktop/make_icon.py` | Draws the app icon (`desktop/icon.ico`, `docs/icon.png`) |
-| `build.bat` | One-click build of `SaveMe.exe` |
-| `docs/` | Screenshots and icon |
-| `CHANGELOG.md` | What changed in each version |
+| `blog/` | Articles, starting with *A second brain you can see* |
+| `desktop/Ideaspace.py` | Windows app: local server on 127.0.0.1:47123, boards file, Save Me migration, app window, tray icon, self-test |
+| `build.bat` | One-click build of `Ideaspace.exe` |
+| `brand/` | Logo, app icons and favicons |
+| `docs/` | Screenshots |
 
-**Tech:** HTML, CSS and JavaScript (no framework, no build step) · IndexedDB · [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT, loaded only for the tip QR code) · Python 3.12 · pystray · Pillow · PyInstaller.
+**Tech:** HTML, CSS and JavaScript (no framework, no build step) · IndexedDB · SVG · Python 3.12 · pystray · Pillow · PyInstaller.
 
-**Desktop safety:** the local server only listens on 127.0.0.1 (your own PC), checks the Host and Origin of every request, fetches link previews only from public websites (never your home network), requires a custom header for reading and writing boards (so other websites can't), refuses CORS, and accepts only valid JSON. Boards are written atomically with a backup copy.
+**Desktop safety:** the local server listens only on 127.0.0.1, checks the Host and Origin of every request, fetches previews only from public websites, requires a custom header for reading and writing boards, refuses CORS, accepts only valid JSON, and writes boards atomically with a backup.
+
+## Credits
+
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT) draws the tip QR code.
+- Inspired by the ideas behind mind maps, Zettelkasten, mood boards and hand-drawn whiteboards. Product names mentioned anywhere in this project belong to their owners; Ideaspace is independent and not affiliated with them.
 
 ## About
 
-Made by Shiva Kaja ([souldraft](https://github.com/souldraft)), written with Claude. Each version was tested before release: dragging and filing cards, saving through the 📌 button (browser and desktop), the desktop server's security checks (15 self-tests), and screenshots of each screen. See [CHANGELOG.md](CHANGELOG.md).
+Made by Shiva Kaja ([souldraft](https://github.com/souldraft)), written with Claude. See [CHANGELOG.md](CHANGELOG.md).
 
-© 2026 Shiva Kaja. All rights reserved.
+© 2026 Shiva Kaja. Free and open source under the [MIT License](LICENSE).
