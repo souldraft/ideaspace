@@ -35,6 +35,16 @@ header{grid-column:1/3;display:flex;align-items:center;gap:10px;padding:0 14px;b
 .res:hover{background:#f6f3ef}
 .res .rt{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .res .rp{font-size:12px;color:var(--muted)}
+.links{display:flex;gap:6px;flex:none}
+.lbtn{height:34px;padding:0 12px;border-radius:8px;border:1px solid #dcd8d2;background:#f7f6f4;display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:13.5px;color:#2b2a28;text-decoration:none;cursor:pointer;white-space:nowrap}
+.lbtn:hover{background:#efede9}
+.lbtn.gh{background:#1f2328;border-color:#1f2328;color:#fff}
+.lbtn.gh:hover{background:#000}
+.lbtn.tip{background:#fff3c4;border-color:#f0c64a;color:#7a4d00}
+.lbtn.tip:hover{background:#ffeaa0}
+.howto ol{padding-left:20px;margin:6px 0}.howto li{margin:6px 0;color:#4a4641}
+.howto kbd{background:#f3f1ee;border:1px solid #ddd8d1;border-radius:4px;padding:0 5px;font-size:12px}
+@media (max-width:1180px){.lbtn span{display:none}.lbtn{padding:0 9px}}
 .hbtn{height:36px;width:36px;border:none;background:none;border-radius:9px;cursor:pointer;display:grid;place-items:center;color:#555;flex:none}
 .hbtn:hover{background:#f3efea}
 aside{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:2px;overflow-y:auto}
@@ -151,6 +161,12 @@ body.savemode{background:#ebe8e3;overflow:auto}
     <div class="logo" id="logo" title="Home"><i><svg width="16" height="18" viewBox="0 0 24 28"><path d="M3 1h18a2 2 0 0 1 2 2v24l-11-7-11 7V3a2 2 0 0 1 2-2z" fill="#fff"/></svg></i><span>Save Me</span></div>
     <nav class="crumbs" id="crumbs"></nav>
     <div class="spacer"></div>
+    <div class="links">
+      <button class="lbtn" id="howBtn" title="How to use"><b>?</b><span>How to use</span></button>
+      <a class="lbtn gh" id="ghBtn" target="_blank" rel="noopener" title="GitHub — all my repositories"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><span>GitHub</span></a>
+      <button class="lbtn tip" id="tipBtn" title="Tip the developer">☕<span>Tip the developer</span></button>
+      <a class="lbtn" id="supportBtn" target="_blank" rel="noopener" title="Support — report a problem or ask a question"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Support</span></a>
+    </div>
     <button class="pill" id="unsortedBtn" title="Things you saved without choosing a board"><b id="unsortedN">0</b> Unsorted</button>
     <div class="search">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a8580" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -181,6 +197,13 @@ body.savemode{background:#ebe8e3;overflow:auto}
 const NOTE_COLORS = {white:'#ffffff',yellow:'#fff4bf',green:'#def3d4',blue:'#dbe9fd',pink:'#fde0e3',purple:'#ebe2fc'};
 const TILE_COLORS = ['#c9a678','#efd8b6','#e2d6c6','#4f7df3','#7fb77e','#e9a6b3','#a88de2','#f0b44c','#5fc3c0','#b9b5b0'];
 const ICONS = ['🧩','🖌️','📐','🏗️','⚙️','💡','📁','🎨','📚','🔧','🧠','🚀','📷','🎵','🛒','✈️','🏠','💼','📝','⭐','❤️','🌿','☕','🎯','📊','🔌','♾️','🙂','🗂️','🧱','🛠️','🌍'];
+const GITHUB_USER = 'souldraft';
+const LINKS = {
+  github: `https://github.com/${GITHUB_USER}?tab=repositories`,
+  repo: `https://github.com/${GITHUB_USER}/save-me`,
+  support: `https://github.com/${GITHUB_USER}/save-me/issues`,
+  tip: '' // put your tip link here (e.g. Buy Me a Coffee / Ko-fi / PayPal.me). Empty = shows a thank-you box.
+};
 const P = new URLSearchParams(location.search);
 const SAVE_MODE = P.has('save');
 const BASE = location.href.split(/[?#]/)[0];
@@ -643,6 +666,35 @@ function openSettings() {
   modal('Settings', body, [h('button', { class: 'btn pri', onclick: () => document.querySelector('.modal-bg').remove() }, 'Done')]);
   if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { const u = $('#usage'); if (u) u.textContent = `Storage used: ${(e.usage / 1048576).toFixed(1)} MB of ${(e.quota / 1048576 / 1024).toFixed(1)} GB available.`; });
 }
+function openHowTo() {
+  const body = h('div', { class: 'howto' },
+    h('h4', {}, '1. Make boards'),
+    h('ol', {},
+      h('li', {}, 'Click a tool on the left (Note, Link, To-do, Board, Image), or drag it onto the canvas.'),
+      h('li', {}, 'Double-click an empty spot to add a note quickly (or press ', h('kbd', {}, 'N'), ').'),
+      h('li', {}, 'Click a board’s icon to open it. Use the path at the top (Home › …) to go back.')),
+    h('h4', {}, '2. Organise'),
+    h('ol', {},
+      h('li', {}, 'Drag cards anywhere. Drag the corner to make them wider.'),
+      h('li', {}, 'Drop a card on a board to move it inside, or on the path at the top to move it up.'),
+      h('li', {}, 'Click a card for colours, “Move to…” and delete. Drop on Trash, or press ', h('kbd', {}, 'Delete'), '.'),
+      h('li', {}, 'Paste (', h('kbd', {}, 'Ctrl+V'), ') or drag in links, text and pictures.')),
+    h('h4', {}, '3. Save from any website'),
+    h('ol', {},
+      h('li', {}, 'Open ⚙ Settings and drag the 📌 Save Me button to your bookmarks bar (', h('kbd', {}, 'Ctrl+Shift+B'), ' shows the bar).'),
+      h('li', {}, 'On any page, click 📌 Save Me, choose a board with ▾, and press “Save to …”.'),
+      h('li', {}, 'Select text on the page first to save it as a note too.')),
+    h('h4', {}, '4. Keep your work safe'),
+    h('p', {}, 'Your boards live in this browser. Use ⚙ Settings → Export backup to copy them to another computer or browser.'));
+  modal('How to use Save Me', body, [h('button', { class: 'btn pri', onclick: () => document.querySelector('.modal-bg').remove() }, 'Got it')]);
+}
+function openTip() {
+  if (LINKS.tip) return window.open(LINKS.tip, '_blank', 'noopener');
+  modal('Tip the developer ☕', h('div', {},
+    h('p', {}, 'Thank you for using Save Me! It is free and open source.'),
+    h('p', {}, 'The best way to support it right now is to give it a ⭐ star on GitHub and share it with friends.')),
+    [h('a', { class: 'btn pri', style: 'display:inline-flex;align-items:center;text-decoration:none', href: LINKS.repo, target: '_blank', rel: 'noopener' }, '⭐ Star on GitHub')]);
+}
 function exportData() {
   const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
   const a = h('a', { href: URL.createObjectURL(blob), download: `save-me-backup-${new Date().toISOString().slice(0, 10)}.json` });
@@ -692,6 +744,11 @@ function initApp() {
   $('#logo').onclick = () => openBoard('home');
   $('#unsortedBtn').onclick = () => openBoard('unsorted');
   $('#settingsBtn').onclick = openSettings;
+  $('#howBtn').onclick = openHowTo;
+  $('#tipBtn').onclick = openTip;
+  $('#ghBtn').href = LINKS.github;
+  $('#supportBtn').href = LINKS.support;
+  try { if (!localStorage.getItem('saveme.seenHowTo')) { localStorage.setItem('saveme.seenHowTo', '1'); setTimeout(openHowTo, 400); } } catch {}
   $('#trashTool').onclick = openTrash;
   $('#saveLinkTool').onclick = () => window.open(BASE + '?save=1', 'saveme', 'width=460,height=620');
   $('#q').addEventListener('input', runSearch);

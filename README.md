@@ -12,6 +12,8 @@ A visual board app for collecting links, notes, to-dos and images, with a one-cl
 - Your data stays in your own browser (IndexedDB). Export and import backups as JSON
 
 ## Use it
-Open `index.html`, or the hosted copy on GitHub Pages. Then open **⚙ Settings** and drag the **📌 Save Me** button onto your bookmarks bar.
+**Live app:** https://souldraft.github.io/save-me/ (click **? How to use** inside the app for a guide).
+
+Or open `index.html` directly. Then open **⚙ Settings** and drag the **📌 Save Me** button onto your bookmarks bar.
 
 > The bookmark button only works when Save Me is opened from a web address (for example GitHub Pages), not from a local file.
