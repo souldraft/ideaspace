@@ -30,7 +30,7 @@
 - **Mind maps:** drag a card's ⊕ handle to connect cards or grow a new idea; Tab adds a connected idea, Enter a sibling. Lines: curved or straight, arrows, dashed, colours, labels.
 - **Draw:** rectangle, diamond, ellipse, text and a freehand pen, with a hand-drawn look.
 - **Frames and presenting:** frames are slides. ▶ Present plays them full screen; ⎙ PDF saves them as slides.
-- **Templates:** mind map, 11-slide pitch deck, BIM information requirements (ISO 19650), project plan, learning journal, mood board.
+- **Templates:** mind map, 11-slide pitch deck, project plan, learning journal, mood board.
 - **📈 Growth:** what you've collected and built, streak, top sites and a 26-week heatmap.
 - **Zoom, pan, undo and redo** (Ctrl+Z / Ctrl+Y), plus keyboard shortcuts.
 - **Install as an app** (Chrome, Edge, Add to Home Screen) and offline support.

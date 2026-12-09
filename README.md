@@ -27,7 +27,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **🧠 Mind maps** | Every card has a ⊕ on each side: click one to add a connected idea above, below, left or right, or drag it onto another card to connect them. <kbd>Tab</kbd> adds a connected idea, <kbd>Enter</kbd> a sibling. Lines can be curved or straight, dashed, coloured, labelled, with or without arrows |
 | **✏️ Draw** | Rectangle, diamond, ellipse, text and a freehand pen, with an optional hand-drawn look |
 | **▶️ Present** | Frames are slides. **▶ Present** plays them full screen with smooth zooms (arrow keys, Esc). **⎙ PDF** saves them as a slide PDF. Frame sizes 16:9, 4:3, 1:1 and A4 |
-| **✨ Templates** | Mind map · Pitch deck (11 slides) · BIM information requirements (ISO 19650) · Project plan · Learning journal · Mood board |
+| **✨ Templates** | Mind map · Pitch deck (11 slides) · Project plan · Learning journal · Mood board |
 | **📈 Growth** | Boards, links, ideas and connections you've made, your streak, top sites, and a 26-week heatmap |
 | **↶ Undo / redo** | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> for every change |
 | **🔍 Search, Unsorted, Trash** | Find anything across all boards; things saved without a board land in Unsorted; deleted cards can be restored |
@@ -36,9 +36,9 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 
 ### Screenshots
 
-| Mind maps | Hand-drawn diagrams |
+| Mind maps | Boards |
 |---|---|
-| ![Mind map](docs/screenshot-mindmap.png) | ![ISO 19650 information requirements](docs/screenshot-bim.png) |
+| ![Mind map](docs/screenshot-mindmap.png) | ![Boards](docs/screenshot-board.png) |
 | **Pitch deck (frames are slides)** | **Present** |
 | ![Pitch deck](docs/screenshot-pitch.png) | ![Presenting](docs/screenshot-present.png) |
 | **Templates** | **Growth** |
@@ -149,6 +149,6 @@ If Ideaspace helps you, you can tip ₹20 to ₹300 by UPI (GPay, PhonePe, Paytm
 
 ## About
 
-Made by Shiva Kaja ([souldraft](https://github.com/souldraft)), written with Claude. See [CHANGELOG.md](CHANGELOG.md).
+Made by Shiva Abhi ([souldraft](https://github.com/souldraft)), written with Claude. See [CHANGELOG.md](CHANGELOG.md).
 
-© 2026 Shiva Kaja. Free and open source under the [MIT License](LICENSE).
+© 2026 Shiva Abhi (souldraft). Free and open source under the [MIT License](LICENSE).

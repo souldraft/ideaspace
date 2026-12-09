@@ -494,11 +494,11 @@ function seed() {
   const s = { cards: {}, conns: {}, spaces: [{ id: 'home', name: 'Space 1' }], v: 2, lastSave: 'unsorted' };
   const add = c => { c.id = c.id || uid(); c.z = 1; c.created = Date.now(); s.cards[c.id] = c; return c; };
   add({ type: 'note', board: 'home', x: 70, y: 60, w: 300, color: 'yellow', text: '👋 Welcome to Ideaspace!\n\nCollect links, notes, to-dos and images on boards. Connect ideas into mind maps with the ⊕ handle, draw with shapes and the pen, and turn frames into slides with ▶ Present.\n\nOpen ⚙ Settings to get the 📌 Ideaspace button for your bookmarks bar.' });
-  add({ type: 'board', board: 'home', x: 430, y: 70, w: 180, title: 'Plugins for Revit', icon: '🧩', color: '#efd8b6' });
+  add({ type: 'board', board: 'home', x: 430, y: 70, w: 180, title: 'Ideas', icon: '💡', color: '#efd8b6' });
   add({ type: 'board', board: 'home', x: 650, y: 70, w: 180, title: 'Inspiration', icon: '🎨', color: '#c9a678' });
   add({ type: 'todo', board: 'home', x: 430, y: 290, w: 300, title: 'Getting started', items: [
     { id: uid(), t: 'Drag the 📌 Ideaspace button to my bookmarks bar (⚙)', d: false },
-    { id: uid(), t: 'Try a template (left toolbar)', d: false },
+    { id: uid(), t: 'Try a template (right toolbar)', d: false },
     { id: uid(), t: 'Save a web page into a board', d: false },
     { id: uid(), t: 'Drag a card onto a board to move it', d: false }] });
   add({ type: 'link', board: 'home', x: 70, y: 330, w: 300, url: 'https://developer.mozilla.org/', title: 'MDN Web Docs', text: 'Example link card' });
@@ -1231,7 +1231,7 @@ function openHowTo() {
     h('ol', {},
       h('li', {}, 'Add Frames ', K('F'), ' — each frame is a slide. Put anything inside: shapes, notes, pictures, links.'),
       h('li', {}, 'Press ▶ Present. Use ', K('←'), ' ', K('→'), ' or click to move, ', K('Esc'), ' to stop. ⎙ PDF saves the slides as a PDF.'),
-      h('li', {}, 'Short on ideas? Templates has a pitch deck, mind map, BIM information requirements and more.')),
+      h('li', {}, 'Short on ideas? Templates has a pitch deck, mind map, project plan and more.')),
     h('h4', {}, '5. Save from any website'),
     h('ol', {},
       h('li', {}, 'Open ⚙ Settings and drag the 📌 Ideaspace button to your bookmarks bar (', K('Ctrl+Shift+B'), ' shows the bar).'),
@@ -1731,21 +1731,6 @@ const TEMPLATES = [
       if (name === 'Team') ['Name — role', 'Name — role', 'Name — role'].forEach((t, k) => T.shape('ellipse', x + 60 + k * 240, y + 150, 200, 200, t + '\nwhy you', { fill: '#ebe2fc', fs: 15 }));
       if (name === 'The ask') T.todo(x + 50, y + 200, 380, 'Use of funds', ['Product — 40%', 'Growth — 40%', 'Team — 20%']);
     });
-  } },
-  { id: 'bim', icon: '🏗️', title: 'BIM information requirements', desc: 'ISO 19650 flow: OIR → PIR / AIR → EIR → BEP → PIM → AIM, hand-drawn.', boardIcon: '🏗️', color: '#5fc3c0', build(T) {
-    const o = { fs: 15 };
-    T.text(40, 30, 640, 'ISO 19650 — information requirements', { fs: 26, bold: true, sketch: true });
-    const OIR = T.shape('rect', 560, 110, 280, 84, 'OIR\n(Organizational Information Requirements)', o);
-    const PIR = T.shape('rect', 330, 300, 260, 92, 'PIR\n(Project Information Requirements)', o);
-    const AIR = T.shape('rect', 810, 300, 260, 92, 'AIR\n(Asset Information Requirements)', o);
-    const EIR = T.shape('rect', 580, 490, 240, 100, 'EIR\n(Exchange Information Requirements)', o);
-    const LOD = T.shape('rect', 60, 490, 230, 220, 'LOD\n(Level of Development)\n\nDefines how detailed the model must be at each stage of the project.', o);
-    const BEP = T.shape('rect', 820, 680, 260, 120, 'BEP\n(BIM Execution Plan)\nhow the team will deliver the information', o);
-    const PIM = T.shape('rect', 1180, 610, 220, 96, 'PIM\n(Project Information Model)', Object.assign({ fill: '#dbe9fd' }, o));
-    const AIM = T.shape('rect', 1180, 800, 220, 96, 'AIM\n(Asset Information Model)', Object.assign({ fill: '#def3d4' }, o));
-    [[OIR, PIR], [OIR, AIR], [PIR, EIR], [AIR, EIR], [PIR, LOD], [EIR, BEP], [BEP, PIM], [BEP, AIM]].forEach(([a, b]) => T.link(a, b, { color: '#1e1e1e' }));
-    T.link(PIM, AIM, { dash: true, label: 'handover', color: '#1971c2' });
-    T.note(60, 780, 600, 'How to read it: the organisation’s needs (OIR) shape what each project needs (PIR) and what the finished asset needs (AIR). Both feed the EIR, which tells the delivery team what to provide. The team answers with a BEP, and produces the PIM during the project, which becomes the AIM at handover.', 'yellow');
   } },
   { id: 'kanban', icon: '📋', title: 'Project plan', desc: 'To do · Doing · Done columns with task lists.', boardIcon: '📋', color: '#4f7df3', build(T) {
     [['To do', '#fde0e3'], ['Doing', '#fff4bf'], ['Done', '#def3d4']].forEach(([t, f], i) => {
