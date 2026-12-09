@@ -228,7 +228,7 @@ const APP_VERSION = '1.2';
 // Tip the developer: UPI payment details shown in the "Buy me a chai" window
 const TIP = { upi: 'shivaabhi7796-6@okicici', name: 'Save Me Developer', amounts: [20, 50, 100, 200, 300] };
 // Support: leave empty to send messages as GitHub issues; put an email address here to send by email instead
-const SUPPORT_EMAIL = '';
+const SUPPORT_EMAIL = 'bimprompt@gmail.com';
 const P = new URLSearchParams(location.search);
 const SAVE_MODE = P.has('save');
 const BASE = location.href.split(/[?#]/)[0];
@@ -787,6 +787,7 @@ function openSupport() {
   const send = h('button', { class: 'sendbtn' }, 'Send message');
   send.addEventListener('click', async () => {
     if (!what.value.trim()) { err.textContent = 'Please tell us what happened.'; err.hidden = false; what.focus(); return; }
+    if (SUPPORT_EMAIL && !email.value.trim()) { err.textContent = 'Please enter your email so we can reply.'; err.hidden = false; email.focus(); return; }
     if (email.value && !email.checkValidity()) { err.textContent = 'That email address doesn’t look right.'; err.hidden = false; email.focus(); return; }
     err.hidden = true;
     const text = [what.value.trim(), '', email.value ? `Reply to: ${email.value}` : null, `Support ID: ${sid}`, details.checked ? '\n--- App details ---\n' + appDetails() : null].filter(v => v != null).join('\n');
@@ -794,12 +795,25 @@ function openSupport() {
     if (shot && navigator.clipboard && window.ClipboardItem) {
       try { const png = await toPngBlob(shot); await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]); copied = true; } catch {}
     }
-    const url = SUPPORT_EMAIL
-      ? `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('[Save Me] ' + subj.value + ' (' + sid + ')')}&body=${encodeURIComponent(text)}`
-      : `${LINKS.support}/new?title=${encodeURIComponent(subj.value)}&body=${encodeURIComponent(text)}`;
-    window.open(url, '_blank', 'noopener');
-    document.querySelector('.modal-bg').remove();
-    toast(shot ? (copied ? 'Screenshot copied — press Ctrl+V on the page that opened to add it.' : 'Drag your screenshot into the page that opened.') : 'Thanks! Finish sending on the page that opened.');
+    if (!SUPPORT_EMAIL) {
+      window.open(`${LINKS.support}/new?title=${encodeURIComponent(subj.value)}&body=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      document.querySelector('.modal-bg').remove();
+      return toast('Thanks! Press “Create” on the GitHub page that opened.');
+    }
+    const subject = '[Save Me] ' + subj.value + ' (' + sid + ')';
+    location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+    const copyAddr = h('button', { class: 'btn', onclick: () => copyText(SUPPORT_EMAIL, copyAddr) }, 'Copy address');
+    const copyMsg = h('button', { class: 'btn', onclick: () => copyText(`To: ${SUPPORT_EMAIL}\nSubject: ${subject}\n\n${text}`, copyMsg) }, 'Copy message');
+    body.replaceChildren(
+      h('div', { class: 'done', style: 'padding:20px 0 6px' }, h('div', { class: 'ck' }, '✉'),
+        h('h3', {}, 'Almost done — press Send in your email'),
+        h('p', {}, 'Your email app should have opened with the message ready.'),
+        shot ? h('p', {}, copied ? '📋 Your screenshot is copied — press Ctrl+V in the email to add it.' : '📎 Remember to attach your screenshot to the email.') : null,
+        h('p', { class: 'muted', style: 'margin-top:16px' }, 'Nothing opened? Send it with Gmail, or copy it into any email app:'),
+        h('div', { style: 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px' },
+          h('a', { class: 'btn pri', style: 'display:inline-flex;align-items:center;text-decoration:none', target: '_blank', rel: 'noopener', href: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(SUPPORT_EMAIL)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}` }, 'Open in Gmail'),
+          copyAddr, copyMsg),
+        h('p', { class: 'muted', style: 'margin-top:14px' }, 'Support: ' + SUPPORT_EMAIL)));
   });
   const body = h('div', { class: 'support' },
     h('p', {}, SUPPORT_EMAIL ? 'Tell us what happened. We reply to the email address you enter.' : 'Tell us what happened. Your message opens as a GitHub issue — press “Create” there to send it.'),
