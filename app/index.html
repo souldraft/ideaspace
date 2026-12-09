@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f15a24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Save Me</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f15a24'/%3E%3Cpath d='M22 16h20a2 2 0 0 1 2 2v30l-12-8-12 8V18a2 2 0 0 1 2-2z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{--accent:#f15a24;--accent2:#d9481a;--bg:#f2f0ec;--ink:#2b2a28;--muted:#8a8580;--line:#e6e2dc;--shadow:0 1px 2px rgba(0,0,0,.06),0 2px 10px rgba(0,0,0,.07)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{display:grid;grid-template-rows:56px 1fr;grid-template-columns:78px 1fr;height:100vh;height:100dvh}
+header{grid-column:1/3;display:flex;align-items:center;gap:10px;padding:0 14px;background:#fff;border-bottom:1px solid var(--line);min-width:0}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;cursor:pointer;white-space:nowrap}
+.logo i{width:30px;height:30px;border-radius:9px;background:var(--accent);display:grid;place-items:center;flex:none}
+.crumbs{display:flex;align-items:center;gap:2px;font-weight:600;color:var(--muted);min-width:0;overflow:hidden;margin-left:6px}
+.crumb{padding:5px 8px;border-radius:7px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.crumb:hover,.crumb.drop{background:#f3efea;color:var(--ink)}
+.crumb.drop{box-shadow:0 0 0 2px var(--accent)}
+.crumb.cur{color:var(--ink);cursor:default;background:none}
+.sep{color:#c9c3bc}
+.spacer{flex:1}
+.pill{height:32px;padding:0 12px;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer;font-weight:600;color:var(--muted);white-space:nowrap}
+.pill b{color:var(--ink)}
+.pill:hover{border-color:#cfc8bf}
+.search{position:relative}
+.search input{width:210px;height:34px;border:1px solid var(--line);border-radius:17px;padding:0 12px 0 32px;background:#faf9f7;outline:none}
+.search input:focus{border-color:var(--accent);background:#fff}
+.search svg{position:absolute;left:10px;top:9px}
+.results{position:absolute;top:42px;right:0;width:360px;max-width:90vw;max-height:65vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.18);z-index:50;padding:6px}
+.res{padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;gap:10px}
+.res:hover{background:#f6f3ef}
+.res .rt{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res .rp{font-size:12px;color:var(--muted)}
+.links{display:flex;gap:6px;flex:none}
+.lbtn{height:34px;padding:0 12px;border-radius:8px;border:1px solid #dcd8d2;background:#f7f6f4;display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:13.5px;color:#2b2a28;text-decoration:none;cursor:pointer;white-space:nowrap}
+.lbtn:hover{background:#efede9}
+.lbtn.gh{background:#1f2328;border-color:#1f2328;color:#fff}
+.lbtn.gh:hover{background:#000}
+.lbtn.tip{background:#fff3c4;border-color:#f0c64a;color:#7a4d00}
+.lbtn.tip:hover{background:#ffeaa0}
+.howto ol{padding-left:20px;margin:6px 0}.howto li{margin:6px 0;color:#4a4641}
+.howto kbd{background:#f3f1ee;border:1px solid #ddd8d1;border-radius:4px;padding:0 5px;font-size:12px}
+.lbl{font:600 12.5px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.6px;color:#5d5953;margin:16px 0 6px}
+.lbl span{font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:0;color:#9a948d}
+.amts{display:flex;background:#f4f5f6;border-radius:8px;padding:3px}
+.amts button{flex:1;height:40px;border:none;background:none;border-radius:6px;font-weight:700;font-size:16px;cursor:pointer}
+.amts button:hover{background:#e9ebed}
+.amts button.on{background:#c6ecd0;color:#14532d}
+.agree{display:flex;gap:10px;align-items:flex-start;background:#f7f8f9;border:1px solid #e3e5e8;border-radius:9px;padding:12px;margin:14px 0;cursor:pointer;color:#3d3a36}
+.agree input{width:20px;height:20px;accent-color:#1f8a3b;flex:none;margin:1px 0 0}
+.agree.plain{background:none;border:none;padding:0;align-items:center}
+.payarea{text-align:center}
+.qrbox{width:230px;height:230px;margin:4px auto;border:1px solid #e3e5e8;border-radius:10px;padding:10px;display:grid;place-items:center;background:#fff}
+.qrbox svg{width:100%;height:100%}
+.qrcap{color:#5d5953;font-size:13.5px}
+.paybtn{display:inline-flex;align-items:center;text-decoration:none;margin:4px 0 10px}
+@media (hover:hover) and (pointer:fine){.paybtn{display:none}}
+.upirow{display:flex;align-items:center;justify-content:center;gap:12px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;flex-wrap:wrap}
+.muted{color:#8a8580!important;font-size:13px}
+.shotrow{display:flex;gap:10px;align-items:center}
+.sendbtn{width:100%;height:50px;margin-top:14px;background:#1f7a3a;color:#fff;border:none;border-radius:9px;font-weight:700;font-size:17px;cursor:pointer}
+.sendbtn:hover{background:#17652f}
+.support .lbl:first-of-type{margin-top:10px}
+@media (max-width:1180px){.lbtn span{display:none}.lbtn{padding:0 9px}}
+.hbtn{height:36px;width:36px;border:none;background:none;border-radius:9px;cursor:pointer;display:grid;place-items:center;color:#555;flex:none}
+.hbtn:hover{background:#f3efea}
+aside{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:2px;overflow-y:auto}
+.tool{width:66px;padding:7px 0;border-radius:9px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;color:#5d5953;cursor:grab;user-select:none;-webkit-user-select:none;border:none;background:none}
+.tool .ic{width:42px;height:34px;border-radius:7px;background:#fff;box-shadow:var(--shadow);display:grid;place-items:center}
+.tool:hover{background:#f6f3ef}
+.tool.board .ic{background:#4f7df3;color:#fff}
+.tool.trash{margin-top:auto}
+.tool.trash.drop{background:#fde4dc}
+.tool.trash .ic{box-shadow:none;background:none}
+.divider{width:40px;height:1px;background:var(--line);margin:6px 0}
+#wrap{overflow:auto;position:relative;-webkit-overflow-scrolling:touch}
+#canvas{position:relative;min-width:100%;min-height:100%;background-color:var(--bg);background-image:radial-gradient(#d2ccc4 1px,transparent 1.3px);background-size:22px 22px}
+.hint{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;color:var(--muted);pointer-events:none;max-width:420px}
+.hint h2{color:var(--ink);margin:0 0 6px;font-size:20px}
+.card{position:absolute;background:#fff;border-radius:5px;box-shadow:var(--shadow);user-select:none;-webkit-user-select:none;touch-action:none;transition:box-shadow .15s}
+.card textarea,.card input{user-select:text;-webkit-user-select:text}
+.card.sel{box-shadow:0 0 0 2px var(--accent),var(--shadow)}
+.card.dragging{box-shadow:0 14px 34px rgba(0,0,0,.2);transform:rotate(1.2deg);pointer-events:none;opacity:.96}
+.card.flash{animation:flash 1.4s}
+@keyframes flash{0%,60%{box-shadow:0 0 0 4px var(--accent),var(--shadow)}}
+textarea{border:none;outline:none;resize:none;background:transparent;width:100%;display:block;overflow:hidden;margin:0}
+input.plain{border:none;outline:none;background:transparent;width:100%;padding:0}
+.note textarea{padding:14px 16px;font-size:15px;min-height:50px;line-height:1.5}
+/* link */
+.lk{padding:12px 14px}
+.lk-top{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;margin-bottom:6px;min-width:0}
+.lk-top img{width:16px;height:16px;flex:none}
+.lk-top span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-title{display:block;font-weight:600;font-size:15px;color:var(--accent2);text-decoration:underline;text-underline-offset:2px;word-break:break-word}
+.lk textarea{font-size:13.5px;color:#555;margin-top:6px;min-height:20px}
+/* todo */
+.td{padding:12px 14px}
+.td .tt{font-weight:700;font-size:15px;margin-bottom:6px}
+.td-item{display:flex;align-items:flex-start;gap:8px;padding:3px 0}
+.td-item input[type=checkbox]{margin:4px 0 0;width:16px;height:16px;accent-color:var(--accent);flex:none;cursor:pointer}
+.td-item.done input.plain{text-decoration:line-through;color:#aaa}
+.td-item .x{border:none;background:none;color:#bbb;cursor:pointer;padding:0 2px;visibility:hidden}
+.td-item:hover .x{visibility:visible}
+.td .add{color:var(--muted);padding:4px 0 0 24px}
+/* board */
+.card[data-type=board]{background:none;box-shadow:none;text-align:center;padding:6px 4px}
+.card[data-type=board].sel{box-shadow:none}
+.card[data-type=board].sel .tile{box-shadow:0 0 0 3px var(--accent)}
+.tile{width:90px;height:90px;border-radius:14px;margin:0 auto 10px;display:grid;place-items:center;font-size:42px;cursor:pointer;transition:transform .15s,box-shadow .15s;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tile:hover{transform:translateY(-2px)}
+.card.drop .tile{transform:scale(1.1);box-shadow:0 0 0 4px var(--accent)}
+.bt{font-weight:700;font-size:16px;text-align:center;text-transform:uppercase;letter-spacing:.2px}
+.meta{color:var(--muted);font-size:13px;margin-top:2px}
+/* image */
+.img img{display:block;width:100%;border-radius:5px 5px 0 0;pointer-events:none}
+.img textarea{padding:8px 12px;font-size:13px;color:#555;min-height:20px}
+.rz{position:absolute;right:-6px;bottom:-6px;width:16px;height:16px;cursor:nwse-resize;opacity:0}
+.card:hover .rz,.card.sel .rz{opacity:1}
+.rz:after{content:"";position:absolute;right:6px;bottom:6px;width:7px;height:7px;border-right:2px solid #b5aea6;border-bottom:2px solid #b5aea6}
+/* card toolbar */
+.ctb{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;background:#2b2a28;color:#fff;border-radius:9px;padding:5px;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap;z-index:5}
+.ctb button{border:none;background:none;color:#fff;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:13px}
+.ctb button:hover{background:rgba(255,255,255,.14)}
+.ctb select{background:#3a3936;color:#fff;border:none;border-radius:6px;padding:4px;font-size:13px;max-width:150px}
+.dot{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.5);cursor:pointer;padding:0!important}
+.dot.on{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+.icons{position:absolute;top:calc(100% + 6px);left:0;background:#fff;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.2);padding:8px;display:grid;grid-template-columns:repeat(8,32px);gap:2px}
+.icons button{font-size:20px;color:inherit;padding:2px}
+.icons button:hover{background:#f3efea}
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(30,25,20,.35);display:grid;place-items:center;z-index:100;padding:16px}
+.modal{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);width:min(520px,100%);max-height:88vh;overflow:auto;padding:22px}
+.modal h3{margin:0 0 14px;font-size:18px}
+.modal h4{margin:18px 0 6px;font-size:14px}
+.modal p{margin:6px 0;color:#5d5953}
+.mact{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.btn{height:36px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600}
+.btn:hover{border-color:#cdc6bd}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover{background:var(--accent2)}
+.inp{width:100%;height:40px;border:1px solid var(--line);border-radius:8px;padding:0 12px;outline:none;background:#fff}
+textarea.inp{height:auto;padding:10px 12px;min-height:70px;resize:vertical;overflow:auto}
+.inp:focus{border-color:var(--accent)}
+.bmk{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;font-weight:700;padding:10px 18px;border-radius:9px;text-decoration:none;cursor:grab;margin:6px 0}
+.warn{background:#fff4e5;border:1px solid #ffd8a8;color:#8a4b00!important;padding:10px 12px;border-radius:8px;font-size:13px}
+.trow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1ede8}
+.trow .tl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow button{height:30px;padding:0 10px;font-size:13px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:#2b2a28;color:#fff;padding:10px 16px;border-radius:10px;display:flex;gap:14px;align-items:center;transition:transform .25s;z-index:200;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#toast button{background:none;border:none;color:#ffb088;font-weight:700;cursor:pointer}
+/* save popup */
+body.savemode{background:#ebe8e3;overflow:auto}
+.sv{max-width:440px;margin:0 auto;padding:18px}
+.sv-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sv-card{background:#fff;border-radius:10px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:10px}
+.sv-card .inp{border-color:transparent;background:#f7f5f2}
+.sv-card .inp:focus{border-color:var(--accent);background:#fff}
+.sv-title{font-weight:700;font-size:16px;color:var(--accent2)}
+.sv-row{display:flex;margin-top:14px}
+.savebtn{flex:1;height:52px;background:var(--accent);color:#fff;border:none;border-radius:9px 0 0 9px;font-weight:700;font-size:16px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 12px}
+.savebtn:hover{background:var(--accent2)}
+.savebtn:focus{outline:none}.savebtn:focus-visible{outline:3px solid #ffc9b3;outline-offset:2px}
+.savemode .logo span{display:inline}
+.sv-sel{position:relative;width:52px;background:var(--accent);border-left:1px solid rgba(255,255,255,.35);border-radius:0 9px 9px 0;color:#fff;display:grid;place-items:center}
+.sv-sel select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.sv-done{text-align:center;padding:50px 10px}
+.sv-done .ck{width:72px;height:72px;border-radius:50%;background:#2fb36b;color:#fff;display:grid;place-items:center;margin:0 auto 16px;font-size:38px}
+@media (max-width:720px){
+  #app{grid-template-columns:62px 1fr}
+  .tool{width:56px;font-size:11px}.tool .ic{width:36px;height:30px}
+  .search input{width:130px}
+  .logo span,.hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo" id="logo" title="Home"><i><svg width="16" height="18" viewBox="0 0 24 28"><path d="M3 1h18a2 2 0 0 1 2 2v24l-11-7-11 7V3a2 2 0 0 1 2-2z" fill="#fff"/></svg></i><span>Save Me</span></div>
+    <nav class="crumbs" id="crumbs"></nav>
+    <div class="spacer"></div>
+    <div class="links">
+      <button class="lbtn" id="howBtn" title="How to use"><b>?</b><span>How to use</span></button>
+      <a class="lbtn gh" id="ghBtn" target="_blank" rel="noopener" title="GitHub — all my repositories"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><span>GitHub</span></a>
+      <button class="lbtn tip" id="tipBtn" title="Tip the developer">☕<span>Tip the developer</span></button>
+      <button class="lbtn" id="supportBtn" title="Support — report a problem or ask a question"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Support</span></button>
+    </div>
+    <button class="pill" id="unsortedBtn" title="Things you saved without choosing a board"><b id="unsortedN">0</b> Unsorted</button>
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a8580" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" type="search" placeholder="Search everything" autocomplete="off">
+      <div class="results" id="results" hidden></div>
+    </div>
+    <button class="hbtn" id="settingsBtn" title="Settings, Save button & backup"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+  <aside id="tools">
+    <button class="tool" draggable="true" data-tool="note"><span class="ic"><svg width="24" height="16" viewBox="0 0 24 16" stroke="#444" stroke-width="1.6"><path d="M2 2h20M2 8h20M2 14h13"/></svg></span>Note</button>
+    <button class="tool" draggable="true" data-tool="link"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></span>Link</button>
+    <button class="tool" draggable="true" data-tool="todo"><span class="ic"><svg width="24" height="18" viewBox="0 0 24 18" fill="none" stroke="#444" stroke-width="1.5"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="1" y="11" width="5" height="5" rx="1"/><path d="M10 4h13M10 14h13"/></svg></span>To-do</button>
+    <button class="tool board" draggable="true" data-tool="board"><span class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="#fff"><rect x="2" y="2" width="7" height="7" rx="2"/><rect x="11" y="2" width="7" height="7" rx="3.5"/><rect x="2" y="11" width="7" height="7" rx="2"/><rect x="11" y="11" width="7" height="7" rx="2"/></svg></span>Board</button>
+    <button class="tool" draggable="true" data-tool="image"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></span>Image</button>
+    <div class="divider"></div>
+    <button class="tool" id="saveLinkTool" draggable="false"><span class="ic"><svg width="18" height="20" viewBox="0 0 24 28"><path d="M3 1h18a2 2 0 0 1 2 2v24l-11-7-11 7V3a2 2 0 0 1 2-2z" fill="#f15a24"/></svg></span>Save link</button>
+    <button class="tool trash" id="trashTool" draggable="false" title="Trash — drop cards here"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M5 7h20l-2 20H7z" fill="#d6d3cf"/><rect x="3" y="4" width="24" height="4" rx="1" fill="#bdb9b3"/></svg></span>Trash</button>
+  </aside>
+  <main id="wrap"><div id="canvas"></div></main>
+</div>
+<div id="toast"></div>
+<input type="file" id="fileIn" accept="image/*" multiple hidden>
+<input type="file" id="importIn" accept="application/json,.json" hidden>
+
+<script>
+'use strict';
+/* ---------- constants ---------- */
+const NOTE_COLORS = {white:'#ffffff',yellow:'#fff4bf',green:'#def3d4',blue:'#dbe9fd',pink:'#fde0e3',purple:'#ebe2fc'};
+const TILE_COLORS = ['#c9a678','#efd8b6','#e2d6c6','#4f7df3','#7fb77e','#e9a6b3','#a88de2','#f0b44c','#5fc3c0','#b9b5b0'];
+const ICONS = ['🧩','🖌️','📐','🏗️','⚙️','💡','📁','🎨','📚','🔧','🧠','🚀','📷','🎵','🛒','✈️','🏠','💼','📝','⭐','❤️','🌿','☕','🎯','📊','🔌','♾️','🙂','🗂️','🧱','🛠️','🌍'];
+const GITHUB_USER = 'souldraft';
+const LINKS = {
+  github: `https://github.com/${GITHUB_USER}?tab=repositories`,
+  repo: `https://github.com/${GITHUB_USER}/save-me`,
+  support: `https://github.com/${GITHUB_USER}/save-me/issues`,
+};
+const APP_VERSION = '1.3.0';
+// Tip the developer: UPI payment details shown in the "Buy me a chai" window
+const TIP = { upi: 'shivaabhi7796-6@okicici', name: 'Save Me Developer', amounts: [20, 50, 100, 200, 300] };
+// Support: leave empty to send messages as GitHub issues; put an email address here to send by email instead
+const SUPPORT_EMAIL = '';
+const P = new URLSearchParams(location.search);
+const SAVE_MODE = P.has('save');
+const BASE = location.href.split(/[?#]/)[0];
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const k in props) {
+    const v = props[k];
+    if (v == null) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'dataset') Object.assign(el.dataset, v);
+    else if (k in el) el[k] = v;
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  return el;
+}
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : null;
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+
+/* ---------- storage (IndexedDB, falls back to localStorage) ---------- */
+const store = {
+  db: null,
+  desktop: false, // true when served by SaveMe.exe: boards are kept in a file on the PC
+  rev: 0,
+  async open() {
+    if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) {
+      try { const r = await fetch('/api/ping', { cache: 'no-store' }); if (r.ok && (await r.json()).app === 'saveme') { this.desktop = true; return; } } catch {}
+    }
+    try {
+      this.db = await new Promise((res, rej) => {
+        const r = indexedDB.open('saveme', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      });
+    } catch (e) { this.db = null; }
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+  },
+  async load() {
+    if (this.desktop) {
+      const r = await fetch('/api/state', { cache: 'no-store', headers: { 'X-SaveMe': '1' } });
+      this.rev = +(r.headers.get('X-Rev') || 0);
+      return r.status === 200 ? r.json() : null;
+    }
+    if (this.db) {
+      return new Promise(res => {
+        const q = this.db.transaction('kv').objectStore('kv').get('state');
+        q.onsuccess = () => res(q.result || null); q.onerror = () => res(null);
+      });
+    }
+    try { return JSON.parse(localStorage.getItem('saveme.v1')); } catch { return null; }
+  },
+  async save(s) {
+    if (this.desktop) {
+      const r = await fetch('/api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-SaveMe': '1' }, body: JSON.stringify(s) });
+      if (!r.ok) throw new Error('save failed');
+      this.rev = +(r.headers.get('X-Rev') || this.rev);
+      return;
+    }
+    if (this.db) {
+      return new Promise((res, rej) => {
+        const tx = this.db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(s, 'state');
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+      });
+    }
+    localStorage.setItem('saveme.v1', JSON.stringify(s));
+  }
+};
+const bc = 'BroadcastChannel' in window ? new BroadcastChannel('saveme') : null;
+let S, saveTimer;
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); }
+async function saveNow() {
+  clearTimeout(saveTimer); saveTimer = null;
+  try { await store.save(S); bc && bc.postMessage('changed'); }
+  catch (e) { toast('Could not save — storage may be full. Export a backup in Settings.'); }
+}
+
+function seed() {
+  const s = { cards: {}, v: 1, lastSave: 'unsorted' };
+  const add = c => { c.id = c.id || uid(); c.z = 1; c.created = Date.now(); s.cards[c.id] = c; return c; };
+  add({ type: 'note', board: 'home', x: 70, y: 60, w: 300, color: 'yellow', text: '👋 Welcome to Save Me!\n\nCollect links, notes, to-dos and images on boards. Drag cards around, drop a card onto a board to file it inside.\n\nOpen ⚙ Settings to get the "Save Me" button for your browser bookmarks bar.' });
+  add({ type: 'board', board: 'home', x: 430, y: 70, w: 180, title: 'Plugins for Revit', icon: '🧩', color: '#efd8b6' });
+  add({ type: 'board', board: 'home', x: 650, y: 70, w: 180, title: 'Inspiration', icon: '🎨', color: '#c9a678' });
+  add({ type: 'todo', board: 'home', x: 430, y: 290, w: 300, title: 'Getting started', items: [
+    { id: uid(), t: 'Drag the Save Me button to my bookmarks bar (⚙)', d: false },
+    { id: uid(), t: 'Save a web page into a board', d: false },
+    { id: uid(), t: 'Drag a card onto a board to move it', d: false }] });
+  add({ type: 'link', board: 'home', x: 70, y: 330, w: 300, url: 'https://developer.mozilla.org/', title: 'MDN Web Docs', text: 'Example link card' });
+  return s;
+}
+
+/* ---------- model helpers ---------- */
+const isBoardId = id => id === 'home' || id === 'unsorted' || (S.cards[id] && S.cards[id].type === 'board');
+function alive(c) { let p = c, guard = 0; while (p && guard++ < 100) { if (p.trashed) return false; if (p.board === 'home' || p.board === 'unsorted') return true; p = S.cards[p.board]; } return false; }
+const children = id => Object.values(S.cards).filter(c => c.board === id && !c.trashed);
+function boardTitle(id) { return id === 'home' ? 'Home' : id === 'unsorted' ? 'Unsorted' : (S.cards[id] && S.cards[id].title) || 'Untitled board'; }
+function path(id) { const out = []; let cur = id, g = 0; while (cur && cur !== 'home' && g++ < 100) { out.unshift(cur); cur = cur === 'unsorted' ? 'home' : S.cards[cur] && S.cards[cur].board; } out.unshift('home'); return out; }
+function countText(id) { const k = children(id); const b = k.filter(c => c.type === 'board').length, n = k.length - b; const p = []; if (b) p.push(b + (b === 1 ? ' board' : ' boards')); if (n || !b) p.push(n + (n === 1 ? ' card' : ' cards')); return p.join(', '); }
+function descendants(id) { const out = []; for (const c of Object.values(S.cards)) if (c.board === id) { out.push(c.id); out.push(...descendants(c.id)); } return out; }
+function boardTree(exclude) {
+  const out = [];
+  const rec = (pid, d) => children(pid).filter(c => c.type === 'board' && c.id !== exclude).sort((a, b) => (a.title || '').localeCompare(b.title || '')).forEach(c => { out.push({ id: c.id, title: c.title || 'Untitled board', depth: d }); rec(c.id, d + 1); });
+  rec('home', 1);
+  return out;
+}
+function label(c) {
+  if (c.type === 'note') return (c.text || 'Empty note').split('\n')[0].slice(0, 80);
+  if (c.type === 'link') return c.title || c.url;
+  if (c.type === 'todo') return c.title || 'To-do list';
+  if (c.type === 'board') return c.title || 'Untitled board';
+  if (c.type === 'image') return c.text || 'Image';
+  return c.type;
+}
+const ICON_OF = { note: '📝', link: '🔗', todo: '☑️', board: '🗂️', image: '🖼️' };
+function freeSpot(board, skip) {
+  const others = children(board).filter(c => c.id !== skip);
+  for (let row = 0; row < 200; row++) for (let col = 0; col < 4; col++) {
+    const x = 60 + col * 330, y = 60 + row * 230;
+    if (!others.some(o => Math.abs(o.x - x) < 310 && Math.abs(o.y - y) < 200)) return { x, y };
+  }
+  return { x: 60, y: 60 };
+}
+let maxZ = 1;
+function makeCard(type, board, props = {}) {
+  const c = Object.assign({ id: uid(), type, board, w: type === 'board' ? 180 : type === 'image' ? 280 : 280, created: Date.now() }, props);
+  if (c.x == null) Object.assign(c, freeSpot(board));
+  c.z = ++maxZ;
+  if (type === 'board') { c.title = c.title || ''; c.icon = c.icon || ICONS[Math.floor(Math.random() * ICONS.length)]; c.color = c.color || TILE_COLORS[Math.floor(Math.random() * TILE_COLORS.length)]; }
+  if (type === 'todo') c.items = c.items || [];
+  if (type === 'note') c.color = c.color || 'white';
+  S.cards[c.id] = c;
+  return c;
+}
+
+/* ---------- UI helpers ---------- */
+let toastT;
+function toast(msg, action, fn) {
+  const t = $('#toast'); t.innerHTML = '';
+  t.append(h('span', {}, msg));
+  if (action) t.append(h('button', { onclick: () => { fn(); t.classList.remove('show'); } }, action));
+  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 4500);
+}
+function modal(title, body, actions = []) {
+  const bg = h('div', { class: 'modal-bg' });
+  const close = () => { bg.remove(); document.removeEventListener('keydown', esc); };
+  const esc = e => { if (e.key === 'Escape') close(); };
+  bg.addEventListener('pointerdown', e => { if (e.target === bg) close(); });
+  bg.append(h('div', { class: 'modal' }, h('h3', {}, title), body, actions.length ? h('div', { class: 'mact' }, actions) : null));
+  document.body.append(bg); document.addEventListener('keydown', esc);
+  return close;
+}
+function ask(title, placeholder, value = '') {
+  return new Promise(res => {
+    const inp = h('input', { class: 'inp', value, placeholder });
+    let close;
+    const done = v => { close(); res(v); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(inp.value.trim()); });
+    close = modal(title, inp, [h('button', { class: 'btn', onclick: () => done(null) }, 'Cancel'), h('button', { class: 'btn pri', onclick: () => done(inp.value.trim()) }, 'OK')]);
+    setTimeout(() => { inp.focus(); inp.select(); }, 30);
+  });
+}
+function grow(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
+function resizeImage(file, max = 1400) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onerror = rej;
+    r.onload = () => {
+      const img = new Image();
+      img.onerror = rej;
+      img.onload = () => {
+        if (file.type === 'image/gif' || file.type === 'image/svg+xml') return res(r.result);
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+        res(cv.toDataURL('image/jpeg', 0.86));
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+function bookmarkletCode() {
+  const base = BASE.replace(/'/g, '%27');
+  return `javascript:(function(){var u='${base}?save=1&url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)+'&text='+encodeURIComponent(String(window.getSelection()).slice(0,1500));var w=window.open(u,'saveme','width=460,height=620,left='+Math.max(0,screen.width-500)+',top=80');if(!w)location.href=u;})();`;
+}
+
+/* =====================================================================
+   BOARD APP
+   ===================================================================== */
+let cur = 'home', selected = null;
+const canvas = () => $('#canvas');
+
+function route() {
+  const m = location.hash.match(/b=([\w-]+)/);
+  let id = m ? m[1] : 'home';
+  if (id !== 'home' && id !== 'unsorted' && !(S.cards[id] && S.cards[id].type === 'board' && alive(S.cards[id]))) id = 'home';
+  cur = id; selected = null; render();
+  $('#wrap').scrollTo(0, 0);
+}
+function openBoard(id) { location.hash = id === 'home' ? '' : 'b=' + id; }
+
+function render() {
+  renderCrumbs();
+  const cv = canvas(); cv.innerHTML = '';
+  const kids = children(cur).sort((a, b) => (a.z || 0) - (b.z || 0));
+  kids.forEach(c => { maxZ = Math.max(maxZ, c.z || 0); cv.append(cardEl(c)); });
+  if (!kids.length) cv.append(h('div', { class: 'hint' },
+    h('h2', {}, cur === 'unsorted' ? 'Nothing unsorted' : 'This board is empty'),
+    cur === 'unsorted' ? 'Things you save with the Save Me button (without choosing a board) land here.' : 'Drag a tool from the left, double-click anywhere to add a note, or paste / drop a link or image.'));
+  cv.querySelectorAll('textarea').forEach(grow);
+  sizeCanvas();
+  $('#unsortedN').textContent = children('unsorted').length;
+  document.title = (cur === 'home' ? '' : boardTitle(cur) + ' · ') + 'Save Me';
+}
+function renderCrumbs() {
+  const nav = $('#crumbs'); nav.innerHTML = '';
+  path(cur).forEach((id, i, arr) => {
+    if (i) nav.append(h('span', { class: 'sep' }, '›'));
+    const last = i === arr.length - 1;
+    nav.append(h('span', { class: 'crumb' + (last ? ' cur' : ''), dataset: { id }, onclick: () => !last && openBoard(id) }, boardTitle(id)));
+  });
+}
+function sizeCanvas() {
+  const wrap = $('#wrap'), cv = canvas();
+  let mx = 0, my = 0;
+  cv.querySelectorAll('.card').forEach(el => { mx = Math.max(mx, el.offsetLeft + el.offsetWidth); my = Math.max(my, el.offsetTop + el.offsetHeight); });
+  cv.style.width = Math.max(wrap.clientWidth, mx + 400) + 'px';
+  cv.style.height = Math.max(wrap.clientHeight, my + 400) + 'px';
+}
+
+function cardEl(c) {
+  const el = h('div', { class: 'card ' + c.type + (selected === c.id ? ' sel' : ''), dataset: { id: c.id, type: c.type }, style: `left:${c.x}px;top:${c.y}px;width:${c.w}px;z-index:${c.z || 1}` });
+  const ta = (key, ph) => { const t = h('textarea', { rows: 1, placeholder: ph, value: c[key] || '' }); t.addEventListener('input', () => { c[key] = t.value; grow(t); save(); }); return t; };
+  if (c.type === 'note') {
+    el.style.background = NOTE_COLORS[c.color] || '#fff';
+    el.append(ta('text', 'Start typing…'));
+  } else if (c.type === 'link') {
+    const host = hostOf(c.url), url = safeUrl(c.url);
+    el.append(h('div', { class: 'lk' },
+      h('div', { class: 'lk-top' }, host ? h('img', { src: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`, alt: '', onerror() { this.style.visibility = 'hidden'; } }) : null, h('span', {}, host || c.url || '')),
+      h('a', { class: 'lk-title', href: url || '#', target: '_blank', rel: 'noopener noreferrer' }, c.title || c.url || 'Link'),
+      ta('text', 'Add a note…')));
+  } else if (c.type === 'todo') {
+    const box = h('div', { class: 'td' });
+    const title = h('input', { class: 'plain tt', value: c.title || '', placeholder: 'To-do list' });
+    title.addEventListener('input', () => { c.title = title.value; save(); });
+    box.append(title);
+    c.items.forEach((it, idx) => {
+      const cb = h('input', { type: 'checkbox', checked: !!it.d });
+      const tx = h('input', { class: 'plain', value: it.t || '', placeholder: 'Task' });
+      const row = h('div', { class: 'td-item' + (it.d ? ' done' : '') }, cb, tx, h('button', { class: 'x', title: 'Remove', onclick: () => { c.items.splice(idx, 1); save(); rerender(c.id); } }, '✕'));
+      cb.addEventListener('change', () => { it.d = cb.checked; row.classList.toggle('done', it.d); save(); });
+      tx.addEventListener('input', () => { it.t = tx.value; save(); });
+      tx.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); c.items.splice(idx + 1, 0, { id: uid(), t: '', d: false }); save(); rerender(c.id, idx + 1); }
+        if (e.key === 'Backspace' && !tx.value) { e.preventDefault(); c.items.splice(idx, 1); save(); rerender(c.id, Math.max(0, idx - 1)); }
+      });
+      box.append(row);
+    });
+    const add = h('input', { class: 'plain add', placeholder: '+ Add a task' });
+    add.addEventListener('keydown', e => { if (e.key === 'Enter' && add.value.trim()) { c.items.push({ id: uid(), t: add.value.trim(), d: false }); save(); rerender(c.id, 'add'); } });
+    box.append(add);
+    el.append(box);
+  } else if (c.type === 'board') {
+    const title = h('input', { class: 'plain bt', value: c.title || '', placeholder: 'Board name' });
+    title.addEventListener('input', () => { c.title = title.value; save(); });
+    title.addEventListener('keydown', e => { if (e.key === 'Enter') title.blur(); });
+    el.append(h('div', { class: 'tile', style: `background:${c.color}`, title: 'Open board' }, c.icon), title, h('div', { class: 'meta' }, countText(c.id)));
+  } else if (c.type === 'image') {
+    el.append(h('div', { class: 'img' }, h('img', { src: c.src, alt: '', draggable: false, onload: sizeCanvas }), ta('text', 'Add a caption…')));
+  }
+  if (c.type !== 'board') el.append(h('div', { class: 'rz', title: 'Resize' }));
+  if (selected === c.id) el.append(toolbar(c));
+  return el;
+}
+function rerender(id, focus) {
+  const old = canvas().querySelector(`.card[data-id="${id}"]`); if (!old) return;
+  const n = cardEl(S.cards[id]); old.replaceWith(n); n.querySelectorAll('textarea').forEach(grow);
+  if (focus === 'add') n.querySelector('.add').focus();
+  else if (typeof focus === 'number') { const r = n.querySelectorAll('.td-item input.plain')[focus]; r && r.focus(); }
+}
+
+/* --- selection & toolbar --- */
+function select(id) {
+  if (selected === id) return;
+  const prev = selected; selected = id;
+  [prev, id].forEach(x => { if (!x) return; const el = canvas().querySelector(`.card[data-id="${x}"]`); if (!el) return; el.classList.toggle('sel', x === id); const tb = el.querySelector('.ctb'); tb && tb.remove(); if (x === id) el.append(toolbar(S.cards[x])); });
+}
+function toolbar(c) {
+  const tb = h('div', { class: 'ctb' });
+  if (c.type === 'board') {
+    tb.append(h('button', { onclick: () => openBoard(c.id) }, 'Open'));
+    const ib = h('button', { onclick: () => { const ex = tb.querySelector('.icons'); if (ex) return ex.remove(); tb.append(h('div', { class: 'icons' }, ICONS.map(ic => h('button', { onclick: () => { c.icon = ic; save(); rerender(c.id); } }, ic)))); } }, c.icon + ' ▾');
+    tb.append(ib);
+    TILE_COLORS.slice(0, 6).forEach(col => tb.append(h('button', { class: 'dot' + (c.color === col ? ' on' : ''), style: `background:${col}`, title: 'Colour', onclick: () => { c.color = col; save(); rerender(c.id); } })));
+  }
+  if (c.type === 'note') Object.entries(NOTE_COLORS).forEach(([k, col]) => tb.append(h('button', { class: 'dot' + (c.color === k ? ' on' : ''), style: `background:${col}`, title: k, onclick: () => { c.color = k; save(); rerender(c.id); } })));
+  if (c.type === 'link') {
+    if (safeUrl(c.url)) tb.append(h('button', { onclick: () => window.open(c.url, '_blank', 'noopener') }, 'Open ↗'));
+    tb.append(h('button', { onclick: async () => { const t = await ask('Rename link', 'Title', c.title || ''); if (t != null) { c.title = t; save(); rerender(c.id); } } }, 'Rename'));
+  }
+  const sel = h('select', { title: 'Move to another board' }, h('option', { value: '' }, 'Move to…'));
+  [['home', 'Home', 0], ['unsorted', 'Unsorted', 0], ...boardTree(c.id).filter(b => !descendants(c.id).includes(b.id)).map(b => [b.id, b.title, b.depth])]
+    .filter(([id]) => id !== c.board).forEach(([id, t, d]) => sel.append(h('option', { value: id }, ' '.repeat(Math.max(0, d - 1)) + t)));
+  sel.addEventListener('change', () => sel.value && moveCard(c.id, sel.value));
+  tb.append(sel);
+  tb.append(h('button', { title: 'Move to trash', onclick: () => trashCard(c.id) }, '🗑'));
+  tb.addEventListener('pointerdown', e => e.stopPropagation());
+  return tb;
+}
+
+/* --- actions --- */
+function moveCard(id, board) {
+  if (id === board || descendants(id).includes(board)) return;
+  const c = S.cards[id]; c.board = board; Object.assign(c, freeSpot(board, id)); c.z = ++maxZ;
+  selected = null; save(); render();
+  toast('Moved to ' + boardTitle(board), 'Open', () => openBoard(board));
+}
+function trashCard(id) {
+  const c = S.cards[id]; c.trashed = Date.now(); selected = null; save(); render();
+  toast(`"${label(c).slice(0, 30)}" moved to trash`, 'Undo', () => { delete c.trashed; save(); render(); });
+}
+function addCard(type, x, y, props = {}) {
+  if (type === 'image' && !props.src) { pendingImagePos = { x, y }; $('#fileIn').click(); return; }
+  if (type === 'link' && !props.url) {
+    ask('Add a link', 'Paste a web address (https://…)').then(u => {
+      if (!u) return; if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+      addCard('link', x, y, { url: u, title: hostOf(u) });
+    });
+    return;
+  }
+  const c = makeCard(type, cur, Object.assign({ x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)) }, props));
+  save(); selected = c.id; render();
+  const el = canvas().querySelector(`.card[data-id="${c.id}"]`);
+  const f = el && el.querySelector(type === 'todo' ? 'input.tt' : type === 'board' ? 'input.bt' : type === 'note' ? 'textarea' : null);
+  f && f.focus();
+}
+function viewCenter() { const w = $('#wrap'); return { x: w.scrollLeft + w.clientWidth / 2 - 140 + (Math.random() * 60 - 30), y: w.scrollTop + w.clientHeight / 2 - 80 + (Math.random() * 60 - 30) }; }
+let pendingImagePos = null;
+async function addImages(files, pos) {
+  let { x, y } = pos || viewCenter();
+  for (const f of files) {
+    if (!f.type.startsWith('image/')) continue;
+    try { const src = await resizeImage(f); makeCard('image', cur, { x, y, src, w: 280 }); x += 30; y += 30; }
+    catch { toast('Could not read ' + f.name); }
+  }
+  save(); render();
+}
+function addFromText(text, pos) {
+  text = (text || '').trim(); if (!text) return;
+  const { x, y } = pos || viewCenter();
+  if (/^https?:\/\/\S+$/i.test(text)) {
+    if (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(text)) addCard('image', x, y, { src: text });
+    else addCard('link', x, y, { url: text, title: hostOf(text) });
+  } else addCard('note', x, y, { text });
+}
+
+/* --- pointer interaction: drag cards, resize, open boards --- */
+function dropTargetAt(px, py, selfId) {
+  for (const el of document.elementsFromPoint(px, py)) {
+    if (el.closest('#trashTool')) return 'trash';
+    const crumb = el.closest('.crumb');
+    if (crumb && !crumb.classList.contains('cur')) return crumb.dataset.id;
+    const card = el.closest('.card');
+    if (card && card.dataset.type === 'board' && card.dataset.id !== selfId && !descendants(selfId).includes(card.dataset.id)) return card.dataset.id;
+  }
+  return null;
+}
+function markDrop(t) {
+  document.querySelectorAll('.drop').forEach(e => e.classList.remove('drop'));
+  if (!t) return;
+  if (t === 'trash') return $('#trashTool').classList.add('drop');
+  document.querySelectorAll(`.card[data-id="${t}"], .crumb[data-id="${t}"]`).forEach(e => e.classList.add('drop'));
+}
+function onCanvasPointerDown(e) {
+  if (e.button > 0) return;
+  const cardEl_ = e.target.closest('.card');
+  if (!cardEl_) { select(null); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); return; }
+  const id = cardEl_.dataset.id, c = S.cards[id];
+  if (e.target.closest('.rz')) return startResize(e, cardEl_, c);
+  if (e.target.closest('button, a, input[type=checkbox], select')) return;
+  const editable = e.target.matches('textarea, input');
+  if (editable && selected === id) return; // let the user edit / select text
+  e.preventDefault();
+  const sx = e.clientX, sy = e.clientY, ox = c.x, oy = c.y;
+  let moved = false, target = null;
+  const mv = ev => {
+    const dx = ev.clientX - sx, dy = ev.clientY - sy;
+    if (!moved && Math.hypot(dx, dy) > 4) { moved = true; c.z = ++maxZ; cardEl_.style.zIndex = c.z; cardEl_.classList.add('dragging'); if (document.activeElement) document.activeElement.blur(); }
+    if (moved) {
+      c.x = Math.max(0, Math.round(ox + dx)); c.y = Math.max(0, Math.round(oy + dy));
+      cardEl_.style.left = c.x + 'px'; cardEl_.style.top = c.y + 'px';
+      target = dropTargetAt(ev.clientX, ev.clientY, id); markDrop(target);
+      autoScroll(ev);
+    }
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+    cardEl_.classList.remove('dragging'); markDrop(null);
+    if (moved) {
+      if (target === 'trash') { c.x = ox; c.y = oy; trashCard(id); }
+      else if (target) moveCard(id, target);
+      else { save(); sizeCanvas(); }
+    } else if (c.type === 'board' && e.target.closest('.tile')) openBoard(id);
+    else { select(id); if (editable) { e.target.focus(); } }
+  };
+  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+}
+function autoScroll(ev) {
+  const w = $('#wrap'), r = w.getBoundingClientRect(), m = 40;
+  if (ev.clientX > r.right - m) w.scrollLeft += 12; else if (ev.clientX < r.left + m) w.scrollLeft -= 12;
+  if (ev.clientY > r.bottom - m) w.scrollTop += 12; else if (ev.clientY < r.top + m) w.scrollTop -= 12;
+}
+function startResize(e, el, c) {
+  e.preventDefault(); e.stopPropagation();
+  const sx = e.clientX, ow = c.w;
+  const mv = ev => { c.w = Math.max(160, Math.min(900, Math.round(ow + ev.clientX - sx))); el.style.width = c.w + 'px'; el.querySelectorAll('textarea').forEach(grow); };
+  const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); save(); sizeCanvas(); };
+  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+}
+function canvasPos(e) { const r = canvas().getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+
+/* --- search --- */
+function runSearch() {
+  const q = $('#q').value.trim().toLowerCase(), box = $('#results');
+  if (!q) { box.hidden = true; return; }
+  const hits = Object.values(S.cards).filter(c => alive(c)).filter(c => [c.text, c.title, c.url, ...(c.items || []).map(i => i.t)].some(v => v && String(v).toLowerCase().includes(q))).slice(0, 40);
+  box.innerHTML = '';
+  if (!hits.length) box.append(h('div', { class: 'res' }, h('span', { class: 'rp' }, 'No matches')));
+  hits.forEach(c => box.append(h('div', { class: 'res', onclick: () => goToCard(c) }, h('span', {}, ICON_OF[c.type]), h('div', { style: 'min-width:0' }, h('div', { class: 'rt' }, label(c)), h('div', { class: 'rp' }, path(c.board).map(boardTitle).join(' › '))))));
+  box.hidden = false;
+}
+function goToCard(c) {
+  $('#results').hidden = true; $('#q').value = '';
+  const go = () => {
+    const el = canvas().querySelector(`.card[data-id="${c.id}"]`); if (!el) return;
+    const w = $('#wrap'); w.scrollTo({ left: Math.max(0, c.x - w.clientWidth / 2 + c.w / 2), top: Math.max(0, c.y - 120), behavior: 'smooth' });
+    el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1500);
+  };
+  if (c.board === cur) go(); else { openBoard(c.board); setTimeout(go, 60); }
+}
+
+/* --- trash & settings dialogs --- */
+function openTrash() {
+  const list = h('div');
+  const fill = () => {
+    list.innerHTML = '';
+    const items = Object.values(S.cards).filter(c => c.trashed).sort((a, b) => b.trashed - a.trashed);
+    if (!items.length) list.append(h('p', {}, 'Trash is empty.'));
+    items.forEach(c => list.append(h('div', { class: 'trow' }, h('span', {}, ICON_OF[c.type]), h('span', { class: 'tl' }, label(c)),
+      h('button', { class: 'btn', onclick: () => { delete c.trashed; const p = c.board; if (p !== 'home' && p !== 'unsorted' && !(S.cards[p] && alive(S.cards[p]))) c.board = 'home'; save(); fill(); render(); } }, 'Restore'),
+      h('button', { class: 'btn', onclick: () => { if (!confirm('Delete forever? This cannot be undone.')) return; [c.id, ...descendants(c.id)].forEach(x => delete S.cards[x]); save(); fill(); } }, 'Delete'))));
+    if (items.length) list.append(h('div', { class: 'mact' }, h('button', { class: 'btn', onclick: () => { if (!confirm(`Permanently delete all ${items.length} item(s) in the trash? This cannot be undone.`)) return; items.forEach(c => [c.id, ...descendants(c.id)].forEach(x => delete S.cards[x])); save(); fill(); } }, 'Empty trash')));
+  };
+  fill(); modal('Trash', list);
+}
+function openSettings() {
+  const isFile = location.protocol === 'file:';
+  const bm = h('a', { class: 'bmk', href: bookmarkletCode(), title: 'Drag me to your bookmarks bar', onclick: e => { e.preventDefault(); toast('Drag this button onto your bookmarks bar'); } }, '📌 Save Me');
+  const body = h('div', {},
+    h('h4', {}, 'Save from any website'),
+    h('p', {}, 'Drag this button onto your browser’s bookmarks bar. On any web page, click it and choose a board — just like a browser extension, but it works in Chrome, Edge, Firefox, Safari, Opera and Brave.'),
+    bm,
+    h('p', { style: 'font-size:12.5px' }, 'Tip: select some text on the page first and it is saved as a note with the link. Bookmarks bar hidden? Press Ctrl+Shift+B (⌘+Shift+B on Mac).'),
+    store.desktop ? h('p', { class: 'warn', style: 'background:#eaf6ee;border-color:#b7e1c4;color:#1d5a32!important' }, 'You are using the Save Me desktop app. This button saves straight into it, as long as Save Me is running (look for its icon near the clock). Your boards are kept in a file on this PC.') : null,
+    isFile ? h('p', { class: 'warn' }, 'You opened Save Me as a local file. Websites are not allowed to open local files, so the bookmark button only works once Save Me is online (e.g. GitHub Pages). Until then use “Save link” in the left toolbar.') : null,
+    h('h4', {}, 'Backup'),
+    h('p', {}, 'Your boards are stored in this browser only. Export a backup to move them to another browser or computer.'),
+    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
+      h('button', { class: 'btn', onclick: exportData }, '⬇ Export backup'),
+      h('button', { class: 'btn', onclick: () => $('#importIn').click() }, '⬆ Import backup')),
+    h('p', { id: 'usage', style: 'font-size:12.5px;margin-top:10px' }));
+  modal('Settings', body, [h('button', { class: 'btn pri', onclick: () => document.querySelector('.modal-bg').remove() }, 'Done')]);
+  if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { const u = $('#usage'); if (u) u.textContent = `Storage used: ${(e.usage / 1048576).toFixed(1)} MB of ${(e.quota / 1048576 / 1024).toFixed(1)} GB available.`; });
+}
+function openHowTo() {
+  const body = h('div', { class: 'howto' },
+    h('h4', {}, '1. Make boards'),
+    h('ol', {},
+      h('li', {}, 'Click a tool on the left (Note, Link, To-do, Board, Image), or drag it onto the canvas.'),
+      h('li', {}, 'Double-click an empty spot to add a note quickly (or press ', h('kbd', {}, 'N'), ').'),
+      h('li', {}, 'Click a board’s icon to open it. Use the path at the top (Home › …) to go back.')),
+    h('h4', {}, '2. Organise'),
+    h('ol', {},
+      h('li', {}, 'Drag cards anywhere. Drag the corner to make them wider.'),
+      h('li', {}, 'Drop a card on a board to move it inside, or on the path at the top to move it up.'),
+      h('li', {}, 'Click a card for colours, “Move to…” and delete. Drop on Trash, or press ', h('kbd', {}, 'Delete'), '.'),
+      h('li', {}, 'Paste (', h('kbd', {}, 'Ctrl+V'), ') or drag in links, text and pictures.')),
+    h('h4', {}, '3. Save from any website'),
+    h('ol', {},
+      h('li', {}, 'Open ⚙ Settings and drag the 📌 Save Me button to your bookmarks bar (', h('kbd', {}, 'Ctrl+Shift+B'), ' shows the bar).'),
+      h('li', {}, 'On any page, click 📌 Save Me, choose a board with ▾, and press “Save to …”.'),
+      h('li', {}, 'Select text on the page first to save it as a note too.')),
+    h('h4', {}, '4. Keep your work safe'),
+    h('p', {}, 'Your boards live in this browser. Use ⚙ Settings → Export backup to copy them to another computer or browser.'));
+  modal('How to use Save Me', body, [h('button', { class: 'btn pri', onclick: () => document.querySelector('.modal-bg').remove() }, 'Got it')]);
+}
+/* --- Tip the developer (UPI) --- */
+let qrLib;
+function loadQr() {
+  if (window.qrcode) return Promise.resolve(window.qrcode);
+  return qrLib = qrLib || new Promise((res, rej) => {
+    const s = h('script', { src: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js', crossOrigin: 'anonymous' });
+    s.onload = () => res(window.qrcode); s.onerror = () => { qrLib = null; rej(); };
+    document.head.append(s);
+  });
+}
+function upiLink(amount) {
+  return `upi://pay?pa=${encodeURIComponent(TIP.upi).replace("%40", "@")}&pn=${encodeURIComponent(TIP.name)}&am=${amount}&cu=INR&tn=${encodeURIComponent('Tip for Save Me')}`;
+}
+function copyText(text, btn) {
+  const done = () => { const o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = o, 1500); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, () => fallback());
+  else fallback();
+  function fallback() { const t = h('textarea', { value: text, style: 'position:fixed;opacity:0' }); document.body.append(t); t.select(); try { document.execCommand('copy'); done(); } catch {} t.remove(); }
+}
+function openTip() {
+  let amount = 50;
+  const amts = h('div', { class: 'amts' });
+  const agree = h('input', { type: 'checkbox', checked: true });
+  const qrBox = h('div', { class: 'qrbox' });
+  const qrCap = h('p', { class: 'qrcap' });
+  const payBtn = h('a', { class: 'btn pri paybtn', target: '_blank' });
+  const copyBtn = h('button', { class: 'btn', onclick: () => copyText(TIP.upi, copyBtn) }, 'Copy');
+  const payArea = h('div', { class: 'payarea' }, qrBox, qrCap, payBtn,
+    h('div', { class: 'upirow' }, h('span', {}, 'UPI ID: ', h('b', {}, TIP.upi)), copyBtn));
+  const draw = () => {
+    amts.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.a === amount));
+    payArea.hidden = !agree.checked;
+    qrCap.textContent = `Scan with GPay, PhonePe, Paytm or any UPI app to give ₹${amount}.`;
+    payBtn.textContent = `Pay ₹${amount} with a UPI app`; payBtn.href = upiLink(amount);
+    loadQr().then(q => { const qr = q(0, 'M'); qr.addData(upiLink(amount)); qr.make(); qrBox.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); })
+      .catch(() => { qrBox.innerHTML = ''; qrBox.append(h('p', { class: 'qrcap' }, 'QR code needs an internet connection. You can still pay to the UPI ID below.')); });
+  };
+  TIP.amounts.forEach(a => amts.append(h('button', { dataset: { a }, onclick: () => { amount = a; draw(); } }, '₹' + a)));
+  agree.addEventListener('change', draw);
+  const body = h('div', { class: 'tip' },
+    h('p', {}, 'A small tip to the developer. Everything in Save Me is free, and it stays exactly the same whether you donate or not.'),
+    h('div', { class: 'lbl' }, 'CHOOSE AN AMOUNT ', h('span', {}, `₹${TIP.amounts[0]} to ₹${TIP.amounts[TIP.amounts.length - 1]}`)),
+    amts,
+    h('label', { class: 'agree' }, agree, h('span', {}, 'I’m giving this voluntarily, from my own bank account, to support the developer. I understand it doesn’t buy or unlock anything, and it’s not refundable.')),
+    payArea,
+    h('p', { class: 'muted' }, 'Thank you! 🙏'));
+  modal('🍵 Buy me a chai', body);
+  draw();
+}
+
+/* --- Support form (opens a pre-filled GitHub issue, or an email if SUPPORT_EMAIL is set) --- */
+function supportId() {
+  let id; try { id = localStorage.getItem('saveme.supportId'); } catch {}
+  if (!id) { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = n => Array.from({ length: n }, () => c[Math.floor(Math.random() * c.length)]).join(''); id = r(4) + '-' + r(4); try { localStorage.setItem('saveme.supportId', id); } catch {} }
+  return id;
+}
+function appDetails() {
+  const cards = Object.values(S.cards), boards = cards.filter(c => c.type === 'board').length;
+  return [`Save Me ${APP_VERSION}`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height}, window ${innerWidth}x${innerHeight}`, `Language: ${navigator.language}`, `Data: ${boards} boards, ${cards.length - boards} cards`, `Address: ${BASE}`].join('\n');
+}
+function openSupport() {
+  const sid = supportId();
+  const subj = h('select', { class: 'inp' }, ['Something isn’t working', 'Save Me bookmark button problem', 'Lost or missing boards', 'Idea / feature request', 'Question', 'Other'].map(s => h('option', {}, s)));
+  const email = h('input', { class: 'inp', type: 'email', placeholder: 'you@example.com' });
+  const what = h('textarea', { class: 'inp', rows: 5, placeholder: '' });
+  const details = h('input', { type: 'checkbox', checked: true });
+  let shot = null;
+  const shotName = h('span', { class: 'muted' }, 'No screenshot');
+  const fileIn = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  fileIn.addEventListener('change', () => { shot = fileIn.files[0] || null; shotName.textContent = shot ? shot.name : 'No screenshot'; });
+  const err = h('p', { class: 'warn', hidden: true });
+  const send = h('button', { class: 'sendbtn' }, 'Send message');
+  send.addEventListener('click', async () => {
+    if (!what.value.trim()) { err.textContent = 'Please tell us what happened.'; err.hidden = false; what.focus(); return; }
+    if (SUPPORT_EMAIL && !email.value.trim()) { err.textContent = 'Please enter your email so we can reply.'; err.hidden = false; email.focus(); return; }
+    if (email.value && !email.checkValidity()) { err.textContent = 'That email address doesn’t look right.'; err.hidden = false; email.focus(); return; }
+    err.hidden = true;
+    const text = [what.value.trim(), '', email.value ? `Reply to: ${email.value}` : null, `Support ID: ${sid}`, details.checked ? '\n--- App details ---\n' + appDetails() : null].filter(v => v != null).join('\n');
+    let copied = false;
+    if (shot && navigator.clipboard && window.ClipboardItem) {
+      try { const png = await toPngBlob(shot); await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]); copied = true; } catch {}
+    }
+    if (!SUPPORT_EMAIL) {
+      window.open(`${LINKS.support}/new?title=${encodeURIComponent(subj.value)}&body=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      document.querySelector('.modal-bg').remove();
+      return toast('Thanks! Press “Create” on the GitHub page that opened.');
+    }
+    const subject = '[Save Me] ' + subj.value + ' (' + sid + ')';
+    location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+    const copyAddr = h('button', { class: 'btn', onclick: () => copyText(SUPPORT_EMAIL, copyAddr) }, 'Copy address');
+    const copyMsg = h('button', { class: 'btn', onclick: () => copyText(`To: ${SUPPORT_EMAIL}\nSubject: ${subject}\n\n${text}`, copyMsg) }, 'Copy message');
+    body.replaceChildren(
+      h('div', { class: 'sv-done', style: 'padding:20px 0 6px' }, h('div', { class: 'ck' }, '✉'),
+        h('h3', {}, 'Almost done — press Send in your email'),
+        h('p', {}, 'Your email app should have opened with the message ready.'),
+        shot ? h('p', {}, copied ? '📋 Your screenshot is copied — press Ctrl+V in the email to add it.' : '📎 Remember to attach your screenshot to the email.') : null,
+        h('p', { class: 'muted', style: 'margin-top:16px' }, 'Nothing opened? Send it with Gmail, or copy it into any email app:'),
+        h('div', { style: 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px' },
+          h('a', { class: 'btn pri', style: 'display:inline-flex;align-items:center;text-decoration:none', target: '_blank', rel: 'noopener', href: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(SUPPORT_EMAIL)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}` }, 'Open in Gmail'),
+          copyAddr, copyMsg),
+        h('p', { class: 'muted', style: 'margin-top:14px' }, 'Support: ' + SUPPORT_EMAIL)));
+  });
+  const body = h('div', { class: 'support' },
+    h('p', {}, SUPPORT_EMAIL ? 'Tell us what happened. We reply to the email address you enter.' : 'Tell us what happened. Your message opens as a GitHub issue — press “Create” there to send it.'),
+    h('div', { class: 'lbl' }, 'SUBJECT'), subj,
+    h('div', { class: 'lbl' }, 'YOUR EMAIL ', h('span', {}, SUPPORT_EMAIL ? 'we reply here' : 'optional — note: GitHub issues are public')), email,
+    h('div', { class: 'lbl' }, 'WHAT HAPPENED ', h('span', {}, 'what you did, what you expected, what you saw')), what,
+    h('div', { class: 'lbl' }, 'SCREENSHOT ', h('span', {}, 'optional')),
+    h('div', { class: 'shotrow' }, h('button', { class: 'btn', onclick: () => fileIn.click() }, '📎 Attach image…'), shotName, fileIn),
+    h('label', { class: 'agree plain' }, details, h('span', {}, 'Include app details (version, browser, screen size)')),
+    h('p', { class: 'muted' }, `Your support ID ${sid} is sent with the message.`),
+    err, send);
+  modal('💬 Support', body);
+  setTimeout(() => what.focus(), 50);
+}
+function toPngBlob(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(), 'image/png'); };
+    img.onerror = rej; img.src = u;
+  });
+}
+function exportData() {
+  const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: `save-me-backup-${new Date().toISOString().slice(0, 10)}.json` });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+async function importData(file) {
+  try {
+    const data = JSON.parse(await file.text());
+    if (!data || typeof data.cards !== 'object') throw 0;
+    if (!confirm('Replace everything in Save Me with this backup?')) return;
+    S = data; await saveNow(); document.querySelectorAll('.modal-bg').forEach(m => m.remove()); route(); toast('Backup imported');
+  } catch { toast('That file is not a Save Me backup'); }
+}
+
+function initApp() {
+  const cv = canvas(), wrap = $('#wrap');
+  cv.addEventListener('pointerdown', onCanvasPointerDown);
+  cv.addEventListener('dblclick', e => { if (e.target === cv || e.target.classList.contains('hint')) { const p = canvasPos(e); addCard('note', p.x - 20, p.y - 20); } });
+  // tools: click = add in the middle of the view, drag = drop where you want
+  document.querySelectorAll('.tool[data-tool]').forEach(t => {
+    t.addEventListener('click', () => { const p = viewCenter(); addCard(t.dataset.tool, p.x, p.y); });
+    t.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-saveme-tool', t.dataset.tool); e.dataTransfer.effectAllowed = 'copy'; });
+  });
+  wrap.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  wrap.addEventListener('drop', e => {
+    e.preventDefault();
+    const p = canvasPos(e), dt = e.dataTransfer, tool = dt.getData('text/x-saveme-tool');
+    if (tool) return addCard(tool, p.x - 40, p.y - 20);
+    if (dt.files && dt.files.length) return addImages([...dt.files], p);
+    addFromText(dt.getData('text/uri-list').split('\n').find(l => l && !l.startsWith('#')) || dt.getData('text/plain'), p);
+  });
+  document.addEventListener('paste', e => {
+    if (document.querySelector('.modal-bg') || e.target.closest && e.target.closest('textarea, input')) return;
+    const files = [...(e.clipboardData.files || [])];
+    if (files.length) { e.preventDefault(); return addImages(files); }
+    const t = e.clipboardData.getData('text/plain'); if (t) { e.preventDefault(); addFromText(t); }
+  });
+  document.addEventListener('keydown', e => {
+    const typing = e.target.closest && e.target.closest('textarea, input, select');
+    if (e.key === 'Escape') { if (typing) e.target.blur(); select(null); $('#results').hidden = true; }
+    if (typing || document.querySelector('.modal-bg')) return;
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { e.preventDefault(); trashCard(selected); }
+    if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); const p = viewCenter(); addCard('note', p.x, p.y); }
+  });
+  $('#fileIn').addEventListener('change', e => { addImages([...e.target.files], pendingImagePos); e.target.value = ''; });
+  $('#importIn').addEventListener('change', e => { e.target.files[0] && importData(e.target.files[0]); e.target.value = ''; });
+  $('#logo').onclick = () => openBoard('home');
+  $('#unsortedBtn').onclick = () => openBoard('unsorted');
+  $('#settingsBtn').onclick = openSettings;
+  $('#howBtn').onclick = openHowTo;
+  $('#tipBtn').onclick = openTip;
+  $('#ghBtn').href = LINKS.github;
+  $('#supportBtn').onclick = openSupport;
+  try { if (!localStorage.getItem('saveme.seenHowTo')) { localStorage.setItem('saveme.seenHowTo', '1'); setTimeout(openHowTo, 400); } } catch {}
+  $('#trashTool').onclick = openTrash;
+  $('#saveLinkTool').onclick = () => window.open(BASE + '?save=1', 'saveme', 'width=460,height=620');
+  $('#q').addEventListener('input', runSearch);
+  $('#q').addEventListener('focus', runSearch);
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('.search')) $('#results').hidden = true; });
+  window.addEventListener('hashchange', route);
+  window.addEventListener('resize', sizeCanvas);
+  const reload = async () => {
+    if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.card')) return; // don't disrupt typing
+    S = (await store.load()) || S; const keepSel = selected; render(); selected = keepSel;
+  };
+  if (bc) bc.onmessage = reload;
+  if (store.desktop) setInterval(async () => { // the browser's Save popup writes through SaveMe.exe; pick those saves up
+    if (saveTimer && document.hasFocus()) return;
+    try { const r = await fetch('/api/rev', { cache: 'no-store', headers: { 'X-SaveMe': '1' } }); const rev = +(await r.text()); if (rev !== store.rev) reload(); } catch {}
+  }, 2000);
+  route();
+}
+
+/* =====================================================================
+   SAVE POPUP  (opened by the bookmark button: ?save=1&url=…&title=…&text=…)
+   ===================================================================== */
+function initSaveView() {
+  document.body.innerHTML = ''; document.body.className = 'savemode'; document.title = 'Save to Save Me';
+  const url = P.get('url') || '', title = P.get('title') || '', text = P.get('text') || '';
+  let target = isBoardId(S.lastSave) && (S.lastSave === 'home' || S.lastSave === 'unsorted' || alive(S.cards[S.lastSave])) ? S.lastSave : 'unsorted';
+  const host = hostOf(url);
+  const urlIn = h('input', { class: 'inp', value: url, placeholder: 'https://… (leave empty to save just a note)' });
+  const titleIn = h('input', { class: 'inp sv-title', value: title, placeholder: 'Title' });
+  const noteIn = h('textarea', { class: 'inp', value: text, placeholder: 'Add a note (optional)' });
+  const btn = h('button', { class: 'savebtn' });
+  const sel = h('select', { title: 'Choose board' });
+  const fill = () => {
+    sel.innerHTML = '';
+    sel.append(h('option', { value: 'unsorted' }, '📥 Unsorted'), h('option', { value: 'home' }, '🏠 Home'));
+    boardTree().forEach(b => sel.append(h('option', { value: b.id }, ' '.repeat(b.depth - 1) + (S.cards[b.id].icon || '') + ' ' + b.title)));
+    sel.append(h('option', { value: '__new' }, '＋ New board…'));
+    sel.value = target; btn.textContent = 'Save to ' + boardTitle(target);
+  };
+  sel.addEventListener('change', async () => {
+    if (sel.value === '__new') {
+      const n = await ask('New board', 'Board name');
+      if (n) { const b = makeCard('board', 'home', { title: n }); target = b.id; await saveNow(); }
+    } else target = sel.value;
+    fill();
+  });
+  btn.addEventListener('click', async () => {
+    const u = urlIn.value.trim(), t = titleIn.value.trim(), n = noteIn.value.trim();
+    if (!u && !n && !t) { urlIn.focus(); return; }
+    const fresh = await store.load(); if (fresh) { S = fresh; if (target !== 'home' && target !== 'unsorted' && !S.cards[target]) target = 'unsorted'; }
+    if (u) {
+      const full = /^https?:\/\//i.test(u) ? u : 'https://' + u;
+      if (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(full)) makeCard('image', target, { src: full, text: t || n });
+      else makeCard('link', target, { url: full, title: t || hostOf(full), text: n });
+    } else makeCard('note', target, { text: [t, n].filter(Boolean).join('\n\n') });
+    S.lastSave = target; await saveNow();
+    document.body.innerHTML = '';
+    document.body.append(h('div', { class: 'sv' }, h('div', { class: 'sv-done' },
+      h('div', { class: 'ck' }, '✓'), h('h2', {}, 'Saved to ' + boardTitle(target)),
+      h('div', { style: 'display:flex;gap:8px;justify-content:center;margin-top:18px' },
+        h('a', { class: 'btn pri', style: 'display:inline-flex;align-items:center;text-decoration:none', href: BASE + (target === 'home' ? '' : '#b=' + target), target: '_blank' }, 'Open board'),
+        h('button', { class: 'btn', onclick: () => window.close() }, 'Close')))));
+    setTimeout(() => window.close(), 1800);
+  });
+  fill();
+  document.body.append(h('div', { class: 'sv' },
+    h('div', { class: 'sv-head' }, h('div', { class: 'logo' }, h('i', { innerHTML: '<svg width="16" height="18" viewBox="0 0 24 28"><path d="M3 1h18a2 2 0 0 1 2 2v24l-11-7-11 7V3a2 2 0 0 1 2-2z" fill="#fff"/></svg>' }), h('span', {}, 'Save Me')), h('a', { href: BASE, target: '_blank', style: 'color:var(--muted);font-size:13px' }, 'Open app ↗')),
+    h('div', { class: 'sv-card' },
+      host ? h('div', { class: 'lk-top' }, h('img', { src: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`, alt: '' }), h('span', {}, url)) : null,
+      urlIn, titleIn, noteIn),
+    h('div', { class: 'sv-row' }, btn, h('label', { class: 'sv-sel', title: 'Choose another board' }, '▾', sel)),
+    h('p', { style: 'color:var(--muted);font-size:12.5px;text-align:center;margin-top:12px' }, 'Tap ▾ to pick a board')));
+  (url ? btn : urlIn).focus();
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) btn.click(); });
+}
+
+/* ---------- boot ---------- */
+(async () => {
+  await store.open();
+  S = (await store.load()) || seed();
+  if (!S.cards) S = seed();
+  Object.values(S.cards).forEach(c => { maxZ = Math.max(maxZ, c.z || 0); });
+  await saveNow();
+  if (SAVE_MODE) initSaveView(); else initApp();
+})();
+</script>
+</body>
+</html>

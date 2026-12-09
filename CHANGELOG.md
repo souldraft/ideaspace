@@ -1,0 +1,18 @@
+# Changelog
+
+## 1.3.0 — 2026-12-09
+- **Windows app:** `SaveMe.exe` with a tray icon (Open, Start with Windows, Open data folder, Quit). Boards are kept in `%APPDATA%\Save Me\boards.json` with a backup copy. The 📌 Save Me button saves into the desktop app while it's running.
+- **Website:** new home page at https://souldraft.github.io/save-me/ with features, how it works, screenshots, Windows download, donate box and FAQ. The app moved to `/app/`. Old Save Me buttons and board links still work: they're forwarded to the app.
+- **Fix:** ticked to-do items no longer leave big empty gaps.
+- **Fix:** the logo in the Save to board window.
+- New README with screenshots, troubleshooting and build steps.
+
+## 1.2.0 — 2026-12-09
+- **☕ Tip the developer:** "Buy me a chai" window with ₹20–₹300 amounts, a voluntary-gift checkbox, a UPI QR code for the chosen amount, and the UPI ID with Copy.
+- **💬 Support:** form with subject, email, description, screenshot and app details. It opens a pre-filled GitHub issue.
+
+## 1.1.0 — 2026-12-09
+- **? How to use** guide (opens on first visit), **GitHub** button (all repositories), **Tip the developer** and **Support** buttons.
+
+## 1.0.0 — 2026-12-09
+- First version: boards inside boards, note / link / to-do / image cards, drag to move and file, search, Unsorted inbox, trash with undo, backup export/import, and the 📌 Save Me bookmark button for every browser.
