@@ -27,6 +27,8 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **🧠 Mind maps** | Every card has a ⊕ on each side: click one to add a connected idea above, below, left or right, or drag it onto another card to connect them. <kbd>Tab</kbd> adds a connected idea, <kbd>Enter</kbd> a sibling. Lines can be curved or straight, dashed, coloured, labelled, with or without arrows |
 | **🔲 Select many** | Drag left → right for a blue window (cards fully inside) or right → left for a green crossing box (anything it touches). Move the group, trash it, or send it to another board, space or slide with **Move to…** |
 | **⇩ Export** | PDF (whole board or slides), PNG (standard or 3× high quality), SVG — or as a document: Word .docx, web page .html, Markdown, plain text, optionally with the boards inside. Made in your browser, nothing uploaded |
+| **▣ Groups & 🔒 Lock** | Select cards → **Group** (Ctrl+G) for a named, coloured box (Phase 1, Session 1…) that moves everything inside it. **Lock** stops cards or groups moving or changing |
+| **▦ Slides** | Keynote-style slide list: thumbnails, drag to reorder, duplicate, ＋ New slide, ⇶ Tidy. Present with transitions, slide overview (G), jump by number |
 | **⟳ Updates** | The **Update** button (above Trash) shows a red number when a newer Ideaspace is out. Click it to read what's new and update in one click — or let it update by itself while the tab is in the background. The Windows app gets a download link |
 | **GitHub & Support** | The GitHub button lists all my free projects. **Support** has two tabs: get help (opens a GitHub issue) and tip the developer |
 | **✏️ Draw** | Rectangle, diamond, ellipse, text and a freehand pen, with an optional hand-drawn look |

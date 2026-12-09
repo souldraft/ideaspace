@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.8.0 — 2026-12-10
+- **▦ Slides panel, like Keynote** — thumbnails of every slide on the left. Click to go there, drag to reorder, ⧉ duplicate, 🗑 delete, **＋ New slide** (placed neatly in a row) and **⇶ Tidy** to line up overlapping slides with what is on them.
+- **Present, like Keynote** — black stage, transitions (Move, Dissolve, Push, None), **G** for all slides, type a number + Enter to jump, **B** to blank the screen, a timer and a progress line.
+- **▣ Groups** — select cards and press Group (Ctrl+G) for a named, coloured box like Dynamo groups: *Phase 1*, *Session 1*, any name. Drag the title bar and everything inside moves with it.
+- **🔒 Lock** — lock a card, a group or a whole selection so it can't be moved, resized, edited or deleted by accident.
+- **Bend lines freely** — click a line and drag its round handle; double-click to reset.
+- **Better Word export** — a title page with a picture of the board, coloured notes, pictures, clickable links, checklists, and mind maps as indented outlines. No more empty headings or "rect → rect" lines.
+- **Better web page export** — a clean page with contents, the board picture, cards styled like the board and mind maps drawn as trees. Markdown and text follow the same outline.
+
 ## 2.7.0 — 2026-12-10
 - **Export** (top right, replaces the PDF button) — everything in one menu:
   - *The board as it looks:* **PDF of the whole board** on one page, **PDF of the slides** (one page per frame), **PNG picture**, **PNG high quality** (3× sharper) and **SVG**. Link pictures, images, lines and hand-drawn shapes are all included.
