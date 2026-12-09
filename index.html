@@ -44,6 +44,27 @@ header{grid-column:1/3;display:flex;align-items:center;gap:10px;padding:0 14px;b
 .lbtn.tip:hover{background:#ffeaa0}
 .howto ol{padding-left:20px;margin:6px 0}.howto li{margin:6px 0;color:#4a4641}
 .howto kbd{background:#f3f1ee;border:1px solid #ddd8d1;border-radius:4px;padding:0 5px;font-size:12px}
+.lbl{font:600 12.5px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.6px;color:#5d5953;margin:16px 0 6px}
+.lbl span{font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:0;color:#9a948d}
+.amts{display:flex;background:#f4f5f6;border-radius:8px;padding:3px}
+.amts button{flex:1;height:40px;border:none;background:none;border-radius:6px;font-weight:700;font-size:16px;cursor:pointer}
+.amts button:hover{background:#e9ebed}
+.amts button.on{background:#c6ecd0;color:#14532d}
+.agree{display:flex;gap:10px;align-items:flex-start;background:#f7f8f9;border:1px solid #e3e5e8;border-radius:9px;padding:12px;margin:14px 0;cursor:pointer;color:#3d3a36}
+.agree input{width:20px;height:20px;accent-color:#1f8a3b;flex:none;margin:1px 0 0}
+.agree.plain{background:none;border:none;padding:0;align-items:center}
+.payarea{text-align:center}
+.qrbox{width:230px;height:230px;margin:4px auto;border:1px solid #e3e5e8;border-radius:10px;padding:10px;display:grid;place-items:center;background:#fff}
+.qrbox svg{width:100%;height:100%}
+.qrcap{color:#5d5953;font-size:13.5px}
+.paybtn{display:inline-flex;align-items:center;text-decoration:none;margin:4px 0 10px}
+@media (hover:hover) and (pointer:fine){.paybtn{display:none}}
+.upirow{display:flex;align-items:center;justify-content:center;gap:12px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;flex-wrap:wrap}
+.muted{color:#8a8580!important;font-size:13px}
+.shotrow{display:flex;gap:10px;align-items:center}
+.sendbtn{width:100%;height:50px;margin-top:14px;background:#1f7a3a;color:#fff;border:none;border-radius:9px;font-weight:700;font-size:17px;cursor:pointer}
+.sendbtn:hover{background:#17652f}
+.support .lbl:first-of-type{margin-top:10px}
 @media (max-width:1180px){.lbtn span{display:none}.lbtn{padding:0 9px}}
 .hbtn{height:36px;width:36px;border:none;background:none;border-radius:9px;cursor:pointer;display:grid;place-items:center;color:#555;flex:none}
 .hbtn:hover{background:#f3efea}
@@ -165,7 +186,7 @@ body.savemode{background:#ebe8e3;overflow:auto}
       <button class="lbtn" id="howBtn" title="How to use"><b>?</b><span>How to use</span></button>
       <a class="lbtn gh" id="ghBtn" target="_blank" rel="noopener" title="GitHub — all my repositories"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><span>GitHub</span></a>
       <button class="lbtn tip" id="tipBtn" title="Tip the developer">☕<span>Tip the developer</span></button>
-      <a class="lbtn" id="supportBtn" target="_blank" rel="noopener" title="Support — report a problem or ask a question"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Support</span></a>
+      <button class="lbtn" id="supportBtn" title="Support — report a problem or ask a question"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Support</span></button>
     </div>
     <button class="pill" id="unsortedBtn" title="Things you saved without choosing a board"><b id="unsortedN">0</b> Unsorted</button>
     <div class="search">
@@ -202,8 +223,12 @@ const LINKS = {
   github: `https://github.com/${GITHUB_USER}?tab=repositories`,
   repo: `https://github.com/${GITHUB_USER}/save-me`,
   support: `https://github.com/${GITHUB_USER}/save-me/issues`,
-  tip: '' // put your tip link here (e.g. Buy Me a Coffee / Ko-fi / PayPal.me). Empty = shows a thank-you box.
 };
+const APP_VERSION = '1.2';
+// Tip the developer: UPI payment details shown in the "Buy me a chai" window
+const TIP = { upi: 'shivaabhi7796-6@okicici', name: 'Save Me Developer', amounts: [20, 50, 100, 200, 300] };
+// Support: leave empty to send messages as GitHub issues; put an email address here to send by email instead
+const SUPPORT_EMAIL = '';
 const P = new URLSearchParams(location.search);
 const SAVE_MODE = P.has('save');
 const BASE = location.href.split(/[?#]/)[0];
@@ -688,12 +713,113 @@ function openHowTo() {
     h('p', {}, 'Your boards live in this browser. Use ⚙ Settings → Export backup to copy them to another computer or browser.'));
   modal('How to use Save Me', body, [h('button', { class: 'btn pri', onclick: () => document.querySelector('.modal-bg').remove() }, 'Got it')]);
 }
+/* --- Tip the developer (UPI) --- */
+let qrLib;
+function loadQr() {
+  if (window.qrcode) return Promise.resolve(window.qrcode);
+  return qrLib = qrLib || new Promise((res, rej) => {
+    const s = h('script', { src: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js', crossOrigin: 'anonymous' });
+    s.onload = () => res(window.qrcode); s.onerror = () => { qrLib = null; rej(); };
+    document.head.append(s);
+  });
+}
+function upiLink(amount) {
+  return `upi://pay?pa=${encodeURIComponent(TIP.upi).replace("%40", "@")}&pn=${encodeURIComponent(TIP.name)}&am=${amount}&cu=INR&tn=${encodeURIComponent('Tip for Save Me')}`;
+}
+function copyText(text, btn) {
+  const done = () => { const o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = o, 1500); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, () => fallback());
+  else fallback();
+  function fallback() { const t = h('textarea', { value: text, style: 'position:fixed;opacity:0' }); document.body.append(t); t.select(); try { document.execCommand('copy'); done(); } catch {} t.remove(); }
+}
 function openTip() {
-  if (LINKS.tip) return window.open(LINKS.tip, '_blank', 'noopener');
-  modal('Tip the developer ☕', h('div', {},
-    h('p', {}, 'Thank you for using Save Me! It is free and open source.'),
-    h('p', {}, 'The best way to support it right now is to give it a ⭐ star on GitHub and share it with friends.')),
-    [h('a', { class: 'btn pri', style: 'display:inline-flex;align-items:center;text-decoration:none', href: LINKS.repo, target: '_blank', rel: 'noopener' }, '⭐ Star on GitHub')]);
+  let amount = 50;
+  const amts = h('div', { class: 'amts' });
+  const agree = h('input', { type: 'checkbox', checked: true });
+  const qrBox = h('div', { class: 'qrbox' });
+  const qrCap = h('p', { class: 'qrcap' });
+  const payBtn = h('a', { class: 'btn pri paybtn', target: '_blank' });
+  const copyBtn = h('button', { class: 'btn', onclick: () => copyText(TIP.upi, copyBtn) }, 'Copy');
+  const payArea = h('div', { class: 'payarea' }, qrBox, qrCap, payBtn,
+    h('div', { class: 'upirow' }, h('span', {}, 'UPI ID: ', h('b', {}, TIP.upi)), copyBtn));
+  const draw = () => {
+    amts.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.a === amount));
+    payArea.hidden = !agree.checked;
+    qrCap.textContent = `Scan with GPay, PhonePe, Paytm or any UPI app to give ₹${amount}.`;
+    payBtn.textContent = `Pay ₹${amount} with a UPI app`; payBtn.href = upiLink(amount);
+    loadQr().then(q => { const qr = q(0, 'M'); qr.addData(upiLink(amount)); qr.make(); qrBox.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); })
+      .catch(() => { qrBox.innerHTML = ''; qrBox.append(h('p', { class: 'qrcap' }, 'QR code needs an internet connection. You can still pay to the UPI ID below.')); });
+  };
+  TIP.amounts.forEach(a => amts.append(h('button', { dataset: { a }, onclick: () => { amount = a; draw(); } }, '₹' + a)));
+  agree.addEventListener('change', draw);
+  const body = h('div', { class: 'tip' },
+    h('p', {}, 'A small tip to the developer. Everything in Save Me is free, and it stays exactly the same whether you donate or not.'),
+    h('div', { class: 'lbl' }, 'CHOOSE AN AMOUNT ', h('span', {}, `₹${TIP.amounts[0]} to ₹${TIP.amounts[TIP.amounts.length - 1]}`)),
+    amts,
+    h('label', { class: 'agree' }, agree, h('span', {}, 'I’m giving this voluntarily, from my own bank account, to support the developer. I understand it doesn’t buy or unlock anything, and it’s not refundable.')),
+    payArea,
+    h('p', { class: 'muted' }, 'Thank you! 🙏'));
+  modal('🍵 Buy me a chai', body);
+  draw();
+}
+
+/* --- Support form (opens a pre-filled GitHub issue, or an email if SUPPORT_EMAIL is set) --- */
+function supportId() {
+  let id; try { id = localStorage.getItem('saveme.supportId'); } catch {}
+  if (!id) { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = n => Array.from({ length: n }, () => c[Math.floor(Math.random() * c.length)]).join(''); id = r(4) + '-' + r(4); try { localStorage.setItem('saveme.supportId', id); } catch {} }
+  return id;
+}
+function appDetails() {
+  const cards = Object.values(S.cards), boards = cards.filter(c => c.type === 'board').length;
+  return [`Save Me ${APP_VERSION}`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height}, window ${innerWidth}x${innerHeight}`, `Language: ${navigator.language}`, `Data: ${boards} boards, ${cards.length - boards} cards`, `Address: ${BASE}`].join('\n');
+}
+function openSupport() {
+  const sid = supportId();
+  const subj = h('select', { class: 'inp' }, ['Something isn’t working', 'Save Me bookmark button problem', 'Lost or missing boards', 'Idea / feature request', 'Question', 'Other'].map(s => h('option', {}, s)));
+  const email = h('input', { class: 'inp', type: 'email', placeholder: 'you@example.com' });
+  const what = h('textarea', { class: 'inp', rows: 5, placeholder: '' });
+  const details = h('input', { type: 'checkbox', checked: true });
+  let shot = null;
+  const shotName = h('span', { class: 'muted' }, 'No screenshot');
+  const fileIn = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  fileIn.addEventListener('change', () => { shot = fileIn.files[0] || null; shotName.textContent = shot ? shot.name : 'No screenshot'; });
+  const err = h('p', { class: 'warn', hidden: true });
+  const send = h('button', { class: 'sendbtn' }, 'Send message');
+  send.addEventListener('click', async () => {
+    if (!what.value.trim()) { err.textContent = 'Please tell us what happened.'; err.hidden = false; what.focus(); return; }
+    if (email.value && !email.checkValidity()) { err.textContent = 'That email address doesn’t look right.'; err.hidden = false; email.focus(); return; }
+    err.hidden = true;
+    const text = [what.value.trim(), '', email.value ? `Reply to: ${email.value}` : null, `Support ID: ${sid}`, details.checked ? '\n--- App details ---\n' + appDetails() : null].filter(v => v != null).join('\n');
+    let copied = false;
+    if (shot && navigator.clipboard && window.ClipboardItem) {
+      try { const png = await toPngBlob(shot); await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]); copied = true; } catch {}
+    }
+    const url = SUPPORT_EMAIL
+      ? `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('[Save Me] ' + subj.value + ' (' + sid + ')')}&body=${encodeURIComponent(text)}`
+      : `${LINKS.support}/new?title=${encodeURIComponent(subj.value)}&body=${encodeURIComponent(text)}`;
+    window.open(url, '_blank', 'noopener');
+    document.querySelector('.modal-bg').remove();
+    toast(shot ? (copied ? 'Screenshot copied — press Ctrl+V on the page that opened to add it.' : 'Drag your screenshot into the page that opened.') : 'Thanks! Finish sending on the page that opened.');
+  });
+  const body = h('div', { class: 'support' },
+    h('p', {}, SUPPORT_EMAIL ? 'Tell us what happened. We reply to the email address you enter.' : 'Tell us what happened. Your message opens as a GitHub issue — press “Create” there to send it.'),
+    h('div', { class: 'lbl' }, 'SUBJECT'), subj,
+    h('div', { class: 'lbl' }, 'YOUR EMAIL ', h('span', {}, SUPPORT_EMAIL ? 'we reply here' : 'optional — note: GitHub issues are public')), email,
+    h('div', { class: 'lbl' }, 'WHAT HAPPENED ', h('span', {}, 'what you did, what you expected, what you saw')), what,
+    h('div', { class: 'lbl' }, 'SCREENSHOT ', h('span', {}, 'optional')),
+    h('div', { class: 'shotrow' }, h('button', { class: 'btn', onclick: () => fileIn.click() }, '📎 Attach image…'), shotName, fileIn),
+    h('label', { class: 'agree plain' }, details, h('span', {}, 'Include app details (version, browser, screen size)')),
+    h('p', { class: 'muted' }, `Your support ID ${sid} is sent with the message.`),
+    err, send);
+  modal('💬 Support', body);
+  setTimeout(() => what.focus(), 50);
+}
+function toPngBlob(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(), 'image/png'); };
+    img.onerror = rej; img.src = u;
+  });
 }
 function exportData() {
   const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
@@ -747,7 +873,7 @@ function initApp() {
   $('#howBtn').onclick = openHowTo;
   $('#tipBtn').onclick = openTip;
   $('#ghBtn').href = LINKS.github;
-  $('#supportBtn').href = LINKS.support;
+  $('#supportBtn').onclick = openSupport;
   try { if (!localStorage.getItem('saveme.seenHowTo')) { localStorage.setItem('saveme.seenHowTo', '1'); setTimeout(openHowTo, 400); } } catch {}
   $('#trashTool').onclick = openTrash;
   $('#saveLinkTool').onclick = () => window.open(BASE + '?save=1', 'saveme', 'width=460,height=620');
