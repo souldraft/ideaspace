@@ -95,7 +95,7 @@ aside{background:#fff;border-right:1px solid var(--line);display:flex;flex-direc
 .tool.trash .ic{box-shadow:none;background:none}
 .divider{width:40px;height:1px;background:var(--line);margin:6px 0}
 #main{position:relative;overflow:hidden;min-width:0}
-#wrap{isolation:isolate;position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch}
+#wrap{isolation:isolate;position:absolute;inset:0 0 40px 0;overflow:auto;-webkit-overflow-scrolling:touch}
 #sizer{position:relative}
 .cv{position:absolute;left:0;top:0;transform-origin:0 0;background-color:var(--bg);background-image:radial-gradient(#d2ccc4 1px,transparent 1.3px);background-size:22px 22px}
 .hint{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;color:var(--muted);pointer-events:none;max-width:420px}
@@ -191,7 +191,7 @@ textarea.inp{height:auto;padding:10px 12px;min-height:70px;resize:vertical;overf
 .trow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1ede8}
 .trow .tl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trow button{height:30px;padding:0 10px;font-size:13px}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:#2b2a28;color:#fff;padding:10px 16px;border-radius:10px;display:flex;gap:14px;align-items:center;transition:transform .25s;z-index:200;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#toast{position:fixed;left:50%;bottom:58px;transform:translateX(-50%) translateY(120px);background:#2b2a28;color:#fff;padding:10px 16px;border-radius:10px;display:flex;gap:14px;align-items:center;transition:transform .25s;z-index:200;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 #toast.show{transform:translateX(-50%) translateY(0)}
 #toast button{background:none;border:none;color:#ffb088;font-weight:700;cursor:pointer}
 /* save popup */
@@ -215,19 +215,22 @@ body.savemode{background:#ebe8e3;overflow:auto}
 
 /* spaces tabs, floating bars */
 .float{position:absolute;z-index:20;display:flex;align-items:center;gap:4px;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.08);padding:5px}
-#spaces{flex:1;min-width:60px;display:flex;align-items:center;justify-content:center;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 6px}
-.stab{position:relative;height:32px;padding:0 16px;border:none;background:none;border-radius:8px;color:#6b6660;font-size:14px;cursor:pointer;white-space:nowrap;flex:none}
-.stab:hover{background:#f4f2ef}
-.stab.on{background:#e9e7e4;color:var(--ink);font-weight:600}
+#spaces{flex:1;min-width:0;display:flex;align-items:stretch;gap:0;overflow-x:auto;scrollbar-width:thin;padding:0 0 0 6px}
+.stab{position:relative;height:auto;padding:0 26px 0 18px;border:none;border-right:1px solid var(--line);background:none;border-radius:0;color:#6b6660;font-size:14px;cursor:pointer;white-space:nowrap;flex:none}
+.stab:hover{background:#efede9}
+.stab.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:inset 0 3px 0 var(--accent);margin-top:-1px}
 .stab.drop{box-shadow:0 0 0 2px var(--accent)}
 .stab .sx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:17px;height:17px;line-height:16px;border-radius:50%;font-size:14px;color:#9a948d;display:none}
 .stab:hover .sx{display:block}.stab .sx:hover{background:#ddd8d1;color:#333}
-.ssep{width:1px;height:20px;background:#dcd7d0;margin:0 4px;flex:none}
+.ssep{display:none;width:1px;height:20px;background:#dcd7d0;margin:0 4px;flex:none}
 .sadd{width:32px;height:32px;border:none;background:none;border-radius:8px;font-size:24px;line-height:1;cursor:pointer;color:#333;flex:none;font-weight:300}
 .sadd:hover{background:#f4f2ef}
-#spaces .sadd{position:sticky;right:0;background:#fff;box-shadow:-14px 0 10px #fff}
+#spaces .sadd{position:sticky;right:0;background:#f7f6f4;box-shadow:-10px 0 8px #f7f6f4;margin:auto 4px;flex:none}
 #topright{top:12px;right:14px}
-#zoombar{left:14px;bottom:14px}
+#bottombar{position:absolute;left:0;right:0;bottom:0;height:40px;z-index:25;display:flex;align-items:stretch;background:#f7f6f4;border-top:1px solid var(--line)}
+#bottombar .bbtools{display:flex;align-items:center;gap:2px;padding:0 8px;border-left:1px solid var(--line);flex:none;background:#f7f6f4}
+#bottombar .fbtn{height:30px;min-width:30px}
+#zlabel{min-width:46px;text-align:center;font-size:13px;cursor:pointer}
 #rightbar{right:14px;top:50%;transform:translateY(-50%);flex-direction:column;gap:2px;padding:8px 6px}
 #rightbar .dgrid{grid-template-columns:30px 30px;padding:0}
 #rightbar .rdiv{width:60%;height:1px;background:var(--line);margin:6px 0}
@@ -315,7 +318,7 @@ body.penmode .card{pointer-events:none}
 .heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,11px);grid-auto-columns:11px;gap:3px;overflow-x:auto;padding-bottom:4px}
 .heat i{border-radius:2px;background:#ece8e2}
 .heat i.l1{background:#ffd3bf}.heat i.l2{background:#ffa47c}.heat i.l3{background:#f8733d}.heat i.l4{background:#c94512}
-@media (max-width:900px){.fbtn .t{display:none}#spaces{justify-content:flex-start}}
+@media (max-width:900px){.fbtn .t{display:none}}
 @media (max-width:720px){
   #app{grid-template-columns:62px 1fr}
   .tool{width:56px;font-size:11px}.tool .ic{width:36px;height:30px}
@@ -329,7 +332,7 @@ body.penmode .card{pointer-events:none}
   <header>
     <div class="logo" id="logo" title="Home"><i><svg width="20" height="19" viewBox="56 80 400 374"><g fill="#fff"><rect x="76" y="100" width="160" height="128" rx="26"/><rect x="276" y="100" width="160" height="128" rx="26"/><rect x="76" y="284" width="160" height="128" rx="26"/></g><g stroke="#fff" stroke-width="28" stroke-linecap="round"><line x1="236" y1="164" x2="276" y2="164"/><line x1="156" y1="228" x2="156" y2="284"/></g><path d="M356 262 Q356 348 442 348 Q356 348 356 434 Q356 348 270 348 Q356 348 356 262 Z" fill="#FFE9A8"/></svg></i><span>Ideaspace</span></div>
     <nav class="crumbs" id="crumbs"></nav>
-    <div id="spaces" title="Spaces — separate workspaces. Double-click a tab to rename it."></div>
+    <div class="spacer"></div>
     <div class="links">
       <button class="lbtn" id="installBtn" hidden title="Install Ideaspace as an app on this device">⬇<span>Install app</span></button>
       <button class="lbtn" id="howBtn" title="How to use"><b>?</b><span>How to use</span></button>
@@ -373,16 +376,19 @@ body.penmode .card{pointer-events:none}
       <button class="fbtn" id="pdfBtn" title="Save this board's slides as a PDF">⎙ <span class="t">PDF</span></button>
       <button class="fbtn pri" id="presentBtn" title="Present this board — frames become slides">▶ <span class="t">Present</span></button>
     </div>
-    <div id="zoombar" class="float">
-      <button class="fbtn" id="zoomOut" title="Zoom out (Ctrl −)">−</button>
-      <span id="zlabel" title="Back to 100%">100%</span>
-      <button class="fbtn" id="zoomIn" title="Zoom in (Ctrl +)">+</button>
-      <button class="fbtn" id="zoomFit" title="Fit everything on screen">⤢</button>
-      <span class="fsep"></span>
-      <button class="fbtn" id="undoBtn" title="Undo (Ctrl+Z)" disabled>↶</button>
-      <button class="fbtn" id="redoBtn" title="Redo (Ctrl+Y)" disabled>↷</button>
-      <span class="fsep"></span>
-      <button class="fbtn" id="growthBtn" title="See how much you have built">📈 <span class="t">Growth</span></button>
+    <div id="bottombar">
+      <div id="spaces" title="Spaces — separate workspaces. Double-click a tab to rename it."></div>
+      <div id="zoombar" class="bbtools">
+        <button class="fbtn" id="zoomOut" title="Zoom out (Ctrl −)">−</button>
+        <span id="zlabel" title="Back to 100%">100%</span>
+        <button class="fbtn" id="zoomIn" title="Zoom in (Ctrl +)">+</button>
+        <button class="fbtn" id="zoomFit" title="Fit everything on screen">⤢</button>
+        <span class="fsep"></span>
+        <button class="fbtn" id="undoBtn" title="Undo (Ctrl+Z)" disabled>↶</button>
+        <button class="fbtn" id="redoBtn" title="Redo (Ctrl+Y)" disabled>↷</button>
+        <span class="fsep"></span>
+        <button class="fbtn" id="growthBtn" title="See how much you have built">📈 <span class="t">Growth</span></button>
+      </div>
     </div>
     <div id="penbar" class="float" hidden></div>
   </main>
@@ -403,7 +409,7 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/ideaspace`,
   support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
 };
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.5.0';
 const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
 const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
 const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];
@@ -526,7 +532,7 @@ function seed() {
 }
 
 /* ---------- model helpers ---------- */
-/* Spaces are top-level workspaces (the tabs at the top). Each space id is the root board of its own tree. */
+/* Spaces are top-level workspaces (the tabs along the bottom). Each space id is the root board of its own tree. */
 const spaceById = id => (S.spaces || []).find(sp => sp.id === id);
 const isRoot = id => id === 'unsorted' || !!spaceById(id);
 const firstSpace = () => S.spaces[0].id;
@@ -1346,7 +1352,7 @@ function openHowTo() {
   const body = h('div', { class: 'howto' },
     h('h4', {}, '1. Spaces and boards'),
     h('ol', {},
-      h('li', {}, 'The tabs at the top are spaces — separate workspaces (for example Work, Study, Home). Press + for a new one, double-click a tab to rename it.'),
+      h('li', {}, 'The tabs along the bottom (like sheets in Excel) are spaces — separate workspaces (for example Work, Study, Home). Press + for a new one, double-click a tab to rename it.'),
       h('li', {}, 'Click a tool on the left (Note, Link, To-do, Board, Image) or drag it onto the canvas. Double-click empty space for a quick note.'),
       h('li', {}, 'Boards can hold boards. Click a board’s icon to open it; use the path at the top to go back. Drop a card on a board, a tab or the path to move it.')),
     h('h4', {}, '2. Mind maps'),

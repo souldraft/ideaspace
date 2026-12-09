@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.5.0 — 2026-12-10
+- **Excel-style bottom bar:** Spaces are now tabs along the bottom edge, like sheets in Excel — the open space is a white tab with an orange top line, **+** adds a space, double-click renames. Zoom, fit, undo/redo and Growth sit on the right end of the same bar, so the board itself stays clear. More buttons can be added to this bar later.
+
 ## 2.4.0 — 2026-12-09
 - **Update button** above Trash: a red number shows how many new versions are out. Click it to read what's new and **Update now** in one click. In the browser, Ideaspace can also update by itself while the tab is in the background (on by default, can be turned off). The Windows app gets a download link for the new Ideaspace.exe.
 - **GitHub button** is now just the GitHub logo; it opens a list of all my free projects.

@@ -21,7 +21,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | | |
 |---|---|
 | **📌 Save from any website** | The 📌 Ideaspace bookmark button saves the page you're on — with its picture, title and description — into the board you choose. Selected text comes along as a note. No extension needed |
-| **🗂️ Spaces and boards** | Tabs at the top for separate spaces (Work, Study, Personal…). Double-click a tab to rename it. Boards inside boards, with no limit |
+| **🗂️ Spaces and boards** | Tabs along the bottom, like sheets in Excel, for separate spaces (Work, Study, Personal…). Double-click a tab to rename it. Boards inside boards, with no limit |
 | **👁 Link viewer** | Click a link to read the page in a panel next to your board. **Open in browser ↗** or Ctrl+click opens a browser tab |
 | **📝 Cards** | Notes (6 colours), links, to-do lists, images and boards. Drag anywhere, resize, paste or drop in links and pictures |
 | **🧠 Mind maps** | Every card has a ⊕ on each side: click one to add a connected idea above, below, left or right, or drag it onto another card to connect them. <kbd>Tab</kbd> adds a connected idea, <kbd>Enter</kbd> a sibling. Lines can be curved or straight, dashed, coloured, labelled, with or without arrows |
