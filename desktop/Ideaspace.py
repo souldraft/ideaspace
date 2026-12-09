@@ -28,7 +28,7 @@ from urllib.parse import parse_qs, urljoin, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 APP_NAME = "Ideaspace"
-VERSION = "2.1.2"
+VERSION = "2.2.0"
 OLD_NAME = "Save Me"  # the app's name before 2.0
 HOST, PORT = "127.0.0.1", 47123
 ORIGIN = f"http://{HOST}:{PORT}"
@@ -234,6 +234,16 @@ class Handler(BaseHTTPRequestHandler):
         self._send(403, b"Forbidden")
 
 
+class Server(ThreadingHTTPServer):
+    """Only one program may own the port. (Python's default lets a second copy share it on Windows.)"""
+    allow_reuse_address = False
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def already_running():
     try:
         with urlopen(Request(ORIGIN + "/api/ping", headers={"Host": f"{HOST}:{PORT}"}), timeout=1.5) as r:
@@ -355,12 +365,15 @@ def run_tray(server):
 
 
 def selftest():
-    """Starts the server on the real port, saves and reads boards through the API, checks the guards."""
+    """Starts a private test server on a free port (never the real one), with boards in a temporary folder,
+    saves and reads boards through the API, and checks the guards. It can't reach a running Ideaspace."""
     import tempfile
-    global DATA_DIR, DATA_FILE, BACKUP_FILE
+    global DATA_DIR, DATA_FILE, BACKUP_FILE, PORT, ORIGIN
     DATA_DIR = Path(tempfile.mkdtemp())
     DATA_FILE, BACKUP_FILE = DATA_DIR / "boards.json", DATA_DIR / "boards.backup.json"
-    srv = ThreadingHTTPServer((HOST, PORT), Handler)
+    srv = Server((HOST, 0), Handler)
+    PORT = srv.server_address[1]
+    ORIGIN = f"http://{HOST}:{PORT}"
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
     def call(method, path, body=None, headers=None):
@@ -397,6 +410,14 @@ def selftest():
     check("backup file written", (call("PUT", "/api/state", b'{"cards":{}}', {"X-SaveMe": "1"})[0] == 200) and BACKUP_FILE.exists())
     old, new = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp()) / "Ideaspace"
     (old / "boards.json").write_text('{"cards":{"x":{}}}')
+    second = None
+    try:
+        second = Server((HOST, PORT), Handler)
+    except OSError:
+        pass
+    check("a second copy can't share the port", second is None)
+    if second:
+        second.server_close()
     check("old Save Me boards are copied over", migrate_old_data(old, new) and (new / "boards.json").read_text() == '{"cards":{"x":{}}}')
     check("never overwrites existing Ideaspace boards", not migrate_old_data(old, new))
     srv.shutdown()
@@ -423,8 +444,15 @@ def main():
     global _rev
     _rev = 1 if DATA_FILE.exists() else 0
     try:
-        server = ThreadingHTTPServer((HOST, PORT), Handler)
+        server = Server((HOST, PORT), Handler)
     except OSError:
+        # Opened twice quickly: the other copy got the port first. Just show its window.
+        for _ in range(10):
+            if already_running():
+                if not background:
+                    open_window()
+                return
+            time.sleep(0.5)
         message_box(f"Ideaspace could not start because another program is using port {PORT}.\n"
                     "Close that program, or restart your PC, and try again.", error=True)
         return

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0 — 2026-12-09
+- **⊕ on every side:** notes, links, to-dos and shapes now have a ⊕ above, below, left and right. Click one to add a connected idea in that direction; click again to add the next one beside it. Dragging a ⊕ onto another card still connects them.
+- The card toolbar moved up a little so it never covers the top ⊕.
+- **Draw tools and Templates moved to the right:** shapes, pen, frame and Templates are now in a toolbar on the right edge of the board. The left side keeps Note, Link, To-do, Board, Image and Trash.
+- **One link button:** the extra "Save link" button is gone; use **Link** (or the 📌 button / extension on websites).
+- **Windows app:** opening Ideaspace.exe several times no longer starts several copies on the same port; it just opens the window of the copy that's running. The self-test now uses its own private port, so it can never touch a running Ideaspace.
+
 ## 2.1.2 — 2026-12-09
 - If Ideaspace or its Save to board window can't start, it now shows what went wrong (with **Try again** and **Report this problem**) instead of a blank page. If the browser's storage doesn't answer within 8 seconds, it says so.
 

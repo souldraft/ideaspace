@@ -207,6 +207,10 @@ body.savemode{background:#ebe8e3;overflow:auto}
 .sadd:hover{background:#f4f2ef}
 #topright{top:12px;right:14px}
 #zoombar{left:14px;bottom:14px}
+#rightbar{right:14px;top:50%;transform:translateY(-50%);flex-direction:column;gap:2px;padding:8px 6px}
+#rightbar .dgrid{grid-template-columns:30px 30px;padding:0}
+#rightbar .rdiv{width:60%;height:1px;background:var(--line);margin:6px 0}
+#rightbar .rtool{width:62px;padding:5px 0;cursor:pointer}
 #penbar{top:66px;left:50%;transform:translateX(-50%)}
 .fbtn{height:34px;min-width:34px;padding:0 10px;border:none;background:none;border-radius:8px;cursor:pointer;font-weight:600;color:#4a4641;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px}
 .fbtn:hover{background:#f4f2ef}.fbtn.on{background:#f0ebe5}
@@ -241,8 +245,14 @@ body.savemode{background:#ebe8e3;overflow:auto}
 .fno{background:#e9e4dd;color:#5d5953;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700;white-space:nowrap}
 .card.frame.dragging,.card.shape.dragging,.card.draw.dragging{transform:none;box-shadow:none}
 .card.frame .ctb{bottom:calc(100% + 42px)}
-.cnh{position:absolute;right:-28px;top:50%;margin-top:-11px;width:22px;height:22px;border-radius:50%;background:#fff;border:1.5px solid var(--accent);color:var(--accent);font:600 17px/18px system-ui,sans-serif;text-align:center;cursor:crosshair;opacity:0;transition:opacity .15s;z-index:4;user-select:none}
+.cnh{position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;border:1.5px solid var(--accent);color:var(--accent);font:600 17px/18px system-ui,sans-serif;text-align:center;cursor:crosshair;opacity:0;transition:opacity .15s;z-index:4;user-select:none}
 .card:hover .cnh,.card.sel .cnh{opacity:1}
+.cnh.r{right:-30px;top:50%;margin-top:-11px}
+.cnh.l{left:-30px;top:50%;margin-top:-11px}
+.cnh.t{top:-30px;left:50%;margin-left:-11px}
+.cnh.b{bottom:-30px;left:50%;margin-left:-11px}
+.cnh:hover{background:var(--accent);color:#fff}
+.card.hascnh .ctb{bottom:calc(100% + 38px)}
 svg.links{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .conn .hit{stroke:transparent;stroke-width:16;fill:none;pointer-events:stroke;cursor:pointer}
 .conn.sel .ln{stroke-width:3.2}
@@ -321,7 +331,13 @@ body.penmode .card{pointer-events:none}
     <button class="tool board" draggable="true" data-tool="board"><span class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="#fff"><rect x="2" y="2" width="7" height="7" rx="2"/><rect x="11" y="2" width="7" height="7" rx="3.5"/><rect x="2" y="11" width="7" height="7" rx="2"/><rect x="11" y="11" width="7" height="7" rx="2"/></svg></span>Board</button>
     <button class="tool" draggable="true" data-tool="image"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></span>Image</button>
     <div class="divider"></div>
-    <div class="dgrid">
+    <button class="tool trash" id="trashTool" draggable="false" title="Trash — drop cards here"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M5 7h20l-2 20H7z" fill="#d6d3cf"/><rect x="3" y="4" width="24" height="4" rx="1" fill="#bdb9b3"/></svg></span>Trash</button>
+  </aside>
+  <main id="main">
+    <div id="wrap"><div id="sizer"><div id="canvas" class="cv"></div></div></div>
+    <div id="spaces" class="float" title="Spaces — separate workspaces. Double-click a tab to rename it."></div>
+    <div id="rightbar" class="float" aria-label="Draw and templates">
+      <div class="dgrid">
       <button class="dt" draggable="true" data-tool="rect" title="Rectangle (R)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/></svg></button>
       <button class="dt" draggable="true" data-tool="diamond" title="Diamond (D)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 9-9 9-9-9z"/></svg></button>
       <button class="dt" draggable="true" data-tool="ellipse" title="Ellipse (O)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9" ry="7"/></svg></button>
@@ -329,15 +345,10 @@ body.penmode .card{pointer-events:none}
       <button class="dt" id="penTool" draggable="false" title="Pen — draw freehand (P)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg></button>
       <button class="dt" draggable="true" data-tool="frame" title="Frame — a slide for presenting (F)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v18M17 3v18M3 7h18M3 17h18"/></svg></button>
     </div>
-    <div class="alabel">Draw</div>
-    <div class="divider"></div>
-    <button class="tool" id="tplTool" draggable="false" title="Start from a template"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M17 13.5l1.2 2.3 2.3 1.2-2.3 1.2-1.2 2.3-1.2-2.3-2.3-1.2 2.3-1.2z" fill="#f15a24" stroke="none"/></svg></span>Templates</button>
-    <button class="tool" id="saveLinkTool" draggable="false"><span class="ic"><svg width="18" height="20" viewBox="0 0 24 28"><path d="M3 1h18a2 2 0 0 1 2 2v24l-11-7-11 7V3a2 2 0 0 1 2-2z" fill="#f15a24"/></svg></span>Save link</button>
-    <button class="tool trash" id="trashTool" draggable="false" title="Trash — drop cards here"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M5 7h20l-2 20H7z" fill="#d6d3cf"/><rect x="3" y="4" width="24" height="4" rx="1" fill="#bdb9b3"/></svg></span>Trash</button>
-  </aside>
-  <main id="main">
-    <div id="wrap"><div id="sizer"><div id="canvas" class="cv"></div></div></div>
-    <div id="spaces" class="float" title="Spaces — separate workspaces. Double-click a tab to rename it."></div>
+      <div class="alabel">Draw</div>
+      <div class="rdiv"></div>
+      <button class="tool rtool" id="tplTool" draggable="false" title="Start from a template"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M17 13.5l1.2 2.3 2.3 1.2-2.3 1.2-1.2 2.3-1.2-2.3-2.3-1.2 2.3-1.2z" fill="#f15a24" stroke="none"/></svg></span>Templates</button>
+    </div>
     <div id="topright" class="float">
       <button class="fbtn" id="pdfBtn" title="Save this board's slides as a PDF">⎙ <span class="t">PDF</span></button>
       <button class="fbtn pri" id="presentBtn" title="Present this board — frames become slides">▶ <span class="t">Present</span></button>
@@ -372,7 +383,7 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/ideaspace`,
   support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
 };
-const APP_VERSION = '2.1.2';
+const APP_VERSION = '2.2.0';
 const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
 const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
 const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];
@@ -842,7 +853,11 @@ function cardEl(c) {
     s.append(sv('path', { d: smoothPath(c.pts), stroke: c.color, 'stroke-width': c.size, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
     el.append(s);
   }
-  if (!['board', 'frame', 'draw'].includes(c.type)) el.append(h('div', { class: 'cnh', title: 'Drag to another card to connect · release on empty space or click to add a new idea' }, '+'));
+  if (!['board', 'frame', 'draw'].includes(c.type)) {
+    el.classList.add('hascnh');
+    for (const [d, where] of [['t', 'above'], ['r', 'to the right'], ['b', 'below'], ['l', 'to the left']])
+      el.append(h('div', { class: 'cnh ' + d, 'data-dir': d, title: `Click to add an idea ${where} · drag to another card to connect` }, '+'));
+  }
   if (c.type !== 'board') el.append(h('div', { class: 'rz', title: 'Resize' }));
   if (selected === c.id) el.append(toolbar(c));
   return el;
@@ -1062,7 +1077,7 @@ function onCanvasPointerDown(e) {
   const cardEl_ = e.target.closest('.card');
   if (!cardEl_) { select(null); selectConn(null); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); return; }
   const id = cardEl_.dataset.id, c = S.cards[id];
-  if (e.target.closest('.cnh')) return startConnect(e, id);
+  if (e.target.closest('.cnh')) return startConnect(e, id, e.target.closest('.cnh').dataset.dir);
   if (e.target.closest('.rz')) return startResize(e, cardEl_, c);
   if (e.target.closest('button, a, input[type=checkbox], select')) return;
   const editable = e.target.matches('textarea, input');
@@ -1204,7 +1219,7 @@ function openHowTo() {
       h('li', {}, 'Boards can hold boards. Click a board’s icon to open it; use the path at the top to go back. Drop a card on a board, a tab or the path to move it.')),
     h('h4', {}, '2. Mind maps'),
     h('ol', {},
-      h('li', {}, 'Hover a card and drag its ⊕ handle onto another card to connect them. Release on empty space to grow a new idea there.'),
+      h('li', {}, 'Hover a card to see a ⊕ on each side. Click one to add a connected idea in that direction, or drag it onto another card to connect them.'),
       h('li', {}, 'While typing in a note or shape, press ', K('Tab'), ' for a connected idea. With a card selected, ', K('Enter'), ' adds a sibling.'),
       h('li', {}, 'Click a line to add a label, change the arrow, colour, dashes or make it straight.')),
     h('h4', {}, '3. Draw'),
@@ -1431,7 +1446,6 @@ function initApp() {
   window.addEventListener('appinstalled', () => { $('#installBtn').hidden = true; toast('Ideaspace is installed — find it in your apps.'); });
   $('#installBtn').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#installBtn').hidden = true; };
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-  $('#saveLinkTool').onclick = () => window.open(BASE + '?save=1', 'saveme', 'width=460,height=620');
   $('#q').addEventListener('input', runSearch);
   $('#q').addEventListener('focus', runSearch);
   document.addEventListener('pointerdown', e => { if (!e.target.closest('.search')) $('#results').hidden = true; });
@@ -1550,13 +1564,21 @@ function makeNodeLike(pid, x, y) {
   return makeCard('note', cur, { x, y, w: 220, color: p.type === 'note' ? p.color : 'white', text: '' });
 }
 function connStyleFrom(pid) { const inc = Object.values(S.conns).find(k => k.to === pid) || Object.values(S.conns).find(k => k.from === pid); return inc ? { head: inc.head, color: inc.color, straight: inc.straight } : {}; }
-function addChild(pid) {
+function addChild(pid, dir) {
   const r = rectOf(pid); if (!r || !S.cards[pid]) return;
   const kids = Object.values(S.conns).filter(k => k.from === pid).map(k => rectOf(k.to)).filter(Boolean);
-  const right = kids.length ? kids.filter(k => k.x > r.x).length >= kids.filter(k => k.x < r.x).length : true;
-  const x = right ? r.x + r.w + 90 : r.x - 90 - Math.min(r.w, 220);
-  const sameSide = kids.filter(k => right ? k.x > r.x : k.x < r.x);
-  const y = sameSide.length ? Math.max(...sameSide.map(k => k.y + k.h)) + 22 : r.y;
+  if (!dir) dir = !kids.length || kids.filter(k => k.x > r.x).length >= kids.filter(k => k.x < r.x).length ? 'r' : 'l'; // Tab: the side that already has ideas
+  const p = S.cards[pid], w = p.type === 'shape' ? Math.min(p.w, 220) : 220, hh = p.type === 'shape' ? Math.min(p.h || 70, 90) : 70;
+  const side = { r: k => k.x >= r.x + r.w, l: k => k.x + k.w <= r.x, t: k => k.y + k.h <= r.y, b: k => k.y >= r.y + r.h }[dir];
+  const same = kids.filter(side);
+  let x, y;
+  if (dir === 'r' || dir === 'l') {
+    x = dir === 'r' ? r.x + r.w + 90 : r.x - 90 - w;
+    y = same.length ? Math.max(...same.map(k => k.y + k.h)) + 22 : r.y + r.h / 2 - hh / 2;
+  } else {
+    y = dir === 'b' ? r.y + r.h + 80 : r.y - 80 - hh;
+    x = same.length ? Math.max(...same.map(k => k.x + k.w)) + 24 : r.x + r.w / 2 - w / 2;
+  }
   const n = makeNodeLike(pid, x, y);
   addConn(pid, n.id, connStyleFrom(pid));
   save(); selected = n.id; render(); focusCard(n.id);
@@ -1571,9 +1593,9 @@ function connTargetAt(px, py, self) {
   for (const el of document.elementsFromPoint(px, py)) { const card = el.closest && el.closest('.card'); if (card && card.dataset.id !== self && card.dataset.type !== 'frame') return card.dataset.id; }
   return null;
 }
-function startConnect(e, fromId) {
+function startConnect(e, fromId, dir = 'r') {
   e.preventDefault(); e.stopPropagation();
-  const a = rectOf(fromId), start = { x: a.x + a.w, y: a.y + a.h / 2 };
+  const a = rectOf(fromId), start = { r: { x: a.x + a.w, y: a.y + a.h / 2 }, l: { x: a.x, y: a.y + a.h / 2 }, t: { x: a.x + a.w / 2, y: a.y }, b: { x: a.x + a.w / 2, y: a.y + a.h } }[dir] || { x: a.x + a.w, y: a.y + a.h / 2 };
   const tmp = sv('svg', { class: 'tmpstroke', width: 1, height: 1 }), line = sv('path', { stroke: '#f15a24', 'stroke-width': 2, fill: 'none', 'stroke-dasharray': '6 5' });
   tmp.append(line); canvas().append(tmp);
   let moved = false, target = null;
@@ -1586,7 +1608,7 @@ function startConnect(e, fromId) {
     window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
     tmp.remove(); markDrop(null);
     if (target) { if (addConn(fromId, target, connStyleFrom(fromId))) { save(); drawConns(); } else toast('Those two are already connected'); }
-    else if (!moved) addChild(fromId);
+    else if (!moved) addChild(fromId, dir);
     else { const q = canvasPos(ev), n = makeNodeLike(fromId, q.x, q.y - 30); addConn(fromId, n.id, connStyleFrom(fromId)); save(); selected = n.id; render(); focusCard(n.id); }
   };
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);

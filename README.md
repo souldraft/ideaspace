@@ -24,7 +24,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **🗂️ Spaces and boards** | Tabs at the top for separate spaces (Work, Study, Personal…). Double-click a tab to rename it. Boards inside boards, with no limit |
 | **👁 Link viewer** | Click a link to read the page in a panel next to your board. **Open in browser ↗** or Ctrl+click opens a browser tab |
 | **📝 Cards** | Notes (6 colours), links, to-do lists, images and boards. Drag anywhere, resize, paste or drop in links and pictures |
-| **🧠 Mind maps** | Drag a card's ⊕ handle onto another card to connect them, or onto empty space to grow a new idea. <kbd>Tab</kbd> adds a connected idea, <kbd>Enter</kbd> a sibling. Lines can be curved or straight, dashed, coloured, labelled, with or without arrows |
+| **🧠 Mind maps** | Every card has a ⊕ on each side: click one to add a connected idea above, below, left or right, or drag it onto another card to connect them. <kbd>Tab</kbd> adds a connected idea, <kbd>Enter</kbd> a sibling. Lines can be curved or straight, dashed, coloured, labelled, with or without arrows |
 | **✏️ Draw** | Rectangle, diamond, ellipse, text and a freehand pen, with an optional hand-drawn look |
 | **▶️ Present** | Frames are slides. **▶ Present** plays them full screen with smooth zooms (arrow keys, Esc). **⎙ PDF** saves them as a slide PDF. Frame sizes 16:9, 4:3, 1:1 and A4 |
 | **✨ Templates** | Mind map · Pitch deck (11 slides) · BIM information requirements (ISO 19650) · Project plan · Learning journal · Mood board |
