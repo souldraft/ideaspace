@@ -204,7 +204,8 @@ footer a{color:var(--muted)}
   // Bookmark button: opens the Save Me app's "Save to board" window for the current page.
   var base = new URL('app/', location.href).href.split(/[?#]/)[0].replace(/'/g, '%27');
   var bm = document.getElementById('bmk');
-  bm.href = "javascript:(function(){var u='" + base + "?save=1&url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)+'&text='+encodeURIComponent(String(window.getSelection()).slice(0,1500));var w=window.open(u,'saveme','width=460,height=620,left='+Math.max(0,screen.width-500)+',top=80');if(!w)location.href=u;})();";
+  // Same as the app's button: reads the page's title, preview picture and description.
+  bm.href = "javascript:(function(){var d=document,E=encodeURIComponent,q=function(s){var e=d.querySelector(s);return e?(e.getAttribute('content')||''):''};var i=q('meta[property=\"og:image\"]')||q('meta[property=\"og:image:url\"]')||q('meta[name=\"twitter:image\"]')||q('meta[name=\"twitter:image:src\"]');try{if(i)i=new URL(i,location.href).href}catch(x){i=''}var ds=q('meta[property=\"og:description\"]')||q('meta[name=\"description\"]')||q('meta[name=\"twitter:description\"]');if(!ds){var p=d.querySelector('article p,main p,p');ds=p?p.innerText:''}var u='" + base + "?save=1&url='+E(location.href)+'&title='+E(d.title||q('meta[property=\"og:title\"]'))+'&text='+E(String(getSelection()).slice(0,1500))+'&img='+E(i.slice(0,1500))+'&desc='+E(ds.slice(0,500));var w=window.open(u,'saveme','width=460,height=700,left='+Math.max(0,screen.width-500)+',top=60');if(!w)location.href=u;})();";
   bm.addEventListener('click', function (e) { e.preventDefault(); alert('Drag this button onto your bookmarks bar, then click it on any website.'); });
 
   // Donate box (same UPI details as the app)

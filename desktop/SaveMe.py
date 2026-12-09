@@ -10,20 +10,24 @@ The browser "Save Me" bookmark button saves into the desktop app while it is run
 Run:   python SaveMe.py            (or the built SaveMe.exe)
 Test:  python SaveMe.py --selftest
 """
+import ipaddress
 import json
 import os
+import socket
 import shutil
 import subprocess
 import sys
 import threading
 import time
 import webbrowser
+from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.request import Request, urlopen
+from urllib.parse import parse_qs, urljoin, urlparse
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 APP_NAME = "Save Me"
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 HOST, PORT = "127.0.0.1", 47123
 ORIGIN = f"http://{HOST}:{PORT}"
 MAX_BODY = 200 * 1024 * 1024  # 200 MB of boards (images included)
@@ -68,6 +72,81 @@ def write_state(body: bytes):
         return _rev
 
 
+class _MetaParser(HTMLParser):
+    """Collects <meta property/name=… content=…> and the <title> of a web page."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.meta, self.title, self._in_title = {}, "", False
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "meta":
+            key = (a.get("property") or a.get("name") or "").lower()
+            if key and a.get("content") and key not in self.meta:
+                self.meta[key] = a["content"]
+        elif tag == "title":
+            self._in_title = True
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self._in_title = False
+
+    def handle_data(self, data):
+        if self._in_title:
+            self.title += data
+
+
+def _public_host(host):
+    """True only for hosts on the public internet (no localhost / home network addresses)."""
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except OSError:
+        return False
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+            return False
+    return True
+
+
+class _SafeRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        p = urlparse(newurl)
+        if p.scheme not in ("http", "https") or not p.hostname or not _public_host(p.hostname):
+            raise ValueError("redirect to a blocked address")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def fetch_preview(url):
+    """Title, description and preview picture (og:image) of a public web page."""
+    p = urlparse(url)
+    if p.scheme not in ("http", "https") or not p.hostname or not _public_host(p.hostname):
+        raise ValueError("blocked address")
+    opener = build_opener(_SafeRedirect)
+    req = Request(url, headers={"User-Agent": f"Mozilla/5.0 (Windows NT 10.0; Win64; x64) SaveMe/{VERSION}",
+                                "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en"})
+    with opener.open(req, timeout=8) as r:
+        if "html" not in (r.headers.get("Content-Type") or ""):
+            return {}
+        raw = r.read(1_500_000)
+        charset = r.headers.get_content_charset() or "utf-8"
+        final = r.geturl()
+    parser = _MetaParser()
+    try:
+        parser.feed(raw.decode(charset, "replace"))
+    except Exception:
+        pass
+    m = parser.meta
+    img = m.get("og:image") or m.get("og:image:url") or m.get("og:image:secure_url") or m.get("twitter:image") or m.get("twitter:image:src") or ""
+    img = urljoin(final, img.strip()) if img else ""
+    return {
+        "title": (m.get("og:title") or parser.title or "").strip()[:300],
+        "desc": (m.get("og:description") or m.get("description") or m.get("twitter:description") or "").strip()[:600],
+        "img": img if img.startswith(("http://", "https://")) else "",
+    }
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "SaveMe/" + VERSION
 
@@ -99,8 +178,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0].split("#")[0]
-        if not self._allowed(api=path in ("/api/state", "/api/rev")):
+        if not self._allowed(api=path in ("/api/state", "/api/rev", "/api/preview")):
             return self._send(403, b"Forbidden")
+        if path == "/api/preview":
+            url = (parse_qs(urlparse(self.path).query).get("url") or [""])[0]
+            try:
+                data = fetch_preview(url)
+            except Exception:
+                return self._send(422, b"No preview")
+            return self._send(200, json.dumps(data).encode(), "application/json")
         if path == "/api/ping":
             return self._send(200, json.dumps({"app": "saveme", "version": VERSION}).encode(), "application/json")
         if path == "/api/rev":
@@ -266,6 +352,12 @@ def selftest():
     check("reject other website (Origin)", call("PUT", "/api/state", b"{}", {"X-SaveMe": "1", "Origin": "https://evil.example"})[0] == 403)
     check("reject non-JSON", call("PUT", "/api/state", b"not json", {"X-SaveMe": "1"})[0] == 400)
     check("reject CORS preflight", call("OPTIONS", "/api/state")[0] == 403)
+    check("preview refuses home-network address", call("GET", "/api/preview?url=http%3A%2F%2F127.0.0.1%2F", headers={"X-SaveMe": "1"})[0] == 422)
+    check("preview refuses non-web link", call("GET", "/api/preview?url=file%3A%2F%2F%2FC%3A%2F", headers={"X-SaveMe": "1"})[0] == 422)
+    check("preview needs X-SaveMe header", call("GET", "/api/preview?url=https%3A%2F%2Fexample.com")[0] == 403)
+    parser = _MetaParser()
+    parser.feed('<html><head><title>T</title><meta property="og:image" content="/pic.png"><meta name="description" content="D"></head></html>')
+    check("reads page title / picture / description", parser.title == "T" and parser.meta.get("og:image") == "/pic.png" and parser.meta.get("description") == "D")
     check("backup file written", (call("PUT", "/api/state", b'{"cards":{}}', {"X-SaveMe": "1"})[0] == 200) and BACKUP_FILE.exists())
     srv.shutdown()
     print("ALL PASSED" if ok else "SOME CHECKS FAILED")

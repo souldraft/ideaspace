@@ -41,6 +41,7 @@ If Save Me is useful to you, you can donate ₹20 to ₹300 by UPI (GPay, PhoneP
 |---|---|
 | **Boards inside boards** | Make a board for each project, with an icon and a colour, and put boards inside boards |
 | **Cards** | Notes (6 colours), links (with site icon), to-do lists and images. Drag them anywhere and resize them |
+| **Link previews** | Saved links show the page's picture, title and description, so you recognise them at a glance. Links you paste in the Windows app get a preview too |
 | **Save from any website** | The 📌 Save Me bookmark button opens a small "Save to board" window for the page you're on. Selected text is saved as a note |
 | **Drag to file** | Drop a card on a board to move it inside, on the path at the top (Home › …) to move it up, or on Trash to delete it |
 | **Paste and drop** | Paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>) or drag in links, text and pictures |
@@ -82,6 +83,7 @@ If Save Me is useful to you, you can donate ₹20 to ₹300 by UPI (GPay, PhoneP
 | "Windows protected your PC" when opening the .exe | The app isn't code-signed yet. Click **More info → Run anyway** |
 | "Save Me could not start because another program is using port 47123" | Close the other program or restart your PC. Save Me uses port 47123 on your own PC only |
 | Defender flags SaveMe.exe | A known false alarm with PyInstaller apps. Download only from this repo's Releases page and compare the SHA-256 |
+| Saved links have no picture | Drag the 📌 Save Me button to your bookmarks bar again (⚙ Settings): buttons added before version 1.3.1 don't send pictures. Some sites don't offer a preview picture |
 | The QR code doesn't show in Tip the developer | The QR code needs an internet connection. You can still pay to the UPI ID shown below it |
 | Anything else | Click 💬 **Support** in the app (it adds your support ID and app details), or [open an issue](https://github.com/souldraft/save-me/issues) |
 
@@ -110,10 +112,10 @@ The source is here so you can see how the app works.
 
 **Tech:** HTML, CSS and JavaScript (no framework, no build step) · IndexedDB · [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT, loaded only for the tip QR code) · Python 3.12 · pystray · Pillow · PyInstaller.
 
-**Desktop safety:** the local server only listens on 127.0.0.1 (your own PC), checks the Host and Origin of every request, requires a custom header for reading and writing boards (so other websites can't), refuses CORS, and accepts only valid JSON. Boards are written atomically with a backup copy.
+**Desktop safety:** the local server only listens on 127.0.0.1 (your own PC), checks the Host and Origin of every request, fetches link previews only from public websites (never your home network), requires a custom header for reading and writing boards (so other websites can't), refuses CORS, and accepts only valid JSON. Boards are written atomically with a backup copy.
 
 ## About
 
-Made by Shiva Kaja ([souldraft](https://github.com/souldraft)), written with Claude. Each version was tested before release: dragging and filing cards, saving through the 📌 button (browser and desktop), the desktop server's security checks (11 self-tests), and screenshots of each screen. See [CHANGELOG.md](CHANGELOG.md).
+Made by Shiva Kaja ([souldraft](https://github.com/souldraft)), written with Claude. Each version was tested before release: dragging and filing cards, saving through the 📌 button (browser and desktop), the desktop server's security checks (15 self-tests), and screenshots of each screen. See [CHANGELOG.md](CHANGELOG.md).
 
 © 2026 Shiva Kaja. All rights reserved.

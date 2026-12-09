@@ -97,6 +97,10 @@ input.plain{border:none;outline:none;background:transparent;width:100%;padding:0
 .lk-top span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lk-title{display:block;font-weight:600;font-size:15px;color:var(--accent2);text-decoration:underline;text-underline-offset:2px;word-break:break-word}
 .lk textarea{font-size:13.5px;color:#555;margin-top:6px;min-height:20px}
+.lk-img{display:block;width:100%;max-height:240px;object-fit:cover;border-radius:5px 5px 0 0;pointer-events:none;background:#f3f1ee}
+.lk-desc{font-size:13.5px;line-height:1.55;color:#4d4944;margin-top:10px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.sv-img{display:block;width:calc(100% + 32px);margin:-16px -16px 0;max-height:200px;object-fit:cover;border-radius:10px 10px 0 0}
+.sv-desc{font-size:13.5px;color:#5d5953;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 /* todo */
 .td{padding:12px 14px}
 .td .tt{font-weight:700;font-size:15px;margin-bottom:6px}
@@ -167,7 +171,8 @@ body.savemode{background:#ebe8e3;overflow:auto}
 .savebtn:focus{outline:none}.savebtn:focus-visible{outline:3px solid #ffc9b3;outline-offset:2px}
 .savemode .logo span{display:inline}
 .sv-sel{position:relative;width:52px;background:var(--accent);border-left:1px solid rgba(255,255,255,.35);border-radius:0 9px 9px 0;color:#fff;display:grid;place-items:center}
-.sv-sel select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.sv-sel select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;color:#2b2a28;background:#fff;font-size:15px}
+.sv-sel option{color:#2b2a28;background:#fff}
 .sv-done{text-align:center;padding:50px 10px}
 .sv-done .ck{width:72px;height:72px;border-radius:50%;background:#2fb36b;color:#fff;display:grid;place-items:center;margin:0 auto 16px;font-size:38px}
 @media (max-width:720px){
@@ -226,7 +231,7 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/save-me`,
   support: `https://github.com/${GITHUB_USER}/save-me/issues`,
 };
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 // Tip the developer: UPI payment details shown in the "Buy me a chai" window
 const TIP = { upi: 'shivaabhi7796-6@okicici', name: 'Save Me Developer', amounts: [20, 50, 100, 200, 300] };
 // Support: leave empty to send messages as GitHub issues; put an email address here to send by email instead
@@ -304,12 +309,14 @@ const store = {
   }
 };
 const bc = 'BroadcastChannel' in window ? new BroadcastChannel('saveme') : null;
-let S, saveTimer;
+let S, saveTimer, saving = 0;
 function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); }
 async function saveNow() {
   clearTimeout(saveTimer); saveTimer = null;
+  saving++;
   try { await store.save(S); bc && bc.postMessage('changed'); }
   catch (e) { toast('Could not save — storage may be full. Export a backup in Settings.'); }
+  finally { saving--; }
 }
 
 function seed() {
@@ -418,7 +425,8 @@ function resizeImage(file, max = 1400) {
 }
 function bookmarkletCode() {
   const base = BASE.replace(/'/g, '%27');
-  return `javascript:(function(){var u='${base}?save=1&url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)+'&text='+encodeURIComponent(String(window.getSelection()).slice(0,1500));var w=window.open(u,'saveme','width=460,height=620,left='+Math.max(0,screen.width-500)+',top=80');if(!w)location.href=u;})();`;
+  // Reads the page's title, preview picture (og:image) and description, then opens the Save window.
+  return `javascript:(function(){var d=document,E=encodeURIComponent,q=function(s){var e=d.querySelector(s);return e?(e.getAttribute('content')||''):''};var i=q('meta[property="og:image"]')||q('meta[property="og:image:url"]')||q('meta[name="twitter:image"]')||q('meta[name="twitter:image:src"]');try{if(i)i=new URL(i,location.href).href}catch(x){i=''}var ds=q('meta[property="og:description"]')||q('meta[name="description"]')||q('meta[name="twitter:description"]');if(!ds){var p=d.querySelector('article p,main p,p');ds=p?p.innerText:''}var u='${base}?save=1&url='+E(location.href)+'&title='+E(d.title||q('meta[property="og:title"]'))+'&text='+E(String(getSelection()).slice(0,1500))+'&img='+E(i.slice(0,1500))+'&desc='+E(ds.slice(0,500));var w=window.open(u,'saveme','width=460,height=700,left='+Math.max(0,screen.width-500)+',top=60');if(!w)location.href=u;})();`;
 }
 
 /* =====================================================================
@@ -473,9 +481,11 @@ function cardEl(c) {
     el.append(ta('text', 'Start typing…'));
   } else if (c.type === 'link') {
     const host = hostOf(c.url), url = safeUrl(c.url);
+    if (safeUrl(c.img)) el.append(h('img', { class: 'lk-img', src: c.img, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload: sizeCanvas, onerror() { this.remove(); sizeCanvas(); } }));
     el.append(h('div', { class: 'lk' },
-      h('div', { class: 'lk-top' }, host ? h('img', { src: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`, alt: '', onerror() { this.style.visibility = 'hidden'; } }) : null, h('span', {}, host || c.url || '')),
+      h('div', { class: 'lk-top' }, host ? h('img', { src: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`, alt: '', onerror() { this.style.visibility = 'hidden'; } }) : null, h('span', {}, c.url || host || '')),
       h('a', { class: 'lk-title', href: url || '#', target: '_blank', rel: 'noopener noreferrer' }, c.title || c.url || 'Link'),
+      c.desc ? h('div', { class: 'lk-desc' }, c.desc) : null,
       ta('text', 'Add a note…')));
   } else if (c.type === 'todo') {
     const box = h('div', { class: 'td' });
@@ -568,9 +578,27 @@ function addCard(type, x, y, props = {}) {
   }
   const c = makeCard(type, cur, Object.assign({ x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)) }, props));
   save(); selected = c.id; render();
+  if (type === 'link' && !c.img) fillPreview(c);
   const el = canvas().querySelector(`.card[data-id="${c.id}"]`);
   const f = el && el.querySelector(type === 'todo' ? 'input.tt' : type === 'board' ? 'input.bt' : type === 'note' ? 'textarea' : null);
   f && f.focus();
+}
+/* Link previews (picture, title, description). The Save Me button reads them from the page itself;
+   for pasted links the Windows app fetches them (a browser alone isn't allowed to read other sites). */
+const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
+async function getPreview(url) {
+  if (!store.desktop || !safeUrl(url)) return null;
+  try {
+    const r = await fetch('/api/preview?url=' + encodeURIComponent(url), { headers: { 'X-SaveMe': '1' } });
+    return r.ok ? r.json() : null;
+  } catch { return null; }
+}
+async function fillPreview(c) {
+  const id = c.id, p = await getPreview(c.url); c = S.cards[id]; if (!p || !c) return; // S may have been reloaded meanwhile
+  if (p.img && safeUrl(p.img)) c.img = p.img;
+  if (p.desc && !c.desc) c.desc = clean(p.desc).slice(0, 400);
+  if (p.title && (!c.title || c.title === hostOf(c.url))) c.title = clean(p.title).slice(0, 200);
+  save(); rerender(c.id);
 }
 function viewCenter() { const w = $('#wrap'); return { x: w.scrollLeft + w.clientWidth / 2 - 140 + (Math.random() * 60 - 30), y: w.scrollTop + w.clientHeight / 2 - 80 + (Math.random() * 60 - 30) }; }
 let pendingImagePos = null;
@@ -661,7 +689,7 @@ function canvasPos(e) { const r = canvas().getBoundingClientRect(); return { x: 
 function runSearch() {
   const q = $('#q').value.trim().toLowerCase(), box = $('#results');
   if (!q) { box.hidden = true; return; }
-  const hits = Object.values(S.cards).filter(c => alive(c)).filter(c => [c.text, c.title, c.url, ...(c.items || []).map(i => i.t)].some(v => v && String(v).toLowerCase().includes(q))).slice(0, 40);
+  const hits = Object.values(S.cards).filter(c => alive(c)).filter(c => [c.text, c.title, c.url, c.desc, ...(c.items || []).map(i => i.t)].some(v => v && String(v).toLowerCase().includes(q))).slice(0, 40);
   box.innerHTML = '';
   if (!hits.length) box.append(h('div', { class: 'res' }, h('span', { class: 'rp' }, 'No matches')));
   hits.forEach(c => box.append(h('div', { class: 'res', onclick: () => goToCard(c) }, h('span', {}, ICON_OF[c.type]), h('div', { style: 'min-width:0' }, h('div', { class: 'rt' }, label(c)), h('div', { class: 'rp' }, path(c.board).map(boardTitle).join(' › '))))));
@@ -921,7 +949,7 @@ function initApp() {
   };
   if (bc) bc.onmessage = reload;
   if (store.desktop) setInterval(async () => { // the browser's Save popup writes through SaveMe.exe; pick those saves up
-    if (saveTimer && document.hasFocus()) return;
+    if (saveTimer || saving) return; // our own save is on its way
     try { const r = await fetch('/api/rev', { cache: 'no-store', headers: { 'X-SaveMe': '1' } }); const rev = +(await r.text()); if (rev !== store.rev) reload(); } catch {}
   }, 2000);
   route();
@@ -933,6 +961,7 @@ function initApp() {
 function initSaveView() {
   document.body.innerHTML = ''; document.body.className = 'savemode'; document.title = 'Save to Save Me';
   const url = P.get('url') || '', title = P.get('title') || '', text = P.get('text') || '';
+  let img = safeUrl(P.get('img')) || '', desc = clean(P.get('desc')).slice(0, 400);
   let target = isBoardId(S.lastSave) && (S.lastSave === 'home' || S.lastSave === 'unsorted' || alive(S.cards[S.lastSave])) ? S.lastSave : 'unsorted';
   const host = hostOf(url);
   const urlIn = h('input', { class: 'inp', value: url, placeholder: 'https://… (leave empty to save just a note)' });
@@ -961,7 +990,10 @@ function initSaveView() {
     if (u) {
       const full = /^https?:\/\//i.test(u) ? u : 'https://' + u;
       if (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(full)) makeCard('image', target, { src: full, text: t || n });
-      else makeCard('link', target, { url: full, title: t || hostOf(full), text: n });
+      else {
+        if (!img && store.desktop) { const p = await getPreview(full); if (p) { img = safeUrl(p.img) || ''; desc = desc || clean(p.desc).slice(0, 400); } }
+        makeCard('link', target, { url: full, title: t || hostOf(full), text: n, img: full === url ? img : '', desc: full === url ? desc : '' });
+      }
     } else makeCard('note', target, { text: [t, n].filter(Boolean).join('\n\n') });
     S.lastSave = target; await saveNow();
     document.body.innerHTML = '';
@@ -976,8 +1008,9 @@ function initSaveView() {
   document.body.append(h('div', { class: 'sv' },
     h('div', { class: 'sv-head' }, h('div', { class: 'logo' }, h('i', { innerHTML: '<svg width="16" height="18" viewBox="0 0 24 28"><path d="M3 1h18a2 2 0 0 1 2 2v24l-11-7-11 7V3a2 2 0 0 1 2-2z" fill="#fff"/></svg>' }), h('span', {}, 'Save Me')), h('a', { href: BASE, target: '_blank', style: 'color:var(--muted);font-size:13px' }, 'Open app ↗')),
     h('div', { class: 'sv-card' },
+      img ? h('img', { class: 'sv-img', src: img, alt: '', referrerPolicy: 'no-referrer', onerror() { this.remove(); img = ''; } }) : null,
       host ? h('div', { class: 'lk-top' }, h('img', { src: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`, alt: '' }), h('span', {}, url)) : null,
-      urlIn, titleIn, noteIn),
+      urlIn, titleIn, desc ? h('div', { class: 'sv-desc' }, desc) : null, noteIn),
     h('div', { class: 'sv-row' }, btn, h('label', { class: 'sv-sel', title: 'Choose another board' }, '▾', sel)),
     h('p', { style: 'color:var(--muted);font-size:12.5px;text-align:center;margin-top:12px' }, 'Tap ▾ to pick a board')));
   (url ? btn : urlIn).focus();

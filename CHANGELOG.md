@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 — 2026-12-09
+- **Link previews:** saved links now show the page's picture, title and a short description, so they're easy to recognise. The 📌 Save Me button reads them from the page. In the Windows app, links you paste or type get a preview too. **Drag the 📌 Save Me button to your bookmarks bar again** (⚙ Settings) to get the new version.
+- **Fix:** in the Windows app, a card could briefly show old content right after saving.
+- **Fix:** the board list in the Save to board window (▾) showed only icons. Board names now show in dark text.
+
 ## 1.3.0 — 2026-12-09
 - **Windows app:** `SaveMe.exe` with a tray icon (Open, Start with Windows, Open data folder, Quit). Boards are kept in `%APPDATA%\Save Me\boards.json` with a backup copy. The 📌 Save Me button saves into the desktop app while it's running.
 - **Website:** new home page at https://souldraft.github.io/save-me/ with features, how it works, screenshots, Windows download, donate box and FAQ. The app moved to `/app/`. Old Save Me buttons and board links still work: they're forwarded to the app.
