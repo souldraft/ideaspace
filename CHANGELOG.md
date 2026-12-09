@@ -1,5 +1,8 @@
 # Changelog
 
+## Extension 1.0.1 — 2026-12-09
+- When "Windows app" is chosen in the extension's options but Ideaspace.exe isn't running, a page now explains it (instead of a "can't be reached" error), with **Try again** and **Save in the browser instead**. It carries on by itself as soon as Ideaspace starts, keeping the page you were saving.
+
 ## 2.1.0 — 2026-12-09
 - **Browser extension: Ideaspace — Save to board** for Chrome, Edge, Brave and Opera. Toolbar button and Alt+Shift+S save the page with its picture and description; the right-click menu saves a page, a link, a picture or selected text. Works with Ideaspace in the browser or the Windows app. Download `ideaspace-extension.zip` from the release (Chrome Web Store listing coming).
 - **Privacy policy page:** https://souldraft.github.io/ideaspace/privacy.html

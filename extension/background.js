@@ -13,6 +13,13 @@ async function appBase() {
   return WEB_APP;
 }
 
+// Is the Ideaspace Windows app running? A no-cors request needs no extra permission: it fails only if nothing answers.
+async function desktopRunning() {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 1500);
+  try { await fetch(DESKTOP_APP + 'api/ping', { mode: 'no-cors', cache: 'no-store', signal: ac.signal }); return true; }
+  catch (e) { return false; } finally { clearTimeout(t); }
+}
+
 // Runs inside the page (same as the 📌 bookmark button): title, preview picture, description, selected text.
 function readPage() {
   const d = document;
@@ -46,7 +53,10 @@ async function openSave(p) {
   const width = 460, height = 720;
   let left, top;
   try { const w = await chrome.windows.getLastFocused(); left = Math.max(0, (w.left || 0) + (w.width || 1280) - width - 40); top = (w.top || 0) + 80; } catch (e) { /* use defaults */ }
-  const url = (await appBase()) + '?' + q;
+  const base = await appBase();
+  let url = base + '?' + q;
+  // Windows app chosen but not running: show a page that explains it instead of Chrome's "can't be reached".
+  if (base === DESKTOP_APP && !(await desktopRunning())) url = chrome.runtime.getURL('notrunning.html') + '?' + q;
   try { await chrome.windows.create({ url, type: 'popup', width, height, left, top, focused: true }); }
   catch (e) { await chrome.windows.create({ url, type: 'popup', width, height, focused: true }); } // e.g. position off-screen on another monitor
 }
