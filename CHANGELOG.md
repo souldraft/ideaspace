@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0 — 2026-12-09
+- **Select many cards, AutoCAD style:** drag on empty space from left to right for a **blue window** (picks only cards completely inside), or from right to left for a **green crossing box** (picks every card it touches). <kbd>Shift</kbd> + click adds or removes a card, <kbd>Shift</kbd> + drag adds to the selection, <kbd>Ctrl</kbd> + <kbd>A</kbd> selects everything, <kbd>Esc</kbd> clears it.
+- Drag any selected card and the whole group moves; drop it on a board or the trash to move them all. <kbd>Delete</kbd> trashes the whole selection (with Undo).
+- **Move to…** now lists every board, space and **slide** — on this board or any other — and works for one card or a whole selection.
+- Move around the board with the mouse wheel, middle-button drag or <kbd>Space</kbd> + drag (left-drag on empty space now selects).
+- Templates, demo content and screenshots are now general — no BIM-specific material.
+- **Spaces tabs moved into the top bar**, so they no longer cover cards on the board.
+- **Windows app:** opening Ideaspace.exe several times no longer starts several copies on one port; the self-test runs on a private port and can never touch a running Ideaspace.
+
 ## 2.2.0 — 2026-12-09
 - **⊕ on every side:** notes, links, to-dos and shapes now have a ⊕ above, below, left and right. Click one to add a connected idea in that direction; click again to add the next one beside it. Dragging a ⊕ onto another card still connects them.
 - The card toolbar moved up a little so it never covers the top ⊕.

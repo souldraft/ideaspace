@@ -89,6 +89,12 @@ aside{background:#fff;border-right:1px solid var(--line);display:flex;flex-direc
 .card{position:absolute;background:#fff;border-radius:5px;box-shadow:var(--shadow);user-select:none;-webkit-user-select:none;touch-action:none;transition:box-shadow .15s}
 .card textarea,.card input{user-select:text;-webkit-user-select:text}
 .card.sel{box-shadow:0 0 0 2px var(--accent),var(--shadow)}
+.card.msel{box-shadow:0 0 0 2px #1c7ed6,var(--shadow)}
+.selbox{position:absolute;z-index:9000;pointer-events:none;border:1.5px solid #1c7ed6;background:rgba(28,126,214,.10)}
+.selbox.cross{border:1.5px dashed #2f9e44;background:rgba(47,158,68,.10)}
+#mselbar{top:12px;left:50%;transform:translateX(-50%);font-size:13px;padding:5px 8px;gap:8px}
+#mselbar select{font:inherit;border:1px solid var(--line);border-radius:7px;padding:4px 6px;background:#fff;max-width:240px}
+body.spacepan #wrap{cursor:grab}
 .card.dragging{box-shadow:0 14px 34px rgba(0,0,0,.2);transform:rotate(1.2deg);pointer-events:none;opacity:.96}
 .card.flash{animation:flash 1.4s}
 @keyframes flash{0%,60%{box-shadow:0 0 0 4px var(--accent),var(--shadow)}}
@@ -195,23 +201,24 @@ body.savemode{background:#ebe8e3;overflow:auto}
 
 /* spaces tabs, floating bars */
 .float{position:absolute;z-index:20;display:flex;align-items:center;gap:4px;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.08);padding:5px}
-#spaces{top:12px;left:50%;transform:translateX(-50%);max-width:calc(100% - 330px);overflow-x:auto;scrollbar-width:none}
-.stab{position:relative;height:38px;padding:0 24px;border:none;background:none;border-radius:8px;color:#6b6660;font-size:15px;cursor:pointer;white-space:nowrap;flex:none}
+#spaces{flex:1;min-width:60px;display:flex;align-items:center;justify-content:center;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 6px}
+.stab{position:relative;height:32px;padding:0 16px;border:none;background:none;border-radius:8px;color:#6b6660;font-size:14px;cursor:pointer;white-space:nowrap;flex:none}
 .stab:hover{background:#f4f2ef}
 .stab.on{background:#e9e7e4;color:var(--ink);font-weight:600}
 .stab.drop{box-shadow:0 0 0 2px var(--accent)}
 .stab .sx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:17px;height:17px;line-height:16px;border-radius:50%;font-size:14px;color:#9a948d;display:none}
 .stab:hover .sx{display:block}.stab .sx:hover{background:#ddd8d1;color:#333}
-.ssep{width:1px;height:24px;background:#dcd7d0;margin:0 4px;flex:none}
-.sadd{width:38px;height:38px;border:none;background:none;border-radius:8px;font-size:28px;line-height:1;cursor:pointer;color:#333;flex:none;font-weight:300}
+.ssep{width:1px;height:20px;background:#dcd7d0;margin:0 4px;flex:none}
+.sadd{width:32px;height:32px;border:none;background:none;border-radius:8px;font-size:24px;line-height:1;cursor:pointer;color:#333;flex:none;font-weight:300}
 .sadd:hover{background:#f4f2ef}
+#spaces .sadd{position:sticky;right:0;background:#fff;box-shadow:-14px 0 10px #fff}
 #topright{top:12px;right:14px}
 #zoombar{left:14px;bottom:14px}
 #rightbar{right:14px;top:50%;transform:translateY(-50%);flex-direction:column;gap:2px;padding:8px 6px}
 #rightbar .dgrid{grid-template-columns:30px 30px;padding:0}
 #rightbar .rdiv{width:60%;height:1px;background:var(--line);margin:6px 0}
 #rightbar .rtool{width:62px;padding:5px 0;cursor:pointer}
-#penbar{top:66px;left:50%;transform:translateX(-50%)}
+#penbar{top:12px;left:50%;transform:translateX(-50%)}
 .fbtn{height:34px;min-width:34px;padding:0 10px;border:none;background:none;border-radius:8px;cursor:pointer;font-weight:600;color:#4a4641;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px}
 .fbtn:hover{background:#f4f2ef}.fbtn.on{background:#f0ebe5}
 .fbtn:disabled{opacity:.3;cursor:default;background:none}
@@ -294,7 +301,7 @@ body.penmode .card{pointer-events:none}
 .heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,11px);grid-auto-columns:11px;gap:3px;overflow-x:auto;padding-bottom:4px}
 .heat i{border-radius:2px;background:#ece8e2}
 .heat i.l1{background:#ffd3bf}.heat i.l2{background:#ffa47c}.heat i.l3{background:#f8733d}.heat i.l4{background:#c94512}
-@media (max-width:900px){.fbtn .t{display:none}#spaces{left:14px;transform:none;max-width:calc(100% - 120px)}#penbar{top:110px}}
+@media (max-width:900px){.fbtn .t{display:none}#spaces{justify-content:flex-start}}
 @media (max-width:720px){
   #app{grid-template-columns:62px 1fr}
   .tool{width:56px;font-size:11px}.tool .ic{width:36px;height:30px}
@@ -308,7 +315,7 @@ body.penmode .card{pointer-events:none}
   <header>
     <div class="logo" id="logo" title="Home"><i><svg width="20" height="19" viewBox="56 80 400 374"><g fill="#fff"><rect x="76" y="100" width="160" height="128" rx="26"/><rect x="276" y="100" width="160" height="128" rx="26"/><rect x="76" y="284" width="160" height="128" rx="26"/></g><g stroke="#fff" stroke-width="28" stroke-linecap="round"><line x1="236" y1="164" x2="276" y2="164"/><line x1="156" y1="228" x2="156" y2="284"/></g><path d="M356 262 Q356 348 442 348 Q356 348 356 434 Q356 348 270 348 Q356 348 356 262 Z" fill="#FFE9A8"/></svg></i><span>Ideaspace</span></div>
     <nav class="crumbs" id="crumbs"></nav>
-    <div class="spacer"></div>
+    <div id="spaces" title="Spaces — separate workspaces. Double-click a tab to rename it."></div>
     <div class="links">
       <button class="lbtn" id="installBtn" hidden title="Install Ideaspace as an app on this device">⬇<span>Install app</span></button>
       <button class="lbtn" id="howBtn" title="How to use"><b>?</b><span>How to use</span></button>
@@ -335,7 +342,6 @@ body.penmode .card{pointer-events:none}
   </aside>
   <main id="main">
     <div id="wrap"><div id="sizer"><div id="canvas" class="cv"></div></div></div>
-    <div id="spaces" class="float" title="Spaces — separate workspaces. Double-click a tab to rename it."></div>
     <div id="rightbar" class="float" aria-label="Draw and templates">
       <div class="dgrid">
       <button class="dt" draggable="true" data-tool="rect" title="Rectangle (R)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/></svg></button>
@@ -383,7 +389,7 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/ideaspace`,
   support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
 };
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.3.0';
 const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
 const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
 const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];
@@ -649,7 +655,7 @@ function render() {
     h('h2', {}, cur === 'unsorted' ? 'Nothing unsorted' : 'This board is empty'),
     cur === 'unsorted' ? 'Things you save with the 📌 Ideaspace button (without choosing a board) land here.' : 'Drag a tool from the left, double-click anywhere to add a note, paste a link or image — or start from a Template.'));
   cv.querySelectorAll('textarea').forEach(grow);
-  sizeCanvas(); updUndo();
+  sizeCanvas(); updUndo(); applyMsel();
   $('#unsortedN').textContent = children('unsorted').length;
   document.title = (cur === curSpace && S.spaces.length < 2 ? '' : boardTitle(cur) + ' · ') + 'Ideaspace';
 }
@@ -660,6 +666,7 @@ function renderCrumbs() {
     const last = i === arr.length - 1;
     nav.append(h('span', { class: 'crumb' + (last ? ' cur' : ''), dataset: { id }, onclick: () => !last && openBoard(id) }, boardTitle(id)));
   });
+  nav.hidden = path(cur).length < 2; // at the top of a space the tab already shows its name
 }
 function sizeCanvas() {
   const wrap = $('#wrap'), cv = canvas();
@@ -911,13 +918,113 @@ function toolbar(c) {
       h('button', { title: 'Get the picture and description again', onclick: () => { delete c.img; delete c.desc; fillPreview(c, true); } }, '↻ Preview'));
     tb.append(h('button', { onclick: async () => { const t = await ask('Rename link', 'Title', c.title || ''); if (t != null) { c.title = t; save(); rerender(c.id); } } }, 'Rename'));
   }
-  const sel = h('select', { title: 'Move to another board or space' }, h('option', { value: '' }, 'Move to…'));
-  moveTargets(c.id).filter(([id]) => id !== c.board).forEach(([id, t]) => sel.append(h('option', { value: id }, t)));
-  sel.addEventListener('change', () => sel.value && moveCard(c.id, sel.value));
+  const sel = moveSelect([c.id]);
   tb.append(sel);
   tb.append(h('button', { title: 'Move to trash', onclick: () => trashCard(c.id) }, '🗑'));
   tb.addEventListener('pointerdown', e => e.stopPropagation());
   return tb;
+}
+
+/* --- selecting many cards: AutoCAD-style box (blue window → only cards fully inside, green crossing ← anything it touches) --- */
+let msel = new Set(), spaceHeld = false;
+window.addEventListener('keydown', e => { if (e.code === 'Space' && !(e.target.closest && e.target.closest('textarea, input, select, [contenteditable]'))) { if (!spaceHeld) { spaceHeld = true; document.body.classList.add('spacepan'); } e.preventDefault(); } });
+window.addEventListener('keyup', e => { if (e.code === 'Space') { spaceHeld = false; document.body.classList.remove('spacepan'); } });
+window.addEventListener('blur', () => { spaceHeld = false; document.body.classList.remove('spacepan'); });
+function startBoxSelect(e) {
+  e.preventDefault();
+  const add = e.shiftKey, base = add ? new Set(msel.size ? msel : selected ? [selected] : []) : new Set();
+  const a = canvasPos(e), box = h('div', { class: 'selbox' }); let moved = false, b = a;
+  const mv = ev => {
+    b = canvasPos(ev);
+    if (!moved && Math.hypot(b.x - a.x, b.y - a.y) * zoom < 5) return;
+    if (!moved) { moved = true; canvas().append(box); }
+    const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+    Object.assign(box.style, { left: x + 'px', top: y + 'px', width: Math.abs(b.x - a.x) + 'px', height: Math.abs(b.y - a.y) + 'px' });
+    box.classList.toggle('cross', b.x < a.x);
+    autoScroll(ev);
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+    box.remove();
+    if (!moved) { if (!add) { setMsel([]); select(null); } return; }
+    const L = Math.min(a.x, b.x), T = Math.min(a.y, b.y), R = Math.max(a.x, b.x), B = Math.max(a.y, b.y), crossing = b.x < a.x;
+    const hit = children(cur).filter(c => {
+      const r = rectOf(c.id); if (!r) return false;
+      const inside = r.x >= L && r.y >= T && r.x + r.w <= R && r.y + r.h <= B;
+      if (c.type === 'frame') return inside; // a slide is only picked when it is fully inside
+      return crossing ? r.x < R && r.x + r.w > L && r.y < B && r.y + r.h > T : inside;
+    }).map(c => c.id);
+    hit.forEach(id => base.add(id));
+    setMsel([...base]);
+  };
+  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+}
+function setMsel(ids) {
+  ids = ids.filter(id => S.cards[id] && S.cards[id].board === cur);
+  if (ids.length === 1) { msel = new Set(); applyMsel(); return select(ids[0]); }
+  msel = new Set(ids); if (ids.length) select(null);
+  applyMsel();
+}
+function applyMsel() {
+  for (const id of [...msel]) if (!S.cards[id] || S.cards[id].board !== cur || S.cards[id].trashed) msel.delete(id);
+  canvas().querySelectorAll('.card').forEach(el => el.classList.toggle('msel', msel.has(el.dataset.id)));
+  let bar = $('#mselbar');
+  if (msel.size < 2) { bar && bar.remove(); return; }
+  const fresh = h('div', { id: 'mselbar', class: 'float' },
+    h('b', {}, msel.size + ' selected'), moveSelect([...msel]),
+    h('button', { class: 'fbtn', title: 'Move them to trash (Delete)', onclick: () => trashMany([...msel]) }, '🗑'),
+    h('button', { class: 'fbtn', title: 'Clear the selection (Esc)', onclick: () => setMsel([]) }, '✕'));
+  bar ? bar.replaceWith(fresh) : $('main').append(fresh);
+}
+function groupMembers(except) {
+  return [...msel].filter(id => id !== except).map(id => ({ c: S.cards[id], x: S.cards[id].x, y: S.cards[id].y, el: canvas().querySelector(`.card[data-id="${id}"]`) })).filter(m => m.c && m.el);
+}
+/* "Move to…" — a board, a space, Unsorted, or a slide (frame) on any board */
+function moveSelect(ids) {
+  const sel = h('select', { title: 'Move to another board, space or slide' }, h('option', { value: '' }, ids.length > 1 ? `Move ${ids.length} to…` : 'Move to…'));
+  const skip = new Set(ids.flatMap(id => [id, ...descendants(id)]));
+  const here = ids.length && S.cards[ids[0]] ? S.cards[ids[0]].board : null;
+  const g1 = h('optgroup', { label: 'Boards & spaces' });
+  moveTargets(null).filter(([id]) => !skip.has(id) && id !== here).forEach(([id, t]) => g1.append(h('option', { value: id }, t)));
+  sel.append(g1);
+  const frames = Object.values(S.cards).filter(f => f.type === 'frame' && !f.trashed && !skip.has(f.id) && !skip.has(f.board));
+  if (frames.length) {
+    const g2 = h('optgroup', { label: 'Slides' });
+    frames.sort((a, b) => (a.board === cur ? 0 : 1) - (b.board === cur ? 0 : 1) || boardTitle(a.board).localeCompare(boardTitle(b.board)) || slideNo(a) - slideNo(b))
+      .forEach(f => g2.append(h('option', { value: 'frame:' + f.id }, `▶ Slide ${slideNo(f)}${f.title ? ' · ' + f.title : ''} — ${f.board === cur ? 'this board' : boardTitle(f.board)}`)));
+    sel.append(g2);
+  }
+  sel.addEventListener('change', () => { const v = sel.value; if (!v) return; v.startsWith('frame:') ? moveToFrame(ids, v.slice(6)) : moveMany(ids, v); });
+  sel.addEventListener('pointerdown', e => e.stopPropagation());
+  return sel;
+}
+function moveMany(ids, board) {
+  ids = ids.filter(id => S.cards[id] && id !== board && !descendants(id).includes(board));
+  if (!ids.length) return;
+  if (ids.length === 1) { msel = new Set(); return moveCard(ids[0], board); }
+  const before = ids.map(id => ({ id, board: S.cards[id].board, x: S.cards[id].x, y: S.cards[id].y }));
+  const minX = Math.min(...ids.map(id => S.cards[id].x)), minY = Math.min(...ids.map(id => S.cards[id].y));
+  const spot = freeSpot(board, null);
+  ids.forEach(id => { const c = S.cards[id]; c.board = board; c.x = spot.x + (c.x - minX); c.y = spot.y + (c.y - minY); c.z = ++maxZ; });
+  msel = new Set(); selected = null; save(); render();
+  toast(`Moved ${ids.length} cards to ${boardTitle(board)}`, 'Undo', () => { before.forEach(b => Object.assign(S.cards[b.id], b)); save(); render(); });
+}
+function moveToFrame(ids, fid) {
+  const f = S.cards[fid]; if (!f) return;
+  ids = ids.filter(id => S.cards[id] && id !== fid && S.cards[id].type !== 'frame' && !descendants(id).includes(f.board));
+  if (!ids.length) return toast('Slides can’t go inside another slide');
+  const before = ids.map(id => ({ id, board: S.cards[id].board, x: S.cards[id].x, y: S.cards[id].y }));
+  const minX = Math.min(...ids.map(id => S.cards[id].x)), minY = Math.min(...ids.map(id => S.cards[id].y));
+  ids.forEach(id => { const c = S.cards[id]; c.board = f.board; c.x = f.x + 40 + (c.x - minX); c.y = f.y + 40 + (c.y - minY); c.z = ++maxZ; });
+  msel = new Set(); selected = null; save(); render();
+  const where = `slide ${slideNo(f)}` + (f.board === cur ? '' : ' on ' + boardTitle(f.board));
+  toast(`Moved ${ids.length === 1 ? 'card' : ids.length + ' cards'} to ${where}`, f.board === cur ? 'Undo' : 'Open', f.board === cur ? () => { before.forEach(b => Object.assign(S.cards[b.id], b)); save(); render(); } : () => openBoard(f.board));
+}
+function trashMany(ids) {
+  ids = ids.filter(id => S.cards[id]); if (!ids.length) return;
+  const t = Date.now(); ids.forEach(id => S.cards[id].trashed = t);
+  msel = new Set(); selected = null; save(); render();
+  toast(`${ids.length} cards moved to trash`, 'Undo', () => { ids.forEach(id => delete S.cards[id].trashed); save(); render(); });
 }
 
 /* --- actions --- */
@@ -1067,9 +1174,10 @@ function markDrop(t) {
 function onCanvasPointerDown(e) {
   if (mode === 'pen' && e.button === 0) return startStroke(e);
   const onCard = e.target.closest('.card, .conn, .clabel, .ctb');
-  if (e.button === 1 || (e.button === 0 && !onCard && e.pointerType === 'mouse')) { // drag empty space (or middle button) to pan
-    if (e.button === 0) { select(null); selectConn(null); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
-    return startPan(e);
+  if (e.button === 1 || (e.button === 0 && spaceHeld)) return startPan(e); // middle button or Space + drag moves the board
+  if (e.button === 0 && !onCard && e.pointerType === 'mouse') { // drag empty space: selection box (left→right window, right→left crossing)
+    selectConn(null); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    return startBoxSelect(e);
   }
   if (e.button > 0 || e.target.closest('.ctb')) return;
   const connEl = e.target.closest('.conn, .clabel');
@@ -1083,27 +1191,37 @@ function onCanvasPointerDown(e) {
   const editable = e.target.matches('textarea, input');
   if (editable && selected === id) return; // let the user edit / select text
   e.preventDefault();
+  if (e.shiftKey) { const ids = new Set(msel.size ? msel : selected ? [selected] : []); ids.has(id) ? ids.delete(id) : ids.add(id); return setMsel([...ids]); }
+  const group = msel.size > 1 && msel.has(id);
+  if (!group && msel.size) setMsel([]);
   const sx = e.clientX, sy = e.clientY, ox = c.x, oy = c.y;
   let moved = false, target = null, members = null;
   const mv = ev => {
     const dx = (ev.clientX - sx) / zoom, dy = (ev.clientY - sy) / zoom;
     if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 4) {
       moved = true;
-      if (c.type === 'frame') members = frameMembers(c); else { c.z = ++maxZ; cardEl_.style.zIndex = c.z; }
+      if (group) members = groupMembers(id);
+      else if (c.type === 'frame') members = frameMembers(c); else { c.z = ++maxZ; cardEl_.style.zIndex = c.z; }
       cardEl_.classList.add('dragging'); if (document.activeElement) document.activeElement.blur();
     }
     if (moved) {
       c.x = Math.max(0, Math.round(ox + dx)); c.y = Math.max(0, Math.round(oy + dy));
       cardEl_.style.left = c.x + 'px'; cardEl_.style.top = c.y + 'px';
       if (members) members.forEach(m => { m.c.x = Math.max(0, Math.round(m.x + dx)); m.c.y = Math.max(0, Math.round(m.y + dy)); m.el.style.left = m.c.x + 'px'; m.el.style.top = m.c.y + 'px'; });
-      target = c.type === 'frame' ? null : dropTargetAt(ev.clientX, ev.clientY, id); markDrop(target);
+      target = c.type === 'frame' ? null : dropTargetAt(ev.clientX, ev.clientY, id);
+      if (group && target && msel.has(target)) target = null;
+      markDrop(target);
       drawConns(); autoScroll(ev);
     }
   };
   const up = () => {
     window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
     cardEl_.classList.remove('dragging'); markDrop(null);
-    if (moved) {
+    if (moved && group) {
+      if (target === 'trash') trashMany([...msel]);
+      else if (target && target !== c.board) moveMany([...msel], target);
+      else { save(); sizeCanvas(); }
+    } else if (moved) {
       if (target === 'trash') { c.x = ox; c.y = oy; trashCard(id); }
       else if (target && target !== c.board) moveCard(id, target);
       else { save(); sizeCanvas(); }
@@ -1226,7 +1344,9 @@ function openHowTo() {
     h('ol', {},
       h('li', {}, 'Shapes: rectangle ', K('R'), ', diamond ', K('D'), ', ellipse ', K('O'), ', text ', K('T'), '. Click a shape for colours, fill and the ✎ hand-drawn style.'),
       h('li', {}, 'Pen ', K('P'), ': draw freehand. ', K('Esc'), ' to stop.'),
-      h('li', {}, 'Zoom with ', K('Ctrl'), ' + mouse wheel, pan by dragging empty space.')),
+      h('li', {}, 'Select many cards by dragging on empty space: left → right (blue) picks cards fully inside the box, right → left (green) picks every card it touches. ', K('Shift'), ' + click adds or removes a card, ', K('Ctrl'), ' + ', K('A'), ' selects all.'),
+      h('li', {}, 'Move selected cards with ', h('b', {}, 'Move to…'), ' — to another board, space or a slide.'),
+      h('li', {}, 'Zoom with ', K('Ctrl'), ' + mouse wheel. Move around with the mouse wheel, middle-button drag, or ', K('Space'), ' + drag.')),
     h('h4', {}, '4. Present'),
     h('ol', {},
       h('li', {}, 'Add Frames ', K('F'), ' — each frame is a slide. Put anything inside: shapes, notes, pictures, links.'),
@@ -1402,7 +1522,7 @@ function initApp() {
   });
   document.addEventListener('keydown', e => {
     const typing = e.target.closest && e.target.closest('textarea, input, select');
-    if (e.key === 'Escape') { if (typing) e.target.blur(); select(null); selectConn(null); setMode(null); $('#results').hidden = true; }
+    if (e.key === 'Escape') { if (typing) e.target.blur(); setMsel([]); select(null); selectConn(null); setMode(null); $('#results').hidden = true; }
     if (typing || document.querySelector('.modal-bg')) return;
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     if (!(mod && ['z', 'y'].includes(k))) checkpoint();
@@ -1412,7 +1532,9 @@ function initApp() {
     if (mod && k === '-') { e.preventDefault(); return setZoom(zoom / 1.2); }
     if (mod && k === '0') { e.preventDefault(); return setZoom(1); }
     if ((e.key === 'Delete' || e.key === 'Backspace') && selConn) { e.preventDefault(); return deleteConn(selConn); }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && msel.size) { e.preventDefault(); return trashMany([...msel]); }
     if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { e.preventDefault(); trashCard(selected); }
+    if (mod && k === 'a') { e.preventDefault(); return setMsel(children(cur).filter(c => c.type !== 'frame').map(c => c.id)); }
     if (e.key === 'Tab' && selected && S.cards[selected] && !['board', 'frame', 'draw'].includes(S.cards[selected].type)) { e.preventDefault(); return addChild(selected); }
     if (e.key === 'Enter' && selected && S.cards[selected]) { e.preventDefault(); return Object.values(S.conns).some(c => c.to === selected) ? addSibling(selected) : focusCard(selected); }
     if (mod || e.altKey) return;
