@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.9.0 — 2026-12-10
+- **📄 Page view (like Notion)** — read and write any board as a clean document. Every block is still a card on the board; type at the bottom to add notes, to-dos or links.
+- **⌘K Command palette** — every action and every board, a few keystrokes away. **Ctrl+F** finds on the board and flies to each match. **Ctrl+D** duplicates.
+- **🖌️ Style panel** — font (hand-drawn, normal, code, serif), text size, alignment, opacity, layers (back / forward / front) and quick actions (duplicate, delete, copy link, lock).
+- **🌳 Arrange** — tidy connected ideas into a mind map (both sides), a tree → or a tree ↓ in one click.
+- **⌐ Elbow lines** — right-angled connectors with rounded corners, next to curved and straight.
+- **🗺 Minimap** — see the whole board and jump anywhere.
+- **#️⃣ Tags** — write #idea, #later… in a card and filter the board by tag.
+- **Markdown in notes** — # headings, - lists, [ ] tasks, **bold**, `code`, links.
+- **Smart paste** — a list becomes a to-do list, a table from Excel becomes a grid of notes in a group, several links become several cards, and YouTube links play inside the card (nothing loads from YouTube until you press play).
+- **🌙 Dark mode** and **🎨 canvas backgrounds** — colours and patterns (dots, grid, lines, plain) per board.
+- **🕘 Version history** — a copy every hour you work, kept for 30 days on this device. Restore one board or everything.
+- **📤 Share as a link** — the board is packed inside the link itself; nothing is uploaded. Whoever opens it can add a copy to their Ideaspace.
+- **💾 Group templates** — save a group (Phase 1…) with what's in it and add it again from Templates.
+
 ## 2.8.0 — 2026-12-10
 - **▦ Slides panel, like Keynote** — thumbnails of every slide on the left. Click to go there, drag to reorder, ⧉ duplicate, 🗑 delete, **＋ New slide** (placed neatly in a row) and **⇶ Tidy** to line up overlapping slides with what is on them.
 - **Present, like Keynote** — black stage, transitions (Move, Dissolve, Push, None), **G** for all slides, type a number + Enter to jump, **B** to blank the screen, a timer and a progress line.

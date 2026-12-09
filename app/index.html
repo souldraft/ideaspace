@@ -370,6 +370,64 @@ body.slidesopen #wrap{left:230px}
   .search input{width:130px}
   .logo span,.hide-sm{display:none}
 }
+/* --- 2.9.0 --- */
+.cv[data-pat=grid]{background-image:linear-gradient(rgba(0,0,0,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.06) 1px,transparent 1px);background-size:24px 24px}
+.cv[data-pat=lines]{background-image:linear-gradient(rgba(0,0,0,.07) 1px,transparent 1px);background-size:100% 30px}
+.cv[data-pat=none]{background-image:none}
+.pop{position:fixed;z-index:200;flex-direction:column;align-items:stretch;padding:12px;gap:8px;min-width:220px;max-width:340px}
+.pop b{font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.swrow{display:flex;gap:6px;flex-wrap:wrap}.sw{width:30px;height:30px;border-radius:8px;border:1.5px solid var(--line);cursor:pointer}.sw.on{outline:2.5px solid var(--accent);outline-offset:1px}
+.pbtn{height:32px;min-width:34px;padding:0 9px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font:inherit;font-size:13px;color:inherit}.pbtn:hover{background:#f6f3ef}.pbtn.on{background:#fff1ea;border-color:var(--accent);color:var(--accent);font-weight:600}
+.tagrow{display:flex;gap:6px;flex-wrap:wrap}.tag{border:1px solid var(--line);background:#fff;border-radius:20px;padding:4px 10px;cursor:pointer;font:inherit;font-size:13px;color:inherit}.tag small{margin-left:6px;color:var(--muted)}.tag.on{background:var(--accent);color:#fff;border-color:var(--accent)}.tag.on small{color:#ffe}
+.card.dim{opacity:.13!important;filter:grayscale(1)}
+.card.hit{box-shadow:0 0 0 3px #ffd43b,var(--shadow)}.card.hitnow{box-shadow:0 0 0 4px var(--accent),0 6px 24px rgba(241,90,36,.35)}
+#findbar{top:12px;left:50%;transform:translateX(-50%);z-index:30;padding:5px 8px;gap:6px}#findbar input{border:none;outline:none;font:inherit;width:220px;background:none;color:inherit}.fcnt{font-size:12.5px;color:var(--muted);min-width:64px;text-align:right}
+#palette{place-items:start center;padding-top:12vh}.palette{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:min(600px,94vw);overflow:hidden;color:var(--ink)}
+.pin{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);color:var(--muted);font-size:18px}.pin input{flex:1;border:none;outline:none;font:inherit;font-size:17px;background:none;color:var(--ink)}
+.plist{max-height:50vh;overflow:auto;padding:6px}.pitem2{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;text-align:left;padding:9px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:14.5px;color:inherit}.pitem2.on{background:#fff1ea}.pitem2 .pi{width:24px;text-align:center}.pitem2 kbd{margin-left:auto}.pnone{padding:16px;color:var(--muted)}
+.phint{padding:8px 16px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+#minimap{position:absolute;right:14px;bottom:52px;width:200px;height:130px;z-index:21;background:rgba(255,255,255,.92);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.1),0 4px 16px rgba(0,0,0,.1);cursor:crosshair}
+#stylePanel{left:12px;top:12px;width:212px;flex-direction:column;align-items:stretch;padding:0;gap:0;z-index:22;max-height:calc(100% - 80px);overflow:auto}
+body.slidesopen #stylePanel{left:242px}
+.stbody{padding:6px 12px 12px}.sts{margin-top:10px}.sts label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}.strow{display:flex;gap:5px;flex-wrap:wrap}.strow .pbtn{flex:1;padding:0 4px}
+.sts input[type=range]{width:100%;accent-color:var(--accent)}
+.card.note .md{display:none;padding:14px 16px;font-size:15px;line-height:1.5;word-wrap:break-word;min-height:50px}
+.card.note.hasmd:not(.sel) .md{display:block}.card.note.hasmd:not(.sel) textarea{display:none}
+.md .mh1{font-size:1.45em;font-weight:700;line-height:1.25;margin:2px 0 4px}.md .mh2{font-size:1.2em;font-weight:700;margin:2px 0 3px}.md .mh3{font-weight:700}
+.md .mli{display:flex;gap:7px}.md .mdot{color:var(--muted);flex:none}.md .mbox{flex:none;width:15px;height:15px;margin-top:3px;border:1.8px solid #b0a89e;border-radius:4px;font-size:10px;display:inline-flex;align-items:center;justify-content:center;color:#fff}
+.md .mchk.done{color:var(--muted);text-decoration:line-through}.md .mchk.done .mbox{background:var(--accent);border-color:var(--accent)}
+.md code{background:rgba(0,0,0,.07);border-radius:4px;padding:0 4px;font-size:.9em}.md a{color:var(--accent2)}.md .mgap{height:.6em}.tagx{color:#1971c2;font-weight:600}
+.yt{position:relative;background:#000;aspect-ratio:16/9;overflow:hidden;border-radius:5px 5px 0 0}.yt img{width:100%;height:100%;object-fit:cover;display:block;opacity:.92}.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ytplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:62px;height:44px;border:none;border-radius:12px;background:#f03;color:#fff;font-size:20px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}.ytplay:hover{transform:translate(-50%,-50%) scale(1.08)}
+#pageView{position:absolute;inset:0 0 40px 0;overflow:auto;z-index:19;background:var(--bg)}
+body.pagemode #rightbar,body.pagemode #slidesPanel,body.pagemode #stylePanel,body.pagemode #minimap,body.pagemode #mselbar,body.pagemode #findbar,body.pagemode #exportBtn~#presentBtn{display:none!important}
+.pdoc{max-width:760px;margin:0 auto;padding:70px 32px 140px}
+.ptitle{width:100%;border:none;outline:none;background:none;font:inherit;font-size:40px;font-weight:800;color:var(--ink);padding:0}.pmeta{color:var(--muted);font-size:13.5px;margin:6px 0 28px}.pmeta a{color:var(--accent2)}
+.ph{margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.pblock{position:relative;margin:0 0 6px calc(var(--l) * 30px);padding:6px 36px 6px 12px;border-radius:8px}.pblock:hover{background:rgba(0,0,0,.025)}.pblock[style*=background]{padding:10px 36px 10px 14px;margin-bottom:10px}
+.pblock.branch::before{content:'';position:absolute;left:-18px;top:-6px;width:12px;height:24px;border-left:2px solid #cfc8bf;border-bottom:2px solid #cfc8bf;border-bottom-left-radius:8px}
+.pblock textarea{font-size:16px;line-height:1.6;padding:0;color:inherit}.pblock textarea.small{font-size:14px;color:var(--muted)}
+.pshow{position:absolute;right:6px;top:6px;width:26px;height:26px;border:none;border-radius:6px;background:none;cursor:pointer;color:var(--muted);opacity:0}.pblock:hover .pshow{opacity:1}.pshow:hover{background:rgba(0,0,0,.06)}
+.pti{border:none;outline:none;background:none;font:inherit;font-weight:700;font-size:17px;width:100%;color:inherit}.pitem{display:flex;align-items:center;gap:10px;padding:2px 0}.pitem input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent)}
+.pit{border:none;outline:none;background:none;font:inherit;font-size:15.5px;flex:1;color:inherit}.pit.done{text-decoration:line-through;color:var(--muted)}.pit.add{color:var(--muted);margin-left:27px;width:calc(100% - 27px)}
+.plink{display:flex;gap:14px;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}.plink img{width:150px;height:96px;object-fit:cover;border-radius:6px;flex:none}.plink a{font-weight:700;color:var(--accent2);text-decoration:none;font-size:16px}.plink p{margin:4px 0;color:#5d5953;font-size:14px}.phost{font-size:12.5px;color:var(--muted)}
+.pimg{margin:0}.pimg img{max-width:100%;max-height:480px;border-radius:8px;display:block}
+.pboard{display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;cursor:pointer;font:inherit;text-align:left;color:inherit}.pboard:hover{border-color:var(--accent)}.pbi{font-size:22px}.pboard span{color:var(--muted);font-size:13px}.pgo{margin-left:auto;color:var(--accent2)!important}
+.pnew{width:100%;margin-top:22px;border:1.5px dashed var(--line);border-radius:10px;padding:14px 16px;font:inherit;font-size:15px;background:none;outline:none;color:var(--ink)}.pnew:focus{border-color:var(--accent);border-style:solid}
+.hist{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto}.hrow{display:flex;align-items:center;gap:10px;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.hrow small{display:block;color:var(--muted)}.hbtns{display:flex;gap:6px}.hbtns .btn{padding:6px 10px;font-size:13px}
+/* dark mode */
+body.dark{--bg:#1c1c1e;--ink:#e8e6e3;--muted:#9c978f;--line:#38373a;--shadow:0 1px 2px rgba(0,0,0,.4),0 2px 10px rgba(0,0,0,.35);background:#141416;color:var(--ink)}
+body.dark header,body.dark #tools,body.dark .float,body.dark #bottombar,body.dark #bottombar .bbtools,body.dark .modal,body.dark .palette,body.dark .results,body.dark #minimap{background:#242426;color:var(--ink)}
+body.dark .card{background:#2b2b2e;color:var(--ink)}body.dark .card.shape,body.dark .card.draw,body.dark .card.frame{background:none}body.dark .card.frame:not(.grp){border-color:#55534f;background:rgba(255,255,255,.03)}
+body.dark .card.note{color:#24221f}body.dark .card.note textarea,body.dark .card.note .md{color:#24221f}body.dark .card.shape textarea{color:var(--ink)!important}
+body.dark .card.frame.grp{background:color-mix(in srgb,var(--gc) 22%,transparent);border-color:color-mix(in srgb,var(--gc) 55%,transparent)}body.dark .grp .ftitle{background:color-mix(in srgb,var(--gc) 45%,#222)}
+body.dark textarea,body.dark input,body.dark select{color:inherit}body.dark select,body.dark .pbtn,body.dark .tag,body.dark .sfoot button,body.dark .plink,body.dark .pboard,body.dark .btn:not(.pri),body.dark .inp{background:#2e2e31;color:var(--ink);border-color:var(--line)}
+body.dark .hbtn,body.dark .lbtn,body.dark .pill,body.dark .search input{background:#2e2e31;color:var(--ink);border-color:var(--line)}body.dark .lbtn.gh{background:#000}
+body.dark .tool .ic{background:#2e2e31;box-shadow:none}body.dark #tools svg,body.dark #rightbar svg{filter:invert(.82)}body.dark .tool.board .ic{background:#4f7df3}body.dark .tool.board svg{filter:none}
+body.dark .stab{color:#aaa}body.dark .stab.on{background:#2e2e31;color:#fff}body.dark .fbtn{color:var(--ink)}body.dark .fbtn.on,body.dark .pbtn.on,body.dark .pitem2.on{background:#3a2a22;color:#ff9b73}
+body.dark .cv{background-image:radial-gradient(#3b3b40 1px,transparent 1.3px)}body.dark .cv[data-pat=grid]{background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px)}body.dark .cv[data-pat=lines]{background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px)}body.dark .cv[data-pat=none]{background-image:none}
+body.dark .conn path[stroke="#5d5953"]{stroke:#b4afa8}body.dark .clabel{background:var(--bg);color:#ddd}body.dark .sitem:hover,body.dark .pblock:hover{background:rgba(255,255,255,.04)}
+body.dark .plink p{color:#bbb}body.dark .sadd{background:#2e2e31;color:var(--ink)}body.dark .tile .bt,body.dark .board .bt{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -405,6 +463,7 @@ body.slidesopen #wrap{left:230px}
   <main id="main">
     <div id="wrap"><div id="sizer"><div id="canvas" class="cv"></div></div></div>
     <div id="slidesPanel" class="float" hidden></div>
+    <div id="pageView" hidden></div>
     <div id="rightbar" class="float" aria-label="Draw and templates">
       <div class="dgrid">
       <button class="dt" draggable="true" data-tool="rect" title="Rectangle (R)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/></svg></button>
@@ -419,6 +478,7 @@ body.slidesopen #wrap{left:230px}
       <button class="tool rtool" id="tplTool" draggable="false" title="Start from a template"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M17 13.5l1.2 2.3 2.3 1.2-2.3 1.2-1.2 2.3-1.2-2.3-2.3-1.2 2.3-1.2z" fill="#f15a24" stroke="none"/></svg></span>Templates</button>
     </div>
     <div id="topright" class="float">
+      <button class="fbtn" id="pageBtn" title="Page view — read and write this board like a document (like Notion)">📄 <span class="t">Page</span></button>
       <button class="fbtn" id="slidesBtn" title="Slides — see, order and add slides (like Keynote)">▦ <span class="t">Slides</span></button>
       <button class="fbtn" id="exportBtn" title="Export — PDF, picture, Word, Markdown, web page…">⇩ <span class="t">Export</span></button>
       <button class="fbtn pri" id="presentBtn" title="Present this board — frames become slides">▶ <span class="t">Present</span></button>
@@ -433,6 +493,12 @@ body.slidesopen #wrap{left:230px}
         <span class="fsep"></span>
         <button class="fbtn" id="undoBtn" title="Undo (Ctrl+Z)" disabled>↶</button>
         <button class="fbtn" id="redoBtn" title="Redo (Ctrl+Y)" disabled>↷</button>
+        <span class="fsep"></span>
+        <button class="fbtn" id="tagBtn" title="Filter the board by #tags">#️⃣ <span class="t">Tags</span></button>
+        <button class="fbtn" id="bgBtn" title="Canvas background and theme">🎨</button>
+        <button class="fbtn" id="mmBtn" title="Minimap">🗺</button>
+        <button class="fbtn" id="themeBtn" title="Dark mode">🌙</button>
+        <button class="fbtn" id="cmdBtn" title="All commands (Ctrl+K)">⌘K</button>
         <span class="fsep"></span>
         <button class="fbtn" id="growthBtn" title="See how much you have built">📈 <span class="t">Growth</span></button>
       </div>
@@ -456,7 +522,7 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/ideaspace`,
   support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
 };
-const APP_VERSION = '2.8.0';
+const APP_VERSION = '2.9.0';
 const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
 const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
 const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];
@@ -558,7 +624,7 @@ async function saveNow() {
   clearTimeout(saveTimer); saveTimer = null; burst = false;
   lastJSON = JSON.stringify(S);
   saving++;
-  try { await store.save(S); bc && bc.postMessage('changed'); }
+  try { await store.save(S); bc && bc.postMessage('changed'); snapshot(); }
   catch (e) { toast('Could not save — storage may be full. Export a backup in Settings.'); }
   finally { saving--; }
 }
@@ -697,6 +763,10 @@ let cur = 'home', curSpace = 'home', selected = null, selConn = null, zoom = 1, 
 const canvas = () => $('#canvas');
 
 function route(keepView) {
+  const sh = location.hash.match(/^#share=([\w-]+)/);
+  if (sh) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => receiveShare(sh[1]), 300); }
+  const cm = location.hash.match(/[&#]c=([\w-]+)/);
+  if (cm && S.cards[cm[1]]) setTimeout(() => { goToRect(rectOf(cm[1]), 260, 1); select(cm[1]); }, 60);
   const m = location.hash.match(/b=([\w-]+)/);
   let id = m ? m[1] : firstSpace();
   if (!isRoot(id) && !(S.cards[id] && S.cards[id].type === 'board' && alive(S.cards[id]))) id = firstSpace();
@@ -722,7 +792,8 @@ function render() {
     h('h2', {}, cur === 'unsorted' ? 'Nothing unsorted' : 'This board is empty'),
     cur === 'unsorted' ? 'Things you save with the 📌 Ideaspace button (without choosing a board) land here.' : 'Drag a tool from the left, double-click anywhere to add a note, paste a link or image — or start from a Template.'));
   cv.querySelectorAll('textarea').forEach(grow);
-  sizeCanvas(); updUndo(); applyMsel(); refreshSlides();
+  applyCanvasBg(); sizeCanvas(); updUndo(); applyMsel(); refreshSlides(); applyTagFilter(); renderStyle();
+  if (pageMode) renderPage();
   $('#unsortedN').textContent = children('unsorted').length;
   document.title = (cur === curSpace && S.spaces.length < 2 ? '' : boardTitle(cur) + ' · ') + 'Ideaspace';
 }
@@ -744,7 +815,7 @@ function sizeCanvas() {
   cv.style.transform = zoom === 1 ? '' : `scale(${zoom})`;
   const sz = $('#sizer'); sz.style.width = w * zoom + 'px'; sz.style.height = hh * zoom + 'px';
   const zl = $('#zlabel'); if (zl) zl.textContent = Math.round(zoom * 100) + '%';
-  drawConns();
+  drawConns(); drawMinimap();
 }
 /* --- zoom --- */
 function setZoom(z, cx, cy) {
@@ -819,6 +890,13 @@ function connGeom(a, b, k) {
   if (horiz) { const sg = Math.sign(dx) || 1; p1 = { x: sg > 0 ? a.x + a.w : a.x, y: ac.y }; p2 = { x: sg > 0 ? b.x : b.x + b.w, y: bc.y }; u = { x: sg, y: 0 }; }
   else { const sg = Math.sign(dy) || 1; p1 = { x: ac.x, y: sg > 0 ? a.y + a.h : a.y }; p2 = { x: bc.x, y: sg > 0 ? b.y : b.y + b.h }; u = { x: 0, y: sg }; }
   p1 = { x: p1.x + u.x * 3, y: p1.y + u.y * 3 }; p2 = { x: p2.x - u.x * 5, y: p2.y - u.y * 5 };
+  if (k.elbow && !k.straight) { // right-angled line with rounded corners
+    const m = horiz ? (p1.x + p2.x) / 2 : (p1.y + p2.y) / 2, r = Math.min(12, Math.abs(horiz ? p2.y - p1.y : p2.x - p1.x) / 2, Math.abs(horiz ? m - p1.x : m - p1.y));
+    let ds;
+    if (horiz) { const sy = Math.sign(p2.y - p1.y) || 1, sx = Math.sign(p2.x - p1.x) || 1; ds = r < 1 ? `M${p1.x},${p1.y} L${m},${p1.y} L${m},${p2.y} L${p2.x},${p2.y}` : `M${p1.x},${p1.y} L${m - sx * r},${p1.y} Q${m},${p1.y} ${m},${p1.y + sy * r} L${m},${p2.y - sy * r} Q${m},${p2.y} ${m + sx * r},${p2.y} L${p2.x},${p2.y}`; }
+    else { const sx = Math.sign(p2.x - p1.x) || 1, sy = Math.sign(p2.y - p1.y) || 1; ds = r < 1 ? `M${p1.x},${p1.y} L${p1.x},${m} L${p2.x},${m} L${p2.x},${p2.y}` : `M${p1.x},${p1.y} L${p1.x},${m - sy * r} Q${p1.x},${m} ${p1.x + sx * r},${m} L${p2.x - sx * r},${m} Q${p2.x},${m} ${p2.x},${m + sy * r} L${p2.x},${p2.y}`; }
+    return { ds, p1, p2, d1: { x: -u.x, y: -u.y }, d2: u, mid: horiz ? { x: m, y: (p1.y + p2.y) / 2 } : { x: (p1.x + p2.x) / 2, y: m } };
+  }
   if (k.straight) {
     const L = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1, d = { x: (p2.x - p1.x) / L, y: (p2.y - p1.y) / L };
     return { ds: `M${p1.x},${p1.y} L${p2.x},${p2.y}`, p1, p2, d1: { x: -d.x, y: -d.y }, d2: d, mid: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 } };
@@ -877,8 +955,9 @@ function connToolbar(k, mid) {
     h('button', { class: k.head === 'both' ? 'on' : '', title: 'Arrows both ways', onclick: () => set('head', 'both') }, '↔'),
     h('button', { class: k.head === 'none' ? 'on' : '', title: 'Plain line (mind map)', onclick: () => set('head', 'none') }, '—'),
     h('button', { class: k.dash ? 'on' : '', title: 'Dashed', onclick: () => set('dash', !k.dash) }, '┄'),
-    h('button', { class: !k.straight ? 'on' : '', title: 'Curved', onclick: () => set('straight', false) }, '∿'),
-    h('button', { class: k.straight ? 'on' : '', title: 'Straight', onclick: () => set('straight', true) }, '⟋'),
+    h('button', { class: !k.straight && !k.elbow ? 'on' : '', title: 'Curved', onclick: () => { k.elbow = false; set('straight', false); } }, '∿'),
+    h('button', { class: k.straight ? 'on' : '', title: 'Straight', onclick: () => { k.elbow = false; set('straight', true); } }, '⟋'),
+    h('button', { class: k.elbow && !k.straight ? 'on' : '', title: 'Elbow (right angles)', onclick: () => { k.straight = false; delete k.bend; set('elbow', true); } }, '⌐'),
     h('span', { class: 'tsep' }),
     ...LINE_COLORS.map(col => h('button', { class: 'dot' + ((k.color || LINE_COLORS[0]) === col ? ' on' : ''), style: `background:${col}`, title: 'Colour', onclick: () => set('color', col) })),
     h('span', { class: 'tsep' }),
@@ -899,10 +978,13 @@ function cardEl(c) {
   };
   if (c.type === 'note') {
     el.style.background = NOTE_COLORS[c.color] || '#fff';
-    el.append(ta('text', 'Start typing…'));
+    const t = ta('text', 'Start typing…'), md = h('div', { class: 'md' }); el.append(t, md);
+    const mdUp = () => { const on = hasMd(c.text); el.classList.toggle('hasmd', on); md.innerHTML = on ? mdHtml(c.text) : ''; };
+    mdUp(); t.addEventListener('input', mdUp);
   } else if (c.type === 'link') {
     const host = hostOf(c.url), url = safeUrl(c.url);
-    if (safeUrl(c.img) || /^data:image\//.test(c.img || '')) el.append(h('img', { class: 'lk-img', src: c.img, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload: sizeCanvas, onerror() { this.remove(); sizeCanvas(); } }));
+    if (ytId(c.url)) el.append(ytBox(ytId(c.url)));
+    else if (safeUrl(c.img) || /^data:image\//.test(c.img || '')) el.append(h('img', { class: 'lk-img', src: c.img, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload: sizeCanvas, onerror() { this.remove(); sizeCanvas(); } }));
     else if (PV_BUSY.has(c.id)) el.append(h('div', { class: 'lk-wait' }, 'Getting a preview…'));
     el.append(h('div', { class: 'lk' },
       h('div', { class: 'lk-top' }, url ? h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.style.visibility = 'hidden'; } }) : null, h('span', {}, c.url || host || '')),
@@ -963,6 +1045,7 @@ function cardEl(c) {
   }
   if (c.type !== 'board' && !c.locked) el.append(h('div', { class: 'rz', title: 'Resize' }));
   if (c.locked) { el.classList.add('locked'); el.querySelectorAll('textarea, input').forEach(i => i.readOnly = true); if (c.type !== 'frame') el.append(h('span', { class: 'lockb', title: 'Locked' }, '🔒')); }
+  styleCard(el, c);
   if (selected === c.id) el.append(toolbar(c));
   return el;
 }
@@ -980,6 +1063,7 @@ function select(id) {
   if (selected === id) return;
   const prev = selected; selected = id;
   [prev, id].forEach(x => { if (!x) return; const el = canvas().querySelector(`.card[data-id="${x}"]`); if (!el) return; el.classList.toggle('sel', x === id); const tb = el.querySelector('.ctb'); tb && tb.remove(); if (x === id) el.append(toolbar(S.cards[x])); });
+  renderStyle();
 }
 function toolbar(c) {
   const tb = h('div', { class: 'ctb' });
@@ -1018,6 +1102,12 @@ function toolbar(c) {
       h('button', { title: 'Get the picture and description again', onclick: () => { delete c.img; delete c.desc; fillPreview(c, true); } }, '↻ Preview'));
     tb.append(h('button', { onclick: async () => { const t = await ask('Rename link', 'Title', c.title || ''); if (t != null) { c.title = t; save(); rerender(c.id); } } }, 'Rename'));
   }
+  if (!['frame', 'draw'].includes(c.type) && Object.values(S.conns).some(k => k.from === c.id || k.to === c.id)) {
+    const ar = h('select', { title: 'Tidy the connected ideas', onchange: () => { if (ar.value) arrangeMap(c.id, ar.value); } }, h('option', { value: '' }, '🌳 Arrange…'), h('option', { value: 'both' }, 'Mind map (both sides)'), h('option', { value: 'right' }, 'Tree →'), h('option', { value: 'down' }, 'Tree ↓'));
+    tb.append(ar);
+  }
+  if (c.kind === 'group') tb.append(h('button', { title: 'Save this group (and what is in it) as a template you can add again', onclick: () => saveGroupTemplate(c) }, '💾 Template'));
+  if (styleOff) tb.append(h('button', { title: 'Show the style panel', onclick: () => { styleOff = false; localStorage.setItem('ideaspace.stylePanel', 'on'); renderStyle(); rerender(c.id); } }, '🎨'));
   const sel = moveSelect([c.id]);
   tb.append(sel);
   tb.append(h('button', { class: c.locked ? 'on' : '', title: c.locked ? 'Unlock — let it move and change again' : 'Lock — stop it moving or changing', onclick: () => { c.locked = !c.locked; save(); rerender(c.id); toast(c.locked ? 'Locked — it won’t move or change' : 'Unlocked'); } }, c.locked ? '🔒 Locked' : '🔓 Lock'));
@@ -1264,8 +1354,14 @@ async function addImages(files, pos) {
   save(); render();
 }
 function addFromText(text, pos) {
-  text = (text || '').trim(); if (!text) return;
+  text = (text || '').replace(/\r/g, '').trim(); if (!text) return;
   const { x, y } = pos || viewCenter();
+  const lines = text.split('\n').filter(l => l.trim());
+  if (lines.length > 1 && lines.every(l => /^https?:\/\/\S+$/i.test(l.trim()))) { lines.slice(0, 40).forEach((u, i) => addFromText(u.trim(), { x: x + (i % 4) * 300, y: y + Math.floor(i / 4) * 280 })); return toast(`Added ${Math.min(40, lines.length)} links`); }
+  const rows = lines.map(l => l.split('\t'));
+  if (lines.length > 1 && rows[0].length > 1 && rows.every(r => r.length === rows[0].length)) return pasteTable(rows.slice(0, 40).map(r => r.slice(0, 12)), x, y);
+  const bullet = /^\s*(?:[-*•–]\s+(?:\[[ xX]\]\s*)?|\d+[.)]\s+|\[[ xX]\]\s*)/;
+  if (lines.length > 1 && lines.every(l => bullet.test(l))) { addCard('todo', x, y, { title: 'List', items: lines.map(l => ({ id: uid(), t: l.replace(bullet, '').trim(), d: /^\s*(?:[-*•–]\s+)?\[[xX]\]/.test(l) })) }); return toast('Pasted list → to-do list'); }
   if (/^https?:\/\/\S+$/i.test(text)) {
     if (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(text)) addCard('image', x, y, { src: text });
     else addCard('link', x, y, { url: text, title: hostOf(text) });
@@ -1437,7 +1533,13 @@ function openSettings() {
       h('input', { type: 'checkbox', checked: previewsOn(), style: 'width:18px;height:18px;margin-top:3px;flex:none', onchange(e) { localStorage.setItem('saveme.previews', e.target.checked ? 'on' : 'off'); toast(e.target.checked ? 'Link previews are on' : 'Link previews are off'); } }),
       h('span', {}, 'Show a picture and description for links you add by hand. To get them, Ideaspace sends the link’s web address (only that) to microlink.io' + (store.desktop ? ' when the desktop app can’t find a picture itself' : '') + '. Links saved with the 📌 button don’t need this.')),
     h('h4', {}, 'Install as an app'),
-    h('p', {}, 'Chrome / Edge: press “⬇ Install app” at the top (or the install icon in the address bar). iPhone / iPad: Share → Add to Home Screen. Windows: you can also download Ideaspace.exe from the website.'),
+    h('p', {}, 'Chrome / Edge: press “⬇ Install app” at the top (or the install icon in the address bar). Windows: you can also download Ideaspace.exe from the website.'),
+    h('h4', {}, 'Appearance'),
+    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('button', { class: 'btn', onclick: () => toggleTheme() }, '🌙 Dark / ☀️ light'), h('button', { class: 'btn', onclick: e => openBgPicker(e.target) }, '🎨 Canvas background'),
+      h('button', { class: 'btn', onclick: () => { styleOff = !styleOff; localStorage.setItem('ideaspace.stylePanel', styleOff ? 'off' : 'on'); toast(styleOff ? 'Style panel hidden' : 'Style panel shows when you select a card'); } }, '🖌️ Style panel on / off')),
+    h('h4', {}, 'Version history'),
+    h('p', {}, 'A copy of everything is kept every hour you work, for 30 days, on this device.'),
+    h('button', { class: 'btn', onclick: () => { document.querySelector('.modal-bg').remove(); openHistory(); } }, '🕘 Open version history'),
     h('h4', {}, 'Backup'),
     h('p', {}, 'Your boards are stored in this browser only. Export a backup to move them to another browser or computer.'),
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
@@ -1474,6 +1576,11 @@ function openHowTo() {
       h('li', {}, 'Press ▶ Present. Use ', K('←'), ' ', K('→'), ' or click to move, ', K('Esc'), ' to stop. ⎙ PDF (or ⇩ Export) saves the slides as a PDF.'),
       h('li', {}, h('b', {}, '▦ Slides'), ' (top right) shows every slide like Keynote: click to go there, drag to reorder, ⧉ duplicate, ＋ New slide, ⇶ Tidy lines them up. While presenting: G shows all slides, type a number + Enter to jump, B blanks the screen.'),
       h('li', {}, 'Select cards and press ', h('b', {}, '▣ Group'), ' (Ctrl+G) for a named, coloured group — Phase 1, Session 1, anything. Drag its title bar to move everything in it. ', h('b', {}, '🔓 Lock'), ' stops a card or group from moving or changing.'),
+      h('li', {}, h('b', {}, '📄 Page'), ' (top right) shows the board as a document you can write in — like Notion. Every block is still a card on the board.'),
+      h('li', {}, K('Ctrl'), '+', K('K'), ' opens all commands and boards. ', K('Ctrl'), '+', K('F'), ' finds on this board. ', K('Ctrl'), '+', K('D'), ' duplicates.'),
+      h('li', {}, 'Write #tags in notes (#idea, #later) and filter with #️⃣ Tags at the bottom. Notes understand Markdown: # heading, - list, [ ] task, **bold**.'),
+      h('li', {}, 'Paste a list → a to-do list; paste a table from Excel → a grid of notes; paste a YouTube link → a video that plays in the card.'),
+      h('li', {}, '🌳 Arrange (on a connected card) tidies a mind map. 🎨 changes the canvas background, 🌙 dark mode, 🗺 the minimap, 🕘 version history is in ⚙ Settings, and 📤 Share (Ctrl+K) packs a board into a link.'),
       h('li', {}, 'Click a line and drag its round handle to bend it any way you like (double-click the handle to reset).'),
       h('li', {}, h('b', {}, '⇩ Export'), ' (top right) saves the board as a PDF, picture or SVG — or as a Word, web page, Markdown or text document.'),
       h('li', {}, 'Short on ideas? Templates has a pitch deck, mind map, project plan and more.')),
@@ -1739,6 +1846,9 @@ function initApp() {
     const t = e.clipboardData.getData('text/plain'); if (t) { e.preventDefault(); addFromText(t); }
   });
   document.addEventListener('keydown', e => {
+    const mod0 = e.ctrlKey || e.metaKey, k0 = (e.key || '').toLowerCase();
+    if (mod0 && k0 === 'k' && !document.querySelector('.modal-bg')) { e.preventDefault(); return openPalette(); }
+    if (mod0 && k0 === 'f' && !document.querySelector('.modal-bg') && !pageMode) { e.preventDefault(); return openFind(); }
     const typing = e.target.closest && e.target.closest('textarea, input, select');
     if (e.key === 'Escape') { if (typing) e.target.blur(); setMsel([]); select(null); selectConn(null); setMode(null); $('#results').hidden = true; }
     if (typing || document.querySelector('.modal-bg')) return;
@@ -1753,6 +1863,7 @@ function initApp() {
     if ((e.key === 'Delete' || e.key === 'Backspace') && msel.size) { e.preventDefault(); return trashMany([...msel]); }
     if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { e.preventDefault(); trashCard(selected); }
     if (mod && k === 'g') { e.preventDefault(); return groupSelection(); }
+    if (mod && k === 'd' && selected) { e.preventDefault(); return duplicateCard(selected); }
     if (mod && k === 'a') { e.preventDefault(); return setMsel(children(cur).filter(c => c.type !== 'frame').map(c => c.id)); }
     if (e.key === 'Tab' && selected && S.cards[selected] && !['board', 'frame', 'draw'].includes(S.cards[selected].type)) { e.preventDefault(); return addChild(selected); }
     if (e.key === 'Enter' && selected && S.cards[selected]) { e.preventDefault(); return Object.values(S.conns).some(c => c.to === selected) ? addSibling(selected) : focusCard(selected); }
@@ -1777,6 +1888,13 @@ function initApp() {
   $('#tplTool').onclick = openTemplates;
   $('#presentBtn').onclick = () => present();
   $('#slidesBtn').onclick = () => toggleSlides();
+  $('#pageBtn').onclick = () => togglePage();
+  $('#tagBtn').onclick = e => openTags(e.currentTarget);
+  $('#bgBtn').onclick = e => openBgPicker(e.currentTarget);
+  $('#mmBtn').onclick = () => toggleMinimap(); $('#mmBtn').classList.toggle('on', mmOn);
+  $('#themeBtn').onclick = () => toggleTheme(); $('#themeBtn').textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
+  $('#cmdBtn').onclick = () => openPalette();
+  setTimeout(() => snapshot(), 2000);
   document.body.classList.toggle('slidesopen', slidesOpen); $('#slidesBtn').classList.toggle('on', slidesOpen);
   $('#exportBtn').onclick = openExport;
   $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
@@ -1814,6 +1932,7 @@ function migrate(s) {
   if (!s.spaces || !s.spaces.length) s.spaces = [{ id: 'home', name: 'Space 1' }];
   if (!s.conns) s.conns = {};
   if (!Array.isArray(s.myTemplates)) s.myTemplates = [];
+  if (!s.boardBg) s.boardBg = {};
   return s;
 }
 // Icon of the site itself, asked straight from that site (no third-party icon service sees what you save)
@@ -2264,7 +2383,7 @@ function docBlocks(boardId, withSubs, depth = 0, seen = new Set()) {
   const rootOf = id => comp[id].slice().sort((a, b) => indeg[a] - indeg[b] || outs[b] - outs[a] || nb[b].length - nb[a].length || (order([S.cards[a], S.cards[b]])[0].id === a ? -1 : 1))[0];
   const done = new Set(), later = [];
   const block = (c, lvl, via) => {
-    const b = { card: c.type, lvl, via, color: c.color };
+    const b = { card: c.type, lvl, via, color: c.color, id: c.id };
     if (c.type === 'note' || c.type === 'shape') {
       const lines = c.text.trim().split('\n'), titled = c.type === 'note' && lines.length > 1 && lines[0].trim().length <= 70 && /^[\p{Lu}\p{N}\p{Extended_Pictographic}•\-*#>]/u.test(lines.slice(1).join('\n').trim());
       b.head = lines[0].trim(); b.rest = lines.slice(1).join('\n').trim(); b.titled = titled;
@@ -2479,6 +2598,446 @@ function zipStore(files, type) { // a zip without compression — enough for sma
   return new Blob([...parts, ...central, end], { type });
 }
 
+/* ======================= 2.9.0: page view, find, commands, tags, arrange, minimap, style, themes, history, sharing ======================= */
+function goToRect(r, pad = 120, maxZoom = 1.2) {
+  if (!r) return; const w = $('#wrap');
+  zoom = Math.min(maxZoom, Math.max(0.2, Math.min(w.clientWidth / (r.w + pad * 2), (w.clientHeight - 40) / (r.h + pad * 2))));
+  sizeCanvas();
+  w.scrollLeft = Math.max(0, (r.x + r.w / 2) * zoom - w.clientWidth / 2); w.scrollTop = Math.max(0, (r.y + r.h / 2) * zoom - w.clientHeight / 2);
+}
+const cardText = c => [c.title, c.text, c.url, c.desc, ...(c.items || []).map(i => i.t)].filter(Boolean).join(' ');
+
+/* --- Theme and canvas background --- */
+const BG = { paper: '#f2f0ec', white: '#ffffff', grey: '#eceef1', blue: '#eef4fb', green: '#eef7ee', yellow: '#fbf8ea', pink: '#fbf1ef' };
+const BG_DARK = '#1c1c1e';
+if (localStorage.getItem('ideaspace.theme') === 'dark') document.body.classList.add('dark');
+function toggleTheme(on = !document.body.classList.contains('dark')) {
+  document.body.classList.toggle('dark', on); try { localStorage.setItem('ideaspace.theme', on ? 'dark' : 'light'); } catch {}
+  const b = $('#themeBtn'); if (b) b.textContent = on ? '☀️' : '🌙';
+  applyCanvasBg(); drawConns(); drawMinimap();
+}
+function applyCanvasBg() {
+  const b = (S.boardBg || {})[cur] || {}, cv = canvas(), dark = document.body.classList.contains('dark');
+  cv.style.backgroundColor = b.color && !dark ? BG[b.color] || '' : dark ? BG_DARK : '';
+  cv.dataset.pat = b.pat || 'dots';
+}
+function openBgPicker(anchor) {
+  const b = (S.boardBg || {})[cur] || {};
+  const set = (k, v) => { S.boardBg = S.boardBg || {}; S.boardBg[cur] = Object.assign({}, S.boardBg[cur], { [k]: v }); save(); applyCanvasBg(); pop.remove(); openBgPicker(anchor); };
+  const pop = popover(anchor, h('div', { class: 'bgpick' },
+    h('b', {}, 'Canvas background'),
+    h('div', { class: 'swrow' }, ...Object.entries(BG).map(([k, col]) => h('button', { class: 'sw' + ((b.color || 'paper') === k ? ' on' : ''), style: `background:${col}`, title: k, onclick: () => set('color', k) }))),
+    h('b', {}, 'Pattern'),
+    h('div', { class: 'swrow' }, ...[['dots', '∴ Dots'], ['grid', '# Grid'], ['lines', '☰ Lines'], ['none', '▢ Plain']].map(([k, t]) => h('button', { class: 'pbtn' + ((b.pat || 'dots') === k ? ' on' : ''), onclick: () => set('pat', k) }, t))),
+    h('b', {}, 'Theme'),
+    h('div', { class: 'swrow' }, h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? '' : ' on'), onclick: () => { toggleTheme(false); pop.remove(); } }, '☀️ Light'), h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? ' on' : ''), onclick: () => { toggleTheme(true); pop.remove(); } }, '🌙 Dark'))));
+}
+function popover(anchor, content) {
+  document.querySelectorAll('.pop').forEach(p => p.remove());
+  const pop = h('div', { class: 'pop float' }, content); document.body.append(pop);
+  const r = anchor ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2 };
+  const pr = pop.getBoundingClientRect();
+  pop.style.left = Math.max(8, Math.min(innerWidth - pr.width - 8, r.right - pr.width)) + 'px';
+  pop.style.top = (r.top > innerHeight / 2 ? r.top - pr.height - 8 : r.bottom + 8) + 'px';
+  setTimeout(() => { const off = e => { if (!pop.contains(e.target) && !(anchor && anchor.contains(e.target))) { pop.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); });
+  return pop;
+}
+
+/* --- Style panel (font, size, alignment, opacity, layers, actions) --- */
+const FONTS = { hand: 'var(--hand)', sans: 'inherit', mono: "ui-monospace,'Cascadia Code',Consolas,monospace", serif: "Georgia,'Times New Roman',serif" };
+let styleOff = localStorage.getItem('ideaspace.stylePanel') === 'off';
+function styleCard(el, c) {
+  if (c.op != null && c.op < 1) el.style.opacity = c.op;
+  if (!c.font && !c.tsize && !c.align) return;
+  el.querySelectorAll('textarea, .md, input:not([type=checkbox])').forEach(t => {
+    if (c.font) t.style.fontFamily = FONTS[c.font] || '';
+    if (c.tsize && c.type !== 'shape') t.style.fontSize = c.tsize + 'px';
+    if (c.align) t.style.textAlign = c.align;
+  });
+}
+function renderStyle() {
+  let p = $('#stylePanel'); const c = selected && S.cards[selected];
+  if (!c || styleOff || pageMode || msel.size) { if (p) p.remove(); return; }
+  const upd = (k, v) => { c[k] = v; save(); rerender(c.id); renderStyle(); };
+  const btn = (on, title, label, fn) => h('button', { class: 'pbtn' + (on ? ' on' : ''), title, onclick: fn }, label);
+  const text = ['note', 'shape', 'todo', 'link'].includes(c.type);
+  const sizes = c.type === 'shape' ? [['S', 14], ['M', 16], ['L', 24], ['XL', 36]] : [['S', 13], ['M', 15], ['L', 20], ['XL', 28]];
+  const curSize = c.type === 'shape' ? (c.fs || 16) : (c.tsize || 15);
+  const sib = () => children(cur).filter(k => k.type !== 'frame').sort((a, b) => (a.z || 0) - (b.z || 0));
+  const layer = how => { const l = sib(), i = l.indexOf(c);
+    if (how === 'front') c.z = ++maxZ; else if (how === 'back') c.z = Math.min(0, ...l.map(k => k.z || 0)) - 1;
+    else { const j = i + (how === 'up' ? 1 : -1); if (j < 0 || j >= l.length) return; const o = l[j]; [c.z, o.z] = [o.z || 0, c.z || 0]; if (c.z === o.z) c.z += how === 'up' ? 1 : -1; }
+    save(); render(); select(c.id); };
+  const body = h('div', { class: 'stbody' },
+    text ? h('div', { class: 'sts' }, h('label', {}, 'Font'), h('div', { class: 'strow' },
+      btn(c.font === 'hand' || (!c.font && c.sketch), 'Hand-drawn', '✎', () => upd('font', 'hand')), btn(!c.font && !c.sketch || c.font === 'sans', 'Normal', 'A', () => upd('font', 'sans')),
+      btn(c.font === 'mono', 'Code', '</>', () => upd('font', 'mono')), btn(c.font === 'serif', 'Serif', h('span', { style: 'font-family:Georgia' }, 'A'), () => upd('font', 'serif')))) : null,
+    text ? h('div', { class: 'sts' }, h('label', {}, 'Text size'), h('div', { class: 'strow' }, ...sizes.map(([t, v]) => btn(curSize === v, 'Text size ' + t, t, () => upd(c.type === 'shape' ? 'fs' : 'tsize', v))))) : null,
+    ['note', 'shape'].includes(c.type) ? h('div', { class: 'sts' }, h('label', {}, 'Align'), h('div', { class: 'strow' },
+      ...[['left', '⟸', 'Left'], ['center', '≡', 'Centre'], ['right', '⟹', 'Right']].map(([v, t, n]) => btn((c.align || (c.type === 'shape' && c.kind !== 'text' ? 'center' : 'left')) === v, n, t, () => upd('align', v))))) : null,
+    h('div', { class: 'sts' }, h('label', {}, 'Opacity ', h('span', { class: 'opv' }, Math.round((c.op ?? 1) * 100) + '%')),
+      h('input', { type: 'range', min: 10, max: 100, value: Math.round((c.op ?? 1) * 100), oninput(e) { c.op = e.target.value / 100; const el = canvas().querySelector(`.card[data-id="${c.id}"]`); if (el) el.style.opacity = c.op; e.target.previousElementSibling.querySelector('.opv').textContent = e.target.value + '%'; save(); } })),
+    c.type !== 'frame' ? h('div', { class: 'sts' }, h('label', {}, 'Layers'), h('div', { class: 'strow' },
+      btn(false, 'Send to back', '⤓', () => layer('back')), btn(false, 'Send backward', '↓', () => layer('down')), btn(false, 'Bring forward', '↑', () => layer('up')), btn(false, 'Bring to front', '⤒', () => layer('front')))) : null,
+    h('div', { class: 'sts' }, h('label', {}, 'Actions'), h('div', { class: 'strow' },
+      !['board', 'frame'].includes(c.type) ? btn(false, 'Duplicate (Ctrl+D)', '⧉', () => duplicateCard(c.id)) : null,
+      btn(false, 'Move to trash', '🗑', () => trashCard(c.id)),
+      btn(false, 'Copy a link to this card', '🔗', () => copyCardLink(c)),
+      btn(c.locked, c.locked ? 'Unlock' : 'Lock', c.locked ? '🔒' : '🔓', () => upd('locked', !c.locked)))));
+  const fresh = h('div', { id: 'stylePanel', class: 'float' }, h('div', { class: 'shead' }, h('b', {}, 'Style'), h('span', { class: 'scount' }, label(c).slice(0, 22)),
+    h('button', { class: 'sx', title: 'Hide the style panel (bring it back with 🎨 on the card toolbar)', onclick: () => { styleOff = true; localStorage.setItem('ideaspace.stylePanel', 'off'); renderStyle(); if (selected) rerender(selected); } }, '✕')), body);
+  fresh.addEventListener('pointerdown', e => e.stopPropagation());
+  p ? p.replaceWith(fresh) : $('main').append(fresh);
+}
+function duplicateCard(id) {
+  const c = S.cards[id]; if (!c || ['board', 'frame'].includes(c.type)) return;
+  checkpoint();
+  const n = JSON.parse(JSON.stringify(c)); n.id = uid(); n.x += 30; n.y += 30; n.z = ++maxZ; n.created = Date.now(); delete n.locked; S.cards[n.id] = n;
+  save(); render(); select(n.id);
+}
+function copyCardLink(c) {
+  const url = location.href.split('#')[0] + '#b=' + c.board + '&c=' + c.id;
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link copied — it opens this card in your Ideaspace on this device.'), () => ask('Copy this link', '', url));
+}
+
+/* --- Page view: the board as a document you can write in (every block is still a card) --- */
+let pageMode = false;
+function togglePage(on = !pageMode) {
+  pageMode = on; document.body.classList.toggle('pagemode', on); $('#pageBtn').classList.toggle('on', on);
+  $('#pageBtn').querySelector('.t').textContent = on ? 'Board' : 'Page';
+  if (on) { select(null); setMsel([]); renderPage(); } else { $('#pageView').hidden = true; render(); }
+  renderStyle(); drawMinimap();
+}
+function renderPage() {
+  const pv = $('#pageView'); pv.hidden = false; const keep = pv.scrollTop; pv.innerHTML = '';
+  const blocks = docBlocks(cur, false), doc = h('div', { class: 'pdoc' });
+  const grow2 = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+  const area = (c, key, ph, cls) => { const t = h('textarea', { class: cls || '', rows: 1, placeholder: ph, value: c[key] || '' }); t.addEventListener('input', () => { c[key] = t.value; grow2(t); save(); }); setTimeout(() => grow2(t)); if (c.locked) t.readOnly = true; return t; };
+  const isSpace = !!spaceById(cur);
+  const title = h('input', { class: 'ptitle', value: boardTitle(cur), placeholder: 'Untitled', readOnly: cur === 'unsorted' });
+  title.addEventListener('input', () => { if (isSpace) spaceById(cur).name = title.value; else if (S.cards[cur]) S.cards[cur].title = title.value; save(); renderCrumbs(); renderSpaces(); });
+  doc.append(title, h('div', { class: 'pmeta' }, `${plural(blocks.filter(b => b.card).length, 'block')} · Page view — every block is a card on the board. `, h('a', { href: '#', onclick: e => { e.preventDefault(); togglePage(false); } }, 'Back to the board')));
+  blocks.forEach(b => {
+    if (b.h === 1) return;
+    if (b.h) return doc.append(h('h' + Math.min(b.h, 4), { class: 'ph' }, b.text));
+    const c = S.cards[b.id]; if (!c) return;
+    let inner;
+    if (c.type === 'note' || c.type === 'shape') inner = area(c, 'text', 'Write something…');
+    else if (c.type === 'todo') {
+      const list = h('div', { class: 'ptodo' });
+      const tt = h('input', { class: 'pti', value: c.title || '', placeholder: 'To-do list' }); tt.addEventListener('input', () => { c.title = tt.value; save(); });
+      (c.items || []).forEach(it => { const cb = h('input', { type: 'checkbox', checked: !!it.d }), ti = h('input', { class: 'pit' + (it.d ? ' done' : ''), value: it.t || '' });
+        cb.addEventListener('change', () => { it.d = cb.checked; ti.classList.toggle('done', it.d); save(); }); ti.addEventListener('input', () => { it.t = ti.value; save(); });
+        list.append(h('label', { class: 'pitem' }, cb, ti)); });
+      const add = h('input', { class: 'pit add', placeholder: '+ Add a task' });
+      add.addEventListener('keydown', e => { if (e.key === 'Enter' && add.value.trim()) { (c.items = c.items || []).push({ id: uid(), t: add.value.trim(), d: false }); save(); renderPage(); setTimeout(() => { const a = $(`#pageView [data-id="${c.id}"] .pit.add`); a && a.focus(); }); } });
+      inner = h('div', {}, tt, list, add);
+    }
+    else if (c.type === 'link') inner = h('div', { class: 'plink' }, safeUrl(c.img) || /^data:image/.test(c.img || '') ? h('img', { src: c.img, alt: '', referrerPolicy: 'no-referrer', onerror() { this.remove(); } }) : null,
+      h('div', {}, h('div', { class: 'phost' }, hostOf(c.url)), h('a', { href: safeUrl(c.url) || '#', target: '_blank', rel: 'noopener' }, c.title || c.url), c.desc ? h('p', {}, c.desc) : null, area(c, 'text', 'Add a note…', 'small')));
+    else if (c.type === 'image') inner = h('figure', { class: 'pimg' }, h('img', { src: c.src, alt: '' }), area(c, 'text', 'Add a caption…', 'small'));
+    else if (c.type === 'board') inner = h('button', { class: 'pboard', onclick: () => openBoard(c.id) }, h('span', { class: 'pbi' }, c.icon || '📁'), h('b', {}, c.title || 'Untitled board'), h('span', {}, b.n ? plural(b.n, 'card') : 'empty'), h('span', { class: 'pgo' }, 'Open →'));
+    if (!inner) return;
+    const bg = c.type === 'note' && NOTE_COLORS[c.color] && c.color !== 'white' ? `background:${NOTE_COLORS[c.color]}` : '';
+    doc.append(h('div', { class: 'pblock t-' + c.type + (b.lvl ? ' branch' : ''), dataset: { id: c.id }, style: `--l:${b.lvl};${bg}` },
+      b.via ? h('span', { class: 'via' }, b.via) : null, inner,
+      h('button', { class: 'pshow', title: 'Show it on the board', onclick: () => { togglePage(false); setTimeout(() => { goToRect(rectOf(c.id), 260); select(c.id); }, 30); } }, '↗')));
+  });
+  const nb = h('input', { class: 'pnew', placeholder: 'Type and press Enter to add a note…   (start with [] for a to-do, or paste a link)' });
+  nb.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !nb.value.trim()) return;
+    const v = nb.value.trim(), kids = children(cur).filter(k => k.type !== 'draw');
+    const y = kids.length ? Math.max(...kids.map(k => { const r = rectOf(k.id); return r ? r.y + r.h : (k.y || 0) + 100; })) + 40 : 80;
+    const x = kids.length ? Math.min(...kids.filter(k => k.type !== 'frame').map(k => k.x || 0).concat([80])) : 80;
+    if (/^\[\s?\]/.test(v)) makeCard('todo', cur, { x, y, title: v.replace(/^\[\s?\]\s*/, '') || 'To-do list', items: [] });
+    else if (/^https?:\/\/\S+$/i.test(v)) { const c = makeCard('link', cur, { x, y, url: v, title: hostOf(v) }); fillPreview && fillPreview(c); }
+    else makeCard('note', cur, { x, y, text: v });
+    save(); render(); renderPage(); setTimeout(() => { const n = $('#pageView .pnew'); n && n.focus(); $('#pageView').scrollTop = 1e9; });
+  });
+  doc.append(nb);
+  pv.append(doc); pv.scrollTop = keep;
+}
+
+/* --- Find on this board (Ctrl+F) --- */
+function openFind() {
+  let bar = $('#findbar'); if (bar) return bar.querySelector('input').select();
+  const inp = h('input', { placeholder: 'Find on this board…' }), cnt = h('span', { class: 'fcnt' }); let hits = [], i = 0;
+  const clear = () => canvas().querySelectorAll('.hit, .hitnow').forEach(e => e.classList.remove('hit', 'hitnow'));
+  const show = () => {
+    cnt.textContent = hits.length ? `${i + 1} of ${hits.length}` : inp.value.trim() ? 'No match' : '';
+    canvas().querySelectorAll('.hitnow').forEach(e => e.classList.remove('hitnow')); if (!hits.length) return;
+    const el = canvas().querySelector(`.card[data-id="${hits[i]}"]`); if (el) el.classList.add('hitnow'); goToRect(rectOf(hits[i]), 280, 1);
+  };
+  const run = () => { clear(); const q = inp.value.trim().toLowerCase();
+    hits = q ? children(cur).filter(c => c.type !== 'draw' && (label(c) + ' ' + cardText(c)).toLowerCase().includes(q)).sort((a, b) => Math.round(a.y / 60) - Math.round(b.y / 60) || a.x - b.x).map(c => c.id) : [];
+    hits.forEach(id => { const el = canvas().querySelector(`.card[data-id="${id}"]`); if (el) el.classList.add('hit'); }); i = 0; show(); };
+  const step = d => { if (hits.length) { i = (i + d + hits.length) % hits.length; show(); } };
+  const close = () => { bar.remove(); clear(); };
+  inp.addEventListener('input', run);
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); } else if (e.key === 'Escape') close(); });
+  bar = h('div', { id: 'findbar', class: 'float' }, h('span', {}, '🔍'), inp, cnt, h('button', { class: 'fbtn', title: 'Previous (Shift+Enter)', onclick: () => step(-1) }, '▲'), h('button', { class: 'fbtn', title: 'Next (Enter)', onclick: () => step(1) }, '▼'), h('button', { class: 'fbtn', title: 'Close (Esc)', onclick: close }, '✕'));
+  $('main').append(bar); inp.focus();
+}
+
+/* --- Command palette (Ctrl+K) --- */
+function openPalette() {
+  if ($('#palette')) return;
+  const tool = t => () => { const b = document.querySelector(`.tool[data-tool="${t}"]`); b && b.click(); };
+  const cmds = [
+    ['📝', 'New note', tool('note'), 'N'], ['☑️', 'New to-do list', tool('todo')], ['🔗', 'New link', tool('link')], ['🗂', 'New board', tool('board')], ['🖼️', 'Add an image', tool('image')],
+    ['🎞️', 'New slide', () => newSlide()], ['▶️', 'Present', () => present()], ['▦', 'Slides panel', () => toggleSlides()],
+    ['📄', 'Page view / board view', () => togglePage()], ['🔍', 'Find on this board', openFind, 'Ctrl+F'], ['#️⃣', 'Filter by tag', () => openTags($('#tagBtn'))],
+    ['⇩', 'Export (PDF, PNG, Word, Markdown…)', openExport], ['📤', 'Share this board as a link', shareBoard], ['🕘', 'Version history', openHistory],
+    ['▣', 'Group the selection', groupSelection, 'Ctrl+G'], ['🌳', 'Arrange the mind map (both sides)', () => arrangeSelected('both')], ['➡️', 'Arrange as a tree →', () => arrangeSelected('right')], ['⬇️', 'Arrange as a tree ↓', () => arrangeSelected('down')],
+    ['🌙', 'Dark mode on / off', () => toggleTheme()], ['🎨', 'Canvas background', () => openBgPicker($('#bgBtn'))], ['🗺', 'Minimap on / off', () => toggleMinimap()],
+    ['🖌️', 'Style panel on / off', () => { styleOff = !styleOff; localStorage.setItem('ideaspace.stylePanel', styleOff ? 'off' : 'on'); renderStyle(); }],
+    ['⤢', 'Zoom to fit', zoomFit], ['↶', 'Undo', undo, 'Ctrl+Z'], ['✨', 'Templates', () => $('#tplTool').click()], ['⚙️', 'Settings', openSettings], ['❓', 'How to use', openHowTo],
+    ...S.spaces.flatMap(sp => [['🗂', 'Go to ' + sp.name, () => openBoard(sp.id)], ...boardTree(null, sp.id).map(b => ['📁', 'Go to ' + b.title + '  ·  ' + sp.name, () => openBoard(b.id)])]),
+  ];
+  const inp = h('input', { placeholder: 'Type a command or a board name…' }), list = h('div', { class: 'plist' }); let shown = [], at = 0;
+  const draw = () => {
+    const words = inp.value.toLowerCase().split(/\s+/).filter(Boolean);
+    shown = cmds.filter(c => words.every(w => c[1].toLowerCase().includes(w))).slice(0, 60); at = Math.min(at, Math.max(0, shown.length - 1));
+    list.innerHTML = '';
+    shown.forEach((c, i) => list.append(h('button', { class: 'pitem2' + (i === at ? ' on' : ''), onmousemove: () => { if (at !== i) { at = i; draw(); } }, onclick: () => run(i) }, h('span', { class: 'pi' }, c[0]), h('span', {}, c[1]), c[3] ? h('kbd', {}, c[3]) : null)));
+    if (!shown.length) list.append(h('div', { class: 'pnone' }, 'Nothing found'));
+    const on = list.querySelector('.on'); on && on.scrollIntoView({ block: 'nearest' });
+  };
+  const close = () => bg.remove();
+  const run = i => { const c = shown[i]; if (!c) return; close(); setTimeout(c[2], 10); };
+  inp.addEventListener('input', () => { at = 0; draw(); });
+  inp.addEventListener('keydown', e => { e.stopPropagation();
+    if (e.key === 'ArrowDown') { e.preventDefault(); at = Math.min(shown.length - 1, at + 1); draw(); } else if (e.key === 'ArrowUp') { e.preventDefault(); at = Math.max(0, at - 1); draw(); }
+    else if (e.key === 'Enter') { e.preventDefault(); run(at); } else if (e.key === 'Escape') close(); });
+  const bg = h('div', { class: 'modal-bg', id: 'palette', onpointerdown: e => { if (e.target === bg) close(); } }, h('div', { class: 'palette' }, h('div', { class: 'pin' }, '⌘', inp), list, h('div', { class: 'phint' }, '↑ ↓ to choose · Enter to run · Esc to close')));
+  document.body.append(bg); draw(); inp.focus();
+}
+
+/* --- Tags: write #idea, #todo… in a card, then filter the board by tag --- */
+let tagFilter = null;
+const tagsOf = c => [...new Set((cardText(c).match(/(?:^|\s)#[\p{L}\p{N}_-]{1,30}/gu) || []).map(t => t.trim().slice(1).toLowerCase()))];
+function applyTagFilter() {
+  if (tagFilter && !children(cur).some(c => tagsOf(c).includes(tagFilter))) tagFilter = null;
+  canvas().querySelectorAll('.card').forEach(el => { const c = S.cards[el.dataset.id]; el.classList.toggle('dim', !!tagFilter && !!c && c.type !== 'frame' && !tagsOf(c).includes(tagFilter)); });
+  const b = $('#tagBtn'); if (b) { b.classList.toggle('on', !!tagFilter); b.querySelector('.t').textContent = tagFilter ? '#' + tagFilter : 'Tags'; }
+}
+function openTags(anchor) {
+  const counts = {}; children(cur).forEach(c => tagsOf(c).forEach(t => counts[t] = (counts[t] || 0) + 1));
+  const tags = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  if (!tags.length) return toast('No tags yet — write #idea, #todo, #later… in a note, then filter the board by them here.');
+  const pop = popover(anchor, h('div', { class: 'tagpick' }, h('b', {}, 'Show only cards tagged'),
+    h('div', { class: 'tagrow' }, ...tags.map(([t, n]) => h('button', { class: 'tag' + (tagFilter === t ? ' on' : ''), onclick: () => { tagFilter = tagFilter === t ? null : t; applyTagFilter(); pop.remove(); } }, '#' + t, h('small', {}, n)))),
+    tagFilter ? h('button', { class: 'pbtn', style: 'margin-top:8px', onclick: () => { tagFilter = null; applyTagFilter(); pop.remove(); } }, 'Show everything') : null));
+}
+
+/* --- Arrange: tidy connected ideas into a mind map or a tree --- */
+function arrangeSelected(mode) {
+  const id = selected || [...msel][0] || (() => { const ids = new Set(children(cur).map(c => c.id)); const k = Object.values(S.conns).find(k => ids.has(k.from) && ids.has(k.to)); return k && k.from; })();
+  if (!id) return toast('Connect some ideas first, then Arrange tidies them.');
+  arrangeMap(id, mode);
+}
+function arrangeMap(startId, mode = 'both') {
+  checkpoint();
+  const ids = new Set(children(cur).filter(c => !['frame', 'draw'].includes(c.type)).map(c => c.id)), nb = {};
+  ids.forEach(id => nb[id] = []);
+  Object.values(S.conns).forEach(k => { if (ids.has(k.from) && ids.has(k.to)) { nb[k.from].push(k.to); nb[k.to].push(k.from); } });
+  if (!nb[startId]) return;
+  const comp = new Set([startId]), st = [startId]; while (st.length) { const x = st.pop(); nb[x].forEach(n => { if (!comp.has(n)) { comp.add(n); st.push(n); } }); }
+  if (comp.size < 2) return toast('Connect some ideas first (drag a ⊕), then Arrange tidies them into a map.');
+  const outs = {}, ins = {}; comp.forEach(id => { outs[id] = 0; ins[id] = 0; });
+  Object.values(S.conns).forEach(k => { if (comp.has(k.from) && comp.has(k.to)) { outs[k.from]++; if (k.head !== 'none') ins[k.to]++; } });
+  const root = [...comp].sort((a, b) => ins[a] - ins[b] || outs[b] - outs[a] || nb[b].length - nb[a].length)[0];
+  const kids = {}, seen = new Set([root]), q = [root];
+  while (q.length) { const x = q.shift(); kids[x] = nb[x].filter(n => !seen.has(n)); kids[x].forEach(n => { seen.add(n); q.push(n); }); }
+  const R = id => rectOf(id) || { w: S.cards[id].w || 200, h: 60 }, down = mode === 'down';
+  Object.keys(kids).forEach(id => kids[id].sort((a, b) => down ? S.cards[a].x - S.cards[b].x : S.cards[a].y - S.cards[b].y));
+  const GAP = down ? 40 : 22, STEP = down ? 70 : 90, cross = id => down ? R(id).w : R(id).h, span = {};
+  const measure = id => { const ch = kids[id]; const s = ch.reduce((t, k) => t + measure(k), 0) + GAP * Math.max(0, ch.length - 1); return span[id] = Math.max(cross(id), s); };
+  const place = (id, main, top, dir) => {
+    const c = S.cards[id], r = R(id), ch = kids[id], chSpan = ch.reduce((t, k) => t + span[k], 0) + GAP * Math.max(0, ch.length - 1);
+    if (down) { c.x = Math.round(top + span[id] / 2 - r.w / 2); c.y = Math.round(main); } else { c.y = Math.round(top + span[id] / 2 - r.h / 2); c.x = Math.round(dir > 0 ? main : main - r.w); }
+    let t = top + (span[id] - chSpan) / 2;
+    ch.forEach(k => { place(k, down ? c.y + r.h + STEP : dir > 0 ? c.x + r.w + STEP : c.x - STEP, t, dir); t += span[k] + GAP; });
+  };
+  const rc = S.cards[root], rr = R(root), cx = rc.x + rr.w / 2, cy = rc.y + rr.h / 2;
+  if (mode === 'both') {
+    const ch = kids[root]; let left = ch.filter(k => S.cards[k].x + R(k).w / 2 < cx), right = ch.filter(k => !left.includes(k));
+    if (!left.length || !right.length) { const all = left.concat(right); right = all.filter((_, i) => i % 2 === 0); left = all.filter((_, i) => i % 2 === 1); }
+    [[right, 1], [left, -1]].forEach(([side, dir]) => {
+      side.forEach(measure); const total = side.reduce((t, k) => t + span[k], 0) + GAP * Math.max(0, side.length - 1); let t = cy - total / 2;
+      side.forEach(k => { place(k, dir > 0 ? rc.x + rr.w + STEP : rc.x - STEP, t, dir); t += span[k] + GAP; });
+    });
+  } else {
+    measure(root); place(root, down ? rc.y : rc.x, (down ? cx : cy) - span[root] / 2, 1);
+    if (down) { const dx = cx - (rc.x + rr.w / 2); comp.forEach(id => S.cards[id].x += Math.round(dx)); } else { const dy = cy - (rc.y + rr.h / 2); comp.forEach(id => S.cards[id].y += Math.round(dy)); }
+  }
+  const minX = Math.min(...[...comp].map(id => S.cards[id].x)), minY = Math.min(...[...comp].map(id => S.cards[id].y));
+  if (minX < 20 || minY < 20) comp.forEach(id => { S.cards[id].x += Math.max(0, 20 - minX); S.cards[id].y += Math.max(0, 20 - minY); });
+  Object.values(S.conns).forEach(k => { if (comp.has(k.from) && comp.has(k.to)) delete k.bend; });
+  save(); render(); select(root);
+  const rs = [...comp].map(rectOf).filter(Boolean); goToRect({ x: Math.min(...rs.map(r => r.x)), y: Math.min(...rs.map(r => r.y)), w: Math.max(...rs.map(r => r.x + r.w)) - Math.min(...rs.map(r => r.x)), h: Math.max(...rs.map(r => r.y + r.h)) - Math.min(...rs.map(r => r.y)) }, 60, 1);
+  toast(`Arranged ${comp.size} ideas`, 'Undo', () => undo());
+}
+
+/* --- Minimap --- */
+let mmOn = localStorage.getItem('ideaspace.minimap') === '1', mmBound = false, mmRaf = 0;
+function toggleMinimap(on = !mmOn) { mmOn = on; try { localStorage.setItem('ideaspace.minimap', on ? '1' : '0'); } catch {} const b = $('#mmBtn'); b && b.classList.toggle('on', on); drawMinimap(); }
+function drawMinimap() {
+  let m = $('#minimap');
+  if (!mmOn || pageMode || !S) { if (m) m.hidden = true; return; }
+  const W = 200, H = 130, dpr = devicePixelRatio || 1, wrap = $('#wrap');
+  if (!m) {
+    m = h('canvas', { id: 'minimap', title: 'Click or drag to move around the board' }); m.width = W * dpr; m.height = H * dpr; $('main').append(m);
+    const goto = e => { const t = m._t; if (!t) return; const r = m.getBoundingClientRect(); const x = (e.clientX - r.left - t.ox) / t.k + t.ux, y = (e.clientY - r.top - t.oy) / t.k + t.uy; wrap.scrollLeft = x * zoom - wrap.clientWidth / 2; wrap.scrollTop = y * zoom - wrap.clientHeight / 2; };
+    m.addEventListener('pointerdown', e => { e.preventDefault(); goto(e); const mv = ev => goto(ev), up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); });
+  }
+  if (!mmBound) { mmBound = true; wrap.addEventListener('scroll', () => { cancelAnimationFrame(mmRaf); mmRaf = requestAnimationFrame(drawMinimap); }); }
+  m.hidden = false;
+  const g = m.getContext('2d'), dark = document.body.classList.contains('dark');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const els = [...canvas().querySelectorAll('.card')];
+  const v = { x: wrap.scrollLeft / zoom, y: wrap.scrollTop / zoom, w: wrap.clientWidth / zoom, h: wrap.clientHeight / zoom };
+  const b = contentBounds() || v, ux = Math.min(b.x, v.x), uy = Math.min(b.y, v.y), uw = Math.max(b.x + b.w, v.x + v.w) - ux, uh = Math.max(b.y + b.h, v.y + v.h) - uy;
+  const k = Math.min((W - 12) / uw, (H - 12) / uh), ox = (W - uw * k) / 2, oy = (H - uh * k) / 2; m._t = { k, ox, oy, ux, uy };
+  const X = x => ox + (x - ux) * k, Y = y => oy + (y - uy) * k;
+  els.forEach(el => { const c = S.cards[el.dataset.id]; if (!c) return; const x = X(el.offsetLeft), y = Y(el.offsetTop), w = Math.max(2, el.offsetWidth * k), hh = Math.max(2, el.offsetHeight * k);
+    if (c.type === 'frame') { g.strokeStyle = c.kind === 'group' ? (c.color || '#9db8e0') : dark ? '#666' : '#bdb5aa'; g.lineWidth = 1; g.strokeRect(x, y, w, hh); return; }
+    g.fillStyle = c.type === 'note' ? (NOTE_COLORS[c.color] || '#ffffff') : c.type === 'board' ? (c.color || '#c9a678') : dark ? '#55555a' : '#d9d3cb'; g.fillRect(x, y, w, hh); });
+  g.strokeStyle = '#f15a24'; g.lineWidth = 1.5; g.strokeRect(X(v.x), Y(v.y), v.w * k, v.h * k);
+}
+
+/* --- Markdown in notes (shown when the note isn't being edited) --- */
+const hasMd = t => /(^|\n)\s*(#{1,3} |[-*] |\d+\. |\[[ xX]\] )|\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\(https?:/.test(t || '');
+function mdHtml(t) {
+  const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>').replace(/~~([^~]+)~~/g, '<s>$1</s>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, a, u) => `<a href="${u}" target="_blank" rel="noopener">${a}</a>`).replace(/(^|\s)(#[\p{L}\p{N}_-]{1,30})/gu, '$1<span class="tagx">$2</span>');
+  return (t || '').split('\n').map(l => {
+    let m;
+    if ((m = l.match(/^\s*(#{1,3}) (.*)/))) return `<div class="mh${m[1].length}">${inline(m[2])}</div>`;
+    if ((m = l.match(/^\s*(?:[-*] )?\[([ xX])\] (.*)/))) return `<div class="mli mchk${m[1] === ' ' ? '' : ' done'}"><span class="mbox">${m[1] === ' ' ? '' : '✓'}</span>${inline(m[2])}</div>`;
+    if ((m = l.match(/^(\s*)[-*•] (.*)/))) return `<div class="mli" style="margin-left:${m[1].length * 8}px"><span class="mdot">•</span>${inline(m[2])}</div>`;
+    if ((m = l.match(/^\s*(\d+)[.)] (.*)/))) return `<div class="mli"><span class="mdot">${m[1]}.</span>${inline(m[2])}</div>`;
+    return l.trim() ? `<div>${inline(l)}</div>` : '<div class="mgap"></div>';
+  }).join('');
+}
+
+/* --- YouTube links play inside the card (nothing loads from YouTube until you press play) --- */
+const ytId = u => { const m = (u || '').match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : null; };
+function ytBox(id) {
+  const box = h('div', { class: 'yt' }, h('img', { src: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload: sizeCanvas }),
+    h('button', { class: 'ytplay', title: 'Play here', onclick: e => { e.stopPropagation(); box.innerHTML = ''; box.append(h('iframe', { src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin' })); } }, '▶'));
+  return box;
+}
+
+/* --- Smart paste: lists become to-dos, tables become a grid, several links become several cards --- */
+function pasteTable(rows, x, y) {
+  checkpoint();
+  const cols = rows[0].length, W = 190, Hh = 64, ids = [];
+  rows.forEach((r, i) => r.forEach((cell, j) => { if (!cell.trim()) return; ids.push(makeCard('note', cur, { x: x + j * (W + 10), y: y + i * (Hh + 10), w: W, text: cell.trim(), color: i === 0 ? 'blue' : 'white' }).id); }));
+  const n = children(cur).filter(c => c.kind === 'group').length;
+  makeCard('frame', cur, { kind: 'group', title: 'Table', color: GROUP_COLORS[n % GROUP_COLORS.length], x: x - 24, y: y - 58, w: cols * (W + 10) + 38, h: rows.length * (Hh + 10) + 78 });
+  save(); render(); toast(`Pasted a table: ${rows.length} rows × ${cols} columns, in a group`);
+}
+
+/* --- Group templates: save a group and drop it in again --- */
+function saveGroupTemplate(g) {
+  const members = children(cur).filter(k => k.type !== 'frame' && k.type !== 'board').filter(k => { const r = rectOf(k.id); if (!r) return false; const cx = r.x + r.w / 2, cy = r.y + r.h / 2; return cx > g.x && cx < g.x + g.w && cy > g.y && cy < g.y + g.h; });
+  const ids = new Set(members.map(m => m.id));
+  const copy = c => { const n = JSON.parse(JSON.stringify(c)); n.board = '@root'; n.x -= g.x; n.y -= g.y; delete n.locked; return n; };
+  S.myTemplates.push({ id: uid(), kind: 'group', title: g.title || 'Group', icon: '▣', color: g.color, created: Date.now(), cards: [copy(g), ...members.map(copy)], conns: Object.values(S.conns).filter(k => ids.has(k.from) && ids.has(k.to)).map(k => JSON.parse(JSON.stringify(k))) });
+  save(); toast(`“${g.title || 'Group'}” saved — find it in ✨ Templates → Your templates.`);
+}
+function useGroupTemplate(t) {
+  if (cur === 'unsorted') { openBoard(curSpace); return setTimeout(() => useGroupTemplate(t), 50); }
+  checkpoint();
+  const v = viewCenter(), map = {}; t.cards.forEach(c => map[c.id] = uid());
+  t.cards.forEach(c => { const n = JSON.parse(JSON.stringify(c)); n.id = map[c.id]; n.board = cur; n.x = Math.max(0, Math.round(n.x + v.x - 100)); n.y = Math.max(0, Math.round(n.y + v.y - 80)); n.created = Date.now(); if (n.type !== 'frame') n.z = ++maxZ; S.cards[n.id] = n; });
+  t.conns.forEach(k => { const id = uid(); S.conns[id] = Object.assign(JSON.parse(JSON.stringify(k)), { id, from: map[k.from], to: map[k.to] }); });
+  save(); render(); toast(`“${t.title}” added`);
+}
+
+/* --- Version history: a snapshot every hour you work, kept for 30 days (on this device) --- */
+const HIST = {
+  db: null,
+  open() { return this.db || (this.db = new Promise((res, rej) => { const r = indexedDB.open('ideaspace-history', 1); r.onupgradeneeded = () => r.result.createObjectStore('snaps', { keyPath: 'key' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
+  async run(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('snaps', mode), req = fn(t.objectStore('snaps')); t.oncomplete = () => res(req && req.result); t.onerror = () => rej(t.error); }); },
+  put(s) { return this.run('readwrite', st => st.put(s)); }, all() { return this.run('readonly', st => st.getAll()); }, del(k) { return this.run('readwrite', st => st.delete(k)); },
+};
+let lastSnap = '';
+async function snapshot(force) {
+  if (!window.indexedDB || !S) return;
+  const key = new Date().toISOString().slice(0, force ? 19 : 13); if (!force && key === lastSnap) return; if (!force) lastSnap = key;
+  try {
+    await HIST.put({ key, t: Date.now(), json: JSON.stringify(S), cards: Object.values(S.cards).filter(alive).length, why: force || '' });
+    const all = (await HIST.all()).sort((a, b) => b.t - a.t), days = new Set();
+    for (const [i, s] of all.entries()) { const day = s.key.slice(0, 10), first = !days.has(day); days.add(day); if (i >= 36 && (!first || Date.now() - s.t > 30 * 864e5)) await HIST.del(s.key); }
+  } catch (e) { console.warn('history', e); }
+}
+async function openHistory() {
+  let snaps = [];
+  try { snaps = (await HIST.all()).sort((a, b) => b.t - a.t); } catch { return toast('History is not available in this browser.'); }
+  const list = h('div', { class: 'hist' });
+  if (!snaps.length) list.append(h('p', {}, 'No history yet — Ideaspace keeps a copy every hour you work, for 30 days.'));
+  const subtree = (cards, id) => { const out = new Set(), rec = p => Object.values(cards).forEach(c => { if (c.board === p && !out.has(c.id)) { out.add(c.id); rec(c.id); } }); rec(id); return out; };
+  snaps.forEach(s => {
+    const d = new Date(s.t);
+    const restoreBoard = async () => {
+      const snap = JSON.parse(s.json); if (!snap.cards) return;
+      await snapshot('before restoring a board');
+      const now = subtree(S.cards, cur), then = subtree(snap.cards, cur);
+      now.forEach(id => delete S.cards[id]); Object.keys(S.conns).forEach(k => { if (now.has(S.conns[k].from) || now.has(S.conns[k].to)) delete S.conns[k]; });
+      then.forEach(id => S.cards[id] = snap.cards[id]); Object.values(snap.conns || {}).forEach(k => { if (then.has(k.from) && then.has(k.to)) S.conns[k.id] = k; });
+      save(); render(); close(); toast(`“${boardTitle(cur)}” is back as it was on ${d.toLocaleString()}`, 'Undo', () => undo());
+    };
+    const restoreAll = async () => {
+      if (!confirm(`Put everything back as it was on ${d.toLocaleString()}? (A copy of how it is now is kept in the history.)`)) return;
+      await snapshot('before restoring everything'); S = migrate(JSON.parse(s.json)); await saveNow(); close(); route(); toast('Everything restored');
+    };
+    list.append(h('div', { class: 'hrow' }, h('div', {}, h('b', {}, d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })), h('small', {}, `${s.cards} cards${s.why ? ' · saved ' + s.why : ''}`)),
+      h('div', { class: 'hbtns' }, h('button', { class: 'btn', title: 'Bring back only the board you are on', onclick: restoreBoard }, 'Restore this board'), h('button', { class: 'btn', onclick: restoreAll }, 'Restore all'))));
+  });
+  const close = modal('🕘 Version history', h('div', {}, h('p', { style: 'margin-top:0' }, `A copy of everything is kept every hour you work, for 30 days, on this device. Restoring “${boardTitle(cur)}” only changes this board — and you can undo it.`), list),
+    [h('button', { class: 'btn pri', onclick: () => close() }, 'Done')]);
+}
+
+/* --- Share a board as a link: the board is packed inside the link — nothing is uploaded anywhere --- */
+const SHARE_BASE = 'https://souldraft.github.io/ideaspace/app/';
+const b64u = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
+async function shareBoard() {
+  if (cur === 'unsorted' || !children(cur).length) return toast('Open a board with something on it to share it.');
+  if (!window.CompressionStream) return toast('This browser can’t make share links — use ⇩ Export → Web page instead.');
+  let dropped = 0;
+  const cards = descendants(cur).map(id => S.cards[id]).filter(c => c && alive(c)).map(c => { const n = JSON.parse(JSON.stringify(c)); if (/^data:/.test(n.src || '')) { n.src = ''; dropped++; } if (/^data:/.test(n.img || '')) delete n.img; delete n.locked; return n; }).filter(c => !(c.type === 'image' && !c.src));
+  const ids = new Set(cards.map(c => c.id)), conns = Object.values(S.conns).filter(k => ids.has(k.from) && ids.has(k.to));
+  const data = new TextEncoder().encode(JSON.stringify({ v: 1, title: boardTitle(cur), root: cur, cards, conns }));
+  const packed = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+  const url = SHARE_BASE + '#share=' + b64u(packed);
+  const box = h('input', { class: 'inp', readOnly: true, value: url, onfocus() { this.select(); } });
+  const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link copied — paste it anywhere.'), () => { box.focus(); document.execCommand('copy'); toast('Link copied'); });
+  const close = modal('📤 Share “' + boardTitle(cur) + '”', h('div', {},
+    h('p', { style: 'margin-top:0' }, `The whole board (${plural(cards.length, 'card')}) is packed inside this link. Nothing is uploaded — whoever opens it gets their own copy to add to their Ideaspace.`),
+    box,
+    dropped ? h('p', { class: 'warn' }, `${plural(dropped, 'picture')} from your computer ${dropped === 1 ? 'is' : 'are'} left out to keep the link short. Use ⇩ Export → Web page to send pictures too.`) : null,
+    url.length > 30000 ? h('p', { class: 'warn' }, `This is a long link (${Math.round(url.length / 1000)}k characters). Some chat apps cut long links — if it doesn’t open, send ⇩ Export → Web page instead.`) : null),
+    [h('button', { class: 'btn', onclick: () => close() }, 'Close'), h('button', { class: 'btn pri', onclick: () => { copy(); } }, 'Copy link')]);
+}
+async function receiveShare(code) {
+  try {
+    const raw = await new Response(new Blob([unb64u(code)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    const d = JSON.parse(raw); if (!d || !Array.isArray(d.cards)) throw new Error('bad');
+    const add = () => {
+      const space = curSpace || firstSpace(), b = makeCard('board', space, Object.assign({ title: d.title || 'Shared board', icon: '📨' }, freeSpot(space))), map = { [d.root]: b.id };
+      d.cards.forEach(c => map[c.id] = uid());
+      d.cards.forEach(c => { const n = Object.assign({}, c, { id: map[c.id], board: map[c.board] || b.id, created: Date.now() }); S.cards[n.id] = n; maxZ = Math.max(maxZ, n.z || 0); });
+      (d.conns || []).forEach(k => { if (map[k.from] && map[k.to]) { const id = uid(); S.conns[id] = Object.assign({}, k, { id, from: map[k.from], to: map[k.to] }); } });
+      save(); close(); openBoard(b.id); setTimeout(() => { zoomFit(); toast(`“${d.title}” added to your Ideaspace`); }, 120);
+    };
+    const close = modal('📨 A board was shared with you', h('p', {}, `“${d.title || 'Shared board'}” — ${plural(d.cards.length, 'card')}. Add a copy to your Ideaspace? It stays on this device.`),
+      [h('button', { class: 'btn', onclick: () => close() }, 'No thanks'), h('button', { class: 'btn pri', onclick: add }, 'Add to my Ideaspace')]);
+  } catch (e) { console.warn(e); toast('That share link is broken or incomplete.'); }
+}
+
 /* --- templates --- */
 function builder(board) {
   const add = (type, props) => makeCard(type, board, props).id;
@@ -2560,7 +3119,7 @@ function openTemplates() {
   const fillMine = () => {
     mine.replaceChildren(h('button', { class: 'tcard add', title: 'Save the board you are on as a template you can reuse', onclick: async () => { if (await saveAsTemplate()) fillMine(); } },
       h('div', { class: 'ti' }, '+'), h('b', {}, 'Create your own'), h('small', {}, `Save “${boardTitle(cur === 'unsorted' ? curSpace : cur)}” as a template to reuse any time.`)));
-    S.myTemplates.slice().sort((a, b) => b.created - a.created).forEach(t => mine.append(h('div', { class: 'tcard mine', role: 'button', tabindex: 0, onclick: () => { close(); useMyTemplate(t); } },
+    S.myTemplates.slice().sort((a, b) => b.created - a.created).forEach(t => mine.append(h('div', { class: 'tcard mine', role: 'button', tabindex: 0, onclick: () => { close(); t.kind === 'group' ? useGroupTemplate(t) : useMyTemplate(t); } },
       h('div', { class: 'tact' },
         h('span', { title: 'Rename', onclick: async e => { e.stopPropagation(); const n = await ask('Rename template', 'Name', t.title); if (n) { t.title = n.slice(0, 60); save(); fillMine(); } } }, '✎'),
         h('span', { title: 'Delete template', onclick: e => { e.stopPropagation(); if (confirm(`Delete the template “${t.title}”? Boards you already made from it stay.`)) { S.myTemplates = S.myTemplates.filter(x => x !== t); save(); fillMine(); } } }, '🗑')),

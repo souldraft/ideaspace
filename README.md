@@ -29,6 +29,13 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **⇩ Export** | PDF (whole board or slides), PNG (standard or 3× high quality), SVG — or as a document: Word .docx, web page .html, Markdown, plain text, optionally with the boards inside. Made in your browser, nothing uploaded |
 | **▣ Groups & 🔒 Lock** | Select cards → **Group** (Ctrl+G) for a named, coloured box (Phase 1, Session 1…) that moves everything inside it. **Lock** stops cards or groups moving or changing |
 | **▦ Slides** | Keynote-style slide list: thumbnails, drag to reorder, duplicate, ＋ New slide, ⇶ Tidy. Present with transitions, slide overview (G), jump by number |
+| **📄 Page view** | Any board as a Notion-style document you can write in — every block is still a card |
+| **⌘K Commands & Ctrl+F** | Every action and board from the keyboard; find on the board and fly to each match |
+| **🖌️ Style panel** | Font, size, alignment, opacity, layers, duplicate, copy link, lock |
+| **🌳 Arrange & ⌐ elbow lines** | Tidy a mind map or tree in one click; right-angled connectors |
+| **Smart paste** | Lists → to-dos, Excel tables → grids, YouTube links → playable cards; Markdown in notes; #tags with a filter |
+| **🌙 Dark mode, 🎨 backgrounds, 🗺 minimap** | Colours and patterns per board, a minimap to jump around |
+| **🕘 History & 📤 share links** | Hourly copies for 30 days (restore a board or everything); share a board packed inside a link — nothing uploaded |
 | **⟳ Updates** | The **Update** button (above Trash) shows a red number when a newer Ideaspace is out. Click it to read what's new and update in one click — or let it update by itself while the tab is in the background. The Windows app gets a download link |
 | **GitHub & Support** | The GitHub button lists all my free projects. **Support** has two tabs: get help (opens a GitHub issue) and tip the developer |
 | **✏️ Draw** | Rectangle, diamond, ellipse, text and a freehand pen, with an optional hand-drawn look |
@@ -37,7 +44,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **📈 Growth** | Boards, links, ideas and connections you've made, your streak, top sites, and a 26-week heatmap |
 | **↶ Undo / redo** | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> for every change |
 | **🔍 Search, Unsorted, Trash** | Find anything across all boards; things saved without a board land in Unsorted; deleted cards can be restored |
-| **⬇ Install** | Install it as an app from Chrome or Edge (or Add to Home Screen on iPhone). Works offline once installed |
+| **⬇ Install** | Install it as an app from Chrome or Edge. Works offline once installed |
 | **💾 Backup** | ⚙ Settings → Export / Import backup (one JSON file) |
 
 ### Screenshots
