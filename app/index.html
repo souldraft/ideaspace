@@ -372,7 +372,7 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/ideaspace`,
   support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
 };
-const APP_VERSION = '2.0.1';
+const APP_VERSION = '2.1.0';
 const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
 const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
 const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];
@@ -1175,6 +1175,7 @@ function openSettings() {
     h('h4', {}, 'Save from any website'),
     h('p', {}, 'Drag this button onto your browser’s bookmarks bar. On any web page, click it and choose a board — just like a browser extension, but it works in Chrome, Edge, Firefox, Safari, Opera and Brave.'),
     bm,
+    h('p', { style: 'font-size:12.5px' }, 'Using Chrome, Edge, Brave or Opera? You can also add the ', h('a', { href: 'https://souldraft.github.io/ideaspace/#extension', target: '_blank', rel: 'noopener' }, 'Ideaspace extension'), ' — it adds right-click saving and Alt+Shift+S.'),
     h('p', { style: 'font-size:12.5px' }, 'Tip: select some text on the page first and it is saved as a note with the link. Bookmarks bar hidden? Press Ctrl+Shift+B (⌘+Shift+B on Mac).'),
     store.desktop ? h('p', { class: 'warn', style: 'background:#eaf6ee;border-color:#b7e1c4;color:#1d5a32!important' }, 'You are using the Ideaspace desktop app. This button saves straight into it, as long as Ideaspace is running (look for its icon near the clock). Your boards are kept in a file on this PC.') : null,
     isFile ? h('p', { class: 'warn' }, 'You opened Ideaspace as a local file. Websites are not allowed to open local files, so the bookmark button only works once Ideaspace is online (e.g. GitHub Pages). Until then use “Save link” in the left toolbar.') : null,
@@ -1820,7 +1821,7 @@ function initSaveView() {
     const fresh = await store.load(); if (fresh) { S = migrate(fresh); if (!isRoot(target) && !S.cards[target]) target = 'unsorted'; }
     if (u) {
       const full = /^https?:\/\//i.test(u) ? u : 'https://' + u;
-      if (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(full)) makeCard('image', target, { src: full, text: t || n });
+      if (P.get('kind') === 'image' || /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(full)) makeCard('image', target, { src: full, text: t || n });
       else {
         if (!img) { const p = await getPreview(full); if (p) { img = safeUrl(p.img) || ''; desc = desc || clean(p.desc).slice(0, 400); } }
         makeCard('link', target, { url: full, title: t || hostOf(full), text: n, img: full === url ? img : '', desc: full === url ? desc : '' });

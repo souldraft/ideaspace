@@ -59,6 +59,14 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | <kbd>Delete</kbd> | Delete the selected card or line |
 | Drag empty space | Move around the board |
 
+## Browser extension (Chrome, Edge, Brave, Opera)
+
+**Ideaspace — Save to board** adds a toolbar button (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) and a right-click menu to save a page, a link, a picture or selected text. It opens the same Save to board window as the 📌 button, so it works with Ideaspace in the browser or the Windows app (choose which in its options).
+
+![The extension's save window](docs/store/store-1-save.png)
+
+Until it's in the Chrome Web Store: download **[ideaspace-extension.zip](https://github.com/souldraft/ideaspace/releases/latest/download/ideaspace-extension.zip)**, unzip it into a folder you'll keep, open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and choose the folder. The extension reads a page only when you ask it to save and collects nothing — see the [privacy policy](https://souldraft.github.io/ideaspace/privacy.html). Publishing steps and store texts are in [extension/STORE.md](extension/STORE.md).
+
 ## Use it in your browser (any computer, any phone)
 
 1. Open **https://souldraft.github.io/ideaspace/app/**. No account, nothing to install.
@@ -122,6 +130,8 @@ If Ideaspace helps you, you can tip ₹20 to ₹300 by UPI (GPay, PhonePe, Paytm
 | `app/index.html` | The whole app: spaces, boards, cards, connectors, shapes, pen, frames, presenting, templates, growth, save window, guide, tips, support |
 | `app/manifest.webmanifest`, `app/sw.js` | Install-as-app and offline support |
 | `index.html` | The website (GitHub Pages) |
+| `privacy.html` | Privacy policy (app and extension) |
+| `extension/` | The Chrome / Edge extension (Manifest V3) and its store texts |
 | `blog/` | Articles, starting with *A second brain you can see* |
 | `desktop/Ideaspace.py` | Windows app: local server on 127.0.0.1:47123, boards file, Save Me migration, app window, tray icon, self-test |
 | `build.bat` | One-click build of `Ideaspace.exe` |

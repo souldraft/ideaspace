@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0 — 2026-12-09
+- **Browser extension: Ideaspace — Save to board** for Chrome, Edge, Brave and Opera. Toolbar button and Alt+Shift+S save the page with its picture and description; the right-click menu saves a page, a link, a picture or selected text. Works with Ideaspace in the browser or the Windows app. Download `ideaspace-extension.zip` from the release (Chrome Web Store listing coming).
+- **Privacy policy page:** https://souldraft.github.io/ideaspace/privacy.html
+- Pictures saved with right-click become picture cards even when their address has no .jpg/.png ending.
+
 ## 2.0.1 — 2026-12-09
 - **Previews for links you add by hand:** links you paste or add with the Link tool now get the page's picture, title and description too. If a page has no picture, a small screenshot of it is shown. Older links without a picture get one the first time you open their board. **↻ Preview** on a link's toolbar fetches it again. You can turn this off in ⚙ Settings → Link previews.
 - **View links inside Ideaspace:** clicking a link opens the page in a panel next to your board, instead of a new browser window. **Open in browser ↗** (or Ctrl+click) still opens a browser tab. Some sites (Google, YouTube, banks, social media) don't allow this; use Open in browser for those.

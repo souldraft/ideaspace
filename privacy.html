@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy — Ideaspace</title>
+<meta name="description" content="Ideaspace and the Ideaspace browser extension collect no personal data. Your boards stay on your own device.">
+<link rel="icon" href="brand/favicon-48.png">
+<style>
+body{margin:0;font:16.5px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#24221f;background:#faf8f5}
+nav{border-bottom:1px solid #ebe6df;background:#fff}
+nav div{max-width:760px;margin:0 auto;padding:0 22px;height:58px;display:flex;align-items:center;gap:10px}
+nav a{display:flex;align-items:center;gap:10px;font-weight:800;color:#24221f;text-decoration:none;font-size:18px}
+nav img{width:30px;height:30px}
+main{max-width:760px;margin:0 auto;padding:40px 22px 60px}
+h1{font-size:34px;margin:0 0 6px;letter-spacing:-.5px}
+h2{font-size:20px;margin:30px 0 6px}
+.muted{color:#6f6a64}
+.box{background:#fff;border:1px solid #ebe6df;border-radius:12px;padding:16px 20px;margin:20px 0}
+a{color:#d9481a}
+li{margin:5px 0}
+</style>
+</head>
+<body>
+<nav><div><a href="./"><img src="brand/icon-64.png" alt="">Ideaspace</a></div></nav>
+<main>
+  <h1>Privacy policy</h1>
+  <p class="muted">For the Ideaspace app (website and Windows app) and the “Ideaspace — Save to board” browser extension. Last updated: 9 December 2026.</p>
+
+  <div class="box"><b>In short:</b> Ideaspace collects no personal data. There are no accounts, no analytics, no ads and no tracking. Your boards are stored only on your own device.</div>
+
+  <h2>Your boards</h2>
+  <p>Everything you save — links, notes, pictures, to-dos, drawings — is stored on your device: in your browser’s storage (IndexedDB) when you use the website, or in a file on your PC (<code>%APPDATA%\Ideaspace\boards.json</code>) when you use the Windows app. The developer has no server that receives or stores your boards and cannot see them.</p>
+
+  <h2>The browser extension</h2>
+  <ul>
+    <li>The extension reads the page you are on <b>only when you ask it to save</b> — by clicking its toolbar button, pressing its keyboard shortcut, or choosing “Save … to Ideaspace” from the right-click menu.</li>
+    <li>It reads only what is needed for the card: the page’s address, title, preview picture address, short description, and any text you selected.</li>
+    <li>It passes this to Ideaspace’s own “Save to board” window (on souldraft.github.io, or the Ideaspace Windows app on your own PC at 127.0.0.1), where you choose a board. Nothing is sent anywhere else.</li>
+    <li>The only thing the extension stores is your setting for where you use Ideaspace (browser, Windows app or another address), using Chrome’s sync storage.</li>
+    <li>The extension contains no remote code, no analytics and no advertising, and does not run on pages in the background.</li>
+  </ul>
+  <p>Permissions: <b>activeTab</b> and <b>scripting</b> (read the current page when you ask to save), <b>contextMenus</b> (the right-click menu), <b>storage</b> (remember your setting).</p>
+
+  <h2>Services Ideaspace uses</h2>
+  <ul>
+    <li><b>Link previews:</b> when you add a link by hand, Ideaspace can send that link’s address (only the address) to <a href="https://microlink.io/privacy">microlink.io</a> to get its picture, title and description. You can turn this off in ⚙ Settings → Link previews. The Windows app fetches previews itself first.</li>
+    <li><b>Site icons</b> are loaded from each website itself (<code>/favicon.ico</code>), and <b>preview pictures</b> from the website that offers them.</li>
+    <li><b>Tip QR code:</b> when you open the tip window, a small open-source library is loaded from the jsDelivr CDN.</li>
+    <li><b>Hosting:</b> the website is hosted by GitHub Pages, which may keep standard server logs (see <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>).</li>
+    <li><b>Support:</b> the 💬 Support button opens a pre-filled GitHub issue. GitHub issues are public — never include passwords or private information.</li>
+  </ul>
+
+  <h2>Selling or sharing data</h2>
+  <p>Ideaspace does not sell, rent or share user data, does not use it for advertising, and does not use it for any purpose other than saving what you ask it to save.</p>
+
+  <h2>Changes and contact</h2>
+  <p>If this policy changes, the new version will be posted on this page. Questions: <a href="https://github.com/souldraft/ideaspace/issues">open an issue on GitHub</a>.</p>
+  <p class="muted">Ideaspace is free and open source under the MIT License. © 2026 Shiva Kaja (souldraft).</p>
+</main>
+</body>
+</html>
