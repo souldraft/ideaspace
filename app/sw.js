@@ -4,6 +4,9 @@ const CACHE = 'ideaspace-2.9.2-views-1';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './css/app.css',
+  './vendor/fonts/InterVariable.woff2',
+  './vendor/fonts/InstrumentSerif-Regular.woff2',
+  './vendor/fonts/InstrumentSerif-Italic.woff2',
   './js/core.js',
   './js/board.js',
   './js/panels.js',
