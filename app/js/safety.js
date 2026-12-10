@@ -2,7 +2,8 @@
 /* --- Safety: everything that comes from a file, a share link, a backup or (later) the AI goes through these --- */
 const ID_RE = /^[\w-]{1,64}$/;
 const CARD_TYPES = ['note', 'link', 'todo', 'image', 'board', 'shape', 'frame', 'draw'];
-const safeColor = v => typeof v === 'string' && v.length <= 40 && /^[#a-zA-Z0-9(),.%\s-]*$/.test(v) && !/url\s*\(/i.test(v) ? v : undefined;
+// a colour is a #hex code, a plain colour/palette name, or rgb()/hsl() with numbers — nothing else (no expression(), var(), url())
+const safeColor = v => typeof v === 'string' && v.length <= 40 && (v === '' || /^#[0-9a-f]{3,8}$/i.test(v) || /^[a-z]{3,20}$/i.test(v) || /^(rgb|hsl)a?\([\d.,%\s/-]+\)$/i.test(v)) ? v : undefined;
 const safeImg = v => typeof v === 'string' && (safeUrl(v) || /^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=\s]+$/.test(v)) ? v : undefined;
 const num = (v, lo = -1e7, hi = 1e7) => typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : undefined;
 function sanitizeCard(c, keepTrash) {

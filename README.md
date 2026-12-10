@@ -176,14 +176,19 @@ If Ideaspace helps you, you can tip ₹20 to ₹300 by UPI (GPay, PhonePe, Paytm
 
 ## Build from source
 
-- **Browser app:** `app/index.html` is the whole app in one file. Serve the folder with any web server (`python -m http.server`) and open `/app/`.
+- **Browser app:** `app/index.html` plus `app/css/app.css` and the scripts in `app/js/` (plain files, no build step). Serve the folder with any web server (`python -m http.server`) and open `/app/`.
 - **Windows app:** double-click `build.bat` (needs [Python 3.10+](https://www.python.org/downloads/)). It installs PyInstaller, pystray and Pillow, runs the self-test, and builds `dist\Ideaspace.exe`.
 - **Run without building:** `pip install pystray pillow`, then `python desktop\Ideaspace.py`.
-- **Self-test:** `python desktop\Ideaspace.py --selftest` (18 checks).
+- **Self-test:** `python desktop\Ideaspace.py --selftest` (25 checks).
+- **Tests:** `node --test tests/unit` (unit tests, no install needed), `node tools/check-sw.mjs` (offline file list), and the browser tests in `tools/test/` (`cd tools && npm install && npm test`, with the app served on port 8765). The architecture plan is in [docs/architecture.md](docs/architecture.md).
 
 | File | Purpose |
 |---|---|
-| `app/index.html` | The whole app: spaces, boards, cards, connectors, shapes, pen, slides, presenting, page view, exports, history, sharing, templates, growth, save window, guide |
+| `app/index.html` | The page: markup, and the list of scripts it loads |
+| `app/css/app.css` | All styles |
+| `app/js/*.js` | The app, in order: `core` (storage, helpers), `board` (render, lines, dragging), `panels`, `tools` (shapes, pen, slides, present), `export`, `extras` (page view, find, tags, style, history, sharing), `safety`, `files` (where boards are saved), `templates`, `savepopup`, `boot` |
+| `tests/unit/` | Unit tests (`node --test tests/unit`) |
+| `tools/` | Browser tests and the offline-list check |
 | `app/manifest.webmanifest`, `app/sw.js` | Install-as-app and offline support |
 | `index.html` | The website (GitHub Pages) |
 | `privacy.html` | Privacy policy (app and extension) |
@@ -192,7 +197,7 @@ If Ideaspace helps you, you can tip ₹20 to ₹300 by UPI (GPay, PhonePe, Paytm
 | `desktop/Ideaspace.py` | Windows app: local server on 127.0.0.1:47123, boards file, Save Me migration, app window, tray icon, self-test |
 | `build.bat` | One-click build of `Ideaspace.exe` |
 | `brand/` | Logo, app icons and favicons |
-| `docs/` | Screenshots |
+| `docs/` | Screenshots, the architecture plan and the manual test checklist |
 
 **Tech:** HTML, CSS and JavaScript (no framework, no build step) · IndexedDB · SVG · Python 3.12 · pystray · Pillow · PyInstaller.
 

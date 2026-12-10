@@ -444,7 +444,12 @@ Baseline today: 705 ms render and 132 ms per line redraw at 500 cards.
 Each slice: its own commits on `feature/core-model`; baseline + unit + feature tests; a report; stop for
 review.
 
-1. **Modules, no behaviour change.** Split `index.html` into `css/app.css` and `js/*` modules mostly as-is
+1. **Split into files, no behaviour change.** *(Done 10 Dec 2026.)* Note: the existing code was moved into
+   11 **classic** scripts in `app/js/` (loaded in order, sharing one global scope) rather than ES modules.
+   Turning 244 functions that share ~22 mutable globals into modules is a rewrite, not a move, and slices 2–4
+   replace that code anyway. All **new** code (`model`, `ops`, `store`, `layout`, `io`) is written as true ES
+   modules from slice 2, and the old scripts are retired as each part moves over. Originally planned as:
+   **Modules, no behaviour change.** Split `index.html` into `css/app.css` and `js/*` modules mostly as-is
    (globals become module exports); desktop static serving; sw cache list; `tests/unit` runner with a first
    test. *Done when* every existing suite passes unchanged.
 2. **v2 model, storage, migration.** `model/*`, `store/*`, `io/format`, `io/legacy`, migration with the

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — core model, slice 1 (branch feature/core-model)
+- **Under the hood:** the app is no longer one big file. Styles are in `app/css/app.css` and the code in 11 scripts in `app/js/`, moved as-is (no change in how anything works). The plan for the rest is in `docs/architecture.md`.
+- **Windows app** serves those files (only from its own `app` folder, only CSS/JS/fonts/pictures); `build.bat` bundles them.
+- **Offline:** the offline copy now includes every CSS and script file; `tools/check-sw.mjs` stops a file from being forgotten.
+- **Safer imports:** colours in imported files, share links and backups must now be real colours (#hex, a colour name, rgb() or hsl()); anything else is dropped.
+- **Tests:** new unit tests (`node --test tests/unit`) for the checks imports go through.
+
 ## Unreleased — card headings (branch feature/card-headings)
 - **Long headings wrap** onto the next line instead of scrolling sideways.
 - **Sub-headings.** A smaller second line under the heading (Enter on the heading goes there; Enter again goes to the text). Shows in search, page view and exports.
