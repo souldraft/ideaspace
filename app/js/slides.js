@@ -98,6 +98,8 @@ function ownBody(o) {
   if (st.fill) el.style.background = st.fill;
   if (st.size) el.style.fontSize = st.size + 'px';
   if (st.align) el.style.textAlign = st.align;
+  if (o.type === 'ink') { el.append(inkSvg(o)); el.style.background = ''; return el; }
+  if (o.type === 'shape' && o.kind) { el.style.background = ''; el.style.color = ''; el.append(shapeSvgDk(o)); return el; }
   if (o.type === 'image') { const src = assetSrc(o.src); el.append(src ? h('img', { src, alt: '' }) : h('div', { class: 'dkmiss' }, 'Picture')); }
   else if (o.type === 'list') el.append(h('ul', { class: 'dkl' }, ...(o.items || []).map(t => h('li', {}, t))));
   else el.textContent = o.text || '';
@@ -164,11 +166,10 @@ function drawDeck() {
       deck.frozen ? h('span', { class: 'dkpill frozen', title: 'Frozen: no source is checked and nothing can be updated' }, '❄ Frozen')
         : changed ? h('button', { class: 'btn dkupall', type: 'button', onclick: () => updateItems(all.filter(i => statusOf(i) === 'changed')) }, `↻ Update ${changed} changed`) : null,
       missing && !deck.frozen ? h('span', { class: 'dkpill missing' }, `${missing} source${missing === 1 ? '' : 's'} missing`) : null,
-      h('button', { class: 'btn dkfreeze', type: 'button', 'aria-pressed': String(!!deck.frozen), title: deck.frozen ? 'Check sources again' : 'Keep this deck exactly as it is: sources are no longer checked', onclick: () => commit(dd => { dd.frozen = !dd.frozen; }) }, deck.frozen ? 'Unfreeze' : '❄ Freeze deck'),
-      h('button', { class: 'btn dkexport', type: 'button', disabled: !deck.slides.length, title: 'PDF or web page', onclick: async () => { if (DK.saveT) await saveDeck(); openDeckExport(DK.deck); } }, '⇩ Export'),
-      h('button', { class: 'btn pri dkplay', type: 'button', disabled: !deck.slides.length, onclick: () => presentDeck(deck, DK.slide) }, '▶ Present')));
-  wrap.append(head);
+      null));
+  wrap.append(head, deckRail());
   if (!deck.slides.length) {
+    wrap.append(deckStrip());
     wrap.append(h('div', { class: 'tvempty' }, h('b', {}, 'No slides yet'), h('p', {}, 'Add a slide, then put text and pictures on it. Cards from your boards arrive with Send to Slides (next step).'),
       h('button', { class: 'btn pri', type: 'button', style: 'margin-top:16px', onclick: () => addSlide() }, '＋ New slide')));
     return;
@@ -188,7 +189,7 @@ function drawDeck() {
     const it = slide.items.find(x => x.id === el.dataset.id), stt = statusOf(it);
     if (stt === 'changed' || stt === 'missing') el.append(h('span', { class: 'dkbadge ' + stt }, STATUS_TEXT[stt]));
     if (it.id === DK.sel) { el.classList.add('sel'); el.append(h('span', { class: 'dkrz', title: 'Drag to resize' })); }
-    if (it.own && (it.own.type === 'text' || it.own.type === 'heading') && it.id === DK.sel) {
+    if (it.own && (it.own.type === 'text' || it.own.type === 'heading' || it.own.type === 'sticky') && it.id === DK.sel && !deck.frozen) {
       const ta = h('textarea', { class: 'dkedit', 'aria-label': 'Text', placeholder: 'Type here' }); ta.value = it.own.text || '';
       const body = el.querySelector('.dkc'); ta.style.cssText = body.style.cssText; body.replaceWith(ta);
       ta.addEventListener('input', () => { it.own.text = ta.value; queueDeckSave(); });
@@ -196,11 +197,8 @@ function drawDeck() {
     }
   });
   canvas.addEventListener('pointerdown', e => stagePointer(e, canvas));
-  const tools = h('div', { class: 'dktools', role: 'toolbar', 'aria-label': 'Add to this slide' },
-    h('button', { class: 'btn', type: 'button', onclick: () => addOwn({ type: 'heading', text: '', style: { size: 48 } }, 80, 60, 800, 90) }, '＋ Heading'),
-    h('button', { class: 'btn', type: 'button', onclick: () => addOwn({ type: 'text', text: '', style: { size: 24 } }, 80, 180, 520, 160) }, '＋ Text'),
-    h('button', { class: 'btn', type: 'button', onclick: () => pickPicture() }, '＋ Picture'),
-    h('span', { class: 'dkcount' }, `Slide ${DK.slide + 1} of ${deck.slides.length}`));
+  if (DK.tool !== 'select') canvas.classList.add('drawing', 'dk-' + DK.tool);
+  const tools = deckStrip();
   const box = h('div', { class: 'dkstagebox' }, canvas);
   const stage = h('div', { class: 'dkstage' }, tools, box);
   wrap.append(h('div', { class: 'dkbody' }, strip, stage, sidePanel(slide)));
@@ -218,6 +216,7 @@ window.addEventListener('resize', () => { if (document.body.classList.contains('
 
 function sidePanel(slide) {
   const it = DK.sel && slide.items.find(x => x.id === DK.sel);
+  const extra = railSide(slide, it); if (extra && extra.tagName === 'ASIDE') return extra;
   const side = h('aside', { class: 'dkside', 'aria-label': it ? 'Selected item' : 'This slide' });
   if (it) {
     const stt = statusOf(it);
@@ -237,6 +236,7 @@ function sidePanel(slide) {
       size.addEventListener('change', () => commit(() => { it.own.style = { ...(it.own.style || {}), size: Math.max(8, Math.min(200, +size.value || 24)) }; }));
       side.append(h('label', { class: 'dklab' }, 'Text size', size));
     }
+    if (extra) side.append(extra);
     side.append(h('div', { class: 'dkbtns' },
       h('button', { class: 'btn', type: 'button', onclick: () => commit(() => { const s = deckSlide(), i = s.items.indexOf(it); s.items.splice(i, 1); s.items.push(it); }) }, 'Bring to front'),
       h('button', { class: 'btn', type: 'button', onclick: () => removeItem(it) }, '🗑 Remove from slide')));
@@ -247,14 +247,11 @@ function sidePanel(slide) {
   t.addEventListener('change', () => drawDeck());
   const notes = h('textarea', { class: 'inp dknotes', rows: 6, placeholder: 'What you want to say (only you see this while presenting)', 'aria-label': 'Speaker notes' }); notes.value = slide.notes || '';
   notes.addEventListener('focus', () => pushUndo()); notes.addEventListener('input', () => { slide.notes = notes.value; queueDeckSave(); });
-  const fx = h('select', { class: 'inp', 'aria-label': 'Transition' }, ...FX.map(([v, l]) => h('option', { value: v, selected: (slide.transition || 'none') === v }, l)));
-  fx.addEventListener('change', () => commit(() => { slide.transition = fx.value; }));
   const last = DK.deck.slides.length - 1;
-  side.append(h('div', { class: 'mhead' }, 'This slide'), h('label', { class: 'dklab' }, 'Title', t), h('label', { class: 'dklab' }, 'Speaker notes', notes), h('label', { class: 'dklab' }, 'Transition', fx),
+  side.append(h('div', { class: 'mhead' }, 'This slide'), h('label', { class: 'dklab' }, 'Title', t), h('label', { class: 'dklab' }, 'Speaker notes', notes),
     h('div', { class: 'dkbtns' },
       h('button', { class: 'btn', type: 'button', disabled: DK.slide === 0, onclick: () => moveSlide(-1) }, '↑ Earlier'),
       h('button', { class: 'btn', type: 'button', disabled: DK.slide === last, onclick: () => moveSlide(1) }, '↓ Later'),
-      h('button', { class: 'btn', type: 'button', onclick: () => duplicateDeckSlide() }, '⧉ Duplicate'),
       h('button', { class: 'btn', type: 'button', onclick: () => deleteDeckSlide() }, '🗑 Delete slide')));
   return side;
 }
@@ -348,6 +345,7 @@ async function openSource(it) {
 /* --- pointer: select, move, resize (in slide pixels) --- */
 function stagePointer(e, canvas) {
   if (e.button !== 0 || e.target.closest('textarea')) return;
+  if (railPointer(e, canvas)) return;
   const el = e.target.closest('.dki'), slide = deckSlide();
   if (!el) { if (DK.sel) { DK.sel = null; drawDeck(); } return; }
   const it = slide.items.find(x => x.id === el.dataset.id); if (!it) return;
@@ -376,6 +374,11 @@ function deckKey(e) {
   if (mod && !typing && (k === 'z' || k === 'y')) { e.preventDefault(); deckHistory(k === 'y' || e.shiftKey ? 'redo' : 'undo'); return true; }
   if (typing) return false;
   const slide = deckSlide(), it = DK.sel && slide && slide.items.find(x => x.id === DK.sel);
+  if (!mod && !e.altKey && k.length === 1) { // the rail's shortcuts
+    const b = DK.root.querySelector(`.dkrail [data-tool="${{ v: 'select', h: 'heading', t: 'text', i: 'picture', s: 'shape', p: 'pen', m: 'highlight', e: 'eraser', n: 'sticky', o: 'sources', b: 'background' }[k] || ''}"]`);
+    if (b) { e.preventDefault(); b.click(); return true; }
+  }
+  if (e.key === 'Escape' && DK.tool !== 'select') { DK.tool = 'select'; drawDeck(); return true; }
   if (e.key === 'Escape' && DK.sel) { DK.sel = null; drawDeck(); return true; }
   if (it && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); removeItem(it); return true; }
   if (it && e.key.startsWith('Arrow')) { e.preventDefault(); const st = e.shiftKey ? 10 : 1; commit(() => { if (e.key === 'ArrowLeft') it.x -= st; if (e.key === 'ArrowRight') it.x += st; if (e.key === 'ArrowUp') it.y -= st; if (e.key === 'ArrowDown') it.y += st; }); return true; }

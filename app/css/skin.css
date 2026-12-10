@@ -699,3 +699,59 @@ html:root body .mpside,html:root body .dkside{align-items:stretch}
 #print .dkpnotespage h2{font:400 22pt/1.2 var(--font-title);margin:0 0 8mm}
 #print .dkpnotespage p{white-space:pre-wrap}
 .results .rsep{padding:8px 12px 4px;font:700 10.5px/1 var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+
+/* ======================= p. Tool rails (step 2.10): the same look as the Board's rail ======================= */
+.trail{position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:30;width:56px;overflow:visible;
+  display:flex;flex-direction:column;align-items:center;padding:8px;gap:4px;border:1px solid var(--line);border-radius:20px;
+  background:color-mix(in srgb,var(--raised) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow),var(--hi);color:var(--ink)}
+.trail .tool,html:root body .trail .tool{position:relative;box-shadow:none;min-height:0;display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:none;border-radius:var(--r-ctl);background:none;color:var(--muted);cursor:pointer;flex:none}
+.trail .tool .ic{display:grid;place-items:center;width:40px;height:40px}
+html:root body .trail .tool:hover{background:var(--hover);color:var(--ink)}
+.trail .tool:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+html:root body .trail .tool.on{background:rgba(241,90,36,.16);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(241,90,36,.55)}
+html:root body .trail .tool.sel.on{background:var(--c-ember);color:#14110F;box-shadow:none}
+.trail .tool[aria-disabled=true]{opacity:.42;cursor:not-allowed}
+html:root body .trail .tool[aria-disabled=true]:hover{background:none}
+.trail .tool.trash{color:#E58A7B}
+body:not(.dark) .trail .tool.trash{color:#A8402F}
+.trail .tool.trash:not([aria-disabled=true]):hover{background:rgba(229,138,123,.14)}
+.trail .rdiv{display:block;flex:none;width:28px;height:1px;margin:4px auto;background:var(--line2)}
+.trail .tool[aria-label]:hover::after,.trail .tool[aria-label]:focus-visible::after{content:attr(aria-label);position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);white-space:nowrap;
+  background:var(--c-text);color:var(--c-ink);font:600 var(--fs-s)/1 var(--font-ui);padding:6px 8px;border-radius:8px;box-shadow:var(--shadow);pointer-events:none;z-index:40}
+html:root body .tvwrap.dkwrap{padding-left:96px}
+@media (max-height:700px) and (min-width:721px){.trail{gap:0;padding:6px}.trail .tool,.trail .tool .ic{height:36px}}
+@media (max-width:720px){
+  .trail{top:auto;bottom:8px;left:8px;right:8px;transform:none;width:auto;max-height:none;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:4px 6px;border-radius:18px;justify-content:flex-start}
+  .trail .rdiv{width:1px;height:24px;margin:auto 4px}
+  .trail .tool[aria-label]:hover::after{display:none}
+  html:root body .tvwrap.dkwrap{padding-left:12px;padding-bottom:140px}
+}
+@media (prefers-reduced-motion:reduce){.trail{backdrop-filter:none}}
+/* Slides: the strip, drawing, pop-ups */
+.dkstripbar{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.dkstripbar .btn{min-height:34px;padding:0 11px;white-space:nowrap;flex:none}
+.dkstripbar .dkcount{white-space:nowrap}
+.dkfxlab{display:flex;align-items:center;gap:6px;font:600 var(--fs-s)/1 var(--font-ui);color:var(--muted)}
+.dkfx{width:auto;min-height:34px;padding:4px 8px}
+.dkcanvas.drawing{cursor:crosshair}
+.dkcanvas.dk-eraser{cursor:cell}
+.dkcanvas.drawing .dki{pointer-events:none}
+.dkcanvas .dklive{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.dko-ink,.dko-shape{padding:0!important;background:none!important;overflow:visible}
+.dkink,.dkshape{display:block;width:100%;height:100%;overflow:visible}
+.dko-sticky{padding:14px 16px;border-radius:4px;box-shadow:0 2px 6px rgba(20,17,15,.18);color:#14110F;white-space:pre-wrap;font-family:var(--font-hand,var(--font-ui))}
+.dkpop{position:fixed;z-index:60;padding:10px;min-width:180px}
+.dkpopgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.dkshapeb{display:flex;align-items:center;gap:8px;justify-content:flex-start}
+.dkshapeb.on{box-shadow:inset 0 0 0 1px var(--c-ember)}
+.dkswatches{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.dksw{width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(0,0,0,.2);background:var(--sw);cursor:pointer;padding:0}
+.dksw[style*="--sw:none"]{background:linear-gradient(135deg,transparent 45%,#B3392F 45% 55%,transparent 55%),var(--raised)}
+.dksw.on{outline:2px solid var(--accent);outline-offset:2px}
+.dksw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body.dark .dksw{border-color:rgba(255,255,255,.28)}
+.dksrcrow{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0}
+.dksrcgo{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:none;background:none;color:var(--ink);text-align:left;cursor:pointer;padding:4px;border-radius:8px}
+.dksrcgo:hover,.dksrcgo:focus-visible{background:var(--hover)}
+.dksrcgo small{color:var(--muted)}
+.dkdot.ok{background:#3E8E5A}

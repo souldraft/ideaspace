@@ -60,14 +60,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const x3 = await ev(() => DK.deck.slides[0].items[0].x);
     if (!(x1 > x0 + 30 && x2 === x1 + 1 && x3 === x0)) throw new Error(JSON.stringify({ x0, x1, x2, x3 })); return true; });
   await check('＋ Heading: type on the slide; it is saved in the deck as its own item', async () => {
-    await p.keyboard.press('Escape'); await ev(() => [...document.querySelectorAll('.dktools button')].find(x => /Heading/.test(x.textContent)).click()); await sleep(200);
+    await p.keyboard.press('Escape'); await ev(() => document.querySelector('.dkrail [data-tool=heading]').click()); await sleep(200);
     await p.keyboard.type('Welcome'); await sleep(800);
     return ev(async () => (await store.v2.toolDocs('decks'))[0].slides[0].items.some(i => i.own && i.own.type === 'heading' && i.own.text === 'Welcome')); });
   await check('New slide, Duplicate, Earlier: order is kept in the deck', async () => {
     await ev(() => document.activeElement.blur()); await p.keyboard.press('Escape');
     await ev(() => $('.dkadd').click()); await sleep(200);
     await ev(() => { const t = $('.dkside input'); t.focus(); t.value = 'Thanks'; t.dispatchEvent(new Event('input')); t.dispatchEvent(new Event('change')); }); await sleep(200);
-    await ev(() => [...document.querySelectorAll('.dkside button')].find(x => /Duplicate/.test(x.textContent)).click()); await sleep(200);
+    await ev(() => [...document.querySelectorAll('.dkstripbar button')].find(x => /Duplicate/.test(x.textContent)).click()); await sleep(200);
     await ev(() => [...document.querySelectorAll('.dkside button')].find(x => /Earlier/.test(x.textContent)).click()); await sleep(900);
     const t = await ev(async () => (await store.v2.toolDocs('decks'))[0].slides.map(s => s.title).join('|'));
     if (t !== 'Opening|Thanks (copy)|Thanks|Plan') throw new Error(t); return true; });

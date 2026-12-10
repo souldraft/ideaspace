@@ -137,10 +137,15 @@ function item(it) {
     r.snapshot = snapshot(it.ref.snapshot) ?? null; r.srcRev = int(it.ref.srcRev, 0, 1e14) ?? 0 /* a counter, or a source's updatedAt (ms) */; r.takenAt = num(it.ref.takenAt, 1e14) ?? 0;
     x.ref = r;
   } else if (it.own && typeof it.own === 'object') {
-    const t = pick(it.own.type, ['text', 'heading', 'image', 'shape', 'list']); if (!t) return null;
+    const t = pick(it.own.type, ['text', 'heading', 'image', 'shape', 'list', 'sticky', 'ink']); if (!t) return null;
     const own = { type: t }; set(own, 'text', text(it.own.text)); set(own, 'src', safeImage(it.own.src));
+    // shapes and strokes (step 2.10): kind, and points as a flat list x0,y0,x1,y1… on a 0–1000 grid of the item's box
+    if (t === 'shape') set(own, 'kind', pick(it.own.kind, ['rect', 'ellipse', 'line', 'arrow']));
+    if (t === 'ink') set(own, 'kind', pick(it.own.kind, ['pen', 'highlight']) ?? 'pen');
+    if ((t === 'ink' || t === 'shape') && Array.isArray(it.own.points)) { const pts = it.own.points.slice(0, 4000).map(v => int(v, 0, 1000)); if (pts.length >= 4 && pts.length % 2 === 0 && pts.every(v => v != null)) own.points = pts; }
+    if (t === 'ink' && !own.points) return null;
     set(own, 'items', Array.isArray(it.own.items) ? it.own.items.filter(s => typeof s === 'string').slice(0, LIMITS.items).map(s => s.slice(0, LIMITS.short)) : undefined);
-    if (it.own.style && typeof it.own.style === 'object') { const s = {}; set(s, 'color', safeColor(it.own.style.color)); set(s, 'fill', safeColor(it.own.style.fill)); set(s, 'size', num(it.own.style.size, 400)); set(s, 'align', pick(it.own.style.align, ['left', 'center', 'right'])); set(s, 'bold', bool(it.own.style.bold)); if (Object.keys(s).length) own.style = s; }
+    if (it.own.style && typeof it.own.style === 'object') { const s = {}; set(s, 'color', safeColor(it.own.style.color)); set(s, 'fill', safeColor(it.own.style.fill)); set(s, 'size', num(it.own.style.size, 400)); set(s, 'align', pick(it.own.style.align, ['left', 'center', 'right'])); set(s, 'bold', bool(it.own.style.bold)); set(s, 'width', num(it.own.style.width, 60)); if (Object.keys(s).length) own.style = s; }
     x.own = own;
   } else return null;
   return x;
