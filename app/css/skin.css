@@ -391,8 +391,9 @@ html:root body:not(.dark) #stylePanel .sdel{color:#A8402F}
 @media (max-width:720px){html:root body #stylePanel{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:45%}}
 
 /* canvas backgrounds: six patterns × dark / light, pure CSS. Tone is set on #main (and on the picker tiles). */
-[data-tone=dark]{--cbg:#14110F;--pc:rgba(243,236,223,.11);--pc2:rgba(243,236,223,.05)}
-[data-tone=light]{--cbg:#F3ECDF;--pc:rgba(20,17,15,.13);--pc2:rgba(20,17,15,.05)}
+/* texture colour comes from the background: a lighter tint on dark, a darker tint on light (no fixed greys) */
+[data-tone=dark]{--cbg:#14110F;--pc:color-mix(in oklab,var(--cbg),#fff 13%);--pc2:color-mix(in oklab,var(--cbg),#fff 6%)}
+[data-tone=light]{--cbg:#F7F1E5;--pc:color-mix(in oklab,var(--cbg),#000 15%);--pc2:color-mix(in oklab,var(--cbg),#000 6%)}
 html:root body #main[data-tone]{background-color:var(--cbg)}
 html:root body #main[data-tone=light]{color-scheme:light}
 html:root body .cv[data-pat]{background-color:transparent!important}
@@ -400,8 +401,6 @@ html:root body .cv[data-pat=dots],.bgsw[data-pat=dots]{background-image:radial-g
 html:root body .cv[data-pat=grid],.bgsw[data-pat=grid]{background-image:linear-gradient(var(--pc2) 1px,transparent 1px),linear-gradient(90deg,var(--pc2) 1px,transparent 1px),linear-gradient(var(--pc) 1px,transparent 1px),linear-gradient(90deg,var(--pc) 1px,transparent 1px);background-size:24px 24px,24px 24px,120px 120px,120px 120px}
 html:root body .cv[data-pat=lines],.bgsw[data-pat=lines]{background-image:linear-gradient(var(--pc) 1px,transparent 1px);background-size:100% 32px}
 html:root body .cv[data-pat=plain],html:root body .cv[data-pat=none],.bgsw[data-pat=plain]{background-image:none}
-html:root body #main[data-tone=dark]:has(.cv[data-pat=paper]),.bgsw[data-pat=paper][data-tone=dark]{--cbg:#2A231C}
-html:root body #main[data-tone=light]:has(.cv[data-pat=paper]),.bgsw[data-pat=paper][data-tone=light]{--cbg:#F7F1E5}
 html:root body .cv[data-pat=paper],.bgsw[data-pat=paper]{background-image:repeating-linear-gradient(0deg,var(--pc2) 0 1px,transparent 1px 4px),radial-gradient(var(--pc2) .7px,transparent 1.1px),radial-gradient(var(--pc2) .6px,transparent 1px);background-size:auto,13px 9px,19px 23px;background-position:0 0,4px 2px,11px 7px}
 html:root body .cv[data-pat=grain],.bgsw[data-pat=grain]{background-image:radial-gradient(var(--pc) .6px,transparent 1px),radial-gradient(var(--pc2) .8px,transparent 1.2px),radial-gradient(var(--pc) .5px,transparent .9px);background-size:7px 7px,11px 13px,17px 5px;background-position:0 0,3px 5px,9px 2px}
 
@@ -422,11 +421,27 @@ html:root body .pop .bgpick b{text-transform:none;letter-spacing:0;margin:0;colo
 html:root body .pop:has(.bgpick){max-width:calc(100vw - 16px)}
 .bghead{gap:8px;flex-wrap:wrap}.bghead span{white-space:nowrap}
 /* thumbnails: patterns drawn smaller so they read at tile size */
-.bgsw[data-pat=dots]{background-size:9px 9px!important;--pc:color-mix(in srgb,currentColor 0%,transparent)}
-.bgsw[data-tone=dark][data-pat=dots]{background-image:radial-gradient(rgba(243,236,223,.35) 1px,transparent 1.5px)}
-.bgsw[data-tone=light][data-pat=dots]{background-image:radial-gradient(rgba(20,17,15,.35) 1px,transparent 1.5px)}
+.bgsw[data-pat=dots]{background-size:9px 9px!important}
+.bgsw[data-tone=dark][data-pat=dots]{background-image:radial-gradient(color-mix(in oklab,var(--cbg),#fff 35%) 1px,transparent 1.5px)}
+.bgsw[data-tone=light][data-pat=dots]{background-image:radial-gradient(color-mix(in oklab,var(--cbg),#000 35%) 1px,transparent 1.5px)}
 .bgsw[data-pat=grid]{background-size:9px 9px,9px 9px,36px 36px,36px 36px!important}
 .bgsw[data-pat=lines]{background-size:100% 10px!important}
 /* the floating bar starts at the card's left edge (never clipped by the rail side of the board) */
 html:root body .ctb{left:0;transform:none}
 @media (max-width:720px){#tools .rdiv{width:1px;height:24px;margin:auto 4px}}
+/* canvas picker: COLOUR row */
+.bgcols{display:flex;gap:8px;align-items:center;padding:2px}
+.bgcol{flex:none;width:28px;height:28px;border-radius:50%;padding:0;border:1px solid var(--line2);background:var(--sw);cursor:pointer;transition:transform var(--t) var(--ease),box-shadow var(--t) var(--ease)}
+.bgcol:hover{transform:scale(1.08)}
+.bgcol.on,.bgcol:focus-visible{outline:none;box-shadow:0 0 0 2px var(--raised),0 0 0 4px #F15A24}
+.bgcol.custom{background:conic-gradient(from 90deg,#F15A24,#C9A25F,#6FB3A8,#10151C,#E1E8EE,#F15A24);position:relative}
+.bgcol.custom.on{background:var(--sw)}
+.bgcol.custom::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;font:600 14px/1 var(--font-ui);color:#F7F1E5;text-shadow:0 0 3px #14110F}
+.bgsub{font:600 10px/1 var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:2px 2px 0}
+.bgcustom{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 2px}
+.bgcustom input[type=color]{width:36px;height:32px;padding:0;border:1px solid var(--line2);border-radius:10px;background:none;cursor:pointer}
+.bghex{width:96px;height:32px;padding:0 8px;border:1px solid var(--line2);border-radius:10px;background:var(--raised2);color:var(--ink);font:500 13px/1 ui-monospace,Consolas,monospace;text-transform:uppercase}
+.bghex.bad{border-color:#E58A7B}
+.bghint{flex-basis:100%;font-size:var(--fs-s);color:#E9B872}
+body:not(.dark) .bghint{color:#8A5A12}
+.bgfoot .pbtn:disabled{opacity:.45;cursor:default}

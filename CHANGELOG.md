@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — canvas colours (branch feature/core-model)
+- **Canvas picker: COLOUR row** above the textures. Five colours for dark boards (Ink, Walnut, Midnight, Forest, Plum) or five for light boards (Paper, Cream, Sand, Sage, Sky), plus **Custom** (colour wheel or hex; checked before saving; a "low contrast" hint when it fights the board's tone, but still allowed). The chosen colour gets an ember ring.
+- Texture tiles are unchanged; each one previews in the colour it would get. Picking a tile in the other tone switches to the matching colour (Sage ↔ Forest).
+- Dots, grid and lines are now **tinted from the background colour** (darker on light, lighter on dark) instead of fixed greys.
+- Saved per board as colour + texture; "Use for all boards" sets the workspace default; "Reset board" goes back to it.
+
 ## Unreleased — step 2.1: five tools, storage groundwork (branch feature/core-model)
 - No visible change. Groundwork for the five tools (Board, Map, Outline, Page, Slides): a schema and a validator for each (`js/model/tools.js`), slide items that keep a snapshot of their source with a status (up to date / source changed / source missing / frozen — never updated automatically), and links between tools for backlinks.
 - **Storage:** the database gets five new, empty stores (maps, outlines, pages, decks, links). If an older Ideaspace tab is still open, the app now waits and asks you to close it, instead of falling back to the old storage.

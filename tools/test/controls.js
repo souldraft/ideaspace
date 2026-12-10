@@ -22,7 +22,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     return ok && trash || order; }).then(r => { if (r !== true) throw new Error(r); return true; }));
   await check('Select is the active (ember) tool', () => p.evaluate(() => $('#selectTool').classList.contains('on') && getComputedStyle($('#selectTool')).backgroundColor === 'rgb(241, 90, 36)'));
   await check('One "+" handle per card: only the right one shows on hover', async () => {
-    const sel = `.card[data-id="${await p.evaluate(() => __a)}"]`; await p.hover(sel); await sleep(250);
+    const sel = `.card[data-id="${await p.evaluate(() => __a)}"]`; await p.hover(sel);
+    await p.waitForFunction(s => +getComputedStyle(document.querySelector(s + ' .cnh.r')).opacity > 0.95, { timeout: 2000 }, sel).catch(() => {});
     return p.evaluate(s => { const el = document.querySelector(s); const vis = [...el.querySelectorAll('.cnh, .cplus')].filter(x => getComputedStyle(x).display !== 'none' && +getComputedStyle(x).opacity > 0.5);
       return vis.length === 1 && vis[0].classList.contains('r'); }, sel); });
   await shot('controls-hover.png');
@@ -83,6 +84,40 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await check('Every pattern renders (no blank tile) in both tones', () => p.evaluate(() => { openBgPicker($('#bgTool'));
     const bad = [...document.querySelectorAll('.bgsw')].filter(t => t.dataset.pat !== 'plain' && getComputedStyle(t).backgroundImage === 'none').map(t => t.dataset.pat + t.dataset.tone);
     document.querySelectorAll('.pop').forEach(x => x.remove()); return bad.length === 0 || bad.join(); }).then(r => { if (r !== true) throw new Error(r); return true; }));
+  const opened = () => p.evaluate(() => { document.querySelectorAll('.pop').forEach(x => x.remove()); openBgPicker($('#bgTool')); });
+  await check('Colour row: five swatches for the board\'s tone + Custom; a light board shows the light set', async () => { await opened();
+    const r = await p.evaluate(() => [...document.querySelectorAll('.bgcols .bgcol')].map(b => b.getAttribute('aria-label').replace('Colour: ', '')).join());
+    if (r !== 'Paper,Cream,Sand,Sage,Sky,Custom colour') throw new Error(r); return true; });
+  await check('Picking Sage colours the board; texture tint is derived from it (darker tint on light)', async () => {
+    await p.evaluate(() => [...document.querySelectorAll('.bgcol')].find(b => b.title === 'Sage').click()); await sleep(120);
+    await shot('controls-colour-light.png');
+    const r = await p.evaluate(() => { const m = getComputedStyle($('#main')); const tile = document.querySelector('.bgsw[data-tone=light]');
+      return { saved: S.boardBg[cur].colour, bg: m.backgroundColor, pc: m.getPropertyValue('--pc').trim(), tile: tile.style.getPropertyValue('--cbg'), ring: getComputedStyle(document.querySelector('.bgcol.on')).boxShadow }; });
+    if (!(r.saved === '#E3E8DC' && r.bg === 'rgb(227, 232, 220)' && /color-mix|oklab|rgb/.test(r.pc) && r.tile === '#E3E8DC' && /241, 90, 36/.test(r.ring))) throw new Error(JSON.stringify(r)); return true; });
+  await check('Texture dots are a darker tint of a light colour and a lighter tint of a dark one', () => p.evaluate(() => {
+    const probe = (tone, c) => { const d = document.createElement('div'); d.dataset.tone = tone; d.style.setProperty('--cbg', c); d.style.color = 'var(--pc)'; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v; };
+    const lum = s => { const m = s.match(/[\d.]+/g).map(Number); if (/oklab/.test(s)) return m[0]; return (m[0] + m[1] + m[2]) / 765; };
+    const l1 = lum(probe('light', '#E3E8DC')), l0 = lum('rgb(227, 232, 220)'), d1 = lum(probe('dark', '#0F1A16')), d0 = lum('rgb(15, 26, 22)');
+    return (l1 < l0 && d1 > d0) || JSON.stringify([probe('light', '#E3E8DC'), probe('dark', '#0F1A16')]); }).then(r => { if (r !== true) throw new Error(r); return true; }));
+  await check('A dark texture tile switches to the matching dark colour (Sage → Forest) and the dark set', async () => {
+    await p.evaluate(() => document.querySelector('.bgsw[data-pat=grid][data-tone=dark]').click()); await sleep(120);
+    await shot('controls-colour-dark.png');
+    const r = await p.evaluate(() => ({ b: JSON.stringify(S.boardBg[cur]), set: [...document.querySelectorAll('.bgcols .bgcol')].map(b => b.title).join() }));
+    if (!(/"pat":"grid"/.test(r.b) && /"tone":"dark"/.test(r.b) && /#0F1A16/.test(r.b) && r.set === 'Ink,Walnut,Midnight,Forest,Plum,Custom colour')) throw new Error(JSON.stringify(r)); return true; });
+  await check('Custom hex: refused when not a colour; low-contrast hint (but allowed) when too light for a dark board', async () => {
+    await p.evaluate(() => document.querySelector('.bgcol.custom').click()); await sleep(100);
+    const hex = await p.$('.bghex'); await hex.click({ clickCount: 3 }); await p.keyboard.type('zz9'); await sleep(50);
+    const bad = await p.evaluate(() => document.querySelector('.bghint').textContent);
+    await p.keyboard.press('Enter'); const notSaved = await p.evaluate(() => S.boardBg[cur].colour === '#0F1A16');
+    await hex.click({ clickCount: 3 }); await p.keyboard.type('#ddd'); await sleep(50);
+    const low = await p.evaluate(() => document.querySelector('.bghint').textContent);
+    await shot('controls-colour-custom.png');
+    await p.keyboard.press('Enter'); await sleep(120);
+    const r = await p.evaluate(() => ({ c: S.boardBg[cur].colour, on: document.querySelector('.bgcol.custom').classList.contains('on'), bg: getComputedStyle($('#main')).backgroundColor }));
+    if (!(/hex colour/.test(bad) && notSaved && /Low contrast for a dark board/.test(low) && r.c === '#DDDDDD' && r.on && r.bg === 'rgb(221, 221, 221)')) throw new Error(JSON.stringify({ bad, notSaved, low, r })); return true; });
+  await check('Reset board returns to the workspace default', async () => {
+    await p.evaluate(() => [...document.querySelectorAll('.bgfoot .pbtn')].find(b => b.textContent === 'Reset board').click()); await sleep(120);
+    return p.evaluate(() => canvas().dataset.pat === 'paper' && $('#main').dataset.tone === 'light' && !S.boardBg[cur].colour && getComputedStyle($('#main')).backgroundColor === 'rgb(247, 241, 229)'); });
   await check('Choice survives a reload', async () => { await p.evaluate(() => saveNow && saveNow()); await sleep(800); await p.reload({ waitUntil: 'load' }); await sleep(1500);
     return p.evaluate(bd => { openBoard(bd); return canvas().dataset.pat === 'paper' && $('#main').dataset.tone === 'light'; }, await p.evaluate(() => 0) || (await p.evaluate(() => Object.values(S.cards).find(c => c.type === 'board' && c.title === 'Controls').id))); });
   await b.close();
