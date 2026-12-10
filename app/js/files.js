@@ -20,7 +20,10 @@ function boardFilePayload(rootId) {
   return { format: BOARD_FORMAT, version: BOARD_VERSION, app: 'Ideaspace ' + APP_VERSION, title: boardTitle(rootId), icon: root && root.icon || '', color: root && root.color || '', root: rootId, cards, conns, view: { bg } };
 }
 const payloadText = p => JSON.stringify(Object.assign({ saved: new Date().toISOString() }, p), null, 1);
-function hashOf(p) { const s = JSON.stringify([p.title, p.icon, p.color, p.cards, p.conns, p.view]); let h1 = 2166136261; for (let i = 0; i < s.length; i++) { h1 ^= s.charCodeAt(i); h1 = Math.imul(h1, 16777619); } return (h1 >>> 0).toString(36) + ':' + s.length; }
+// Fingerprint of a board's content. Key order and card order don't count (storage may give them back in another order).
+const canonJSON = v => Array.isArray(v) ? '[' + v.map(canonJSON).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + canonJSON(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v);
+const byIdSort = list => [...list].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+function hashOf(p) { const s = canonJSON([p.title, p.icon, p.color, byIdSort(p.cards), byIdSort(p.conns), p.view]); let h1 = 2166136261; for (let i = 0; i < s.length; i++) { h1 ^= s.charCodeAt(i); h1 = Math.imul(h1, 16777619); } return (h1 >>> 0).toString(36) + ':' + s.length; }
 
 /* Reads a board file. Never throws: returns { data } or { error } with words a person can act on. */
 function parseBoardFile(text, name = 'This file') {
