@@ -73,7 +73,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **☰ Outline** | Lines you nest with Tab; [ ] to-dos, # headings, #tags, due dates; collapse, Alt+Shift+↑↓ to move a point; 🎞 Send to Slides from a point; ⋯ → Make an Outline from this board |
 | **🧠 Map** | Mind maps and flows: Tab / Enter to add ideas, → ↓ ◎ layouts, drag to place, colours, notes, labelled lines; 🎞 Send to Slides from a branch; ⋯ → Make a Map from this board |
 | **📄 Page** | Documents as blocks: headings, lists, to-dos, quotes, callouts, pictures, tables; templates incl. **SOP** (version, owner, review date, status); “/” and Markdown-style shortcuts; live embeds of outlines, maps and cards; 🎞 Send to Slides; ⋯ → Make a Page from this board |
-| **🧭 From a board** | ⋯ → **Make an Outline / a Map / a Page from this board** (a copy; the board is unchanged). The Windows app keeps the **Slides panel** |
+| **🧭 From a board** | ⋯ → **Make an Outline / a Map / a Page from this board** (a copy; the board is unchanged). The Windows app keeps the board views (**Map**, **Outline**, **Page**) and the **Slides panel** |
 | **🕘 Version history** | Every change from the last 30 days (go back to just before any of them), plus a copy every hour you work. Restore one board or everything |
 | **↶ Undo · 🔍 Search · 🗑 Trash** | Undo every change, search across all boards, restore deleted cards |
 | **📈 Growth** | What you've built, your streak, top sites and a 26-week heatmap |

@@ -25,7 +25,10 @@ const saveNowP = async p => { await p.evaluate(async () => { saveNow(); await sa
     await saveNow(); location.hash = 'b=mm'; await new Promise(r => setTimeout(r, 500));
   });
 
-  await check('⋯ menu: Make an Outline / a Map / a Page from this board (the board views are gone from the menu)', async () => (await p.evaluate(() => [...document.querySelectorAll('#moreMenu [data-view]')].map(b => b.dataset.view).join(' · ') + ['makeOutlineBtn', 'makeMapBtn', 'makePageBtn'].map(id => document.querySelector('#moreMenu #' + id) ? ' +' + id.slice(4, -3).toLowerCase() : '').join(''))) === 'slides +outline +map +page');
+  await check('⋯ menu: Make an Outline / a Map / a Page from this board (the board views are hidden in the browser)', async () => (await p.evaluate(() => [...document.querySelectorAll('#moreMenu .fbtn')].filter(b => getComputedStyle(b).display !== 'none' && (b.dataset.view || b.classList.contains('mkfrom'))).map(b => b.dataset.view || b.id).join(' · '))) === 'makeMapBtn · makeOutlineBtn · makePageBtn');
+  await check('Without tool storage (the Windows app), the ⋯ menu shows the board views instead', async () => {
+    const r = await p.evaluate(() => { document.body.classList.remove('v3'); const v = [...document.querySelectorAll('#moreMenu .fbtn')].filter(b => getComputedStyle(b).display !== 'none' && (b.dataset.view || b.classList.contains('mkfrom'))).map(b => b.dataset.view || b.id).join(' · '); document.body.classList.add('v3'); return v; });
+    if (r !== 'map · outline · page · slides') throw new Error(r); return true; });
   await check('Map shows the connected ideas as a tree, and leaves the board as it was', async () => {
     const before = await p.evaluate(() => JSON.stringify(Object.values(S.cards).map(c => [c.id, c.x, c.y])));
     await p.evaluate(() => setView('map')); await sleep(700); await shot('view-map.png');

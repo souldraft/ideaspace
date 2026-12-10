@@ -4,6 +4,7 @@
 - **⇩ Export** in the deck editor: **PDF** (one page per slide, sized for the deck: 16:9, 4:3, square or A4; choose “Save as PDF” in the print window) or a **web page (.html)**: one file with every slide, which opens in any browser and works offline. Tick **Include speaker notes** to add them (a notes page after each slide in the PDF, under each slide on the web page).
 - Exports show the slides as they are: items from boards, maps, outlines and pages use the copies the slides keep. Exporting never updates anything.
 - **Search** (the box at the top) now also finds maps, outlines, pages and decks: ideas and their notes, outline lines, page text, list items and table cells, slide titles, notes and text, including what a slide shows from another tool. A result opens the document at that line, idea, block or slide.
+- Fix: the Windows app (which has no Map, Outline or Page tools yet) shows **⋯ → Map view / Outline view / Page view** again; steps 2.6–2.8 had replaced them with “Make a … from this board”, which only works in the browser.
 
 ## Unreleased — step 2.8: the Page tool (branch feature/core-model)
 - **Page** in the top bar now opens a real page editor: blocks in a column. A new page offers templates: **Blank**, **Portfolio**, **Presentation**, **Notes** and **SOP**. The SOP template adds **Version**, **Owner**, **Review date** (flagged once it has passed) and **Status** (Draft, In review, Approved, Retired). You can switch template later.

@@ -298,7 +298,8 @@ function openPalette() {
     ...(SLIDES_TOOL ? [['🎞️', 'New deck (Slides)', () => setTool('slides').then(() => newToolDoc())], ['▶️', 'Present', () => presentBoard()]]
       : [['🎞️', 'New slide', () => newSlide()], ['▶️', 'Present', () => presentBoard()], ['▦', 'Slides panel', () => toggleSlides()]]),
     ['🧭', 'Go to Maps', () => setTool('map')], ['🧭', 'Go to Outlines', () => setTool('outline')], ['🧭', 'Go to Pages', () => setTool('page')], ['🧭', 'Go to Slides', () => setTool('slides')],
-    ['📄', 'Make a Page from this board', () => pageFromBoard()], ['🧠', 'Make a Map from this board', () => mapFromBoard()], ['☰', 'Make an Outline from this board', () => outlineFromBoard()], ['🔍', 'Find on this board', openFind, 'Ctrl+F'], ['#️⃣', 'Filter by tag', () => openTags($('#tagBtn'))],
+    ...(SLIDES_TOOL ? [['📄', 'Make a Page from this board', () => pageFromBoard()], ['🧠', 'Make a Map from this board', () => mapFromBoard()], ['☰', 'Make an Outline from this board', () => outlineFromBoard()]]
+      : [['📄', 'This board as a page / back to the board', () => setView(pageMode ? 'board' : 'page')], ['🧠', 'This board as a map', () => setView('map')], ['☰', 'This board as an outline', () => setView('outline')]]), ['🔍', 'Find on this board', openFind, 'Ctrl+F'], ['#️⃣', 'Filter by tag', () => openTags($('#tagBtn'))],
     ['⇩', 'Export (PDF, PNG, Word, Markdown…)', openExport], ['📤', 'Share this board as a link', shareBoard], ['🕘', 'Version history', openHistory],
     ['▣', 'Group the selection', groupSelection, 'Ctrl+G'], ['🌳', 'Arrange the mind map (both sides)', () => arrangeSelected('both')], ['➡️', 'Arrange as a tree →', () => arrangeSelected('right')], ['⬇️', 'Arrange as a tree ↓', () => arrangeSelected('down')],
     ['🌙', 'Dark mode on / off', () => toggleTheme()], ['🎨', 'Canvas background', () => openBgPicker($('#bgBtn'))], ['🗺', 'Minimap on / off', () => toggleMinimap()],

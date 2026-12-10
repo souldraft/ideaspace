@@ -483,6 +483,9 @@ html:root body .btn.pri:hover{background:#FF6A35;border-color:#FF6A35}
 
 /* ======================= k. Slides tool (step 2.4): deck editor and presenting ======================= */
 html:root body.v3 #moreMenu #slidesBtn{display:none!important}
+/* the board views stay for the Windows app (no tool storage yet); the browser makes Map / Outline / Page documents instead */
+html:root body.v3 #moreMenu .oldview{display:none!important}
+html:root body:not(.v3) #moreMenu .mkfrom{display:none!important}
 .tvwrap.dkwrap{max-width:none;padding:20px 24px 48px}
 .dkhead{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
 .dktitle{flex:1;min-width:200px;border:none;background:none;color:var(--ink);font:400 34px/1.1 var(--font-title);padding:0}
