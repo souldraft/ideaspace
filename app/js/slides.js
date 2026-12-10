@@ -372,6 +372,7 @@ function deckKey(e) {
   if (!DK.root || !DK.root.isConnected) return false;
   const typing = e.target.closest && e.target.closest('input, textarea, select'), mod = e.ctrlKey || e.metaKey, k = (e.key || '').toLowerCase();
   if (mod && !typing && (k === 'z' || k === 'y')) { e.preventDefault(); deckHistory(k === 'y' || e.shiftKey ? 'redo' : 'undo'); return true; }
+  if (typing && e.key === 'Escape' && e.target.classList.contains('dkedit')) { e.preventDefault(); e.target.blur(); DK.sel = null; drawDeck(); return true; } // done typing on the slide
   if (typing) return false;
   const slide = deckSlide(), it = DK.sel && slide && slide.items.find(x => x.id === DK.sel);
   if (!mod && !e.altKey && k.length === 1) { // the rail's shortcuts

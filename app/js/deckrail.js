@@ -126,12 +126,11 @@ function deckStrip() {
   const layout = h('button', { class: 'btn dklayout', type: 'button', 'aria-haspopup': 'true', disabled: !!why, title: why || 'Layout: title, title and text, two columns, section header' }, '▤ Layout');
   layout.addEventListener('click', () => openLayoutMenu(layout));
   return h('div', { class: 'dktools dkstripbar', role: 'toolbar', 'aria-label': 'Deck' },
-    h('button', { class: 'btn', type: 'button', disabled: d.frozen, title: d.frozen ? 'The deck is frozen' : 'New slide after this one', onclick: () => addSlide() }, '＋ New slide'),
+    h('button', { class: 'btn', type: 'button', disabled: d.frozen, title: d.frozen ? 'The deck is frozen' : 'New slide after this one', onclick: () => addSlide() }, '＋ Slide'),
     h('button', { class: 'btn', type: 'button', disabled: !!why, title: why || 'Duplicate this slide', onclick: () => duplicateDeckSlide() }, '⧉ Duplicate'),
-    layout, h('label', { class: 'dkfxlab' }, h('span', {}, 'Transition'), fx),
-    h('span', { class: 'dkcount' }, noSlide ? '' : `Slide ${DK.slide + 1} of ${d.slides.length}`),
+    layout, fx,
     h('span', { style: 'flex:1' }),
-    h('button', { class: 'btn dkfreeze', type: 'button', 'aria-pressed': String(!!d.frozen), title: d.frozen ? 'Check sources again' : 'Keep this deck exactly as it is: sources are no longer checked', onclick: () => commit(dd => { dd.frozen = !dd.frozen; }) }, d.frozen ? 'Unfreeze' : '❄ Freeze deck'),
+    h('button', { class: 'btn dkfreeze', type: 'button', 'aria-pressed': String(!!d.frozen), title: d.frozen ? 'Check sources again' : 'Keep this deck exactly as it is: sources are no longer checked', onclick: () => commit(dd => { dd.frozen = !dd.frozen; }) }, d.frozen ? 'Unfreeze' : '❄ Freeze'),
     h('button', { class: 'btn dkexport', type: 'button', disabled: noSlide, title: 'PDF or web page', onclick: async () => { if (DK.saveT) await saveDeck(); openDeckExport(DK.deck); } }, '⇩ Export'),
     h('button', { class: 'btn pri dkplay', type: 'button', disabled: noSlide, onclick: () => presentDeck(d, DK.slide) }, '▶ Present'));
 }
@@ -144,7 +143,14 @@ function railPointer(e, canvas) {
   e.preventDefault();
   if (t === 'eraser') {
     const snap = JSON.stringify(DK.deck), gone = new Set();
-    const hit = ev => { for (const el of document.elementsFromPoint(ev.clientX, ev.clientY)) { const d = el.closest && el.closest('.dkcanvas.edit .dki'); if (!d) continue; const it = deckSlide().items.find(x => x.id === d.dataset.id); if (it && it.own && it.own.type === 'ink' && !gone.has(it.id)) { gone.add(it.id); d.remove(); } } };
+    // strokes under the pointer: measured (items don't take the pointer while a drawing tool is on)
+    const near = (it, x, y) => { const w = (it.own.style && it.own.style.width) || 4, R = w / 2 + 8, p = it.own.points;
+      if (x < it.x - R || x > it.x + it.w + R || y < it.y - R || y > it.y + it.h + R) return false;
+      const P = i => [it.x + p[i] / 1000 * it.w, it.y + p[i + 1] / 1000 * it.h];
+      for (let i = 0; i + 3 < p.length || i === 0; i += 2) { const [ax, ay] = P(i), [bx, by] = i + 3 < p.length ? P(i + 2) : [ax, ay], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)) : 0;
+        if (Math.hypot(x - ax - t * dx, y - ay - t * dy) <= R) return true; if (i + 3 >= p.length) break; }
+      return false; };
+    const hit = ev => { const [x, y] = at(ev); for (const it of deckSlide().items) if (it.own && it.own.type === 'ink' && !gone.has(it.id) && near(it, x, y)) { gone.add(it.id); const d = canvas.querySelector(`.dki[data-id="${CSS.escape(it.id)}"]`); if (d) d.remove(); } };
     hit(e);
     const up = () => { removeEventListener('pointermove', hit); removeEventListener('pointerup', up); if (gone.size) { DK.undo.push(snap); DK.redo.length = 0; const s = deckSlide(); s.items = s.items.filter(x => !gone.has(x.id)); queueDeckSave(); } drawDeck(); };
     addEventListener('pointermove', hit); addEventListener('pointerup', up);

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — toolbars, step 1: Slides, and the top bar (branch feature/core-model)
+- **Slides has its own tool rail**, like the Board's: Select (V), Heading (H), Text (T), Picture (I), Shape (S: rectangle, circle, line, arrow), Pen (P), Highlighter (M), Eraser (E), Sticky (N), Sources (O), Slide background (B), and Trash (Del) last. Every tooltip shows its shortcut; tools you can't use right now stay visible and say why (for example on a frozen deck).
+- Shapes, pen and highlighter strokes and stickies are **items on the slide**: select, move, resize, recolour or delete them like anything else. They show the same in Present and in PDF and web page exports. The eraser removes strokes only.
+- **Top strip** in the deck editor: New slide, Duplicate, Layout (title slide, title and text, two columns, section header), Transition, Freeze, Export, Present.
+- **Sources** lists everything in the deck that comes from a board, map, outline or page, with its status, and updates the changed ones in one go.
+- **Slide background**: a colour per slide, or the same on every slide.
+- **Top bar**: How to use (?), GitHub, Support and **Collaborate** are now buttons of their own. On a phone, How to use, Support and GitHub move into ⋯; Collaborate stays. Collaborate explains what is coming (live sessions are the next step).
+- Escape while typing on a slide ends the edit.
+
 ## Unreleased — the old board views are removed (branch feature/core-model)
 - The board's own **Map view**, **Outline view** and **Page view** are removed, in the browser and in the Windows app. The **Map**, **Outline** and **Page** tools replace them: on a board, ⋯ → **Make a Map / an Outline / a Page from this board** copies it into a new document (the board is not changed). Your boards and cards are untouched.
 - Tests: the undo check waits for the change instead of a fixed tenth of a second, so it no longer fails on a busy machine.

@@ -705,7 +705,8 @@ html:root body .mpside,html:root body .dkside{align-items:stretch}
   display:flex;flex-direction:column;align-items:center;padding:8px;gap:4px;border:1px solid var(--line);border-radius:20px;
   background:color-mix(in srgb,var(--raised) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow),var(--hi);color:var(--ink)}
 .trail .tool,html:root body .trail .tool{position:relative;box-shadow:none;min-height:0;display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:none;border-radius:var(--r-ctl);background:none;color:var(--muted);cursor:pointer;flex:none}
-.trail .tool .ic{display:grid;place-items:center;width:40px;height:40px}
+.trail .tool .ic,html:root body .trail .tool .ic{display:grid;place-items:center;width:40px;height:40px;background:none;box-shadow:none;border-radius:var(--r-ctl)}
+body.dark .trail svg{filter:none}
 html:root body .trail .tool:hover{background:var(--hover);color:var(--ink)}
 .trail .tool:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 html:root body .trail .tool.on{background:rgba(241,90,36,.16);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(241,90,36,.55)}
@@ -728,7 +729,7 @@ html:root body .tvwrap.dkwrap{padding-left:96px}
 }
 @media (prefers-reduced-motion:reduce){.trail{backdrop-filter:none}}
 /* Slides: the strip, drawing, pop-ups */
-.dkstripbar{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.dkstripbar{gap:6px;flex-wrap:wrap}
 .dkstripbar .btn{min-height:34px;padding:0 11px;white-space:nowrap;flex:none}
 .dkstripbar .dkcount{white-space:nowrap}
 .dkfxlab{display:flex;align-items:center;gap:6px;font:600 var(--fs-s)/1 var(--font-ui);color:var(--muted)}
@@ -755,3 +756,20 @@ body.dark .dksw{border-color:rgba(255,255,255,.28)}
 .dksrcgo:hover,.dksrcgo:focus-visible{background:var(--hover)}
 .dksrcgo small{color:var(--muted)}
 .dkdot.ok{background:#3E8E5A}
+
+/* ======================= q. Top bar: How to use, GitHub, Support, Collaborate ======================= */
+.tbright .tbx{flex:none}
+.tbright a.hbtn{text-decoration:none}
+html:root body .tbright .ghsq{background:#14110F;color:#F7F1E5;border:1px solid rgba(247,241,229,.18)}
+html:root body .tbright .ghsq:hover{background:#2B2420;color:#fff}
+html:root body:not(.dark) .tbright .ghsq{background:#14110F;color:#F7F1E5}
+html:root body .tbright .collab{color:var(--c-ember);box-shadow:inset 0 0 0 1.5px var(--c-ember)}
+html:root body:not(.dark) .tbright .collab{color:#B8431A;box-shadow:inset 0 0 0 1.5px #B8431A}
+html:root body .tbright .collab:hover{background:rgba(241,90,36,.12)}
+html:root body .tbright .collab.live{background:var(--c-ember);color:#14110F;box-shadow:none}
+/* wide screens: these live in the top bar; narrow screens: back in the ⋯ menu (Collaborate stays) */
+#moreMenu .inmenu{display:none!important}
+@media (max-width:720px){
+  .tbright .tbx{display:none!important}
+  #moreMenu .inmenu{display:flex!important}
+}

@@ -262,6 +262,16 @@ function appDetails() {
   const cards = Object.values(S.cards), boards = cards.filter(c => c.type === 'board').length;
   return [`Ideaspace ${APP_VERSION}`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height}, window ${innerWidth}x${innerHeight}`, `Language: ${navigator.language}`, `Data: ${boards} boards, ${cards.length - boards} cards`, `Address: ${BASE}`].join('\n');
 }
+/** Collaborate (top bar). The live sessions come in the next step; until then this says what it will do. */
+function openCollab() {
+  modal('Collaborate', h('div', {},
+    h('p', { style: 'margin-top:0' }, 'Work on a board together, live: start a session for this board, or join one with a code and PIN.'),
+    h('ul', { class: 'clist' },
+      h('li', {}, 'Up to 5 people, and nobody joins without your OK.'),
+      h('li', {}, 'Directly between your devices, encrypted with the PIN. Ideaspace has no server that sees your board.'),
+      h('li', {}, 'Ideaspace keeps working offline and without an account; Collaborate is optional.')),
+    h('p', { class: 'muted' }, 'This is coming in the next update.')));
+}
 function openSupport(startTab) {
   const sid = supportId();
   const subj = h('select', { class: 'inp' }, ['Something isn’t working', 'Save to Ideaspace button problem', 'Lost or missing boards', 'Idea / feature request', 'Question', 'Other'].map(s => h('option', {}, s)));
@@ -416,7 +426,8 @@ function initApp() {
   $('#boardFileIn').addEventListener('change', e => { e.target.files[0] && importBoardFileFallback(e.target.files[0]); e.target.value = ''; });
   $('#unsortedBtn').onclick = () => openBoard('unsorted');
   $('#settingsBtn').onclick = openSettings;
-  $('#howBtn').onclick = openHowTo;
+  $('#howBtn').onclick = openHowTo; $('#howTop').onclick = openHowTo; $('#supportTop').onclick = openSupport;
+  $('#collabBtn').onclick = () => typeof openCollab === 'function' ? openCollab() : null;
   $('#ghBtn').onclick = openRepos;
   $('#updateTool').onclick = openUpdates;
   setTimeout(checkUpdates, 4000); setInterval(checkUpdates, 6 * 3600e3);
