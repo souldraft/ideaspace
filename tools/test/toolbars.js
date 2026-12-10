@@ -76,11 +76,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await check('Slide background (B) and Layout (Two columns) change the slide; Transition is in the top strip', async () => {
     await ev(() => { DK.sel = null; DK.slide = 1; drawDeck(); });
     await p.click('.dkrail [data-tool=background]'); await sleep(150); await ev(() => document.querySelector('.dkpop .dksw[aria-label="Background #1F3B36"]').click()); await sleep(150);
-    await p.click('.dklayout'); await sleep(150); await ev(() => [...document.querySelectorAll('.dkpop .mitem')].find(x => /Two columns/.test(x.textContent)).click()); await sleep(150);
-    await ev(() => { const s = document.querySelector('.dkstripbar .dkfx'); s.value = 'zoom'; s.dispatchEvent(new Event('change')); }); await sleep(150);
+    await p.click('.dklayout'); await sleep(150); await ev(() => [...document.querySelectorAll('.dkpop .dkopt')].find(x => /Two columns/.test(x.textContent)).click()); await sleep(150);
+    await p.click('.dkstripbar .dkfxb'); await sleep(150);
+    const pop = await ev(() => { const r = document.querySelector('.dkpop').getBoundingClientRect(), a = document.querySelector('.dkfxb').getBoundingClientRect(); return r.top >= a.bottom && r.bottom <= innerHeight; });
+    if (!pop) throw new Error('transition popover not under its button / inside the window');
+    await ev(() => [...document.querySelectorAll('.dkpop .dkopt')].find(x => x.textContent === 'Zoom').click()); await sleep(150);
     const r = await ev(() => { const s = DK.deck.slides[1]; return [s.background, s.items.length, s.transition, getComputedStyle(document.querySelector('.dkcanvas.edit')).backgroundColor]; });
     await shot('toolbars-slides.png');
     return r[0] === '#1F3B36' && r[1] === 3 && r[2] === 'zoom' && r[3] === 'rgb(31, 59, 54)'; });
+  await check('Layout popover: under its button, caption inside, option rows; Esc and an outside click close it; buttons keep their words as tooltips', async () => {
+    await p.click('.dklayout'); await sleep(150);
+    const r = await ev(() => { const pop = document.querySelector('.dkpop'), a = document.querySelector('.dklayout').getBoundingClientRect(), pr = pop.getBoundingClientRect(); return { under: pr.top >= a.bottom, cap: !!pop.querySelector('.dkcap'), rows: pop.querySelectorAll('.dkopt').length }; });
+    await p.keyboard.press('Escape'); await sleep(100); const esc = await ev(() => !document.querySelector('.dkpop'));
+    await p.click('.dklayout'); await sleep(150); await p.mouse.click(5, 400); await sleep(100); const out = await ev(() => !document.querySelector('.dkpop'));
+    const words = await ev(() => { const bar = document.querySelector('.dkstripbar'); return bar.scrollWidth <= bar.clientWidth + 1 && [...bar.querySelectorAll('.dksb')].every(b => b.getAttribute('aria-label') && b.title) && !!bar.querySelector('.dkfreeze[aria-label$="Freeze deck"], .dkfreeze[aria-label$="Unfreeze deck"]'); });
+    if (!(r.under && r.cap && r.rows === 4 && esc && out && words)) throw new Error(JSON.stringify({ r, esc, out, words })); return true; });
   await check('Sources (O) lists what comes from other tools; a frozen deck disables the drawing tools and says why', async () => {
     await p.keyboard.press('o'); await sleep(200); const src = await ev(() => /Sources in this deck/.test($('.dkside').textContent));
     await p.keyboard.press('o'); await ev(() => document.querySelector('.dkfreeze').click()); await sleep(200);
@@ -98,6 +108,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const r = await ev(() => { const a = document.querySelector('.dkrail').getBoundingClientRect(); return a.bottom >= innerHeight - 12 && a.width > 300; });
     await shot('toolbars-phone.png'); await p.setViewport({ width: 1300, height: 860 }); return r; });
 
+  await check('Add menu opened near the bottom of the board stays inside the window; its first row shows', async () => {
+    await ev(() => { setTool('board'); }); await sleep(400);
+    const open = () => ev(() => { document.querySelectorAll('.pop').forEach(x => x.remove()); const w = $('#wrap').getBoundingClientRect(); openAddMenu(canvasPos({ clientX: w.left + 300, clientY: w.bottom - 20 }), { clientX: w.left + 300, clientY: w.bottom - 20 }); });
+    const inside = () => ev(() => { const pop = document.querySelector('.pop'), pr = pop.getBoundingClientRect(), s = pop.querySelector('.fmsearch').getBoundingClientRect(); return pr.top >= 0 && pr.bottom <= innerHeight && s.top >= pr.top; });
+    await open(); await sleep(200); const big = await inside();
+    await p.setViewport({ width: 1000, height: 420 }); await sleep(200); await open(); await sleep(200); const small = await inside();
+    await shot('toolbars-addmenu-small.png');
+    await p.keyboard.press('Escape'); await p.setViewport({ width: 1300, height: 860 }); await sleep(200);
+    return big && small; });
+  await check('Controls use line icons, not emoji: card bar, style panel and menus; a locked card shows a filled ember lock', async () => {
+    const r = await ev(() => { const c = Object.values(S.cards).find(c => c.type === 'note' && c.board === cur); select(c.id); return c.id; }); await sleep(300);
+    const txt = await ev(() => [...document.querySelectorAll('.ctb button, #stylePanel button, #moreMenu button')].map(b => b.textContent).join(' '));
+    const emo = await ev(t => /[\u{1F512}\u{1F513}\u{1F5D1}\u{1F3A8}\u{1F517}\u{1F39E}]/u.test(t), txt);
+    await ev(id => { S.cards[id].locked = true; rerender(id); select(id); }, r); await sleep(200);
+    const lockOn = await ev(() => !!document.querySelector('.ctb .lic-lockOn, #stylePanel .lic-lockOn'));
+    await ev(id => { S.cards[id].locked = false; rerender(id); }, r);
+    if (emo || !lockOn) throw new Error(JSON.stringify({ txt: txt.slice(0, 200), lockOn })); return true; });
   /* ---------------- Map ---------------- */
   await ev(async () => { await store.tools.putToolDoc('maps', { id: 'tbm', title: 'Rail map', spaceId: null, tags: [], kind: 'mind', direction: 'right', rootId: 'a',
     nodes: { a: { text: 'Plan' }, b: { text: 'Design' }, c: { text: 'Build' } }, edges: [{ id: 'e1', from: 'a', to: 'b' }, { id: 'e2', from: 'a', to: 'c' }] });

@@ -258,7 +258,7 @@ async function editConnLabel(k) { const t = await ask('Label for this line', 'e.
 function connToolbar(k, mid) {
   const set = (key, val) => { k[key] = val; save(); drawConns(); };
   const tb = h('div', { class: 'ctb free', style: `left:${mid.x}px;top:${mid.y - 16}px` },
-    h('button', { title: 'Add a label', onclick: () => editConnLabel(k) }, k.label ? '✎ Label' : '+ Label'),
+    h('button', { title: 'Add a label', onclick: () => editConnLabel(k) }, k.label ? il('edit', 'Label') : '+ Label'),
     h('span', { class: 'tsep' }),
     h('button', { class: k.head === 'end' ? 'on' : '', title: 'Arrow', onclick: () => set('head', 'end') }, '→'),
     h('button', { class: k.head === 'both' ? 'on' : '', title: 'Arrows both ways', onclick: () => set('head', 'both') }, '↔'),
@@ -272,7 +272,7 @@ function connToolbar(k, mid) {
     h('span', { class: 'tsep' }),
     h('button', { title: 'Swap direction', onclick: () => { [k.from, k.to] = [k.to, k.from]; if (k.bend) k.bend = { dx: k.bend.dx, dy: k.bend.dy }; save(); drawConns(); } }, '⇄'),
     k.bend ? h('button', { title: 'Remove the bend', onclick: () => { delete k.bend; save(); drawConns(); } }, '↺') : null,
-    h('button', { title: 'Delete line', onclick: () => deleteConn(k.id) }, '🗑'));
+    h('button', { title: 'Delete line', onclick: () => deleteConn(k.id) }, lic('trash')));
   tb.addEventListener('pointerdown', e => e.stopPropagation());
   return tb;
 }
@@ -579,7 +579,7 @@ function toolbar(c) {
     tb.append(sep(), ...dots(INK.slice(0, 5), c.stroke, v => upd('stroke', v), 'Line / text colour'));
     if (c.kind !== 'text') tb.append(sep(), ...dots(FILLS, c.fill, v => upd('fill', v), 'Fill'));
     tb.append(sep(),
-      h('button', { class: c.sketch ? 'on' : '', title: 'Hand-drawn style', onclick: () => upd('sketch', !c.sketch) }, '✎'),
+      h('button', { class: c.sketch ? 'on' : '', title: 'Hand-drawn style', onclick: () => upd('sketch', !c.sketch) }, lic('edit')),
       h('button', { class: c.bold ? 'on' : '', title: 'Bold', onclick: () => upd('bold', !c.bold) }, h('b', {}, 'B')),
       h('button', { title: 'Text size', onclick: () => { const z = [14, 16, 20, 28, 40]; upd('fs', z[(z.indexOf(c.fs) + 1) % z.length] || 16); } }, 'Aa'));
   }
@@ -606,14 +606,14 @@ function toolbar(c) {
   }
   if (c.kind === 'group') tb.append(h('button', { title: 'Save this group (and what is in it) as a template you can add again', onclick: () => saveGroupTemplate(c) }, '💾 Template'));
   if (typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL) {
-    if (c.kind === 'group') tb.append(h('button', { class: 'sendsl', title: 'Make a slide from this group (in Slides)', onclick: () => openSendToSlides([c.id], { groupId: c.id }) }, '🎞 Send to Slides'));
+    if (c.kind === 'group') tb.append(h('button', { class: 'sendsl', title: 'Make a slide from this group (in Slides)', onclick: () => openSendToSlides([c.id], { groupId: c.id }) }, il('slides', 'Send to Slides')));
     const bl = backlinkChip(c.id); if (bl) tb.append(bl);
   }
-  if (styleOff) tb.append(h('button', { title: 'Show the style panel', onclick: () => { styleOff = false; localStorage.setItem('ideaspace.stylePanel', 'on'); renderStyle(); rerender(c.id); } }, '🎨'));
+  if (styleOff) tb.append(h('button', { title: 'Show the style panel', onclick: () => { styleOff = false; localStorage.setItem('ideaspace.stylePanel', 'on'); renderStyle(); rerender(c.id); } }, lic('palette')));
   const sel = moveSelect([c.id]);
   tb.append(sel);
-  tb.append(h('button', { class: c.locked ? 'on' : '', title: c.locked ? 'Unlock — let it move and change again' : 'Lock — stop it moving or changing', onclick: () => { c.locked = !c.locked; save(); rerender(c.id); toast(c.locked ? 'Locked — it won’t move or change' : 'Unlocked'); } }, c.locked ? '🔒 Locked' : '🔓 Lock'));
-  tb.append(sep(), h('button', { class: 'tdel', title: 'Delete (Delete key) — you can undo it', 'aria-label': 'Delete', onclick: () => trashCard(c.id) }, '🗑'));
+  tb.append(h('button', { class: c.locked ? 'on' : '', title: c.locked ? 'Unlock — let it move and change again' : 'Lock — stop it moving or changing', onclick: () => { c.locked = !c.locked; save(); rerender(c.id); toast(c.locked ? 'Locked — it won’t move or change' : 'Unlocked'); } }, c.locked ? il('lockOn', 'Locked') : il('lock', 'Lock')));
+  tb.append(sep(), h('button', { class: 'tdel', title: 'Delete (Delete key) — you can undo it', 'aria-label': 'Delete', onclick: () => trashCard(c.id) }, lic('trash')));
   tb.addEventListener('pointerdown', e => e.stopPropagation());
   return tb;
 }
@@ -666,10 +666,10 @@ function applyMsel() {
   const fresh = h('div', { id: 'mselbar', class: 'float' },
     h('b', {}, msel.size + ' selected'),
     h('button', { class: 'fbtn', title: 'Put them in a named group that moves together (Ctrl+G)', onclick: () => groupSelection() }, '▣ Group'),
-    h('button', { class: 'fbtn', title: 'Lock or unlock them', onclick: () => lockMany([...msel]) }, [...msel].every(id => S.cards[id] && S.cards[id].locked) ? '🔒 Unlock' : '🔓 Lock'),
+    h('button', { class: 'fbtn', title: 'Lock or unlock them', onclick: () => lockMany([...msel]) }, [...msel].every(id => S.cards[id] && S.cards[id].locked) ? il('lockOn', 'Unlock') : il('lock', 'Lock')),
     moveSelect([...msel]),
-    typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL ? h('button', { class: 'fbtn sendsl', title: 'Make a slide from these cards (in Slides)', onclick: () => openSendToSlides([...msel]) }, '🎞 Send to Slides') : null,
-    h('button', { class: 'fbtn', title: 'Move them to trash (Delete)', onclick: () => trashMany([...msel]) }, '🗑'),
+    typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL ? h('button', { class: 'fbtn sendsl', title: 'Make a slide from these cards (in Slides)', onclick: () => openSendToSlides([...msel]) }, il('slides', 'Send to Slides')) : null,
+    h('button', { class: 'fbtn', title: 'Move them to trash (Delete)', onclick: () => trashMany([...msel]) }, lic('trash')),
     h('button', { class: 'fbtn', title: 'Clear the selection (Esc)', onclick: () => setMsel([]) }, '✕'));
   bar ? bar.replaceWith(fresh) : $('main').append(fresh);
 }

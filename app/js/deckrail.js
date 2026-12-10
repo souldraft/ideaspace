@@ -78,15 +78,15 @@ function deckRail() {
     h('span', { class: 'rdiv', role: 'separator' }),
     btn('trash', sel ? 'Delete the selected item' : 'Delete', 'Del', () => removeItem(sel), { off: why || (sel ? '' : 'Select something on the slide first'), cls: 'trash' }));
 }
-function railPop(anchor, content, label) {
+function railPop(anchor, content, label, { below = false } = {}) {
   document.querySelectorAll('.dkpop').forEach(x => x.remove());
-  const r = anchor.getBoundingClientRect();
-  const pop = h('div', { class: 'pop dkpop', role: 'dialog', 'aria-label': label, style: `left:${Math.round(r.right + 10)}px;top:${Math.round(r.top)}px` }, content);
+  const pop = h('div', { class: 'pop float dkpop', role: 'dialog', 'aria-label': label }, content);
   document.body.append(pop);
-  const pr = pop.getBoundingClientRect(); if (pr.right > innerWidth - 8) pop.style.left = Math.max(8, innerWidth - pr.width - 8) + 'px'; if (pr.bottom > innerHeight - 8) pop.style.top = Math.max(8, innerHeight - pr.height - 8) + 'px';
-  const close = e => { if (e && e.type === 'keydown' && e.key !== 'Escape') return; if (e && e.type === 'pointerdown' && pop.contains(e.target)) return; pop.remove(); removeEventListener('pointerdown', close, true); removeEventListener('keydown', close, true); if (e && e.key === 'Escape') { e.stopPropagation(); anchor.focus(); } };
+  placePop(pop, anchor.getBoundingClientRect(), below ? 'below' : 'right');
+  const close = e => { if (e && e.type === 'keydown' && e.key !== 'Escape') return; if (e && e.type === 'pointerdown' && (pop.contains(e.target) || anchor.contains(e.target))) return; pop.remove(); removeEventListener('pointerdown', close, true); removeEventListener('keydown', close, true); if (e && e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); anchor.focus(); } };
   setTimeout(() => { addEventListener('pointerdown', close, true); addEventListener('keydown', close, true); });
-  const f = pop.querySelector('button, input'); if (f) f.focus();
+  const f = pop.querySelector('.dkopt.on, button, input'); if (f) f.focus();
+  pop.addEventListener('keydown', e => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; const all = [...pop.querySelectorAll('button')], i = all.indexOf(document.activeElement); if (!all.length) return; e.preventDefault(); all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus(); });
   return pop;
 }
 function openShapeMenu(anchor) {
@@ -113,26 +113,43 @@ const DK_LAYOUTS = [
   ['section', 'Section header', (CW, CH) => [[{ type: 'heading', text: 'Section', style: { size: 72 } }, 80, CH - 220, CW - 160, 110], [{ type: 'shape', kind: 'line', points: [0, 500, 1000, 500], style: { color: '#F15A24', width: 4 } }, 80, CH - 100, 240, 10]]],
 ];
 function openLayoutMenu(anchor) {
-  railPop(anchor, h('div', {}, h('div', { class: 'mhead' }, 'Layout — adds its boxes to this slide'), ...DK_LAYOUTS.map(([k, label, f]) => h('button', { class: 'mitem', type: 'button', onclick: () => {
+  const icon = { title: 'title', 'title-text': 'titletext', two: 'two', section: 'section' };
+  railPop(anchor, h('div', { role: 'menu', 'aria-label': 'Layout' }, h('div', { class: 'dkcap' }, 'Adds its boxes to this slide'), ...DK_LAYOUTS.map(([k, label, f]) => h('button', { class: 'dkopt', type: 'button', role: 'menuitem', onclick: () => {
     document.querySelectorAll('.dkpop').forEach(x => x.remove());
     const [CW, CH] = DECK_PX[DK.deck.size] || DECK_PX['16:9'];
     commit(() => { const s = deckSlide(); for (const [own, x, y, w, hh] of f(CW, CH)) s.items.push({ id: uid(), x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(hh), own }); DK.sel = null; });
-  } }, label))), 'Layout');
+  } }, lic(icon[k]), h('span', {}, label)))), 'Layout', { below: true });
 }
 function deckStrip() {
-  const d = DK.deck, slide = deckSlide(), { why } = railState(), noSlide = !d.slides.length;
-  const fx = h('select', { class: 'inp dkfx', 'aria-label': 'Transition', title: 'Transition into this slide', disabled: !!why }, ...FX.map(([v, l]) => h('option', { value: v, selected: ((slide && slide.transition) || 'none') === v }, l)));
-  fx.addEventListener('change', () => commit(() => { deckSlide().transition = fx.value; }));
-  const layout = h('button', { class: 'btn dklayout', type: 'button', 'aria-haspopup': 'true', disabled: !!why, title: why || 'Layout: title, title and text, two columns, section header' }, '▤ Layout');
-  layout.addEventListener('click', () => openLayoutMenu(layout));
-  return h('div', { class: 'dktools dkstripbar', role: 'toolbar', 'aria-label': 'Deck' },
-    h('button', { class: 'btn', type: 'button', disabled: d.frozen, title: d.frozen ? 'The deck is frozen' : 'New slide after this one', onclick: () => addSlide() }, '＋ Slide'),
-    h('button', { class: 'btn', type: 'button', disabled: !!why, title: why || 'Duplicate this slide', onclick: () => duplicateDeckSlide() }, '⧉ Duplicate'),
+  const d = DK.deck, slide = deckSlide(), { why } = railState(), noSlide = !d.slides.length, cur = (slide && slide.transition) || 'none';
+  // every button has an icon and its words; when the strip is too narrow the words hide (never cut), the tooltip stays
+  const b = (cls, icon, text, title, onclick, more = {}) => h('button', { class: 'btn dksb ' + cls, type: 'button', title: title || text, 'aria-label': text, onclick, ...more }, lic(icon), h('span', { class: 'dksl' }, text));
+  const curName = (FX.find(f => f[0] === cur) || FX[0])[1];
+  const layout = b('dklayout', 'layout', 'Layout', why || 'Layout: title slide, title and text, two columns, section header', e => openLayoutMenu(e.currentTarget), { 'aria-haspopup': 'true', disabled: !!why });
+  const fx = b('dkfxb', 'transition', 'Transition: ' + curName, why || 'Transition into this slide', e => openFxMenu(e.currentTarget), { 'aria-haspopup': 'true', disabled: !!why });
+  const bar = h('div', { class: 'dktools dkstripbar', role: 'toolbar', 'aria-label': 'Deck' },
+    b('dknew', 'plus', 'New slide', d.frozen ? 'The deck is frozen' : 'New slide after this one', () => addSlide(), { disabled: d.frozen }),
+    b('dkdup', 'duplicate', 'Duplicate', why || 'Duplicate this slide', () => duplicateDeckSlide(), { disabled: !!why }),
     layout, fx,
-    h('span', { style: 'flex:1' }),
-    h('button', { class: 'btn dkfreeze', type: 'button', 'aria-pressed': String(!!d.frozen), title: d.frozen ? 'Check sources again' : 'Keep this deck exactly as it is: sources are no longer checked', onclick: () => commit(dd => { dd.frozen = !dd.frozen; }) }, d.frozen ? 'Unfreeze' : '❄ Freeze'),
-    h('button', { class: 'btn dkexport', type: 'button', disabled: noSlide, title: 'PDF or web page', onclick: async () => { if (DK.saveT) await saveDeck(); openDeckExport(DK.deck); } }, '⇩ Export'),
-    h('button', { class: 'btn pri dkplay', type: 'button', disabled: noSlide, onclick: () => presentDeck(d, DK.slide) }, '▶ Present'));
+    h('span', { class: 'dkgap' }),
+    b('dkfreeze', 'snow', d.frozen ? 'Unfreeze deck' : 'Freeze deck', d.frozen ? 'Check sources again' : 'Keep this deck exactly as it is: sources are no longer checked', () => commit(dd => { dd.frozen = !dd.frozen; }), { 'aria-pressed': String(!!d.frozen) }),
+    b('dkexport', 'download', 'Export', 'PDF or web page', async () => { if (DK.saveT) await saveDeck(); openDeckExport(DK.deck); }, { disabled: noSlide }),
+    b('pri dkplay', 'play', 'Present', 'Present from this slide', () => presentDeck(d, DK.slide), { disabled: noSlide }));
+  dkFitStrip(bar);
+  return bar;
+}
+/** Icon-only buttons (tooltips keep the words) when the words don't fit; checked again when the window changes size. */
+function dkFitStrip(bar) {
+  const fit = () => { if (!bar.isConnected) return; bar.classList.remove('compact'); if (bar.scrollWidth > bar.clientWidth + 1) bar.classList.add('compact'); };
+  requestAnimationFrame(fit);
+  if (!dkFitStrip.on) { dkFitStrip.on = true; addEventListener('resize', () => { const s = document.querySelector('.dkstripbar'); if (s) { s.classList.remove('compact'); if (s.scrollWidth > s.clientWidth + 1) s.classList.add('compact'); } }); }
+}
+function openFxMenu(anchor) {
+  const slide = deckSlide(); if (!slide) return;
+  const cur = slide.transition || 'none';
+  railPop(anchor, h('div', { role: 'menu', 'aria-label': 'Transition' }, h('div', { class: 'dkcap' }, 'Transition into this slide'),
+    ...FX.map(([v, l]) => h('button', { class: 'dkopt' + (v === cur ? ' on' : ''), type: 'button', role: 'menuitemradio', 'aria-checked': String(v === cur), onclick: () => { document.querySelectorAll('.dkpop').forEach(x => x.remove()); commit(() => { deckSlide().transition = v; }); } },
+      lic(v === cur ? 'check' : 'transition'), h('span', {}, l)))), 'Transition', { below: true });
 }
 
 /* ---------- drawing on the slide: shapes, pen, highlighter, eraser ---------- */

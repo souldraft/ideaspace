@@ -105,13 +105,31 @@ function openBgPicker(anchor, { customOpen = false } = {}) {
     if (mv) { e.preventDefault(); all[(n + mv + all.length) % all.length].focus(); }
   });
 }
+/**
+ * Place a popover or menu inside the viewport next to an anchor rectangle: 'below' (flips above when there is more room
+ * there) or 'right' (beside a rail button). Its height is capped to the room available and it scrolls inside, so the
+ * first row (and a search box) is never cut off.
+ */
+function placePop(pop, r, side = 'below', { alignRight = false } = {}) {
+  const M = 8, gap = 8; pop.style.maxHeight = ''; pop.style.overflowY = '';
+  let w = pop.offsetWidth, ht = pop.offsetHeight, x, y;
+  if (side === 'right' && innerWidth > 720) {
+    const room = innerHeight - 2 * M; if (ht > room) { pop.style.maxHeight = room + 'px'; pop.style.overflowY = 'auto'; ht = room; }
+    x = r.right + 12; if (x + w > innerWidth - M) x = Math.max(M, r.left - 12 - w);
+    y = Math.max(M, Math.min(innerHeight - ht - M, r.top));
+  } else {
+    const down = innerHeight - r.bottom - gap - M, up = r.top - gap - M, useUp = ht > down && up > down, room = useUp ? up : down;
+    if (ht > room) { pop.style.maxHeight = Math.max(120, room) + 'px'; pop.style.overflowY = 'auto'; ht = Math.max(120, room); }
+    y = useUp ? r.top - gap - ht : r.bottom + gap; y = Math.max(M, Math.min(innerHeight - ht - M, y));
+    x = alignRight ? r.right - w : r.left; x = Math.max(M, Math.min(innerWidth - w - M, x));
+  }
+  pop.style.left = Math.round(x) + 'px'; pop.style.top = Math.round(y) + 'px';
+}
 function popover(anchor, content) {
   document.querySelectorAll('.pop').forEach(p => p.remove());
   const pop = h('div', { class: 'pop float' }, content); document.body.append(pop);
   const r = anchor ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2 };
-  const pr = pop.getBoundingClientRect();
-  pop.style.left = Math.max(8, Math.min(innerWidth - pr.width - 8, r.right - pr.width)) + 'px';
-  pop.style.top = (r.top > innerHeight / 2 ? r.top - pr.height - 8 : r.bottom + 8) + 'px';
+  placePop(pop, r, anchor && anchor.closest && anchor.closest('#tools, .trail') ? 'right' : 'below', { alignRight: true });
   setTimeout(() => { const off = e => { if (!pop.contains(e.target) && !(anchor && anchor.contains(e.target))) { pop.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); });
   return pop;
 }
@@ -145,7 +163,7 @@ function renderStyle() {
     save(); render(); select(c.id); };
   const body = h('div', { class: 'stbody' },
     text ? h('div', { class: 'sts' }, h('label', {}, 'Font'), h('div', { class: 'strow' },
-      btn(c.font === 'hand' || (!c.font && c.sketch), 'Hand-drawn', '✎', () => upd('font', 'hand')), btn(!c.font && !c.sketch || c.font === 'sans', 'Normal', 'A', () => upd('font', 'sans')),
+      btn(c.font === 'hand' || (!c.font && c.sketch), 'Hand-drawn', lic('edit'), () => upd('font', 'hand')), btn(!c.font && !c.sketch || c.font === 'sans', 'Normal', 'A', () => upd('font', 'sans')),
       btn(c.font === 'mono', 'Code', '</>', () => upd('font', 'mono')), btn(c.font === 'serif', 'Serif', h('span', { style: 'font-family:Georgia' }, 'A'), () => upd('font', 'serif')))) : null,
     text ? h('div', { class: 'sts' }, h('label', {}, 'Text size'), h('div', { class: 'strow' }, ...sizes.map(([t, v]) => btn(curSize === v, 'Text size ' + t, t, () => upd(c.type === 'shape' ? 'fs' : 'tsize', v))))) : null,
     text || c.type === 'image' ? h('div', { class: 'sts' }, h('label', {}, 'Text colour'), h('div', { class: 'strow tcrow' },
@@ -157,13 +175,13 @@ function renderStyle() {
     c.type !== 'frame' ? h('div', { class: 'sts' }, h('label', {}, 'Layers'), h('div', { class: 'strow' },
       btn(false, 'Send to back', '⤓', () => layer('back')), btn(false, 'Send backward', '↓', () => layer('down')), btn(false, 'Bring forward', '↑', () => layer('up')), btn(false, 'Bring to front', '⤒', () => layer('front')))) : null,
     h('div', { class: 'sts' }, h('label', {}, 'Actions'), h('div', { class: 'strow' },
-      !['board', 'frame'].includes(c.type) ? btn(false, 'Duplicate (Ctrl+D)', '⧉', () => duplicateCard(c.id)) : null,
-      btn(false, 'Copy a link to this card', '🔗', () => copyCardLink(c)),
-      btn(c.locked, c.locked ? 'Unlock' : 'Lock', c.locked ? '🔒' : '🔓', () => upd('locked', !c.locked))),
+      !['board', 'frame'].includes(c.type) ? btn(false, 'Duplicate (Ctrl+D)', lic('duplicate'), () => duplicateCard(c.id)) : null,
+      btn(false, 'Copy a link to this card', lic('link'), () => copyCardLink(c)),
+      btn(c.locked, c.locked ? 'Unlock' : 'Lock', c.locked ? lic('lockOn') : lic('lock'), () => upd('locked', !c.locked))),
       h('div', { class: 'stdiv' }),
-      h('button', { class: 'pbtn sdel', title: 'Delete (Delete key) — you can undo it', onclick: () => trashCard(c.id) }, '🗑 Delete')));
+      h('button', { class: 'pbtn sdel', title: 'Delete (Delete key) — you can undo it', onclick: () => trashCard(c.id) }, il('trash', 'Delete'))));
   const fresh = h('div', { id: 'stylePanel', class: 'float' }, h('div', { class: 'shead' }, h('b', {}, 'Style'), h('span', { class: 'scount' }, label(c).slice(0, 22)),
-    h('button', { class: 'sx', title: 'Hide the style panel (bring it back with 🎨 on the card toolbar)', onclick: () => { styleOff = true; localStorage.setItem('ideaspace.stylePanel', 'off'); renderStyle(); if (selected) rerender(selected); } }, '✕')), body);
+    h('button', { class: 'sx', title: 'Hide the style panel (bring it back with the palette button on the card toolbar)', onclick: () => { styleOff = true; localStorage.setItem('ideaspace.stylePanel', 'off'); renderStyle(); if (selected) rerender(selected); } }, '✕')), body);
   fresh.addEventListener('pointerdown', e => e.stopPropagation());
   p ? p.replaceWith(fresh) : $('main').append(fresh);
   placeStylePanel();
@@ -225,7 +243,7 @@ function openFind() {
   const close = () => { bar.remove(); clear(); };
   inp.addEventListener('input', run);
   inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); } else if (e.key === 'Escape') close(); });
-  bar = h('div', { id: 'findbar', class: 'float' }, h('span', {}, '🔍'), inp, cnt, h('button', { class: 'fbtn', title: 'Previous (Shift+Enter)', onclick: () => step(-1) }, '▲'), h('button', { class: 'fbtn', title: 'Next (Enter)', onclick: () => step(1) }, '▼'), h('button', { class: 'fbtn', title: 'Close (Esc)', onclick: close }, '✕'));
+  bar = h('div', { id: 'findbar', class: 'float' }, h('span', {}, lic('search')), inp, cnt, h('button', { class: 'fbtn', title: 'Previous (Shift+Enter)', onclick: () => step(-1) }, '▲'), h('button', { class: 'fbtn', title: 'Next (Enter)', onclick: () => step(1) }, '▼'), h('button', { class: 'fbtn', title: 'Close (Esc)', onclick: close }, '✕'));
   $('main').append(bar); inp.focus();
 }
 

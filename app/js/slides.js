@@ -239,7 +239,7 @@ function sidePanel(slide) {
     if (extra) side.append(extra);
     side.append(h('div', { class: 'dkbtns' },
       h('button', { class: 'btn', type: 'button', onclick: () => commit(() => { const s = deckSlide(), i = s.items.indexOf(it); s.items.splice(i, 1); s.items.push(it); }) }, 'Bring to front'),
-      h('button', { class: 'btn', type: 'button', onclick: () => removeItem(it) }, '🗑 Remove from slide')));
+      h('button', { class: 'btn', type: 'button', onclick: () => removeItem(it) }, il('trash', 'Remove from slide'))));
     return side;
   }
   const t = h('input', { class: 'inp', value: slide.title || '', maxLength: 200, 'aria-label': 'Slide title', placeholder: `Slide ${DK.slide + 1}` });
@@ -252,7 +252,7 @@ function sidePanel(slide) {
     h('div', { class: 'dkbtns' },
       h('button', { class: 'btn', type: 'button', disabled: DK.slide === 0, onclick: () => moveSlide(-1) }, '↑ Earlier'),
       h('button', { class: 'btn', type: 'button', disabled: DK.slide === last, onclick: () => moveSlide(1) }, '↓ Later'),
-      h('button', { class: 'btn', type: 'button', onclick: () => deleteDeckSlide() }, '🗑 Delete slide')));
+      h('button', { class: 'btn', type: 'button', onclick: () => deleteDeckSlide() }, il('trash', 'Delete slide'))));
   return side;
 }
 
@@ -448,7 +448,7 @@ async function openSendToSlides(ids, { groupId } = {}) {
   const pick = h('select', { class: 'inp', 'aria-label': 'Deck' }, h('option', { value: '', selected: !pre }, '＋ A new deck'), ...decks.map(d => h('option', { value: d.id, selected: d.id === pre }, `${d.title || 'Untitled deck'} (${plural(d.slides.length, 'slide')})`)));
   const nameRow = h('label', { class: 'dklab' }, 'New deck name', newName); nameRow.hidden = !!pre;
   pick.addEventListener('change', () => { nameRow.hidden = !!pick.value; });
-  const go = h('button', { class: 'btn pri', type: 'button' }, '🎞 Send');
+  const go = h('button', { class: 'btn pri', type: 'button' }, il('slides', 'Send'));
   const close = modal('Send to Slides', h('div', { class: 'sendbox' },
     h('p', { style: 'margin-top:0' }, `${plural(cards.length, 'card')} become one new slide at the end of the deck. The slide keeps a copy of each card: when you edit a card here, the slide says “Source changed” until you update it.`),
     h('label', { class: 'dklab' }, 'Deck', pick), nameRow, h('label', { class: 'dklab' }, 'Slide title', title)),

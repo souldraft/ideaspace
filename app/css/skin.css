@@ -729,7 +729,7 @@ html:root body .tvwrap.dkwrap{padding-left:96px}
 }
 @media (prefers-reduced-motion:reduce){.trail{backdrop-filter:none}}
 /* Slides: the strip, drawing, pop-ups */
-.dkstripbar{gap:6px;flex-wrap:wrap}
+.dkstripbar{gap:6px;flex-wrap:nowrap;overflow:hidden;padding:3px}
 .dkstripbar .btn{min-height:34px;padding:0 11px;white-space:nowrap;flex:none}
 .dkstripbar .dkcount{white-space:nowrap}
 .dkfxlab{display:flex;align-items:center;gap:6px;font:600 var(--fs-s)/1 var(--font-ui);color:var(--muted)}
@@ -817,3 +817,21 @@ html:root body .mpfreeedit{color:inherit;font:inherit;padding:4px 6px;background
 .mpshapes{display:flex;gap:6px;flex-wrap:wrap}
 html:root body .mpshb{width:40px;height:36px;min-height:0;padding:0;display:grid;place-items:center}
 .mpshb.on{box-shadow:inset 0 0 0 2px var(--c-ember)}
+
+/* ======================= s. Polish A: line icons, popovers, the Slides strip ======================= */
+.lic{flex:none;vertical-align:-3px;margin-right:6px}
+.lic:only-child,.dksb .lic{margin-right:0}
+.lic-lockOn{color:var(--c-ember)}
+.lic-lockOn path:first-child{fill:currentColor}
+.pop{overscroll-behavior:contain}
+.dkpop{min-width:220px;padding:8px}
+.dkcap{font:600 var(--fs-s)/1.3 var(--font-ui);color:var(--muted);padding:4px 8px 8px}
+html:root body .dkopt{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 10px;border-radius:10px;cursor:pointer;color:var(--ink);font:500 var(--fs-m,14px)/1.2 var(--font-ui)}
+html:root body .dkopt:hover,html:root body .dkopt:focus-visible{background:var(--hover)}
+html:root body .dkopt:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+html:root body .dkopt.on{color:var(--c-ember)}
+.dkopt .lic{width:18px;height:18px;margin:0}
+.dksb{display:inline-flex;align-items:center;gap:7px}
+.dkgap{flex:1;min-width:4px}
+.dkstripbar.compact .dksb:not(.dkplay) .dksl{display:none}
+.dkstripbar.compact .dksb:not(.dkplay){padding:0 10px}

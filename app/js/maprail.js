@@ -272,7 +272,7 @@ function mpPickSide() {
       h('div', { class: 'dklab' }, 'Style', h('div', { class: 'seg', role: 'group', 'aria-label': 'Line style' }, ...MAP_CURVES_UI.map(([k, name]) => h('button', { class: 'vbtn' + ((st.curve || 'curved') === k ? ' on' : ''), type: 'button', 'aria-pressed': String((st.curve || 'curved') === k), onclick: () => setSt(s => { s.curve = k; }) }, name)))),
       h('div', { class: 'dklab' }, 'Colour', mpSwatches(INK_SW(), st.color, 'Line colour', c => setSt(s => { s.color = c || undefined; }), [['', 'Default']])),
       mpRange('Thickness', 1, 8, st.width || 2, v => { o.style = { ...(o.style || {}), width: v }; keep(); }),
-      h('label', { class: 'dklab', style: 'flex-direction:row;align-items:center;gap:8px' }, dash, 'Dashed'), del('🗑 Delete line'));
+      h('label', { class: 'dklab', style: 'flex-direction:row;align-items:center;gap:8px' }, dash, 'Dashed'), del(il('trash', 'Delete line')));
   } else if (p.t === 'group') {
     const lab = h('input', { class: 'inp', value: o.label || '', maxLength: 200, placeholder: 'Group', 'aria-label': 'Group name' });
     lab.addEventListener('input', () => { mpTyping(); if (lab.value) o.label = lab.value; else delete o.label; mpQueue(); mpRedrawSoon(); });
@@ -285,11 +285,11 @@ function mpPickSide() {
     ta.addEventListener('input', () => { mpTyping(); o.text = ta.value; mpQueue(); mpRedrawSoon(); });
     side.append(h('div', { class: 'mhead' }, 'Label'), h('label', { class: 'dklab' }, 'Text', ta),
       mpRange('Size', 10, 96, o.size || 18, v => { o.size = v; keep(); }),
-      h('div', { class: 'dklab' }, 'Colour', mpSwatches(INK_SW(), o.color, 'Label colour', c => mpChange(() => { if (c) o.color = c; else delete o.color; keep(); }), [['', 'Default']])), del('🗑 Delete label'));
+      h('div', { class: 'dklab' }, 'Colour', mpSwatches(INK_SW(), o.color, 'Label colour', c => mpChange(() => { if (c) o.color = c; else delete o.color; keep(); }), [['', 'Default']])), del(il('trash', 'Delete label')));
   } else if (p.t === 'ink') {
     side.append(h('div', { class: 'mhead' }, 'Pen stroke'), h('p', { class: 'tvblurb' }, 'Drag to move it, or the corner to resize it. Arrow keys nudge it.'),
       h('div', { class: 'dklab' }, 'Colour', mpSwatches(INK_SW(), o.color || '#F15A24', 'Stroke colour', c => mpChange(() => { o.color = c; keep(); }))),
-      mpRange('Thickness', 1, 24, o.width || 4, v => { o.width = v; keep(); }), del('🗑 Delete stroke'));
+      mpRange('Thickness', 1, 24, o.width || 4, v => { o.width = v; keep(); }), del(il('trash', 'Delete stroke')));
   }
   return side;
 }

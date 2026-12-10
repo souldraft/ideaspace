@@ -84,7 +84,7 @@ function renderToolDoc(wrap, info, d) {
     h('p', { class: 'tvblurb' }, info.count(d) + ' · edited ' + fmtWhen(d.updatedAt)),
     h('div', { class: 'tvsoon' }, h('b', {}, `The ${info.plural === 'Slides' ? 'Slides' : info.one[0].toUpperCase() + info.one.slice(1)} editor arrives in step ${info.step}.`),
       h('p', {}, `This ${info.one} is saved on this device and will open there.`)),
-    h('div', { class: 'tvactions' }, h('button', { class: 'btn', type: 'button', onclick: () => trashToolDoc(d) }, '🗑 Move to Trash')));
+    h('div', { class: 'tvactions' }, h('button', { class: 'btn', type: 'button', onclick: () => trashToolDoc(d) }, il('trash', 'Move to Trash'))));
   title.focus();
 }
 
@@ -97,8 +97,8 @@ async function newToolDoc() {
 function toolDocMenu(d, anchor) {
   const info = TOOL_INFO[tool];
   const pop = popover(anchor, h('div', { class: 'menu tvmenu', role: 'menu' },
-    h('button', { class: 'mitem', role: 'menuitem', onclick: async () => { pop.remove(); const v = await ask('Rename', 'Title', d.title || ''); if (v == null) return; await toolStore().putToolDoc(info.store, { ...d, title: v }); renderTool(); } }, '✎ Rename'),
-    h('button', { class: 'mitem', role: 'menuitem', onclick: () => { pop.remove(); trashToolDoc(d); } }, '🗑 Move to Trash')));
+    h('button', { class: 'mitem', role: 'menuitem', onclick: async () => { pop.remove(); const v = await ask('Rename', 'Title', d.title || ''); if (v == null) return; await toolStore().putToolDoc(info.store, { ...d, title: v }); renderTool(); } }, il('edit', 'Rename')),
+    h('button', { class: 'mitem', role: 'menuitem', onclick: () => { pop.remove(); trashToolDoc(d); } }, il('trash', 'Move to Trash'))));
   const f = pop.querySelector('button'); f && f.focus();
 }
 async function trashToolDoc(d) {

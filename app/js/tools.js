@@ -211,8 +211,8 @@ function renderSlides() {
       h('div', { class: 'sbody' }, slideThumb(f, 150, src), h('div', { class: 'sttl' }, f.title || 'Slide ' + (i + 1)),
         h('div', { class: 'sact' },
           h('button', { title: 'Present from this slide', onclick: () => present(f.id) }, '▶'),
-          h('button', { title: 'Duplicate slide', onclick: () => duplicateSlide(f) }, '⧉'),
-          h('button', { title: 'Delete slide (and what is on it)', onclick: () => deleteSlide(f) }, '🗑'))));
+          h('button', { title: 'Duplicate slide', onclick: () => duplicateSlide(f) }, lic('duplicate')),
+          h('button', { title: 'Delete slide (and what is on it)', onclick: () => deleteSlide(f) }, lic('trash')))));
     item.addEventListener('dragstart', e => { dragId = f.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'slide'); item.classList.add('dragging'); });
     item.addEventListener('dragend', () => { item.classList.remove('dragging'); list.querySelectorAll('.dropb, .dropa').forEach(x => x.classList.remove('dropb', 'dropa')); });
     item.addEventListener('dragover', e => { if (!dragId) return; e.preventDefault(); const r = item.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2; list.querySelectorAll('.dropb, .dropa').forEach(x => x.classList.remove('dropb', 'dropa')); item.classList.add(after ? 'dropa' : 'dropb'); });

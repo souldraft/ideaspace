@@ -224,8 +224,8 @@ function mpSide() {
   side.append(lines);
   const uses = SLIDES_TOOL ? backlinkChip(id) : null;
   side.append(h('div', { class: 'dkbtns' },
-    SLIDES_TOOL ? h('button', { class: 'btn', type: 'button', onclick: () => mpOpenSend(id) }, '🎞 Send to Slides') : null, uses,
-    h('button', { class: 'btn', type: 'button', onclick: () => mpDelete(id) }, doc.kind === 'flow' ? '🗑 Delete' : '🗑 Delete (with its branch)')));
+    SLIDES_TOOL ? h('button', { class: 'btn', type: 'button', onclick: () => mpOpenSend(id) }, il('slides', 'Send to Slides')) : null, uses,
+    h('button', { class: 'btn', type: 'button', onclick: () => mpDelete(id) }, doc.kind === 'flow' ? il('trash', 'Delete') : il('trash', 'Delete (with its branch)'))));
   return side;
 }
 let mpRedrawT = 0;
@@ -395,7 +395,7 @@ async function mpOpenSend(id) {
   const nameRow = h('label', { class: 'dklab' }, 'New deck name', newName); nameRow.hidden = !!pick.value;
   pick.addEventListener('change', () => { nameRow.hidden = !!pick.value; });
   const title = h('input', { class: 'inp', value: String(doc.nodes[id].text || '').split('\n')[0].slice(0, 200), maxLength: 200, 'aria-label': 'Slide title' });
-  const go = h('button', { class: 'btn pri', type: 'button' }, '🎞 Send');
+  const go = h('button', { class: 'btn pri', type: 'button' }, il('slides', 'Send'));
   const close = modal('Send to Slides', h('div', { class: 'sendbox' },
     h('p', { style: 'margin-top:0' }, `This idea${n > 1 ? ` and the ${plural(n - 1, 'idea')} that come from it` : ''} become one new slide at the end of the deck. The slide keeps a copy: when you change them here, it says “Source changed” until you update it.`),
     h('label', { class: 'dklab' }, 'Deck', pick), nameRow, h('label', { class: 'dklab' }, 'Slide title', title)),

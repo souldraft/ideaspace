@@ -130,8 +130,8 @@ function olMenu(it, anchor) {
   const pop = popover(anchor, h('div', { class: 'menu olmenu', role: 'menu' },
     ...kinds.map(([k, l]) => h('button', { class: 'mitem' + (it.kind === k ? ' on' : ''), role: 'menuitemradio', 'aria-checked': String(it.kind === k), onclick: () => { pop.remove(); olChange(() => { it.kind = k; if (k === 'todo') it.done = !!it.done; else delete it.done; }, it.id); } }, l)),
     h('label', { class: 'dklab', style: 'padding:6px 12px' }, 'Due', due),
-    SLIDES_TOOL ? h('button', { class: 'mitem', role: 'menuitem', onclick: () => { pop.remove(); olOpenSend(it); } }, '🎞 Send to Slides') : null,
-    h('button', { class: 'mitem', role: 'menuitem', onclick: () => { pop.remove(); const items = OL.doc.items, [a, b] = olSubtree(items, olIdx(it)); olChange(() => { items.splice(a, b - a); olFix(); }); toast(b - a > 1 ? `${b - a} lines deleted` : 'Line deleted', 'Undo', () => olHistory('undo'), 8000); } }, '🗑 Delete (with the lines under it)')));
+    SLIDES_TOOL ? h('button', { class: 'mitem', role: 'menuitem', onclick: () => { pop.remove(); olOpenSend(it); } }, il('slides', 'Send to Slides')) : null,
+    h('button', { class: 'mitem', role: 'menuitem', onclick: () => { pop.remove(); const items = OL.doc.items, [a, b] = olSubtree(items, olIdx(it)); olChange(() => { items.splice(a, b - a); olFix(); }); toast(b - a > 1 ? `${b - a} lines deleted` : 'Line deleted', 'Undo', () => olHistory('undo'), 8000); } }, il('trash', 'Delete (with the lines under it)'))));
   const f = pop.querySelector('.mitem'); f && f.focus();
 }
 
@@ -170,7 +170,7 @@ async function olOpenSend(it) {
   const nameRow = h('label', { class: 'dklab' }, 'New deck name', newName); nameRow.hidden = !!pick.value;
   pick.addEventListener('change', () => { nameRow.hidden = !!pick.value; });
   const title = h('input', { class: 'inp', value: (it.text || '').slice(0, 200), maxLength: 200, 'aria-label': 'Slide title' });
-  const n = olSubtree(OL.doc.items, olIdx(it)); const go = h('button', { class: 'btn pri', type: 'button' }, '🎞 Send');
+  const n = olSubtree(OL.doc.items, olIdx(it)); const go = h('button', { class: 'btn pri', type: 'button' }, il('slides', 'Send'));
   const close = modal('Send to Slides', h('div', { class: 'sendbox' },
     h('p', { style: 'margin-top:0' }, `This point${n[1] - n[0] > 1 ? ` and the ${plural(n[1] - n[0] - 1, 'line')} under it` : ''} become one new slide at the end of the deck. The slide keeps a copy: when you change these lines, it says “Source changed” until you update it.`),
     h('label', { class: 'dklab' }, 'Deck', pick), nameRow, h('label', { class: 'dklab' }, 'Slide title', title)),
