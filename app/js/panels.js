@@ -4,9 +4,11 @@ function runSearch() {
   const q = $('#q').value.trim().toLowerCase(), box = $('#results');
   if (!q) { box.hidden = true; return; }
   const hits = Object.values(S.cards).filter(c => alive(c)).filter(c => [c.heading, c.sub, c.text, c.title, c.url, c.desc, ...(c.items || []).map(i => i.t)].some(v => v && String(v).toLowerCase().includes(q))).slice(0, 40);
+  const more = typeof toolHits === 'function' ? toolHits(q) : []; // maps, outlines, pages and decks (toolsearch.js)
   box.innerHTML = '';
-  if (!hits.length) box.append(h('div', { class: 'res' }, h('span', { class: 'rp' }, 'No matches')));
+  if (!hits.length && !more.length) box.append(h('div', { class: 'res' }, h('span', { class: 'rp' }, 'No matches')));
   hits.forEach(c => box.append(h('div', { class: 'res', onclick: () => goToCard(c) }, h('span', {}, ICON_OF[c.type]), h('div', { style: 'min-width:0' }, h('div', { class: 'rt' }, label(c)), h('div', { class: 'rp' }, path(c.board).map(boardTitle).join(' › '))))));
+  if (more.length) { if (hits.length) box.append(h('div', { class: 'rsep' }, 'In other tools')); box.append(...more); }
   box.hidden = false;
 }
 function goToCard(c) {

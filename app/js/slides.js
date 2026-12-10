@@ -165,6 +165,7 @@ function drawDeck() {
         : changed ? h('button', { class: 'btn dkupall', type: 'button', onclick: () => updateItems(all.filter(i => statusOf(i) === 'changed')) }, `↻ Update ${changed} changed`) : null,
       missing && !deck.frozen ? h('span', { class: 'dkpill missing' }, `${missing} source${missing === 1 ? '' : 's'} missing`) : null,
       h('button', { class: 'btn dkfreeze', type: 'button', 'aria-pressed': String(!!deck.frozen), title: deck.frozen ? 'Check sources again' : 'Keep this deck exactly as it is: sources are no longer checked', onclick: () => commit(dd => { dd.frozen = !dd.frozen; }) }, deck.frozen ? 'Unfreeze' : '❄ Freeze deck'),
+      h('button', { class: 'btn dkexport', type: 'button', disabled: !deck.slides.length, title: 'PDF or web page', onclick: async () => { if (DK.saveT) await saveDeck(); openDeckExport(DK.deck); } }, '⇩ Export'),
       h('button', { class: 'btn pri dkplay', type: 'button', disabled: !deck.slides.length, onclick: () => presentDeck(deck, DK.slide) }, '▶ Present')));
   wrap.append(head);
   if (!deck.slides.length) {

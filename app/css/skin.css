@@ -718,3 +718,10 @@ html:root body .mpside,html:root body .dkside{align-items:stretch}
 .pgscall{padding:8px 12px;border-radius:10px;background:#F1E9DA;margin-bottom:8px}
 .dk-page{padding:18px 22px;background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.18);overflow:hidden}
 @media (max-width:720px){.pgprops{grid-template-columns:1fr 1fr}.pg-h1 .pgtext{font-size:32px}.pgmore{opacity:1}}
+
+/* ======================= o. Deck export, search across tools (step 2.9) ======================= */
+#print .dkppage{position:relative;overflow:hidden;background:#fff}
+#print .dkpnotespage{box-sizing:border-box;padding:18mm;background:#fff;color:#14110F;font:400 14pt/1.5 var(--font-ui)}
+#print .dkpnotespage h2{font:400 22pt/1.2 var(--font-title);margin:0 0 8mm}
+#print .dkpnotespage p{white-space:pre-wrap}
+.results .rsep{padding:8px 12px 4px;font:700 10.5px/1 var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}

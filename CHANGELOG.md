@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — step 2.9: export decks, search everything (branch feature/core-model)
+- **⇩ Export** in the deck editor: **PDF** (one page per slide, sized for the deck: 16:9, 4:3, square or A4; choose “Save as PDF” in the print window) or a **web page (.html)**: one file with every slide, which opens in any browser and works offline. Tick **Include speaker notes** to add them (a notes page after each slide in the PDF, under each slide on the web page).
+- Exports show the slides as they are: items from boards, maps, outlines and pages use the copies the slides keep. Exporting never updates anything.
+- **Search** (the box at the top) now also finds maps, outlines, pages and decks: ideas and their notes, outline lines, page text, list items and table cells, slide titles, notes and text, including what a slide shows from another tool. A result opens the document at that line, idea, block or slide.
+
 ## Unreleased — step 2.8: the Page tool (branch feature/core-model)
 - **Page** in the top bar now opens a real page editor: blocks in a column. A new page offers templates: **Blank**, **Portfolio**, **Presentation**, **Notes** and **SOP**. The SOP template adds **Version**, **Owner**, **Review date** (flagged once it has passed) and **Status** (Draft, In review, Approved, Retired). You can switch template later.
 - Blocks: text, Heading 1–3, bulleted and numbered lists, to-dos, quote, callout (Note, Tip, Warning), picture (with a caption and a description for screen readers), divider and table.
