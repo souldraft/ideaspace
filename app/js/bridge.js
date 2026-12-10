@@ -2,9 +2,11 @@
 // which runs after the classic scripts; core.js waits for it (store.open), and falls back to the previous
 // storage if this never arrives.
 import { V2Store, idbAdapter, MigrationError } from './store/store.js';
+import { Engine } from './ops/engine.js';
+import { describe } from './ops/ops.js';
 
 const api = {
-  MigrationError,
+  MigrationError, Engine, describe,
   async open() {
     const t = window.__IDEASPACE_TEST__ || {}; // browser tests only: simulate a crash during the upgrade
     const st = new V2Store(idbAdapter(), { failAfter: t.failAfter });

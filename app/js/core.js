@@ -64,7 +64,7 @@ const store = {
   migrating: false,
   async open() {
     if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) {
-      try { const r = await fetch('/api/ping', { cache: 'no-store' }); if (r.ok && (await r.json()).app === 'saveme') { this.desktop = true; return; } } catch {}
+      try { const r = await fetch('/api/ping', { cache: 'no-store' }); if (r.ok && (await r.json()).app === 'saveme') { this.desktop = true; await this.loadApi(); return; } } catch {}
     }
     try {
       this.db = await new Promise((res, rej) => {
@@ -73,11 +73,17 @@ const store = {
         r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
       });
     } catch (e) { this.db = null; }
-    if (localStorage.getItem(V1_FLAG) !== 'v1') {
-      try { const api = await Promise.race([v2Ready, new Promise((_, rej) => setTimeout(() => rej(new Error('v2 storage did not load')), 5000))]); this.v2 = await api.open(); this.v2api = api; }
+    await this.loadApi();
+    if (this.v2api && localStorage.getItem(V1_FLAG) !== 'v1') {
+      try { this.v2 = await this.v2api.open(); }
       catch (e) { console.warn('Using the previous storage:', e); this.v2 = null; }
     }
     try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+  },
+  /** The v2 modules (storage, operations). Without them the app still works the old way (snapshot undo, old storage). */
+  async loadApi() {
+    try { this.v2api = await Promise.race([v2Ready, new Promise((_, rej) => setTimeout(() => rej(new Error('v2 modules did not load')), 5000))]); }
+    catch (e) { console.warn(e); this.v2api = null; }
   },
   async load() {
     if (this.desktop) {
@@ -111,14 +117,14 @@ const store = {
     }
     try { return JSON.parse(localStorage.getItem('saveme.v1')); } catch { return null; }
   },
-  async save(s) {
+  async save(s, rec = {}) { // rec = { tx, doc } from the operations engine, when there is one
     if (this.desktop) {
       const r = await fetch('/api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-SaveMe': '1' }, body: JSON.stringify(s) });
       if (!r.ok) throw new Error('save failed');
       this.rev = +(r.headers.get('X-Rev') || this.rev);
       return;
     }
-    if (this.v2) return this.v2.save(s);
+    if (this.v2) return this.v2.save(s, rec);
     return this.saveV1(s);
   },
   async saveV1(s) {
@@ -146,26 +152,76 @@ function v1Settings() {
 }
 const bc = 'BroadcastChannel' in window ? new BroadcastChannel('saveme') : null;
 let S, saveTimer, saving = 0;
-/* Undo / redo: a snapshot of everything is kept before each burst of changes */
-const UNDO = [], REDO = [];
+/* Undo / redo and saving.
+   Each burst of changes (until a 300 ms pause, a click or a shortcut) becomes one transaction of operations
+   (js/ops): the difference between S and the model as last saved. Undo applies the inverse operations; other
+   tabs receive the transaction instead of reloading everything. If the v2 modules couldn't load, the old way is
+   used: a copy of everything before each burst. */
+const UNDO = [], REDO = [];          // old way only
 let lastJSON = null, burst = false;
-function updUndo() { const u = $('#undoBtn'), r = $('#redoBtn'); if (u) u.disabled = !UNDO.length; if (r) r.disabled = !REDO.length; }
+let ENGINE = null;                   // the operations engine (js/ops/engine.js)
+let saveChain = Promise.resolve();   // saves run one after another, in order
+const TAB_ID = 't' + Math.random().toString(36).slice(2, 10);
+function updUndo() { const u = $('#undoBtn'), r = $('#redoBtn'); if (u) u.disabled = !(ENGINE ? ENGINE.canUndo || burst : UNDO.length); if (r) r.disabled = !(ENGINE ? ENGINE.canRedo && !burst : REDO.length); }
 function save() {
-  if (!burst && lastJSON != null) { UNDO.push(lastJSON); REDO.length = 0; burst = true; trimUndo(); updUndo(); }
+  if (!burst) { if (!ENGINE && lastJSON != null) { UNDO.push(lastJSON); REDO.length = 0; trimUndo(); } burst = true; updUndo(); }
   clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); refreshSlides();
 }
 function checkpoint() { if (burst) saveNow(); } // each click or shortcut starts a new undo step
 function trimUndo() { let total = UNDO.reduce((n, x) => n + x.length, 0); while (UNDO.length > 60 || (total > 6e7 && UNDO.length > 1)) total -= UNDO.shift().length; }
-function undo() { const prev = UNDO.pop(); if (prev == null) return; REDO.push(JSON.stringify(S)); S = JSON.parse(prev); afterHistory(); }
-function redo() { const next = REDO.pop(); if (next == null) return; UNDO.push(JSON.stringify(S)); S = JSON.parse(next); afterHistory(); }
-function afterHistory() { burst = false; selected = null; selConn = null; saveNow(); updUndo(); route(true); }
-async function saveNow() {
+function resetUndo() { UNDO.length = REDO.length = 0; if (ENGINE) ENGINE.history.clear(); updUndo(); }
+async function undo() { return history_('undo'); }
+async function redo() { return history_('redo'); }
+async function history_(which) {
+  if (!ENGINE) {
+    const from = which === 'undo' ? UNDO : REDO, to = which === 'undo' ? REDO : UNDO, prev = from.pop(); if (prev == null) return;
+    to.push(JSON.stringify(S)); S = JSON.parse(prev); return afterHistory(which);
+  }
+  if (burst || saveTimer) saveNow();
+  await saveChain;                    // the model must include every change before undoing
+  const next = which === 'undo' ? ENGINE.undo() : ENGINE.redo(); if (!next) return;
+  S = next; return afterHistory(which);
+}
+function afterHistory(origin) { burst = false; selected = null; selConn = null; const p = saveNow(origin); updUndo(); route(true); return p; }
+/** Save now. origin: 'edit' (an undo step), or 'undo' / 'redo' / 'restore' / 'import' / 'load' (logged, not an undo step). */
+function saveNow(origin = 'edit') {
   clearTimeout(saveTimer); saveTimer = null; burst = false;
-  lastJSON = JSON.stringify(S);
-  saving++;
-  try { await store.save(S); bc && bc.postMessage('changed'); snapshot(); if (typeof scheduleFileWrites === 'function' && !SAVE_MODE) scheduleFileWrites(); }
-  catch (e) { toast('Could not save — storage may be full. Export a backup in Settings.'); }
-  finally { saving--; }
+  const run = async () => {
+    if (!ENGINE) lastJSON = JSON.stringify(S);
+    saving++;
+    try {
+      const rec = ENGINE ? await ENGINE.record(S, { origin }) : {};
+      await store.save(S, rec);
+      if (bc && (rec.tx || !ENGINE)) bc.postMessage(rec.tx ? { tx: rec.tx, from: TAB_ID } : 'changed');
+      snapshot(); if (typeof scheduleFileWrites === 'function' && !SAVE_MODE) scheduleFileWrites();
+    } catch (e) { console.error(e); toast('Could not save — storage may be full. Export a backup in Settings.'); }
+    finally { saving--; updUndo(); }
+  };
+  return (saveChain = saveChain.then(run, run));
+}
+/** Start the operations engine for the loaded state (and after loading everything again). */
+async function startEngine() {
+  if (!store.v2api || !store.v2api.Engine) { ENGINE = null; lastJSON = JSON.stringify(S); return; }
+  try {
+    const e = ENGINE || new store.v2api.Engine({ actor: TAB_ID });
+    await e.init(S, { assets: store.v2 ? await store.v2.allAssets() : null });
+    ENGINE = e;
+  } catch (err) { console.warn('Undo falls back to copies:', err); ENGINE = null; lastJSON = JSON.stringify(S); }
+  UNDO.length = REDO.length = 0; updUndo();
+}
+/* Changes from another tab: apply its operations when this tab is not in the middle of something. */
+const remoteQueue = [];
+function onRemote(msg) {
+  const d = msg && msg.data;
+  if (d && d.tx && d.from !== TAB_ID && ENGINE) { remoteQueue.push(d.tx); applyRemoteSoon(); return true; }
+  return false;
+}
+function applyRemoteSoon() {
+  if (!remoteQueue.length) return;
+  const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('.card');
+  if (typing || burst || saveTimer || saving) return setTimeout(applyRemoteSoon, 700);
+  while (remoteQueue.length) S = ENGINE.applyRemote(remoteQueue.shift());
+  route(true);
 }
 
 function seed() {

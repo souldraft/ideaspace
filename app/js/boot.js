@@ -30,9 +30,11 @@ setTimeout(storageWatch, 8000); // a storage upgrade in progress gets more time
     if (!S.cards) S = seed();
     S = migrate(S);
     Object.values(S.cards).forEach(c => { maxZ = Math.max(maxZ, c.z || 0); });
-    await saveNow();
+    await startEngine();
+    await saveNow('load');
     if (SAVE_MODE) initSaveView(); else { initApp(); afterStart(); }
     started = true;
     if (!SAVE_MODE) setTimeout(storageNotices, 400);
+    if (store.v2) setTimeout(() => store.v2.pruneOps(Date.now() - 30 * 864e5).then(() => store.v2.gcAssets()).catch(e => console.warn('log tidy-up', e)), 8000); // the log keeps 30 days
   } catch (e) { console.error(e); showFatal(e); }
 })();

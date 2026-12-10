@@ -79,7 +79,7 @@ async function restoreBackup(b) {
   const state = await store.v2.backupState(b.key); if (!state || !state.cards) return toast('That backup can’t be read.');
   await store.v2.keepCopy(S, 'before-restore');
   await snapshot('before restoring a backup');
-  S = migrate(state); UNDO.length = REDO.length = 0; await saveNow();
+  S = migrate(state); await saveNow('restore'); resetUndo();
   document.querySelectorAll('.modal-bg').forEach(m => m.remove()); route(true); toast('Backup restored.');
 }
 

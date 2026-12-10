@@ -443,9 +443,9 @@ function initApp() {
   window.addEventListener('resize', sizeCanvas);
   const reload = async () => {
     if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.card')) return; // don't disrupt typing
-    S = migrate((await store.load()) || S); lastJSON = JSON.stringify(S); UNDO.length = REDO.length = 0; route(true);
+    S = migrate((await store.load()) || S); await startEngine(); route(true);
   };
-  if (bc) bc.onmessage = reload;
+  if (bc) bc.onmessage = m => { if (!onRemote(m)) reload(); };
   if (store.desktop) setInterval(async () => { // the browser's Save popup writes through Ideaspace.exe; pick those saves up
     if (saveTimer || saving) return; // our own save is on its way
     try { const r = await fetch('/api/rev', { cache: 'no-store', headers: { 'X-SaveMe': '1' } }); const rev = +(await r.text()); if (rev !== store.rev) reload(); } catch {}
