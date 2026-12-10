@@ -11,8 +11,9 @@
     "baseline": "node test/baseline.js",
     "test:unit": "node --test ../tests/unit",
     "test:sw": "node check-sw.mjs",
-    "test:browser": "node test/baseline.js && node test/save-location.js && node test/note-headings.js && node test/migration.js && node test/operations.js",
-    "test": "npm run test:unit && npm run test:sw && npm run test:browser"
+    "test:browser": "node test/baseline.js && node test/save-location.js && node test/note-headings.js && node test/migration.js && node test/operations.js && node test/bigboard.js",
+    "test": "npm run test:unit && npm run test:sw && npm run test:browser",
+    "perf": "node test/perf.js"
   },
   "devDependencies": {
     "puppeteer-core": "^24.0.0"
