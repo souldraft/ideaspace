@@ -1,0 +1,474 @@
+# Ideaspace architecture v2 — one content model, many views
+
+Status: **proposal for review** (Phase R, step 2). Nothing in this document is built yet.
+Branch: `feature/core-model`, started from `feature/card-headings` (which already contains Phase 1, save location).
+
+---
+
+## 1. Why, and what stays the same
+
+Today the whole app is one 3,945-line `app/index.html` that keeps every board in a single object `S`
+and saves, undoes and versions it as one block. The data is already close to a node/edge model, but the
+code around it is tangled:
+
+| Problem today | Effect |
+|---|---|
+| Card positions and sizes are **read back from the DOM** (`rectOf`) | Lines, arrange, slides, minimap, insert and export need a browser; no unit tests, CLI or MCP server possible |
+| `render()` **rebuilds every card**, `drawConns()` every line | 500 cards: 705 ms first render, 853 ms re-render, 132 ms per line redraw (measured 10 Dec 2026) |
+| Undo, autosave and history **copy the whole state** | Fine at 144 KB; slow with images (stored as data URLs inside cards); no small changes to sync for collaboration |
+| `children()`, `descendants()`, `alive()` **scan every card** | Gets slow with thousands of cards |
+| 244 top-level functions, ~22 shared globals, three copies of "strip a card for export" | Hard to change one thing without breaking another |
+| Settings in ~20 loose localStorage keys under two prefixes; `migrate()` only fills gaps | No real schema versioning |
+
+**Rules that do not change:** no framework and no build step (native ES modules, served over http);
+local-first, no accounts, works offline; existing user data is never lost; everything pasted, imported,
+shared or AI-made is validated and rendered with `textContent`, never `innerHTML`/`eval`.
+
+**Non-goals for this phase:** real-time collaboration itself (Phase 5 — but v2 must make it possible),
+new card types beyond those listed, and a server of any kind.
+
+---
+
+## 2. The content model
+
+### 2.1 Containers
+
+```
+Workspace (one per device, id "local")
+ ├─ Space        optional folder of boards (today's tabs: "Space 1", …)
+ │   └─ Board    a tree of Nodes plus Edges
+ │        └─ Node of type "board"  → opens a child Board (nested boards)
+ └─ Board "unsorted"   reserved id; web clips and quick captures land here
+```
+
+* A **Board** record and the **board Node** that represents it on its parent canvas share the same id
+  (as today), so links like `#b=<id>` keep working.
+* A Space's top level is itself a board (`board.spaceId = space.id`, `board.parentId = null`), so every
+  canvas, including a space's root, is "a board". This removes today's special cases for spaces.
+* "Unsorted" is a normal board with the reserved id `unsorted` and `spaceId = null`.
+
+### 2.2 Node
+
+```ts
+Node {
+  id: string            // [A-Za-z0-9_-]{4,40}, unchanged from today's ids
+  type: 'note' | 'link' | 'todo' | 'image' | 'board' | 'text' | 'shape' | 'frame' | 'draw' | 'model'
+  boardId: string       // the board this node is drawn on (fast index)
+  parentId: string|null // structural parent inside the board: a frame/group, or a mind-map parent; null = top level
+  order: number         // sibling order (outline, slides, page flow); fractional, e.g. 1, 1.5, 2
+  x: number, y: number, w: number, h: number|null   // canvas geometry in board units; h null = "auto height"
+  content: { … }        // per type, see 2.3
+  tags: string[]        // lower-case, unique, max 30 chars each
+  style: { … }          // see 2.4
+  createdAt: number, updatedAt: number              // ms since epoch
+  deletedAt?: number    // soft delete (today's "trashed"); the Trash lists these
+  locked?: boolean
+}
+```
+
+### 2.3 `content` per type (old field → new field)
+
+| type | content | from today's card |
+|---|---|---|
+| note | `{ heading, sub, text }` | `title`→heading, `sub`, `text` |
+| link | `{ url, pageTitle, desc, imageAsset|imageUrl, heading, sub, note }` | `url`, `title`→pageTitle, `desc`, `img`, `heading`, `sub`, `text`→note |
+| todo | `{ title, items:[{id,text,done}] }` | `title`, `items[{id,t,d}]` |
+| image | `{ asset|url, heading, sub, caption }` | `src` (data URL → **asset**), `heading`, `sub`, `text`→caption |
+| board | `{}` (title/icon/colour live on the Board record) | `title`, `icon`, `color` move to Board |
+| text | `{ text }` | `shape` with `kind:'text'` becomes its own type |
+| shape | `{ kind:'rect'|'diamond'|'ellipse', text }` | `shape` |
+| frame | `{ title, role:'slide'|'group', transition? }` | `frame` (`kind:'group'` → `role:'group'`) |
+| draw | `{ points:[[x,y]…], vw, vh }` | `draw` (`pts`) |
+| model | `{ asset|url, title }` | **new, reserved** for an embedded 3-D model viewer; no renderer in this phase |
+
+`frame` with `role:'slide'` is a slide: its order in the deck is its `order`, and `transition` holds the
+per-slide transition (today a single global setting).
+
+**Groups and membership.** Today group membership is worked out from geometry on every drag. In v2 it is
+explicit: a node inside a group or slide has `parentId = frameId`. Moving a node into or out of a frame
+(by dragging) is a `moveNode` operation that changes `parentId`. Migration assigns `parentId` using the
+same geometric rule as today, so nothing visibly changes.
+
+**Tags.** Stored in `tags[]`. Typing `#word` in any text still adds the tag (parsed on `updateNode`, so
+existing habits keep working); removing a tag from the tag list does not edit the text.
+
+### 2.4 `style`
+
+```ts
+style: { color?, textColor?, font?: 'hand'|'sans'|'mono'|'serif', textSize?, align?, opacity?, z?,
+         stroke?, fill?, strokeWidth?, sketch?, bold? }
+```
+All colours validated as `#rrggbb` or a palette key. Everything that changes appearance but not meaning
+lives here, so views and themes can override it.
+
+### 2.5 Edge
+
+```ts
+Edge { id, boardId, from: nodeId, to: nodeId, label?: string,
+       style?: { color, width, dash, arrowStart, arrowEnd, curve }, bend?: { dx, dy },
+       createdAt, updatedAt, deletedAt? }
+```
+
+### 2.6 Board, Space, Workspace
+
+```ts
+Board  { id, spaceId|null, parentId|null, title, icon, color, background, order, createdAt, updatedAt, deletedAt? }
+Space  { id, name, order, createdAt, updatedAt }
+Workspace { id:'local', schemaVersion, createdAt, actorId }   // actorId: random, for future collaboration
+Template { id, title, nodes:[…], edges:[…] }                   // today's myTemplates
+```
+
+### 2.7 Validation
+
+`model/validate.js` exports one validator per record type. It is the **only** gate for data entering the
+model from anywhere (file, share link, clip, paste, CLI, MCP, migration). It clamps numbers, checks ids,
+allows only http(s)/data-image URLs, validates colours, drops unknown fields, caps string and list sizes.
+It replaces today's `sanitizeCard` / `sanitizeConn`.
+
+---
+
+## 3. Views are renderers, not data
+
+| View | Reads | Layout |
+|---|---|---|
+| **Canvas** (Board) | nodes + edges of one board | stored `x, y, w, h` |
+| **Mind map** (Map) | same nodes; tree from `parentId` + edges | computed tree layout (`layout/tree.js`); never writes positions unless the user clicks "Keep this layout" |
+| **Outline** | same nodes; tree from `parentId`, `order` | indented list; dragging re-orders = `moveNode` / `reorderNode` |
+| **Slides** | frames with `role:'slide'` in `order`, plus nodes inside them | the frame's rectangle |
+| **Page** | nodes in reading order (today's `docBlocks` rules) | document flow (`layout/flow.js`) |
+| **Present** | slides | full screen |
+
+Switching views never changes content. **View state** is stored apart from content, per board:
+
+```ts
+ViewState { boardId, view: 'canvas'|'map'|'outline'|'slides'|'page', zoom, scrollX, scrollY,
+            layout?: 'right'|'down'|'radial', mood?: 'tidy'|'wild', collapsed?: nodeId[] }
+```
+
+App-wide **settings** move into one record (`theme`, `minimap`, `stylePanel`, `slidesPanel`,
+`transition`, `previews`, `checkUpdates`, `autoUpdate`, `exportSubs`, `seenStart`, backup reminder dates).
+The old localStorage keys are read once by the migration and then ignored (not deleted, see §7).
+
+---
+
+## 4. Operations: one log for undo, history, autosave and collaboration
+
+Every change is a small serialisable **operation**:
+
+```ts
+Op { seq, txId, ts, actor, op: OpName, boardId, id, data, prev }   // prev = what it replaced (for undo)
+```
+
+| OpName | data | inverse |
+|---|---|---|
+| `createNode` | full node | `deleteNode(hard)` |
+| `updateNode` | patch of changed fields | `updateNode(prev)` |
+| `deleteNode` | `{ deletedAt }` (soft) | `restoreNode` |
+| `restoreNode` | — | `deleteNode` |
+| `moveNode` | `{ boardId?, parentId?, x?, y? }` | `moveNode(prev)` |
+| `reorderNode` | `{ order }` | `reorderNode(prev)` |
+| `createEdge` / `updateEdge` / `deleteEdge` | as above | as above |
+| `createBoard` / `updateBoard` / `deleteBoard` / `restoreBoard` | as above | as above |
+| `createSpace` / `updateSpace` / `deleteSpace` | as above | as above |
+| `putAsset` | `{ hash, mime, size }` (blob stored separately) | none (assets are kept until unused) |
+| `purge` | ids removed for good (empty trash) | none — confirmed by the user, not undoable |
+
+* **Transactions.** User actions are grouped: `ops.tx('Move 3 cards', () => { … })`. One tx = one undo
+  step. Typing in a field merges into one tx until a pause of 1 s or a blur (today's "burst").
+* **Applying.** `ops.apply(tx)` validates, updates the in-memory indexes, emits one event per tx on the
+  bus, and queues the changed records for saving. Views re-render only what the event names.
+* **Undo/redo.** Apply the inverse of the last tx / re-apply it. The undo stack holds tx ids, not copies.
+  Selection and view state are not part of undo (as today).
+* **Autosave.** After each tx (debounced 300 ms) the changed records and the ops are written to IndexedDB
+  in one transaction. No whole-state writes.
+* **Version history.** The op log is kept; a **checkpoint** (full copy of one board) is stored hourly while
+  you work and before risky actions (import, restore, migration). Restoring "this board as it was at 14:00"
+  = nearest checkpoint + replaying ops up to that time. Retention: ops 30 days, checkpoints as today
+  (hourly 36, then one per day for 30 days).
+* **Other tabs.** BroadcastChannel sends the tx (not "reload everything"); the other tab applies it.
+* **Collaboration later.** Ops carry `actor` and a per-actor counter; field-level last-writer-wins with
+  that counter is enough for Phase 5's first version. Nothing in v2 assumes one writer.
+* **File-backed boards** (Phase 1) are written from the board's current records, debounced, as today.
+
+---
+
+## 5. Storage
+
+### 5.1 IndexedDB `ideaspace` (new database; the old `saveme` is left untouched)
+
+| store | key | indexes | holds |
+|---|---|---|---|
+| `meta` | key | — | `schemaVersion`, `migratedFrom`, `migrationState`, `oldDataKeepUntil` |
+| `workspace` | id | — | the one Workspace record |
+| `spaces` | id | — | Space |
+| `boards` | id | `spaceId`, `parentId` | Board |
+| `nodes` | id | `boardId`, `parentId`, `updatedAt`, `deletedAt` | Node |
+| `edges` | id | `boardId`, `from`, `to` | Edge |
+| `assets` | hash (SHA-256) | `createdAt` | `{ hash, mime, size, blob }` — images stored once, as blobs |
+| `templates` | id | — | Template |
+| `settings` | key | — | app settings record |
+| `viewState` | boardId | — | ViewState |
+| `ops` | seq (auto) | `ts`, `boardId`, `txId` | operation log |
+| `checkpoints` | key | `boardId`, `ts` | board copies for history and safety |
+| `backups` | key | `ts` | the automatic pre-migration backup (§7) |
+
+`ideaspace-files` (file links from Phase 1) stays as it is; its records point at board ids, which do not
+change.
+
+### 5.2 Schema versions and migrations
+
+```js
+// store/migrations.js
+export const SCHEMA_VERSION = 2;
+export const migrations = [
+  { to: 2, from: 'v1-saveme', run: migrateV1toV2 },   // today's single-object state → v2 stores
+  // future: { to: 3, run: tx => … }
+];
+```
+On start: read `meta.schemaVersion`; run every migration above it in order; each runs in **one**
+IndexedDB transaction across all stores and sets `schemaVersion` last, so a crash leaves the old version
+in force and the migration re-runs from the start next time (it clears the target stores first, so it is
+safe to repeat).
+
+### 5.3 Windows app
+
+The Windows app keeps `%APPDATA%\Ideaspace\boards.json` today. v2:
+* stores the v2 document in `boards.v2.json` (same JSON shape as the file format, §6, `kind:'workspace'`),
+  written through `/api/state` with the same `X-SaveMe` and host checks;
+* renames nothing: `boards.json` stays as the v1 copy for the 14-day safety period;
+* must serve the new module files: today `Ideaspace.py` answers only `/` and `/index.html` and returns 404
+  for everything else. It gets a fixed allow-list of `app/**` files with correct MIME types
+  (`text/javascript` for `.js`), still refusing anything outside `app/`.
+* Later (not in this phase): append ops instead of rewriting the file.
+
+---
+
+## 6. File format v2 (`.ideaspace.json`)
+
+One format for export, import, file-backed boards, share links, the clipper, the CLI and the MCP server.
+
+```json
+{
+  "format": "ideaspace",
+  "formatVersion": 2,
+  "kind": "board",                 // "board" | "workspace" | "clip" | "template"
+  "app": "Ideaspace 3.0.0",
+  "exportedAt": "2026-12-10T12:00:00Z",
+  "root": "b_k3j2h1",              // the board this file is about (kind board)
+  "boards": [ { "id": "b_k3j2h1", "spaceId": null, "parentId": null, "title": "Launch plan", "icon": "🚀", "color": "#c9a678", "background": "dots", "order": 1 } ],
+  "spaces": [],
+  "nodes":  [ { "id": "n1", "type": "note", "boardId": "b_k3j2h1", "parentId": null, "order": 1,
+                "x": 80, "y": 60, "w": 240, "h": null,
+                "content": { "heading": "Goals", "sub": "", "text": "Ship by March" },
+                "tags": ["launch"], "style": { "color": "yellow" },
+                "createdAt": 1765360000000, "updatedAt": 1765360000000 } ],
+  "edges":  [ { "id": "e1", "boardId": "b_k3j2h1", "from": "n1", "to": "n2", "label": "" } ],
+  "assets": [ { "hash": "sha256-…", "mime": "image/jpeg", "size": 48213, "data": "base64…" } ],
+  "templates": []
+}
+```
+
+* `assets[].data` is base64 inside files; in the database assets are blobs. Share links leave out assets
+  over 64 KB (today's rule: pictures from the computer are left out), and say so.
+* Unknown fields are ignored on import; unknown `formatVersion` above 2 gives a clear "made by a newer
+  Ideaspace" message (as Phase 1 already does).
+* **Share links:** v2 links use `#s2=<deflate-raw, base64url of a kind:"board" file>`. Old `#share=` links
+  keep working.
+* **Clipper:** the extension keeps opening `?save&…` (no extension update needed); the app turns the
+  parameters into a `kind:"clip"` document and runs it through the same validator. An optional
+  `#clip=<packed v2 clip>` is added for richer clips later.
+
+**Still readable, forever** (`io/legacy.js`): today's full backup (raw `S`, no marker), Phase 1 board files
+(`format:"ideaspace-board", version:1`), `#share=` links (`v:1`), history snapshots, and `boards.json`.
+Each is converted to v2 by the same function the migration uses, then validated.
+
+---
+
+## 7. Migration from today's data to v2
+
+1. **Detect.** `ideaspace` DB has no `schemaVersion` and `saveme` (or `/api/state`, or localStorage
+   `saveme.v1`) has data.
+2. **Back up first.** Write the whole v1 state, unchanged, into `ideaspace.backups` and show a one-time
+   dialog: "Ideaspace is upgrading how it stores your boards. A backup has been made." with
+   **[Download backup file]** (recommended) and **[Continue]**. The download is offered, not forced, so no
+   file appears without the user's click. The Windows app writes `boards.pre-v2.json` next to
+   `boards.json` automatically (no dialog needed; it is a local file).
+3. **Convert** (`migrateV1toV2`, a pure function — same code used by imports):
+   * spaces → Space + a root Board each; `unsorted` → reserved Board;
+   * cards → Nodes (`board` → `boardId`, `trashed` → `deletedAt`, `created` → `createdAt`, `updatedAt` = now);
+   * board cards → a Board record + a board Node with the same id;
+   * `shape kind:text` → `text`; frames → `frame` with `role`;
+   * `parentId` from today's geometric group/frame membership;
+   * `#tags` in text → `tags[]`; style fields → `style`;
+   * data-URL images → `assets` (hashed, de-duplicated) + `content.asset`;
+   * conns → Edges; `myTemplates` → Templates; `boardBg` → `Board.background`;
+   * localStorage settings → `settings`.
+4. **Write** everything in one IndexedDB transaction; set `schemaVersion: 2` and
+   `migrationState: 'done'` last. If the tab closes or crashes mid-way, nothing is marked done and step 3
+   runs again next start.
+5. **Check.** Count nodes/edges/boards against the v1 data and round-trip-compare a sample; if anything is
+   missing, stay on v1, keep the backup and show "The upgrade didn't finish — your boards are unchanged.
+   Please report this on GitHub."
+6. **Keep the old data** for 14 days (`oldDataKeepUntil`). Settings › Data shows "Old version's data: kept
+   until 24 Dec — [Remove old data]". After 14 days it is offered for removal (never removed silently).
+7. **Restore paths** (Settings › Data):
+   * **Restore from the automatic backup** — rebuilds v2 from the stored v1 backup (asks first; makes a
+     checkpoint of the current state).
+   * **Go back to the previous version** (14 days) — exports the current v2 data **down-converted to v1**
+     (lossless for everything v1 knew; v2-only fields are listed) and switches the app to read `saveme`
+     again. This is the "reversible" part.
+
+---
+
+## 8. Code structure
+
+```
+app/
+  index.html            thin shell: markup skeleton, CSS link, <script type="module" src="js/main.js">
+  css/app.css           today's styles, split later into tokens.css + components.css (visual redesign)
+  js/
+    main.js             start-up: open store, migrate, load settings, start router
+    bus.js              tiny event bus (on/off/emit), ~30 lines
+    model/
+      types.js          node/edge/board types, defaults per type
+      validate.js       the single validator (§2.7)
+      index.js          in-memory model + indexes: byBoard, byParent, edgesByNode, spatial grid
+    ops/
+      ops.js            op definitions, apply, invert, transactions
+      undo.js           undo/redo stacks of tx ids
+      history.js        checkpoints, restore to a time
+    store/
+      idb.js            IndexedDB wrapper (promises, one place)
+      store.js          load/save records, adapters: idb | desktop (/api/state) | memory (tests)
+      migrations.js     SCHEMA_VERSION, migrations list, migrateV1toV2
+    layout/
+      geometry.js       rects, hit-testing, edge routing — from the model, never the DOM
+      arrange.js        today's auto-arrange
+      tree.js           mind-map tree layout
+      flow.js           page/outline reading order (today's docBlocks)
+    views/
+      canvas.js         virtualised board renderer (§9)
+      cards/*.js        one renderer per node type (note, link, todo, image, …)
+      edges.js          SVG edges
+      map.js  outline.js  slides.js  present.js  page.js
+    ui/
+      toolbar.js  rail.js  style-panel.js  dialogs.js  palette.js  start.js  insert-menu.js  toast.js
+    io/
+      format.js         file format v2 read/write
+      legacy.js         read every old format
+      export-doc.js     Word / web page / Markdown / text / PNG / SVG
+      share.js          share links
+      files.js          file-backed boards (Phase 1 code, moved)
+      clip.js           clipper input
+    settings.js         settings record + defaults
+    router.js           #b= / &c= / #share= / #s2= / ?save
+  sw.js                 cache list generated by hand from the module list; CACHE name bumped per release
+tests/
+  unit/*.test.mjs       node:test (§10)
+  fixtures/             v1 states, old exports, old share links
+```
+
+**Dependency rule:** `model`, `ops`, `layout`, `io/format`, `io/legacy`, `store/migrations` never touch the
+DOM — they run in plain Node, so the unit tests, the CLI and the MCP server (Phase 3) import them directly.
+`views` and `ui` read the model and call `ops`; they never write the model directly.
+
+**Offline:** the service worker's `SHELL` list gets every module and CSS file. A small check script
+(`tools/check-sw.mjs`) fails if a file under `app/js/` is missing from the list.
+
+---
+
+## 9. Performance plan
+
+Targets (Chrome, mid-range laptop): **500 cards** — first render < 150 ms, pan/zoom at 60 fps, drag at
+60 fps, switching boards < 200 ms. **5,000 cards** — usable (pan/zoom ≥ 30 fps).
+Baseline today: 705 ms render and 132 ms per line redraw at 500 cards.
+
+* **Geometry from the model.** Positions and sizes come from nodes. Auto-height cards (`h: null`) are
+  measured once by a ResizeObserver and kept in a size cache (not saved as content), so nothing reads
+  layout during a frame.
+* **Render only what is in view.** A spatial grid (512-unit cells) finds nodes in the viewport plus a
+  margin; nodes outside are not in the DOM. Card elements are keyed by id and reused.
+* **Batch updates.** Ops mark ids dirty; one `requestAnimationFrame` applies DOM and SVG changes in a
+  write-only pass. No `offsetLeft`/`getBoundingClientRect` in that pass.
+* **Pan and zoom with a transform only** on the canvas layer; re-query the visible set when the view
+  settles (throttled), not on every pixel.
+* **Edges:** one `<path>` per edge, updated only when one of its two nodes moved; labels positioned from
+  path midpoints computed in JS.
+* **CSS containment** (`contain: layout paint style`) on cards; images `loading=lazy` and
+  `decoding=async`; blobs via object URLs instead of huge data URLs in the DOM.
+* **Measure, don't guess:** `tools/test/perf.js` builds 500 and 5,000-card boards and records render, pan,
+  drag and line timings; results go in each slice report.
+
+---
+
+## 10. Testing plan
+
+* **Unit tests** with `node:test` and `node:assert`, run by `node --test tests/unit` (no framework,
+  no dependencies):
+  * `validate` — every type, bad ids, hostile URLs (`javascript:`), bad colours, huge strings, prototype keys;
+  * `ops` — apply/invert for every op; transactions; typing bursts merge; invariants (no edge to a missing node);
+  * `undo` — undo/redo sequences, redo cleared by a new change, undo across boards;
+  * `layout` — tree layout, arrange, flow order, geometry hit tests;
+  * `format`/`legacy` — round trips; every old format reads correctly;
+  * `migrations` — see the list below. Storage tests use the `memory` adapter.
+* **Migration tests** (fixtures in `tests/fixtures/`): empty database; small boards; nested boards (5 deep);
+  boards with images (data URLs → assets, duplicates stored once); a very large board (5,000 cards, timed);
+  an interrupted migration (memory adapter throws half-way → re-run gives the same result, v1 untouched);
+  restoring from the automatic backup; importing an old full export, an old Phase 1 board file and an old
+  `#share=` link.
+* **Browser tests** (puppeteer, as today): `baseline.js` (20 checks), `save-location.js` (25),
+  `note-headings.js` (32), plus a real-IndexedDB migration test and the perf script.
+* **Manual checklist:** the baseline list from the Step 1 report, kept in `docs/baseline-checklist.md`.
+
+---
+
+## 11. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Data loss during migration | v1 data never modified; backup written first; one transaction; count check; 14-day keep; two restore paths; tests for crash and restore |
+| Behaviour changes hiding in the rewrite | Slice 1 moves code without changing behaviour; baseline + feature suites must pass after every slice |
+| Windows app cannot load modules (serves only index.html today) | Allow-listed static serving with MIME types in slice 1, covered by the desktop self-test |
+| Offline breaks if a module is missing from the cache | `tools/check-sw.mjs` in the test run |
+| Group membership becoming explicit changes how dragging feels | Migration uses today's geometric rule; dragging in/out keeps today's visual feedback |
+| Long phase with no visible progress | Each slice ships a working app; the redesign (slice 5) is the visible payoff |
+| Old share links / exports in the wild | `io/legacy.js` kept permanently, with fixtures |
+| Performance regressions | perf script numbers in every report against the targets in §9 |
+| `field-sizing`, `CompressionStream` etc. not in every browser | feature checks with fallbacks, as today |
+| Scope creep (Map/Outline polish) | views ship in a basic form first; polish waits for the redesign slice |
+
+---
+
+## 12. Order of work (small, shippable slices)
+
+Each slice: its own commits on `feature/core-model`; baseline + unit + feature tests; a report; stop for
+review.
+
+1. **Modules, no behaviour change.** Split `index.html` into `css/app.css` and `js/*` modules mostly as-is
+   (globals become module exports); desktop static serving; sw cache list; `tests/unit` runner with a first
+   test. *Done when* every existing suite passes unchanged.
+2. **v2 model, storage, migration.** `model/*`, `store/*`, `io/format`, `io/legacy`, migration with the
+   backup safety net and restore paths. The old UI reads through an adapter that presents v2 data in the old
+   shape, so the UI does not change yet. *Done when* old data opens correctly and all migration tests pass.
+3. **Operations.** Every edit goes through `ops`; undo/redo and history use the op log; other tabs receive
+   txs. *Done when* undo tests and the baseline pass and no code writes the model directly.
+4. **Canvas on the new model**, with the performance plan; then **Outline** and **Slides** over the same
+   nodes; then **Mind map** and **Page**. *Done when* the perf targets are met and the view switcher shows
+   Board / Map / Outline / Slides / Page.
+5. **Visual redesign** (the design phase: tokens, fonts, rail, cards, connectors, minimap) on the new
+   structure.
+6. **Everything speaks v2:** export/import, share links (`#s2=`), backups, file-backed boards, clipper,
+   Windows app file; old formats still read. README, CHANGELOG, privacy.html updated.
+
+Afterwards the remaining phases (generate from text, CLI + MCP, mood modes, collaboration) build on
+`model`, `ops` and `io/format` directly.
+
+---
+
+## 13. Decisions for you before step 3
+
+1. **Pre-migration backup download:** offered with one click (proposed) or downloaded automatically
+   without asking?
+2. **Group membership:** make it explicit (`parentId`, proposed) or keep today's geometric rule?
+3. **The `model` node type:** keep it reserved for a future 3-D model viewer (proposed), or drop it?
+4. **Version number:** release the result as Ideaspace **3.0.0** (proposed, because the storage changes)?
