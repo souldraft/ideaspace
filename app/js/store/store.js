@@ -5,6 +5,7 @@
 // See docs/architecture.md §5 and §7.
 import { SCHEMA_VERSION } from '../model/types.js';
 import { v1ToV2, v2ToV1, canon, roundTrips } from './convert.js';
+import { boardOf } from '../ops/ops.js';
 
 export const DB_NAME = 'ideaspace';
 export const DAY = 864e5, KEEP_OLD_DAYS = 14;
@@ -16,7 +17,7 @@ export const STORES = {
   ops: ['seq', true, ['ts', 'boardId', 'txId']], checkpoints: ['key', false, ['boardId', 'ts']], backups: ['key', false, ['ts']],
 };
 const CONTENT = ['workspace', 'spaces', 'boards', 'nodes', 'edges', 'assets', 'templates']; // replaced as a whole by a migration
-const KEY = { meta: 'key', workspace: 'id', spaces: 'id', boards: 'id', nodes: 'id', edges: 'id', assets: 'hash', templates: 'id', settings: 'key', viewState: 'boardId', checkpoints: 'key', backups: 'key' };
+const KEY = { meta: 'key', workspace: 'id', spaces: 'id', boards: 'id', nodes: 'id', edges: 'id', assets: 'hash', templates: 'id', settings: 'key', viewState: 'boardId', checkpoints: 'key', backups: 'key', ops: 'seq' };
 
 export class MigrationError extends Error { constructor(msg, cause) { super(msg); this.name = 'MigrationError'; this.cause = cause; } }
 
@@ -106,6 +107,7 @@ export class V2Store {
     this.last = new Map();      // "store\0key" -> canon(record without volatile fields)  (what is on disk)
     this.stamps = new Map();    // "store\0key" -> volatile fields to keep (updatedAt / createdAt, actorId)
     this.hashCache = new Map(); // picture data URL -> hash
+    this.seq = null;            // next operation number in the log
   }
   async meta() { return Object.fromEntries((await this.a.getAll('meta')).map(r => [r.key, r.value])); }
   async isV2() { return ((await this.meta()).schemaVersion || 0) >= SCHEMA_VERSION; }
@@ -150,7 +152,7 @@ export class V2Store {
     if (!rt.ok) throw new MigrationError('The converted boards did not match the originals, so nothing was changed.');
     const recs = await this.records(rt.doc);
     const ops = [
-      ...CONTENT.map(store => ({ store, clear: true })),
+      ...[...CONTENT, 'ops'].map(store => ({ store, clear: true })), // the operation log starts again at the upgrade
       ...recs.map(({ store, put }) => ({ store, put })),
       ...(settings ? [{ store: 'settings', put: { key: 'app', value: settings } }] : []),
       ...Object.entries({ migratedFrom: source, migratedAt: ts, oldDataKeepUntil: ts + KEEP_OLD_DAYS * DAY, latestBackup: backupKey, oldDataRemoved: false, migrationState: 'done', schemaVersion: SCHEMA_VERSION })
@@ -173,10 +175,15 @@ export class V2Store {
     return v2ToV1(doc);
   }
 
-  /** Save today's state: convert, then write only records that changed (and delete removed ones), in one write. */
-  async save(S) {
+  /**
+   * Save today's state: convert, then write only records that changed (and delete removed ones), in one write,
+   * together with the transaction's operations (`tx`) for the log. Pictures are not deleted here: undo and the
+   * history may need them; `gcAssets()` removes the ones nothing refers to any more.
+   * Returns the number of records written.
+   */
+  async save(S, { doc, tx } = {}) {
     const now = this.now();
-    const doc = await v1ToV2(S, { now, hashCache: this.hashCache });
+    doc = doc || await v1ToV2(S, { now, hashCache: this.hashCache });
     const seen = new Set(), ops = [];
     for (const { store, put, asset } of await this.records(doc)) {
       const k = store + '\0' + put[KEY[store]]; seen.add(k);
@@ -186,12 +193,48 @@ export class V2Store {
       if (this.last.get(k) === sig) continue;
       ops.push({ store, put });
     }
-    for (const k of this.last.keys()) if (!seen.has(k)) { const [store, key] = k.split('\0'); ops.push({ store, del: key }); }
+    for (const k of this.last.keys()) if (!seen.has(k)) { const [store, key] = k.split('\0'); if (store !== 'assets') ops.push({ store, del: key }); }
+    const n = ops.length;
+    if (tx && tx.ops.length) ops.push(...(await this.logRows(tx)));
     if (!ops.length) return 0;
     await this.a.write(ops);
-    for (const o of ops) { if ('del' in o) { this.last.delete(o.store + '\0' + o.del); this.stamps.delete(o.store + '\0' + o.del); } else this.remember(o.store, o.store === 'assets' ? { hash: o.put.hash } : o.put); }
-    return ops.length;
+    for (const o of ops) { if (o.store === 'ops') continue; if ('del' in o) { this.last.delete(o.store + '\0' + o.del); this.stamps.delete(o.store + '\0' + o.del); } else this.remember(o.store, o.store === 'assets' ? { hash: o.put.hash } : o.put); }
+    return n;
   }
+
+  /* ---------- the operation log ---------- */
+  async logRows(tx) {
+    if (this.seq == null) this.seq = (await this.a.getAll('ops')).reduce((m, r) => Math.max(m, r.seq), 0) + 1;
+    const { txId, ts, actor, label, origin } = tx;
+    return tx.ops.map(o => ({ store: 'ops', put: { seq: this.seq++, txId, ts, actor, label, origin, boardId: boardOf(o), op: o.op, rec: o.store, id: o.id, data: o.data, prev: o.prev } }));
+  }
+  /** Transactions in the log, oldest first (optionally only those after `since`). */
+  async txs({ since = -Infinity } = {}) {
+    const rows = (await this.a.getAll('ops')).filter(r => r.ts > since).sort((a, b) => a.seq - b.seq), out = [], by = new Map();
+    for (const r of rows) {
+      let t = by.get(r.txId);
+      if (!t) { t = { txId: r.txId, ts: r.ts, actor: r.actor, label: r.label, origin: r.origin, ops: [] }; by.set(r.txId, t); out.push(t); }
+      t.ops.push({ op: r.op, store: r.rec, id: r.id, data: r.data, prev: r.prev });
+    }
+    return out;
+  }
+  /** Forget operations older than `before` (the log keeps 30 days). */
+  async pruneOps(before) {
+    const old = (await this.a.getAll('ops')).filter(r => r.ts < before);
+    if (old.length) await this.a.write(old.map(r => ({ store: 'ops', del: r.seq })));
+    return old.length;
+  }
+  /** Remove pictures that no card and no logged operation refers to any more. */
+  async gcAssets() {
+    const used = new Set(), scan = v => { const s = typeof v === 'string' ? v : JSON.stringify(v ?? null); for (const m of s.matchAll(/asset:([0-9a-f]{64})/g)) used.add(m[1]); };
+    for (const n of await this.a.getAll('nodes')) scan(n.content);
+    for (const r of await this.a.getAll('ops')) { scan(r.data); scan(r.prev); }
+    const gone = (await this.a.getAll('assets')).filter(a => !used.has(a.hash)).map(a => a.hash);
+    if (gone.length) { await this.a.write(gone.map(h => ({ store: 'assets', del: h }))); gone.forEach(h => this.last.delete('assets\0' + h)); }
+    return gone.length;
+  }
+  /** Every stored picture (hash -> { hash, mime, size, data }), for undo and history. */
+  async allAssets() { return new Map((await Promise.all((await this.a.getAll('assets')).map(decodeAsset))).map(a => [a.hash, a])); }
 
   async backups() { return (await this.a.getAll('backups')).sort((a, b) => b.ts - a.ts).map(({ key, ts, source, json }) => ({ key, ts, source, size: json.length })); }
   async backupState(key) { const b = (await this.a.getAll('backups')).find(x => x.key === key); return b ? JSON.parse(b.json) : null; }
