@@ -44,11 +44,24 @@ const NS = 'http://www.w3.org/2000/svg';
 function sv(tag, attrs = {}) { const e = document.createElementNS(NS, tag); for (const k in attrs) if (attrs[k] != null && attrs[k] !== '') e.setAttribute(k, attrs[k]); return e; }
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
-/* ---------- storage (IndexedDB, falls back to localStorage) ---------- */
+/* ---------- storage ----------
+   Browser: the v2 database "ideaspace" (app/js/store/*.js, loaded as ES modules by js/bridge.js).
+   On first start with v2, today's data (IndexedDB "saveme", or localStorage "saveme.v1") is migrated with a
+   backup first; the old data is left untouched until the person removes it (Settings › Your data).
+   If v2 storage can't be used (very old browser, or the person went back), the previous storage is used as before.
+   Windows app: boards.json through /api/state, unchanged in this step. */
+let v2ReadyResolve; const v2Ready = new Promise(res => { v2ReadyResolve = res; });
+window.__v2ready = api => v2ReadyResolve(api);
+if (window.__v2api) v2ReadyResolve(window.__v2api);
+const V1_FLAG = 'ideaspace.storage'; // 'v1' = the person went back to the previous storage
 const store = {
   db: null,
   desktop: false, // true when served by Ideaspace.exe: boards are kept in a file on the PC
   rev: 0,
+  v2: null,           // the v2 store, when in use
+  upgraded: null,     // backup key, set on the start that migrated
+  upgradeFailed: null,
+  migrating: false,
   async open() {
     if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) {
       try { const r = await fetch('/api/ping', { cache: 'no-store' }); if (r.ok && (await r.json()).app === 'saveme') { this.desktop = true; return; } } catch {}
@@ -60,6 +73,10 @@ const store = {
         r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
       });
     } catch (e) { this.db = null; }
+    if (localStorage.getItem(V1_FLAG) !== 'v1') {
+      try { const api = await Promise.race([v2Ready, new Promise((_, rej) => setTimeout(() => rej(new Error('v2 storage did not load')), 5000))]); this.v2 = await api.open(); this.v2api = api; }
+      catch (e) { console.warn('Using the previous storage:', e); this.v2 = null; }
+    }
     try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
   },
   async load() {
@@ -68,6 +85,24 @@ const store = {
       this.rev = +(r.headers.get('X-Rev') || 0);
       return r.status === 200 ? r.json() : null;
     }
+    if (this.v2) {
+      if (await this.v2.isV2()) return this.v2.load();
+      const old = await this.loadV1();
+      if (!old || typeof old.cards !== 'object' || !old.cards) { await this.v2.initEmpty(); return null; }
+      this.migrating = true;
+      try {
+        const r = await this.v2.migrate(old, { source: this.db ? 'indexeddb:saveme' : 'localStorage:saveme.v1', settings: v1Settings() });
+        this.upgraded = r.backupKey;
+        return await this.v2.load();
+      } catch (e) {
+        console.error('Upgrade to v2 storage failed; the previous storage stays in use.', e, e.cause);
+        this.upgradeFailed = e.message || String(e); this.v2 = null;
+        return old;
+      } finally { this.migrating = false; }
+    }
+    return this.loadV1();
+  },
+  async loadV1() {
     if (this.db) {
       return new Promise(res => {
         const q = this.db.transaction('kv').objectStore('kv').get('state');
@@ -83,6 +118,10 @@ const store = {
       this.rev = +(r.headers.get('X-Rev') || this.rev);
       return;
     }
+    if (this.v2) return this.v2.save(s);
+    return this.saveV1(s);
+  },
+  async saveV1(s) {
     if (this.db) {
       return new Promise((res, rej) => {
         const tx = this.db.transaction('kv', 'readwrite');
@@ -91,8 +130,20 @@ const store = {
       });
     }
     localStorage.setItem('saveme.v1', JSON.stringify(s));
-  }
+  },
+  /** Delete the previous storage's copy of the boards (only when the person asks, after the upgrade). */
+  async removeV1() {
+    if (this.db) await new Promise((res, rej) => { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete('state'); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+    localStorage.removeItem('saveme.v1');
+  },
+  async hasV1() { const s = await this.loadV1(); return !!(s && s.cards); },
 };
+// App settings kept in localStorage, copied into the v2 settings store when upgrading (the app keeps reading localStorage for now)
+function v1Settings() {
+  const o = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(ideaspace|saveme)\./.test(k) && k !== V1_FLAG && k !== 'saveme.v1') o[k] = localStorage.getItem(k); }
+  return o;
+}
 const bc = 'BroadcastChannel' in window ? new BroadcastChannel('saveme') : null;
 let S, saveTimer, saving = 0;
 /* Undo / redo: a snapshot of everything is kept before each burst of changes */

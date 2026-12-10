@@ -19,7 +19,8 @@ function showFatal(err, hint) {
 }
 window.addEventListener('error', e => { if (!started) showFatal(e.error || e.message); });
 window.addEventListener('unhandledrejection', e => { if (!started) showFatal(e.reason); });
-setTimeout(() => { if (!started) showFatal('Storage did not answer', 'Ideaspace couldn’t open its storage in this browser. Close other Ideaspace tabs or windows and press Try again.'); }, 8000);
+const storageWatch = () => { if (started) return; if (store.migrating) return setTimeout(storageWatch, 4000); showFatal('Storage did not answer', 'Ideaspace couldn’t open its storage in this browser. Close other Ideaspace tabs or windows and press Try again.'); };
+setTimeout(storageWatch, 8000); // a storage upgrade in progress gets more time
 
 /* ---------- boot ---------- */
 (async () => {
@@ -32,5 +33,6 @@ setTimeout(() => { if (!started) showFatal('Storage did not answer', 'Ideaspace 
     await saveNow();
     if (SAVE_MODE) initSaveView(); else { initApp(); afterStart(); }
     started = true;
+    if (!SAVE_MODE) setTimeout(storageNotices, 400);
   } catch (e) { console.error(e); showFatal(e); }
 })();

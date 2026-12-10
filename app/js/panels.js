@@ -62,7 +62,8 @@ function openSettings() {
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
       h('button', { class: 'btn', onclick: exportData }, '⬇ Export backup'),
       h('button', { class: 'btn', onclick: () => $('#importIn').click() }, '⬆ Import backup')),
-    h('p', { id: 'usage', style: 'font-size:12.5px;margin-top:10px' }));
+    h('p', { id: 'usage', style: 'font-size:12.5px;margin-top:10px' }),
+    storageSection());
   modal('Settings', body, [h('button', { class: 'btn pri', onclick: () => document.querySelector('.modal-bg').remove() }, 'Done')]);
   if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { const u = $('#usage'); if (u) u.textContent = `Storage used: ${(e.usage / 1048576).toFixed(1)} MB of ${(e.quota / 1048576 / 1024).toFixed(1)} GB available.`; });
 }
