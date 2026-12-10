@@ -1,0 +1,14 @@
+{
+  "name": "ideaspace-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Development tools for Ideaspace: the baseline browser test (and, later, the CLI and MCP server).",
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "baseline": "node test/baseline.js"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}
