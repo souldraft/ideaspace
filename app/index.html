@@ -470,6 +470,16 @@ body.dark .plink p{color:#bbb}body.dark #spaces .sadd,body.dark .sadd{background
 body.dark #startScreen{background:rgba(24,24,26,.97)}body.dark .stnote{background:#2f2620;border-color:#4a3a2c;color:#e5ddd3}body.dark .sttag,body.dark .stpersist,body.dark .stt small,body.dark .stfile{color:#b7b0a7}
 body.dark .strow,body.dark #backupNag{background:#2a2a2d;border-color:#3a3a3e;color:var(--ink)}body.dark .stx{color:#ccc}body.dark .stx:hover,body.dark .fmi:hover{background:#333337}
 body.dark .fmh span,body.dark .fmh p,body.dark .fmi span,body.dark .fmnote,body.dark .nbopt small,body.dark .nbnote{color:#b7b0a7}body.dark .nbopt:has(input:checked){background:#33261d}body.dark .fchip.st-error,body.dark .fchip.st-perm,body.dark .fchip.st-conflict{color:#ff9a6b}
+
+/* --- note headings --- */
+.card.note .nhead{display:block;width:100%;border:none;background:none;outline:none;padding:12px 16px 0;margin:0 0 -6px;font:inherit;font-weight:700;font-size:17px;line-height:1.3;color:inherit;letter-spacing:-.1px;box-sizing:border-box}
+.card.note .nhead::placeholder{color:rgba(0,0,0,.28);font-weight:600}
+.card.note .nhead:placeholder-shown{display:none}
+.card.note.sel .nhead:placeholder-shown,.card.note:focus-within .nhead:placeholder-shown{display:block}
+.card.note .nhead:focus-visible{box-shadow:inset 0 -2px 0 var(--accent)}
+body.dark .card.note .nhead{color:#24221f}
+.pnhead{display:block;width:100%;border:none;background:none;outline:none;font:inherit;font-weight:700;font-size:18px;padding:2px 0 4px;color:inherit}
+.pnhead:placeholder-shown{opacity:.5}
 </style>
 </head>
 <body>
@@ -711,7 +721,7 @@ function boardTree(exclude, root = curSpace) {
   return out;
 }
 function label(c) {
-  if (c.type === 'note') return (c.text || 'Empty note').split('\n')[0].slice(0, 80);
+  if (c.type === 'note') return (c.title || c.text || 'Empty note').split('\n')[0].slice(0, 80);
   if (c.type === 'link') return c.title || c.url;
   if (c.type === 'todo') return c.title || 'To-do list';
   if (c.type === 'board') return c.title || 'Untitled board';
@@ -1023,7 +1033,17 @@ function cardEl(c) {
   };
   if (c.type === 'note') {
     el.style.background = NOTE_COLORS[c.color] || '#fff';
-    const t = ta('text', 'Start typing…'), md = h('div', { class: 'md' }); el.append(t, md);
+    const t = ta('text', 'Start typing…'), md = h('div', { class: 'md' });
+    // Heading: one word, a title or a page name. Empty headings stay out of sight until the note is selected.
+    const hd = h('input', { class: 'nhead', placeholder: 'Heading', value: c.title || '', maxLength: 140, 'aria-label': 'Note heading', spellcheck: true });
+    hd.setAttribute('value', c.title || ''); // so slide thumbnails and pictures of the board show it too
+    hd.addEventListener('input', () => { c.title = hd.value; hd.setAttribute('value', hd.value); save(); queueDraw(); });
+    hd.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || (e.key === 'ArrowDown' && hd.selectionStart === hd.value.length)) { e.preventDefault(); t.focus(); t.setSelectionRange(0, 0); }
+      else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); hd.blur(); addChild(c.id); }
+    });
+    t.addEventListener('keydown', e => { if ((e.key === 'ArrowUp' || e.key === 'Backspace') && t.selectionStart === 0 && t.selectionEnd === 0 && (e.key === 'ArrowUp' || !t.value)) { if (e.key === 'Backspace' && t.value) return; e.preventDefault(); hd.focus(); hd.setSelectionRange(hd.value.length, hd.value.length); } });
+    el.append(hd, t, md);
     const mdUp = () => { const on = hasMd(c.text); el.classList.toggle('hasmd', on); md.innerHTML = on ? mdHtml(c.text) : ''; };
     mdUp(); t.addEventListener('input', mdUp);
   } else if (c.type === 'link') {
@@ -1109,6 +1129,7 @@ function select(id) {
   const prev = selected; selected = id;
   [prev, id].forEach(x => { if (!x) return; const el = canvas().querySelector(`.card[data-id="${x}"]`); if (!el) return; el.classList.toggle('sel', x === id); const tb = el.querySelector('.ctb'); tb && tb.remove(); if (x === id) el.append(toolbar(S.cards[x])); });
   renderStyle();
+  if ([prev, id].some(x => x && S.cards[x] && S.cards[x].type === 'note')) queueDraw();
 }
 function toolbar(c) {
   const tb = h('div', { class: 'ctb' });
@@ -2424,7 +2445,7 @@ async function exportPicture(fmt, scale) {
 function docBlocks(boardId, withSubs, depth = 0, seen = new Set()) {
   const out = []; if (seen.has(boardId)) return out; seen.add(boardId);
   const H = n => Math.min(depth + n, 4);
-  const has = c => c.type === 'note' || c.type === 'shape' ? !!(c.text || '').trim() : c.type === 'link' ? !!c.url : c.type === 'todo' ? !!(c.title || (c.items || []).some(i => (i.t || '').trim())) : c.type === 'image' ? !!c.src : c.type === 'board';
+  const has = c => c.type === 'note' ? !!((c.text || '').trim() || (c.title || '').trim()) : c.type === 'shape' ? !!(c.text || '').trim() : c.type === 'link' ? !!c.url : c.type === 'todo' ? !!(c.title || (c.items || []).some(i => (i.t || '').trim())) : c.type === 'image' ? !!c.src : c.type === 'board';
   const kids = children(boardId).filter(c => c.type !== 'draw' && c.type !== 'frame' && has(c));
   const ids = new Set(kids.map(c => c.id));
   const pos = c => ({ x: c.x || 0, y: c.y || 0, w: c.w || 200, h: c.h || 100 });
@@ -2440,6 +2461,7 @@ function docBlocks(boardId, withSubs, depth = 0, seen = new Set()) {
     if (c.type === 'note' || c.type === 'shape') {
       const lines = c.text.trim().split('\n'), titled = c.type === 'note' && lines.length > 1 && lines[0].trim().length <= 70 && /^[\p{Lu}\p{N}\p{Extended_Pictographic}•\-*#>]/u.test(lines.slice(1).join('\n').trim());
       b.head = lines[0].trim(); b.rest = lines.slice(1).join('\n').trim(); b.titled = titled;
+      if (c.type === 'note' && (c.title || '').trim()) { b.head = c.title.trim(); b.rest = c.text.trim(); b.titled = true; }
     } else if (c.type === 'link') { b.head = c.title || hostOf(c.url) || c.url; b.url = c.url; b.desc = (c.desc || '').trim(); b.rest = (c.text || '').trim(); b.img = c.img; }
     else if (c.type === 'todo') { b.head = c.title || 'To-do list'; b.items = (c.items || []).filter(i => (i.t || '').trim()); b.titled = true; }
     else if (c.type === 'image') { b.head = (c.text || '').trim(); b.img = c.src; }
@@ -2775,7 +2797,8 @@ function renderPage() {
     if (b.h) return doc.append(h('h' + Math.min(b.h, 4), { class: 'ph' }, b.text));
     const c = S.cards[b.id]; if (!c) return;
     let inner;
-    if (c.type === 'note' || c.type === 'shape') inner = area(c, 'text', 'Write something…');
+    if (c.type === 'note') { const ph = h('input', { class: 'pnhead', value: c.title || '', placeholder: 'Heading', maxLength: 140, 'aria-label': 'Note heading' }); ph.addEventListener('input', () => { c.title = ph.value; save(); }); inner = h('div', {}, ph, area(c, 'text', 'Write something…')); }
+    else if (c.type === 'shape') inner = area(c, 'text', 'Write something…');
     else if (c.type === 'todo') {
       const list = h('div', { class: 'ptodo' });
       const tt = h('input', { class: 'pti', value: c.title || '', placeholder: 'To-do list' }); tt.addEventListener('input', () => { c.title = tt.value; save(); });

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — note headings (branch feature/card-headings)
+- **Headings on notes.** Select a note and type a heading above its text: one word, a title or a page name. Enter jumps to the text, ↑ at the start of the text jumps back. Notes without a heading look exactly as before.
+- Headings show in search, Find (Ctrl+F), page view, slides and pictures of the board, and become the titles in Word, web page and Markdown exports.
+
 ## Unreleased — save location (branch feature/save-location)
 - **Choose where a board lives.** A new start screen (logo, “One board, two moods.”, a clear note that browser storage can be cleared) with **New board**, **Open file** and **How to use**, plus your recent boards. Click the logo to see it again.
 - **Boards in a file on your device** (Chrome and Edge): pick “A file on my device” when you make a board, or **Save to a file** later. Changes save to the `.ideaspace.json` file automatically. If the browser needs your permission again after a restart, a **Needs permission** chip asks with one click.
