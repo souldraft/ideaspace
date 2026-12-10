@@ -1,0 +1,448 @@
+// Ideaspace — page view, find, commands, tags, arrange, minimap, style, themes, history, sharing. Loaded as a classic script, in order, by index.html (all files share one global scope).
+/* ======================= 2.9.0: page view, find, commands, tags, arrange, minimap, style, themes, history, sharing ======================= */
+function goToRect(r, pad = 120, maxZoom = 1.2) {
+  if (!r) return; const w = $('#wrap');
+  zoom = Math.min(maxZoom, Math.max(0.2, Math.min(w.clientWidth / (r.w + pad * 2), (w.clientHeight - 40) / (r.h + pad * 2))));
+  sizeCanvas();
+  w.scrollLeft = Math.max(0, (r.x + r.w / 2) * zoom - w.clientWidth / 2); w.scrollTop = Math.max(0, (r.y + r.h / 2) * zoom - w.clientHeight / 2);
+}
+const cardText = c => [c.heading, c.sub, c.title, c.text, c.url, c.desc, ...(c.items || []).map(i => i.t)].filter(Boolean).join(' ');
+
+/* --- Theme and canvas background --- */
+const BG = { paper: '#f2f0ec', white: '#ffffff', grey: '#eceef1', blue: '#eef4fb', green: '#eef7ee', yellow: '#fbf8ea', pink: '#fbf1ef' };
+const BG_DARK = '#1c1c1e';
+if (localStorage.getItem('ideaspace.theme') === 'dark') document.body.classList.add('dark');
+function toggleTheme(on = !document.body.classList.contains('dark')) {
+  document.body.classList.toggle('dark', on); try { localStorage.setItem('ideaspace.theme', on ? 'dark' : 'light'); } catch {}
+  const b = $('#themeBtn'); if (b) b.textContent = on ? '☀️' : '🌙';
+  applyCanvasBg(); drawConns(); drawMinimap();
+}
+function applyCanvasBg() {
+  const b = (S.boardBg || {})[cur] || {}, cv = canvas(), dark = document.body.classList.contains('dark');
+  cv.style.backgroundColor = b.color && !dark ? BG[b.color] || '' : dark ? BG_DARK : '';
+  cv.dataset.pat = b.pat || 'dots';
+}
+function openBgPicker(anchor) {
+  const b = (S.boardBg || {})[cur] || {};
+  const set = (k, v) => { S.boardBg = S.boardBg || {}; S.boardBg[cur] = Object.assign({}, S.boardBg[cur], { [k]: v }); save(); applyCanvasBg(); pop.remove(); openBgPicker(anchor); };
+  const pop = popover(anchor, h('div', { class: 'bgpick' },
+    h('b', {}, 'Theme'),
+    h('div', { class: 'swrow' }, h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? '' : ' on'), onclick: () => { toggleTheme(false); pop.remove(); openBgPicker(anchor); } }, '☀️ Light'), h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? ' on' : ''), onclick: () => { toggleTheme(true); pop.remove(); openBgPicker(anchor); } }, '🌙 Dark')),
+    h('b', {}, 'Canvas background'),
+    h('div', { class: 'swrow' }, ...Object.entries(BG).map(([k, col]) => h('button', { class: 'sw' + ((b.color || 'paper') === k ? ' on' : ''), style: `background:${col}`, title: k, onclick: () => set('color', k) }))),
+    h('b', {}, 'Pattern'),
+    h('div', { class: 'swrow' }, ...[['dots', '∴ Dots'], ['grid', '# Grid'], ['lines', '☰ Lines'], ['none', '▢ Plain']].map(([k, t]) => h('button', { class: 'pbtn' + ((b.pat || 'dots') === k ? ' on' : ''), onclick: () => set('pat', k) }, t)))));
+}
+function popover(anchor, content) {
+  document.querySelectorAll('.pop').forEach(p => p.remove());
+  const pop = h('div', { class: 'pop float' }, content); document.body.append(pop);
+  const r = anchor ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2 };
+  const pr = pop.getBoundingClientRect();
+  pop.style.left = Math.max(8, Math.min(innerWidth - pr.width - 8, r.right - pr.width)) + 'px';
+  pop.style.top = (r.top > innerHeight / 2 ? r.top - pr.height - 8 : r.bottom + 8) + 'px';
+  setTimeout(() => { const off = e => { if (!pop.contains(e.target) && !(anchor && anchor.contains(e.target))) { pop.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); });
+  return pop;
+}
+
+/* --- Style panel (font, size, alignment, opacity, layers, actions) --- */
+const FONTS = { hand: 'var(--hand)', sans: 'inherit', mono: "ui-monospace,'Cascadia Code',Consolas,monospace", serif: "Georgia,'Times New Roman',serif" };
+let styleOff = localStorage.getItem('ideaspace.stylePanel') === 'off';
+const TEXT_COLORS = [['', 'Automatic (follows light / dark)'], ['#1f1d1a', 'Black'], ['#ffffff', 'White'], ['#6b6560', 'Grey'], ['#d93a2b', 'Red'], ['#e8661c', 'Orange'], ['#2f8a4c', 'Green'], ['#2563c9', 'Blue'], ['#7b4bc4', 'Purple']];
+function styleCard(el, c) {
+  if (c.op != null && c.op < 1) el.style.opacity = c.op;
+  if (c.tcolor && /^#[0-9a-f]{6}$/i.test(c.tcolor)) { el.style.setProperty('--tc', c.tcolor); el.classList.add('tcol'); }
+  if (!c.font && !c.tsize && !c.align) return;
+  el.querySelectorAll('textarea, .md, input:not([type=checkbox])').forEach(t => {
+    if (c.font) t.style.fontFamily = FONTS[c.font] || '';
+    if (c.tsize && c.type !== 'shape') t.style.fontSize = c.tsize + 'px';
+    if (c.align) t.style.textAlign = c.align;
+  });
+}
+function renderStyle() {
+  let p = $('#stylePanel'); const c = selected && S.cards[selected];
+  if (!c || styleOff || pageMode || msel.size) { if (p) p.remove(); return; }
+  const upd = (k, v) => { c[k] = v; save(); rerender(c.id); renderStyle(); };
+  const btn = (on, title, label, fn) => h('button', { class: 'pbtn' + (on ? ' on' : ''), title, onclick: fn }, label);
+  const text = ['note', 'shape', 'todo', 'link'].includes(c.type);
+  const sizes = c.type === 'shape' ? [['S', 14], ['M', 16], ['L', 24], ['XL', 36]] : [['S', 13], ['M', 15], ['L', 20], ['XL', 28]];
+  const curSize = c.type === 'shape' ? (c.fs || 16) : (c.tsize || 15);
+  const sib = () => children(cur).filter(k => k.type !== 'frame').sort((a, b) => (a.z || 0) - (b.z || 0));
+  const layer = how => { const l = sib(), i = l.indexOf(c);
+    if (how === 'front') c.z = ++maxZ; else if (how === 'back') c.z = Math.min(0, ...l.map(k => k.z || 0)) - 1;
+    else { const j = i + (how === 'up' ? 1 : -1); if (j < 0 || j >= l.length) return; const o = l[j]; [c.z, o.z] = [o.z || 0, c.z || 0]; if (c.z === o.z) c.z += how === 'up' ? 1 : -1; }
+    save(); render(); select(c.id); };
+  const body = h('div', { class: 'stbody' },
+    text ? h('div', { class: 'sts' }, h('label', {}, 'Font'), h('div', { class: 'strow' },
+      btn(c.font === 'hand' || (!c.font && c.sketch), 'Hand-drawn', '✎', () => upd('font', 'hand')), btn(!c.font && !c.sketch || c.font === 'sans', 'Normal', 'A', () => upd('font', 'sans')),
+      btn(c.font === 'mono', 'Code', '</>', () => upd('font', 'mono')), btn(c.font === 'serif', 'Serif', h('span', { style: 'font-family:Georgia' }, 'A'), () => upd('font', 'serif')))) : null,
+    text ? h('div', { class: 'sts' }, h('label', {}, 'Text size'), h('div', { class: 'strow' }, ...sizes.map(([t, v]) => btn(curSize === v, 'Text size ' + t, t, () => upd(c.type === 'shape' ? 'fs' : 'tsize', v))))) : null,
+    text || c.type === 'image' ? h('div', { class: 'sts' }, h('label', {}, 'Text colour'), h('div', { class: 'strow tcrow' },
+      ...TEXT_COLORS.map(([v, n]) => h('button', { class: 'tcsw' + ((c.tcolor || '') === v ? ' on' : '') + (v ? '' : ' auto'), title: n, 'aria-label': 'Text colour: ' + n, 'aria-pressed': String((c.tcolor || '') === v), style: v ? `--sw:${v}` : '', onclick: () => { if (v) upd('tcolor', v); else { delete c.tcolor; save(); rerender(c.id); renderStyle(); } } }, v ? '' : 'A')))) : null,
+    ['note', 'shape'].includes(c.type) ? h('div', { class: 'sts' }, h('label', {}, 'Align'), h('div', { class: 'strow' },
+      ...[['left', '⟸', 'Left'], ['center', '≡', 'Centre'], ['right', '⟹', 'Right']].map(([v, t, n]) => btn((c.align || (c.type === 'shape' && c.kind !== 'text' ? 'center' : 'left')) === v, n, t, () => upd('align', v))))) : null,
+    h('div', { class: 'sts' }, h('label', {}, 'Opacity ', h('span', { class: 'opv' }, Math.round((c.op ?? 1) * 100) + '%')),
+      h('input', { type: 'range', min: 10, max: 100, value: Math.round((c.op ?? 1) * 100), oninput(e) { c.op = e.target.value / 100; const el = canvas().querySelector(`.card[data-id="${c.id}"]`); if (el) el.style.opacity = c.op; e.target.previousElementSibling.querySelector('.opv').textContent = e.target.value + '%'; save(); } })),
+    c.type !== 'frame' ? h('div', { class: 'sts' }, h('label', {}, 'Layers'), h('div', { class: 'strow' },
+      btn(false, 'Send to back', '⤓', () => layer('back')), btn(false, 'Send backward', '↓', () => layer('down')), btn(false, 'Bring forward', '↑', () => layer('up')), btn(false, 'Bring to front', '⤒', () => layer('front')))) : null,
+    h('div', { class: 'sts' }, h('label', {}, 'Actions'), h('div', { class: 'strow' },
+      !['board', 'frame'].includes(c.type) ? btn(false, 'Duplicate (Ctrl+D)', '⧉', () => duplicateCard(c.id)) : null,
+      btn(false, 'Move to trash', '🗑', () => trashCard(c.id)),
+      btn(false, 'Copy a link to this card', '🔗', () => copyCardLink(c)),
+      btn(c.locked, c.locked ? 'Unlock' : 'Lock', c.locked ? '🔒' : '🔓', () => upd('locked', !c.locked)))));
+  const fresh = h('div', { id: 'stylePanel', class: 'float' }, h('div', { class: 'shead' }, h('b', {}, 'Style'), h('span', { class: 'scount' }, label(c).slice(0, 22)),
+    h('button', { class: 'sx', title: 'Hide the style panel (bring it back with 🎨 on the card toolbar)', onclick: () => { styleOff = true; localStorage.setItem('ideaspace.stylePanel', 'off'); renderStyle(); if (selected) rerender(selected); } }, '✕')), body);
+  fresh.addEventListener('pointerdown', e => e.stopPropagation());
+  p ? p.replaceWith(fresh) : $('main').append(fresh);
+}
+function duplicateCard(id) {
+  const c = S.cards[id]; if (!c || ['board', 'frame'].includes(c.type)) return;
+  checkpoint();
+  const n = JSON.parse(JSON.stringify(c)); n.id = uid(); n.x += 30; n.y += 30; n.z = ++maxZ; n.created = Date.now(); delete n.locked; S.cards[n.id] = n;
+  save(); render(); select(n.id);
+}
+function copyCardLink(c) {
+  const url = location.href.split('#')[0] + '#b=' + c.board + '&c=' + c.id;
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link copied — it opens this card in your Ideaspace on this device.'), () => ask('Copy this link', '', url));
+}
+
+/* --- Page view: the board as a document you can write in (every block is still a card) --- */
+let pageMode = false;
+function togglePage(on = !pageMode) {
+  pageMode = on; document.body.classList.toggle('pagemode', on); $('#pageBtn').classList.toggle('on', on);
+  $('#pageBtn').querySelector('.t').textContent = on ? 'Board' : 'Page';
+  if (on) { select(null); setMsel([]); renderPage(); } else { $('#pageView').hidden = true; render(); }
+  renderStyle(); drawMinimap();
+}
+function renderPage() {
+  const pv = $('#pageView'); pv.hidden = false; const keep = pv.scrollTop; pv.innerHTML = '';
+  const blocks = docBlocks(cur, false), doc = h('div', { class: 'pdoc' });
+  const grow2 = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+  const area = (c, key, ph, cls) => { const t = h('textarea', { class: cls || '', rows: 1, placeholder: ph, value: c[key] || '' }); t.addEventListener('input', () => { c[key] = t.value; grow2(t); save(); }); setTimeout(() => grow2(t)); if (c.locked) t.readOnly = true; return t; };
+  const isSpace = !!spaceById(cur);
+  const title = h('input', { class: 'ptitle', value: boardTitle(cur), placeholder: 'Untitled', readOnly: cur === 'unsorted' });
+  title.addEventListener('input', () => { if (isSpace) spaceById(cur).name = title.value; else if (S.cards[cur]) S.cards[cur].title = title.value; save(); renderCrumbs(); renderSpaces(); });
+  doc.append(title, h('div', { class: 'pmeta' }, `${plural(blocks.filter(b => b.card).length, 'block')} · Page view — every block is a card on the board. `, h('a', { href: '#', onclick: e => { e.preventDefault(); togglePage(false); } }, 'Back to the board')));
+  blocks.forEach(b => {
+    if (b.h === 1) return;
+    if (b.h) return doc.append(h('h' + Math.min(b.h, 4), { class: 'ph' }, b.text));
+    const c = S.cards[b.id]; if (!c) return;
+    let inner;
+    if (c.type === 'note') { const ph = h('input', { class: 'pnhead', value: c.title || '', placeholder: 'Heading', maxLength: 140, 'aria-label': 'Note heading' }); ph.addEventListener('input', () => { c.title = ph.value; save(); }); const ps = h('input', { class: 'pnsub', value: c.sub || '', placeholder: 'Sub-heading', maxLength: 300, 'aria-label': 'Sub-heading' }); ps.addEventListener('input', () => { c.sub = ps.value; save(); }); inner = h('div', {}, ph, ps, area(c, 'text', 'Write something…')); }
+    else if (c.type === 'shape') inner = area(c, 'text', 'Write something…');
+    else if (c.type === 'todo') {
+      const list = h('div', { class: 'ptodo' });
+      const tt = h('input', { class: 'pti', value: c.title || '', placeholder: 'To-do list' }); tt.addEventListener('input', () => { c.title = tt.value; save(); });
+      (c.items || []).forEach(it => { const cb = h('input', { type: 'checkbox', checked: !!it.d }), ti = h('input', { class: 'pit' + (it.d ? ' done' : ''), value: it.t || '' });
+        cb.addEventListener('change', () => { it.d = cb.checked; ti.classList.toggle('done', it.d); save(); }); ti.addEventListener('input', () => { it.t = ti.value; save(); });
+        list.append(h('label', { class: 'pitem' }, cb, ti)); });
+      const add = h('input', { class: 'pit add', placeholder: '+ Add a task' });
+      add.addEventListener('keydown', e => { if (e.key === 'Enter' && add.value.trim()) { (c.items = c.items || []).push({ id: uid(), t: add.value.trim(), d: false }); save(); renderPage(); setTimeout(() => { const a = $(`#pageView [data-id="${c.id}"] .pit.add`); a && a.focus(); }); } });
+      inner = h('div', {}, tt, list, add);
+    }
+    else if (c.type === 'link') inner = h('div', { class: 'plink' }, safeUrl(c.img) || /^data:image/.test(c.img || '') ? h('img', { src: c.img, alt: '', referrerPolicy: 'no-referrer', onerror() { this.remove(); } }) : null,
+      h('div', {}, h('div', { class: 'phost' }, hostOf(c.url)), h('a', { href: safeUrl(c.url) || '#', target: '_blank', rel: 'noopener' }, c.title || c.url), c.desc ? h('p', {}, c.desc) : null, area(c, 'text', 'Add a note…', 'small')));
+    else if (c.type === 'image') inner = h('figure', { class: 'pimg' }, h('img', { src: c.src, alt: '' }), area(c, 'text', 'Add a caption…', 'small'));
+    else if (c.type === 'board') inner = h('button', { class: 'pboard', onclick: () => openBoard(c.id) }, h('span', { class: 'pbi' }, c.icon || '📁'), h('b', {}, c.title || 'Untitled board'), h('span', {}, b.n ? plural(b.n, 'card') : 'empty'), h('span', { class: 'pgo' }, 'Open →'));
+    if (!inner) return;
+    if (c.type === 'link' || c.type === 'image') { const ph = h('input', { class: 'pnhead', value: c.heading || '', placeholder: 'Heading', maxLength: 140, 'aria-label': 'Card heading' }); ph.addEventListener('input', () => { c.heading = ph.value; save(); }); const ps = h('input', { class: 'pnsub', value: c.sub || '', placeholder: 'Sub-heading', maxLength: 300, 'aria-label': 'Sub-heading' }); ps.addEventListener('input', () => { c.sub = ps.value; save(); }); inner = h('div', {}, ph, ps, inner); }
+    const bg = c.type === 'note' && NOTE_COLORS[c.color] && c.color !== 'white' ? `background:${NOTE_COLORS[c.color]}` : '';
+    doc.append(h('div', { class: 'pblock t-' + c.type + (b.lvl ? ' branch' : ''), dataset: { id: c.id }, style: `--l:${b.lvl};${bg}` },
+      b.via ? h('span', { class: 'via' }, b.via) : null, inner,
+      h('button', { class: 'pshow', title: 'Show it on the board', onclick: () => { togglePage(false); setTimeout(() => { goToRect(rectOf(c.id), 260); select(c.id); }, 30); } }, '↗')));
+  });
+  const nb = h('input', { class: 'pnew', placeholder: 'Type and press Enter to add a note…   (start with [] for a to-do, or paste a link)' });
+  nb.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !nb.value.trim()) return;
+    const v = nb.value.trim(), kids = children(cur).filter(k => k.type !== 'draw');
+    const y = kids.length ? Math.max(...kids.map(k => { const r = rectOf(k.id); return r ? r.y + r.h : (k.y || 0) + 100; })) + 40 : 80;
+    const x = kids.length ? Math.min(...kids.filter(k => k.type !== 'frame').map(k => k.x || 0).concat([80])) : 80;
+    if (/^\[\s?\]/.test(v)) makeCard('todo', cur, { x, y, title: v.replace(/^\[\s?\]\s*/, '') || 'To-do list', items: [] });
+    else if (/^https?:\/\/\S+$/i.test(v)) { const c = makeCard('link', cur, { x, y, url: v, title: hostOf(v) }); fillPreview && fillPreview(c); }
+    else makeCard('note', cur, { x, y, text: v });
+    save(); render(); renderPage(); setTimeout(() => { const n = $('#pageView .pnew'); n && n.focus(); $('#pageView').scrollTop = 1e9; });
+  });
+  doc.append(nb);
+  pv.append(doc); pv.scrollTop = keep;
+}
+
+/* --- Find on this board (Ctrl+F) --- */
+function openFind() {
+  let bar = $('#findbar'); if (bar) return bar.querySelector('input').select();
+  const inp = h('input', { placeholder: 'Find on this board…' }), cnt = h('span', { class: 'fcnt' }); let hits = [], i = 0;
+  const clear = () => canvas().querySelectorAll('.hit, .hitnow').forEach(e => e.classList.remove('hit', 'hitnow'));
+  const show = () => {
+    cnt.textContent = hits.length ? `${i + 1} of ${hits.length}` : inp.value.trim() ? 'No match' : '';
+    canvas().querySelectorAll('.hitnow').forEach(e => e.classList.remove('hitnow')); if (!hits.length) return;
+    const el = canvas().querySelector(`.card[data-id="${hits[i]}"]`); if (el) el.classList.add('hitnow'); goToRect(rectOf(hits[i]), 280, 1);
+  };
+  const run = () => { clear(); const q = inp.value.trim().toLowerCase();
+    hits = q ? children(cur).filter(c => c.type !== 'draw' && (label(c) + ' ' + cardText(c)).toLowerCase().includes(q)).sort((a, b) => Math.round(a.y / 60) - Math.round(b.y / 60) || a.x - b.x).map(c => c.id) : [];
+    hits.forEach(id => { const el = canvas().querySelector(`.card[data-id="${id}"]`); if (el) el.classList.add('hit'); }); i = 0; show(); };
+  const step = d => { if (hits.length) { i = (i + d + hits.length) % hits.length; show(); } };
+  const close = () => { bar.remove(); clear(); };
+  inp.addEventListener('input', run);
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); } else if (e.key === 'Escape') close(); });
+  bar = h('div', { id: 'findbar', class: 'float' }, h('span', {}, '🔍'), inp, cnt, h('button', { class: 'fbtn', title: 'Previous (Shift+Enter)', onclick: () => step(-1) }, '▲'), h('button', { class: 'fbtn', title: 'Next (Enter)', onclick: () => step(1) }, '▼'), h('button', { class: 'fbtn', title: 'Close (Esc)', onclick: close }, '✕'));
+  $('main').append(bar); inp.focus();
+}
+
+/* --- Command palette (Ctrl+K) --- */
+function openPalette() {
+  if ($('#palette')) return;
+  const tool = t => () => { const b = document.querySelector(`.tool[data-tool="${t}"]`); b && b.click(); };
+  const cmds = [
+    ['📝', 'New note', tool('note'), 'N'], ['☑️', 'New to-do list', tool('todo')], ['🔗', 'New link', tool('link')], ['🗂', 'New board', tool('board')], ['🖼️', 'Add an image', tool('image')],
+    ['🏠', 'Start screen', () => openStart()], ['🗂', 'New board… (choose where to save it)', () => newBoardDialog()], ['📂', 'Open file… (.ideaspace.json)', () => openBoardFile()], ['💾', 'Save this board to a file…', () => saveBoardAs()], ['⬇️', 'Download this board (.ideaspace.json)', () => downloadBoardFile()],
+    ['🎞️', 'New slide', () => newSlide()], ['▶️', 'Present', () => present()], ['▦', 'Slides panel', () => toggleSlides()],
+    ['📄', 'Page view / board view', () => togglePage()], ['🔍', 'Find on this board', openFind, 'Ctrl+F'], ['#️⃣', 'Filter by tag', () => openTags($('#tagBtn'))],
+    ['⇩', 'Export (PDF, PNG, Word, Markdown…)', openExport], ['📤', 'Share this board as a link', shareBoard], ['🕘', 'Version history', openHistory],
+    ['▣', 'Group the selection', groupSelection, 'Ctrl+G'], ['🌳', 'Arrange the mind map (both sides)', () => arrangeSelected('both')], ['➡️', 'Arrange as a tree →', () => arrangeSelected('right')], ['⬇️', 'Arrange as a tree ↓', () => arrangeSelected('down')],
+    ['🌙', 'Dark mode on / off', () => toggleTheme()], ['🎨', 'Canvas background', () => openBgPicker($('#bgBtn'))], ['🗺', 'Minimap on / off', () => toggleMinimap()],
+    ['🖌️', 'Style panel on / off', () => { styleOff = !styleOff; localStorage.setItem('ideaspace.stylePanel', styleOff ? 'off' : 'on'); renderStyle(); }],
+    ['⤢', 'Zoom to fit', zoomFit], ['↶', 'Undo', undo, 'Ctrl+Z'], ['✨', 'Templates', () => $('#tplTool').click()], ['⚙️', 'Settings', openSettings], ['❓', 'How to use', openHowTo],
+    ...S.spaces.flatMap(sp => [['🗂', 'Go to ' + sp.name, () => openBoard(sp.id)], ...boardTree(null, sp.id).map(b => ['📁', 'Go to ' + b.title + '  ·  ' + sp.name, () => openBoard(b.id)])]),
+  ];
+  const inp = h('input', { placeholder: 'Type a command or a board name…' }), list = h('div', { class: 'plist' }); let shown = [], at = 0;
+  const draw = () => {
+    const words = inp.value.toLowerCase().split(/\s+/).filter(Boolean);
+    shown = cmds.filter(c => words.every(w => c[1].toLowerCase().includes(w))).slice(0, 60); at = Math.min(at, Math.max(0, shown.length - 1));
+    list.innerHTML = '';
+    shown.forEach((c, i) => list.append(h('button', { class: 'pitem2' + (i === at ? ' on' : ''), onmousemove: () => { if (at !== i) { at = i; draw(); } }, onclick: () => run(i) }, h('span', { class: 'pi' }, c[0]), h('span', {}, c[1]), c[3] ? h('kbd', {}, c[3]) : null)));
+    if (!shown.length) list.append(h('div', { class: 'pnone' }, 'Nothing found'));
+    const on = list.querySelector('.on'); on && on.scrollIntoView({ block: 'nearest' });
+  };
+  const close = () => bg.remove();
+  const run = i => { const c = shown[i]; if (!c) return; close(); setTimeout(c[2], 10); };
+  inp.addEventListener('input', () => { at = 0; draw(); });
+  inp.addEventListener('keydown', e => { e.stopPropagation();
+    if (e.key === 'ArrowDown') { e.preventDefault(); at = Math.min(shown.length - 1, at + 1); draw(); } else if (e.key === 'ArrowUp') { e.preventDefault(); at = Math.max(0, at - 1); draw(); }
+    else if (e.key === 'Enter') { e.preventDefault(); run(at); } else if (e.key === 'Escape') close(); });
+  const bg = h('div', { class: 'modal-bg', id: 'palette', onpointerdown: e => { if (e.target === bg) close(); } }, h('div', { class: 'palette' }, h('div', { class: 'pin' }, '⌘', inp), list, h('div', { class: 'phint' }, '↑ ↓ to choose · Enter to run · Esc to close')));
+  document.body.append(bg); draw(); inp.focus();
+}
+
+/* --- Tags: write #idea, #todo… in a card, then filter the board by tag --- */
+let tagFilter = null;
+const tagsOf = c => [...new Set((cardText(c).match(/(?:^|\s)#[\p{L}\p{N}_-]{1,30}/gu) || []).map(t => t.trim().slice(1).toLowerCase()))];
+function applyTagFilter() {
+  if (tagFilter && !children(cur).some(c => tagsOf(c).includes(tagFilter))) tagFilter = null;
+  canvas().querySelectorAll('.card').forEach(el => { const c = S.cards[el.dataset.id]; el.classList.toggle('dim', !!tagFilter && !!c && c.type !== 'frame' && !tagsOf(c).includes(tagFilter)); });
+  const b = $('#tagBtn'); if (b) { b.classList.toggle('on', !!tagFilter); b.querySelector('.t').textContent = tagFilter ? '#' + tagFilter : 'Tags'; }
+}
+function openTags(anchor) {
+  const counts = {}; children(cur).forEach(c => tagsOf(c).forEach(t => counts[t] = (counts[t] || 0) + 1));
+  const tags = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  if (!tags.length) return toast('No tags yet — write #idea, #todo, #later… in a note, then filter the board by them here.');
+  const pop = popover(anchor, h('div', { class: 'tagpick' }, h('b', {}, 'Show only cards tagged'),
+    h('div', { class: 'tagrow' }, ...tags.map(([t, n]) => h('button', { class: 'tag' + (tagFilter === t ? ' on' : ''), onclick: () => { tagFilter = tagFilter === t ? null : t; applyTagFilter(); pop.remove(); } }, '#' + t, h('small', {}, n)))),
+    tagFilter ? h('button', { class: 'pbtn', style: 'margin-top:8px', onclick: () => { tagFilter = null; applyTagFilter(); pop.remove(); } }, 'Show everything') : null));
+}
+
+/* --- Arrange: tidy connected ideas into a mind map or a tree --- */
+function arrangeSelected(mode) {
+  const id = selected || [...msel][0] || (() => { const ids = new Set(children(cur).map(c => c.id)); const k = Object.values(S.conns).find(k => ids.has(k.from) && ids.has(k.to)); return k && k.from; })();
+  if (!id) return toast('Connect some ideas first, then Arrange tidies them.');
+  arrangeMap(id, mode);
+}
+function arrangeMap(startId, mode = 'both') {
+  checkpoint();
+  const ids = new Set(children(cur).filter(c => !['frame', 'draw'].includes(c.type)).map(c => c.id)), nb = {};
+  ids.forEach(id => nb[id] = []);
+  Object.values(S.conns).forEach(k => { if (ids.has(k.from) && ids.has(k.to)) { nb[k.from].push(k.to); nb[k.to].push(k.from); } });
+  if (!nb[startId]) return;
+  const comp = new Set([startId]), st = [startId]; while (st.length) { const x = st.pop(); nb[x].forEach(n => { if (!comp.has(n)) { comp.add(n); st.push(n); } }); }
+  if (comp.size < 2) return toast('Connect some ideas first (drag a ⊕), then Arrange tidies them into a map.');
+  const outs = {}, ins = {}; comp.forEach(id => { outs[id] = 0; ins[id] = 0; });
+  Object.values(S.conns).forEach(k => { if (comp.has(k.from) && comp.has(k.to)) { outs[k.from]++; if (k.head !== 'none') ins[k.to]++; } });
+  const root = [...comp].sort((a, b) => ins[a] - ins[b] || outs[b] - outs[a] || nb[b].length - nb[a].length)[0];
+  const kids = {}, seen = new Set([root]), q = [root];
+  while (q.length) { const x = q.shift(); kids[x] = nb[x].filter(n => !seen.has(n)); kids[x].forEach(n => { seen.add(n); q.push(n); }); }
+  const R = id => rectOf(id) || { w: S.cards[id].w || 200, h: 60 }, down = mode === 'down';
+  Object.keys(kids).forEach(id => kids[id].sort((a, b) => down ? S.cards[a].x - S.cards[b].x : S.cards[a].y - S.cards[b].y));
+  const GAP = down ? 40 : 22, STEP = down ? 70 : 90, cross = id => down ? R(id).w : R(id).h, span = {};
+  const measure = id => { const ch = kids[id]; const s = ch.reduce((t, k) => t + measure(k), 0) + GAP * Math.max(0, ch.length - 1); return span[id] = Math.max(cross(id), s); };
+  const place = (id, main, top, dir) => {
+    const c = S.cards[id], r = R(id), ch = kids[id], chSpan = ch.reduce((t, k) => t + span[k], 0) + GAP * Math.max(0, ch.length - 1);
+    if (down) { c.x = Math.round(top + span[id] / 2 - r.w / 2); c.y = Math.round(main); } else { c.y = Math.round(top + span[id] / 2 - r.h / 2); c.x = Math.round(dir > 0 ? main : main - r.w); }
+    let t = top + (span[id] - chSpan) / 2;
+    ch.forEach(k => { place(k, down ? c.y + r.h + STEP : dir > 0 ? c.x + r.w + STEP : c.x - STEP, t, dir); t += span[k] + GAP; });
+  };
+  const rc = S.cards[root], rr = R(root), cx = rc.x + rr.w / 2, cy = rc.y + rr.h / 2;
+  if (mode === 'both') {
+    const ch = kids[root]; let left = ch.filter(k => S.cards[k].x + R(k).w / 2 < cx), right = ch.filter(k => !left.includes(k));
+    if (!left.length || !right.length) { const all = left.concat(right); right = all.filter((_, i) => i % 2 === 0); left = all.filter((_, i) => i % 2 === 1); }
+    [[right, 1], [left, -1]].forEach(([side, dir]) => {
+      side.forEach(measure); const total = side.reduce((t, k) => t + span[k], 0) + GAP * Math.max(0, side.length - 1); let t = cy - total / 2;
+      side.forEach(k => { place(k, dir > 0 ? rc.x + rr.w + STEP : rc.x - STEP, t, dir); t += span[k] + GAP; });
+    });
+  } else {
+    measure(root); place(root, down ? rc.y : rc.x, (down ? cx : cy) - span[root] / 2, 1);
+    if (down) { const dx = cx - (rc.x + rr.w / 2); comp.forEach(id => S.cards[id].x += Math.round(dx)); } else { const dy = cy - (rc.y + rr.h / 2); comp.forEach(id => S.cards[id].y += Math.round(dy)); }
+  }
+  const minX = Math.min(...[...comp].map(id => S.cards[id].x)), minY = Math.min(...[...comp].map(id => S.cards[id].y));
+  if (minX < 20 || minY < 20) comp.forEach(id => { S.cards[id].x += Math.max(0, 20 - minX); S.cards[id].y += Math.max(0, 20 - minY); });
+  Object.values(S.conns).forEach(k => { if (comp.has(k.from) && comp.has(k.to)) delete k.bend; });
+  save(); render(); select(root);
+  const rs = [...comp].map(rectOf).filter(Boolean); goToRect({ x: Math.min(...rs.map(r => r.x)), y: Math.min(...rs.map(r => r.y)), w: Math.max(...rs.map(r => r.x + r.w)) - Math.min(...rs.map(r => r.x)), h: Math.max(...rs.map(r => r.y + r.h)) - Math.min(...rs.map(r => r.y)) }, 60, 1);
+  toast(`Arranged ${comp.size} ideas`, 'Undo', () => undo());
+}
+
+/* --- Minimap --- */
+let mmOn = localStorage.getItem('ideaspace.minimap') === '1', mmBound = false, mmRaf = 0;
+function toggleMinimap(on = !mmOn) { mmOn = on; try { localStorage.setItem('ideaspace.minimap', on ? '1' : '0'); } catch {} const b = $('#mmBtn'); b && b.classList.toggle('on', on); drawMinimap(); }
+function drawMinimap() {
+  let m = $('#minimap');
+  if (!mmOn || pageMode || !S) { if (m) m.hidden = true; return; }
+  const W = 200, H = 130, dpr = devicePixelRatio || 1, wrap = $('#wrap');
+  if (!m) {
+    m = h('canvas', { id: 'minimap', title: 'Click or drag to move around the board' }); m.width = W * dpr; m.height = H * dpr; $('main').append(m);
+    const goto = e => { const t = m._t; if (!t) return; const r = m.getBoundingClientRect(); const x = (e.clientX - r.left - t.ox) / t.k + t.ux, y = (e.clientY - r.top - t.oy) / t.k + t.uy; wrap.scrollLeft = x * zoom - wrap.clientWidth / 2; wrap.scrollTop = y * zoom - wrap.clientHeight / 2; };
+    m.addEventListener('pointerdown', e => { e.preventDefault(); goto(e); const mv = ev => goto(ev), up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); });
+  }
+  if (!mmBound) { mmBound = true; wrap.addEventListener('scroll', () => { cancelAnimationFrame(mmRaf); mmRaf = requestAnimationFrame(drawMinimap); }); }
+  m.hidden = false;
+  const g = m.getContext('2d'), dark = document.body.classList.contains('dark');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const els = [...canvas().querySelectorAll('.card')];
+  const v = { x: wrap.scrollLeft / zoom, y: wrap.scrollTop / zoom, w: wrap.clientWidth / zoom, h: wrap.clientHeight / zoom };
+  const b = contentBounds() || v, ux = Math.min(b.x, v.x), uy = Math.min(b.y, v.y), uw = Math.max(b.x + b.w, v.x + v.w) - ux, uh = Math.max(b.y + b.h, v.y + v.h) - uy;
+  const k = Math.min((W - 12) / uw, (H - 12) / uh), ox = (W - uw * k) / 2, oy = (H - uh * k) / 2; m._t = { k, ox, oy, ux, uy };
+  const X = x => ox + (x - ux) * k, Y = y => oy + (y - uy) * k;
+  els.forEach(el => { const c = S.cards[el.dataset.id]; if (!c) return; const x = X(el.offsetLeft), y = Y(el.offsetTop), w = Math.max(2, el.offsetWidth * k), hh = Math.max(2, el.offsetHeight * k);
+    if (c.type === 'frame') { g.strokeStyle = c.kind === 'group' ? (c.color || '#9db8e0') : dark ? '#666' : '#bdb5aa'; g.lineWidth = 1; g.strokeRect(x, y, w, hh); return; }
+    g.fillStyle = c.type === 'note' ? (NOTE_COLORS[c.color] || '#ffffff') : c.type === 'board' ? (c.color || '#c9a678') : dark ? '#55555a' : '#d9d3cb'; g.fillRect(x, y, w, hh); });
+  g.strokeStyle = '#f15a24'; g.lineWidth = 1.5; g.strokeRect(X(v.x), Y(v.y), v.w * k, v.h * k);
+}
+
+/* --- Markdown in notes (shown when the note isn't being edited) --- */
+const hasMd = t => /(^|\n)\s*(#{1,3} |[-*] |\d+\. |\[[ xX]\] )|\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\(https?:/.test(t || '');
+function mdHtml(t) {
+  const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>').replace(/~~([^~]+)~~/g, '<s>$1</s>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, a, u) => `<a href="${u}" target="_blank" rel="noopener">${a}</a>`).replace(/(^|\s)(#[\p{L}\p{N}_-]{1,30})/gu, '$1<span class="tagx">$2</span>');
+  return (t || '').split('\n').map(l => {
+    let m;
+    if ((m = l.match(/^\s*(#{1,3}) (.*)/))) return `<div class="mh${m[1].length}">${inline(m[2])}</div>`;
+    if ((m = l.match(/^\s*(?:[-*] )?\[([ xX])\] (.*)/))) return `<div class="mli mchk${m[1] === ' ' ? '' : ' done'}"><span class="mbox">${m[1] === ' ' ? '' : '✓'}</span>${inline(m[2])}</div>`;
+    if ((m = l.match(/^(\s*)[-*•] (.*)/))) return `<div class="mli" style="margin-left:${m[1].length * 8}px"><span class="mdot">•</span>${inline(m[2])}</div>`;
+    if ((m = l.match(/^\s*(\d+)[.)] (.*)/))) return `<div class="mli"><span class="mdot">${m[1]}.</span>${inline(m[2])}</div>`;
+    return l.trim() ? `<div>${inline(l)}</div>` : '<div class="mgap"></div>';
+  }).join('');
+}
+
+/* --- YouTube links play inside the card (nothing loads from YouTube until you press play) --- */
+const ytId = u => { const m = (u || '').match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : null; };
+function ytBox(id) {
+  const box = h('div', { class: 'yt' }, h('img', { src: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload: sizeCanvas }),
+    h('button', { class: 'ytplay', title: 'Play here', onclick: e => { e.stopPropagation(); box.innerHTML = ''; box.append(h('iframe', { src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin' })); } }, '▶'));
+  return box;
+}
+
+/* --- Smart paste: lists become to-dos, tables become a grid, several links become several cards --- */
+function pasteTable(rows, x, y) {
+  checkpoint();
+  const cols = rows[0].length, W = 190, Hh = 64, ids = [];
+  rows.forEach((r, i) => r.forEach((cell, j) => { if (!cell.trim()) return; ids.push(makeCard('note', cur, { x: x + j * (W + 10), y: y + i * (Hh + 10), w: W, text: cell.trim(), color: i === 0 ? 'blue' : 'white' }).id); }));
+  const n = children(cur).filter(c => c.kind === 'group').length;
+  makeCard('frame', cur, { kind: 'group', title: 'Table', color: GROUP_COLORS[n % GROUP_COLORS.length], x: x - 24, y: y - 58, w: cols * (W + 10) + 38, h: rows.length * (Hh + 10) + 78 });
+  save(); render(); toast(`Pasted a table: ${rows.length} rows × ${cols} columns, in a group`);
+}
+
+/* --- Group templates: save a group and drop it in again --- */
+function saveGroupTemplate(g) {
+  const members = children(cur).filter(k => k.type !== 'frame' && k.type !== 'board').filter(k => { const r = rectOf(k.id); if (!r) return false; const cx = r.x + r.w / 2, cy = r.y + r.h / 2; return cx > g.x && cx < g.x + g.w && cy > g.y && cy < g.y + g.h; });
+  const ids = new Set(members.map(m => m.id));
+  const copy = c => { const n = JSON.parse(JSON.stringify(c)); n.board = '@root'; n.x -= g.x; n.y -= g.y; delete n.locked; return n; };
+  S.myTemplates.push({ id: uid(), kind: 'group', title: g.title || 'Group', icon: '▣', color: g.color, created: Date.now(), cards: [copy(g), ...members.map(copy)], conns: Object.values(S.conns).filter(k => ids.has(k.from) && ids.has(k.to)).map(k => JSON.parse(JSON.stringify(k))) });
+  save(); toast(`“${g.title || 'Group'}” saved — find it in ✨ Templates → Your templates.`);
+}
+function useGroupTemplate(t) {
+  if (cur === 'unsorted') { openBoard(curSpace); return setTimeout(() => useGroupTemplate(t), 50); }
+  checkpoint();
+  const v = viewCenter(), map = {}; t.cards.forEach(c => map[c.id] = uid());
+  t.cards.forEach(c => { const n = JSON.parse(JSON.stringify(c)); n.id = map[c.id]; n.board = cur; n.x = Math.max(0, Math.round(n.x + v.x - 100)); n.y = Math.max(0, Math.round(n.y + v.y - 80)); n.created = Date.now(); if (n.type !== 'frame') n.z = ++maxZ; S.cards[n.id] = n; });
+  t.conns.forEach(k => { const id = uid(); S.conns[id] = Object.assign(JSON.parse(JSON.stringify(k)), { id, from: map[k.from], to: map[k.to] }); });
+  save(); render(); toast(`“${t.title}” added`);
+}
+
+/* --- Version history: a snapshot every hour you work, kept for 30 days (on this device) --- */
+const HIST = {
+  db: null,
+  open() { return this.db || (this.db = new Promise((res, rej) => { const r = indexedDB.open('ideaspace-history', 1); r.onupgradeneeded = () => r.result.createObjectStore('snaps', { keyPath: 'key' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
+  async run(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('snaps', mode), req = fn(t.objectStore('snaps')); t.oncomplete = () => res(req && req.result); t.onerror = () => rej(t.error); }); },
+  put(s) { return this.run('readwrite', st => st.put(s)); }, all() { return this.run('readonly', st => st.getAll()); }, del(k) { return this.run('readwrite', st => st.delete(k)); },
+};
+let lastSnap = '';
+async function snapshot(force) {
+  if (!window.indexedDB || !S) return;
+  const key = new Date().toISOString().slice(0, force ? 19 : 13); if (!force && key === lastSnap) return; if (!force) lastSnap = key;
+  try {
+    await HIST.put({ key, t: Date.now(), json: JSON.stringify(S), cards: Object.values(S.cards).filter(alive).length, why: force || '' });
+    const all = (await HIST.all()).sort((a, b) => b.t - a.t), days = new Set();
+    for (const [i, s] of all.entries()) { const day = s.key.slice(0, 10), first = !days.has(day); days.add(day); if (i >= 36 && (!first || Date.now() - s.t > 30 * 864e5)) await HIST.del(s.key); }
+  } catch (e) { console.warn('history', e); }
+}
+async function openHistory() {
+  let snaps = [];
+  try { snaps = (await HIST.all()).sort((a, b) => b.t - a.t); } catch { return toast('History is not available in this browser.'); }
+  const list = h('div', { class: 'hist' });
+  if (!snaps.length) list.append(h('p', {}, 'No history yet — Ideaspace keeps a copy every hour you work, for 30 days.'));
+  const subtree = (cards, id) => { const out = new Set(), rec = p => Object.values(cards).forEach(c => { if (c.board === p && !out.has(c.id)) { out.add(c.id); rec(c.id); } }); rec(id); return out; };
+  snaps.forEach(s => {
+    const d = new Date(s.t);
+    const restoreBoard = async () => {
+      const snap = JSON.parse(s.json); if (!snap.cards) return;
+      await snapshot('before restoring a board');
+      const now = subtree(S.cards, cur), then = subtree(snap.cards, cur);
+      now.forEach(id => delete S.cards[id]); Object.keys(S.conns).forEach(k => { if (now.has(S.conns[k].from) || now.has(S.conns[k].to)) delete S.conns[k]; });
+      then.forEach(id => S.cards[id] = snap.cards[id]); Object.values(snap.conns || {}).forEach(k => { if (then.has(k.from) && then.has(k.to)) S.conns[k.id] = k; });
+      save(); render(); close(); toast(`“${boardTitle(cur)}” is back as it was on ${d.toLocaleString()}`, 'Undo', () => undo());
+    };
+    const restoreAll = async () => {
+      if (!confirm(`Put everything back as it was on ${d.toLocaleString()}? (A copy of how it is now is kept in the history.)`)) return;
+      await snapshot('before restoring everything'); S = migrate(JSON.parse(s.json)); await saveNow(); close(); route(); toast('Everything restored');
+    };
+    list.append(h('div', { class: 'hrow' }, h('div', {}, h('b', {}, d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })), h('small', {}, `${s.cards} cards${s.why ? ' · saved ' + s.why : ''}`)),
+      h('div', { class: 'hbtns' }, h('button', { class: 'btn', title: 'Bring back only the board you are on', onclick: restoreBoard }, 'Restore this board'), h('button', { class: 'btn', onclick: restoreAll }, 'Restore all'))));
+  });
+  const close = modal('🕘 Version history', h('div', {}, h('p', { style: 'margin-top:0' }, `A copy of everything is kept every hour you work, for 30 days, on this device. Restoring “${boardTitle(cur)}” only changes this board — and you can undo it.`), list),
+    [h('button', { class: 'btn pri', onclick: () => close() }, 'Done')]);
+}
+
+/* --- Share a board as a link: the board is packed inside the link — nothing is uploaded anywhere --- */
+const SHARE_BASE = 'https://souldraft.github.io/ideaspace/app/';
+const b64u = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
+async function shareBoard() {
+  if (cur === 'unsorted' || !children(cur).length) return toast('Open a board with something on it to share it.');
+  if (!window.CompressionStream) return toast('This browser can’t make share links — use ⇩ Export → Web page instead.');
+  let dropped = 0;
+  const cards = descendants(cur).map(id => S.cards[id]).filter(c => c && alive(c)).map(c => { const n = JSON.parse(JSON.stringify(c)); if (/^data:/.test(n.src || '')) { n.src = ''; dropped++; } if (/^data:/.test(n.img || '')) delete n.img; delete n.locked; return n; }).filter(c => !(c.type === 'image' && !c.src));
+  const ids = new Set(cards.map(c => c.id)), conns = Object.values(S.conns).filter(k => ids.has(k.from) && ids.has(k.to));
+  const data = new TextEncoder().encode(JSON.stringify({ v: 1, title: boardTitle(cur), root: cur, cards, conns }));
+  const packed = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+  const url = SHARE_BASE + '#share=' + b64u(packed);
+  const box = h('input', { class: 'inp', readOnly: true, value: url, onfocus() { this.select(); } });
+  const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link copied — paste it anywhere.'), () => { box.focus(); document.execCommand('copy'); toast('Link copied'); });
+  const close = modal('📤 Share “' + boardTitle(cur) + '”', h('div', {},
+    h('p', { style: 'margin-top:0' }, `The whole board (${plural(cards.length, 'card')}) is packed inside this link. Nothing is uploaded — whoever opens it gets their own copy to add to their Ideaspace.`),
+    box,
+    dropped ? h('p', { class: 'warn' }, `${plural(dropped, 'picture')} from your computer ${dropped === 1 ? 'is' : 'are'} left out to keep the link short. Use ⇩ Export → Web page to send pictures too.`) : null,
+    url.length > 30000 ? h('p', { class: 'warn' }, `This is a long link (${Math.round(url.length / 1000)}k characters). Some chat apps cut long links — if it doesn’t open, send ⇩ Export → Web page instead.`) : null),
+    [h('button', { class: 'btn', onclick: () => close() }, 'Close'), h('button', { class: 'btn pri', onclick: () => { copy(); } }, 'Copy link')]);
+}
+async function receiveShare(code) {
+  try {
+    const raw = await new Response(new Blob([unb64u(code)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    const d = JSON.parse(raw); if (!d || !Array.isArray(d.cards)) throw new Error('bad');
+    d.cards = d.cards.map(c => sanitizeCard(c)).filter(Boolean); d.conns = (Array.isArray(d.conns) ? d.conns : []).map(sanitizeConn).filter(Boolean); d.title = String(d.title || 'Shared board').slice(0, 200);
+    const add = () => {
+      const space = curSpace || firstSpace(), b = makeCard('board', space, Object.assign({ title: d.title || 'Shared board', icon: '📨' }, freeSpot(space))), map = { [d.root]: b.id };
+      d.cards.forEach(c => map[c.id] = uid());
+      d.cards.forEach(c => { const n = Object.assign({}, c, { id: map[c.id], board: map[c.board] || b.id, created: Date.now() }); S.cards[n.id] = n; maxZ = Math.max(maxZ, n.z || 0); });
+      (d.conns || []).forEach(k => { if (map[k.from] && map[k.to]) { const id = uid(); S.conns[id] = Object.assign({}, k, { id, from: map[k.from], to: map[k.to] }); } });
+      save(); close(); openBoard(b.id); setTimeout(() => { zoomFit(); toast(`“${d.title}” added to your Ideaspace`); }, 120);
+    };
+    const close = modal('📨 A board was shared with you', h('p', {}, `“${d.title || 'Shared board'}” — ${plural(d.cards.length, 'card')}. Add a copy to your Ideaspace? It stays on this device.`),
+      [h('button', { class: 'btn', onclick: () => close() }, 'No thanks'), h('button', { class: 'btn pri', onclick: add }, 'Add to my Ideaspace')]);
+  } catch (e) { console.warn(e); toast('That share link is broken or incomplete.'); }
+}

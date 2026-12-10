@@ -1,0 +1,245 @@
+// Ideaspace — constants, storage, model and UI helpers. Loaded as a classic script, in order, by index.html (all files share one global scope).
+'use strict';
+/* ---------- constants ---------- */
+const NOTE_COLORS = {white:'#ffffff',yellow:'#fff4bf',green:'#def3d4',blue:'#dbe9fd',pink:'#fde0e3',purple:'#ebe2fc'};
+const TILE_COLORS = ['#c9a678','#efd8b6','#e2d6c6','#4f7df3','#7fb77e','#e9a6b3','#a88de2','#f0b44c','#5fc3c0','#b9b5b0'];
+const ICONS = ['🧩','🖌️','📐','🏗️','⚙️','💡','📁','🎨','📚','🔧','🧠','🚀','📷','🎵','🛒','✈️','🏠','💼','📝','⭐','❤️','🌿','☕','🎯','📊','🔌','♾️','🙂','🗂️','🧱','🛠️','🌍'];
+const GITHUB_USER = 'souldraft';
+const LINKS = {
+  github: `https://github.com/${GITHUB_USER}?tab=repositories`,
+  repo: `https://github.com/${GITHUB_USER}/ideaspace`,
+  support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
+};
+const APP_VERSION = '2.9.2';
+const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
+const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
+const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];
+const LINE_COLORS = ['#5d5953', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
+// Tip the developer: UPI payment details shown in the "Buy me a chai" window
+const TIP = { upi: 'shivaabhi7796-6@okicici', name: 'Ideaspace Developer', amounts: [20, 50, 100, 200, 300] };
+// Support: leave empty to send messages as GitHub issues; put an email address here to send by email instead
+const SUPPORT_EMAIL = '';
+const P = new URLSearchParams(location.search);
+const SAVE_MODE = P.has('save');
+const BASE = location.href.split(/[?#]/)[0];
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const k in props) {
+    const v = props[k];
+    if (v == null) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'dataset') Object.assign(el.dataset, v);
+    else if (k in el) el[k] = v;
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  return el;
+}
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : null;
+const NS = 'http://www.w3.org/2000/svg';
+function sv(tag, attrs = {}) { const e = document.createElementNS(NS, tag); for (const k in attrs) if (attrs[k] != null && attrs[k] !== '') e.setAttribute(k, attrs[k]); return e; }
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+
+/* ---------- storage (IndexedDB, falls back to localStorage) ---------- */
+const store = {
+  db: null,
+  desktop: false, // true when served by Ideaspace.exe: boards are kept in a file on the PC
+  rev: 0,
+  async open() {
+    if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) {
+      try { const r = await fetch('/api/ping', { cache: 'no-store' }); if (r.ok && (await r.json()).app === 'saveme') { this.desktop = true; return; } } catch {}
+    }
+    try {
+      this.db = await new Promise((res, rej) => {
+        const r = indexedDB.open('saveme', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      });
+    } catch (e) { this.db = null; }
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+  },
+  async load() {
+    if (this.desktop) {
+      const r = await fetch('/api/state', { cache: 'no-store', headers: { 'X-SaveMe': '1' } });
+      this.rev = +(r.headers.get('X-Rev') || 0);
+      return r.status === 200 ? r.json() : null;
+    }
+    if (this.db) {
+      return new Promise(res => {
+        const q = this.db.transaction('kv').objectStore('kv').get('state');
+        q.onsuccess = () => res(q.result || null); q.onerror = () => res(null);
+      });
+    }
+    try { return JSON.parse(localStorage.getItem('saveme.v1')); } catch { return null; }
+  },
+  async save(s) {
+    if (this.desktop) {
+      const r = await fetch('/api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-SaveMe': '1' }, body: JSON.stringify(s) });
+      if (!r.ok) throw new Error('save failed');
+      this.rev = +(r.headers.get('X-Rev') || this.rev);
+      return;
+    }
+    if (this.db) {
+      return new Promise((res, rej) => {
+        const tx = this.db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(s, 'state');
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+      });
+    }
+    localStorage.setItem('saveme.v1', JSON.stringify(s));
+  }
+};
+const bc = 'BroadcastChannel' in window ? new BroadcastChannel('saveme') : null;
+let S, saveTimer, saving = 0;
+/* Undo / redo: a snapshot of everything is kept before each burst of changes */
+const UNDO = [], REDO = [];
+let lastJSON = null, burst = false;
+function updUndo() { const u = $('#undoBtn'), r = $('#redoBtn'); if (u) u.disabled = !UNDO.length; if (r) r.disabled = !REDO.length; }
+function save() {
+  if (!burst && lastJSON != null) { UNDO.push(lastJSON); REDO.length = 0; burst = true; trimUndo(); updUndo(); }
+  clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); refreshSlides();
+}
+function checkpoint() { if (burst) saveNow(); } // each click or shortcut starts a new undo step
+function trimUndo() { let total = UNDO.reduce((n, x) => n + x.length, 0); while (UNDO.length > 60 || (total > 6e7 && UNDO.length > 1)) total -= UNDO.shift().length; }
+function undo() { const prev = UNDO.pop(); if (prev == null) return; REDO.push(JSON.stringify(S)); S = JSON.parse(prev); afterHistory(); }
+function redo() { const next = REDO.pop(); if (next == null) return; UNDO.push(JSON.stringify(S)); S = JSON.parse(next); afterHistory(); }
+function afterHistory() { burst = false; selected = null; selConn = null; saveNow(); updUndo(); route(true); }
+async function saveNow() {
+  clearTimeout(saveTimer); saveTimer = null; burst = false;
+  lastJSON = JSON.stringify(S);
+  saving++;
+  try { await store.save(S); bc && bc.postMessage('changed'); snapshot(); if (typeof scheduleFileWrites === 'function' && !SAVE_MODE) scheduleFileWrites(); }
+  catch (e) { toast('Could not save — storage may be full. Export a backup in Settings.'); }
+  finally { saving--; }
+}
+
+function seed() {
+  const s = { cards: {}, conns: {}, spaces: [{ id: 'home', name: 'Space 1' }], v: 2, lastSave: 'unsorted' };
+  const add = c => { c.id = c.id || uid(); c.z = 1; c.created = Date.now(); s.cards[c.id] = c; return c; };
+  add({ type: 'note', board: 'home', x: 70, y: 60, w: 300, color: 'yellow', text: '👋 Welcome to Ideaspace!\n\nCollect links, notes, to-dos and images on boards. Connect ideas into mind maps with the ⊕ handle, draw with shapes and the pen, and turn frames into slides with ▶ Present.\n\nOpen ⚙ Settings to get the 📌 Ideaspace button for your bookmarks bar.' });
+  add({ type: 'board', board: 'home', x: 430, y: 70, w: 180, title: 'Ideas', icon: '💡', color: '#efd8b6' });
+  add({ type: 'board', board: 'home', x: 650, y: 70, w: 180, title: 'Inspiration', icon: '🎨', color: '#c9a678' });
+  add({ type: 'todo', board: 'home', x: 430, y: 290, w: 300, title: 'Getting started', items: [
+    { id: uid(), t: 'Drag the 📌 Ideaspace button to my bookmarks bar (⚙)', d: false },
+    { id: uid(), t: 'Try a template (right toolbar)', d: false },
+    { id: uid(), t: 'Save a web page into a board', d: false },
+    { id: uid(), t: 'Drag a card onto a board to move it', d: false }] });
+  add({ type: 'link', board: 'home', x: 70, y: 330, w: 300, url: 'https://developer.mozilla.org/', title: 'MDN Web Docs', text: 'Example link card' });
+  return s;
+}
+
+/* ---------- model helpers ---------- */
+/* Spaces are top-level workspaces (the tabs along the bottom). Each space id is the root board of its own tree. */
+const spaceById = id => (S.spaces || []).find(sp => sp.id === id);
+const isRoot = id => id === 'unsorted' || !!spaceById(id);
+const firstSpace = () => S.spaces[0].id;
+const isBoardId = id => isRoot(id) || (S.cards[id] && S.cards[id].type === 'board');
+function alive(c) { let p = c, guard = 0; while (p && guard++ < 100) { if (p.trashed) return false; if (isRoot(p.board)) return true; p = S.cards[p.board]; } return false; }
+const children = id => Object.values(S.cards).filter(c => c.board === id && !c.trashed);
+function boardTitle(id) { const sp = spaceById(id); return sp ? sp.name : id === 'unsorted' ? 'Unsorted' : (S.cards[id] && S.cards[id].title) || 'Untitled board'; }
+function path(id) {
+  const out = []; let c = id, g = 0;
+  while (c && !isRoot(c) && g++ < 100) { out.unshift(c); c = S.cards[c] && S.cards[c].board; }
+  if (c === 'unsorted') out.unshift(curSpace, 'unsorted'); else out.unshift(spaceById(c) ? c : firstSpace());
+  return out;
+}
+function countText(id) { const k = children(id); const b = k.filter(c => c.type === 'board').length, n = k.length - b; const p = []; if (b) p.push(b + (b === 1 ? ' board' : ' boards')); if (n || !b) p.push(n + (n === 1 ? ' card' : ' cards')); return p.join(', '); }
+function descendants(id) { const out = []; for (const c of Object.values(S.cards)) if (c.board === id) { out.push(c.id); out.push(...descendants(c.id)); } return out; }
+function boardTree(exclude, root = curSpace) {
+  const out = [];
+  const rec = (pid, d) => children(pid).filter(c => c.type === 'board' && c.id !== exclude).sort((a, b) => (a.title || '').localeCompare(b.title || '')).forEach(c => { out.push({ id: c.id, title: c.title || 'Untitled board', depth: d }); rec(c.id, d + 1); });
+  rec(root, 1);
+  return out;
+}
+function label(c) {
+  if (c.type === 'note') return (c.title || c.text || 'Empty note').split('\n')[0].slice(0, 80);
+  if (c.type === 'link') return (c.heading ? c.heading + ' · ' : '') + (c.title || c.url);
+  if (c.type === 'todo') return c.title || 'To-do list';
+  if (c.type === 'board') return c.title || 'Untitled board';
+  if (c.type === 'image') return c.heading || c.text || 'Image';
+  if (c.type === 'shape') return (c.text || c.kind).split('\n')[0].slice(0, 80);
+  if (c.type === 'frame') return c.title || 'Frame';
+  if (c.type === 'draw') return 'Drawing';
+  return c.type;
+}
+const ICON_OF = { note: '📝', link: '🔗', todo: '☑️', board: '🗂️', image: '🖼️', shape: '⬜', frame: '🖼', draw: '✏️' };
+function freeSpot(board, skip) {
+  const others = children(board).filter(c => c.id !== skip);
+  for (let row = 0; row < 200; row++) for (let col = 0; col < 4; col++) {
+    const x = 60 + col * 330, y = 60 + row * 230;
+    if (!others.some(o => Math.abs(o.x - x) < 310 && Math.abs(o.y - y) < 200)) return { x, y };
+  }
+  return { x: 60, y: 60 };
+}
+let maxZ = 1;
+function makeCard(type, board, props = {}) {
+  const c = Object.assign({ id: uid(), type, board, w: { board: 180, shape: 200, frame: 960, draw: 100 }[type] || 280, created: Date.now() }, props);
+  if (type === 'shape' && props.kind === 'text' && props.w == null) c.w = 240;
+  if (type === 'frame' && c.h == null) c.h = 540;
+  if (c.x == null) Object.assign(c, freeSpot(board));
+  c.z = ++maxZ;
+  if (type === 'board') { c.title = c.title || ''; c.icon = c.icon || ICONS[Math.floor(Math.random() * ICONS.length)]; c.color = c.color || TILE_COLORS[Math.floor(Math.random() * TILE_COLORS.length)]; }
+  if (type === 'todo') c.items = c.items || [];
+  if (type === 'note') c.color = c.color || 'white';
+  if (type === 'shape') { c.kind = c.kind || 'rect'; if (c.h == null) c.h = c.kind === 'diamond' ? 130 : 100; if (c.sketch == null) c.sketch = true; c.stroke = c.stroke || INK[0]; c.fill = c.fill || 'none'; c.fs = c.fs || (c.kind === 'text' ? 20 : 16); }
+  if (type === 'frame') { const fr = framesOf(board); c.order = c.order || fr.reduce((m, f) => Math.max(m, f.order || 0), 0) + 1; c.title = c.title != null ? c.title : 'Slide ' + (fr.length + 1); }
+  S.cards[c.id] = c;
+  return c;
+}
+
+/* ---------- UI helpers ---------- */
+let toastT;
+function toast(msg, action, fn) {
+  const t = $('#toast'); t.innerHTML = '';
+  t.append(h('span', {}, msg));
+  if (action) t.append(h('button', { onclick: () => { fn(); t.classList.remove('show'); } }, action));
+  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 4500);
+}
+function modal(title, body, actions = []) {
+  const bg = h('div', { class: 'modal-bg' });
+  const close = () => { bg.remove(); document.removeEventListener('keydown', esc); };
+  const esc = e => { if (e.key === 'Escape') close(); };
+  bg.addEventListener('pointerdown', e => { if (e.target === bg) close(); });
+  bg.append(h('div', { class: 'modal' }, h('h3', {}, title), body, actions.length ? h('div', { class: 'mact' }, actions) : null));
+  document.body.append(bg); document.addEventListener('keydown', esc);
+  return close;
+}
+function ask(title, placeholder, value = '') {
+  return new Promise(res => {
+    const inp = h('input', { class: 'inp', value, placeholder });
+    let close;
+    const done = v => { close(); res(v); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(inp.value.trim()); });
+    close = modal(title, inp, [h('button', { class: 'btn', onclick: () => done(null) }, 'Cancel'), h('button', { class: 'btn pri', onclick: () => done(inp.value.trim()) }, 'OK')]);
+    setTimeout(() => { inp.focus(); inp.select(); }, 30);
+  });
+}
+function grow(ta) { if (ta.classList.contains('nhead') || ta.classList.contains('nsub')) { ta.style.height = ''; if (!CSS.supports('field-sizing', 'content') && ta.offsetParent) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; } return queueDraw(); } ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; queueDraw(); }
+function resizeImage(file, max = 1400) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onerror = rej;
+    r.onload = () => {
+      const img = new Image();
+      img.onerror = rej;
+      img.onload = () => {
+        if (file.type === 'image/gif' || file.type === 'image/svg+xml') return res(r.result);
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+        res(cv.toDataURL('image/jpeg', 0.86));
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+function bookmarkletCode() {
+  const base = BASE.replace(/'/g, '%27');
+  // Reads the page's title, preview picture (og:image) and description, then opens the Save window.
+  return `javascript:(function(){var d=document,E=encodeURIComponent,q=function(s){var e=d.querySelector(s);return e?(e.getAttribute('content')||''):''};var i=q('meta[property="og:image"]')||q('meta[property="og:image:url"]')||q('meta[name="twitter:image"]')||q('meta[name="twitter:image:src"]');try{if(i)i=new URL(i,location.href).href}catch(x){i=''}var ds=q('meta[property="og:description"]')||q('meta[name="description"]')||q('meta[name="twitter:description"]');if(!ds){var p=d.querySelector('article p,main p,p');ds=p?p.innerText:''}var u='${base}?save=1&url='+E(location.href)+'&title='+E(d.title||q('meta[property="og:title"]'))+'&text='+E(String(getSelection()).slice(0,1500))+'&img='+E(i.slice(0,1500))+'&desc='+E(ds.slice(0,500));var w=window.open(u,'saveme','width=460,height=700,left='+Math.max(0,screen.width-500)+',top=60');if(!w)location.href=u;})();`;
+}

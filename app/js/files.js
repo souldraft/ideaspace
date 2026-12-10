@@ -1,0 +1,369 @@
+// Ideaspace — where boards are saved: board files, file-backed boards, start screen, backup reminder. Loaded as a classic script, in order, by index.html (all files share one global scope).
+/* =====================================================================
+   WHERE BOARDS ARE SAVED — board files (.ideaspace.json), boards that live in a file on your device,
+   the start screen, the New board dialog, the save-status chip and the backup reminder.
+   S stays the one source of truth (in this browser, or in the Windows app's boards.json); a file-backed
+   board is mirrored to its file a moment after each change.
+   ===================================================================== */
+const TAGLINE = 'One board, two moods.';
+// Other taglines to choose from: "Think tidy. Think wild. Same board." / "Focus when you need it. Wander when you don't."
+const BOARD_FORMAT = 'ideaspace-board', BOARD_VERSION = 1;
+const FS_OK = typeof window.showSaveFilePicker === 'function' && typeof window.showOpenFilePicker === 'function';
+const FILE_TYPES = [{ description: 'Ideaspace board', accept: { 'application/json': ['.json'] } }];
+
+/* --- The board file: one board and everything inside it --- */
+function boardFilePayload(rootId) {
+  const root = S.cards[rootId];
+  const cards = descendants(rootId).map(id => S.cards[id]).filter(c => c && !c.trashed && alive(c)).map(c => JSON.parse(JSON.stringify(c)));
+  const ids = new Set(cards.map(c => c.id)), conns = Object.values(S.conns).filter(k => ids.has(k.from) && ids.has(k.to)).map(k => JSON.parse(JSON.stringify(k)));
+  const bg = {}; [rootId, ...cards.filter(c => c.type === 'board').map(c => c.id)].forEach(id => { if (S.boardBg && S.boardBg[id]) bg[id] = S.boardBg[id]; });
+  return { format: BOARD_FORMAT, version: BOARD_VERSION, app: 'Ideaspace ' + APP_VERSION, title: boardTitle(rootId), icon: root && root.icon || '', color: root && root.color || '', root: rootId, cards, conns, view: { bg } };
+}
+const payloadText = p => JSON.stringify(Object.assign({ saved: new Date().toISOString() }, p), null, 1);
+function hashOf(p) { const s = JSON.stringify([p.title, p.icon, p.color, p.cards, p.conns, p.view]); let h1 = 2166136261; for (let i = 0; i < s.length; i++) { h1 ^= s.charCodeAt(i); h1 = Math.imul(h1, 16777619); } return (h1 >>> 0).toString(36) + ':' + s.length; }
+
+/* Reads a board file. Never throws: returns { data } or { error } with words a person can act on. */
+function parseBoardFile(text, name = 'This file') {
+  let d;
+  try { d = JSON.parse(text); } catch { return { error: `${name} is damaged or isn’t an Ideaspace board (it isn’t valid JSON). Nothing was changed.` }; }
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return { error: `${name} isn’t an Ideaspace board. Nothing was changed.` };
+  if (d.cards && !Array.isArray(d.cards) && typeof d.cards === 'object' && Array.isArray(d.spaces)) return { error: `${name} is a full Ideaspace backup, not a single board. Use ⚙ Settings → Import backup to restore it.` };
+  if (d.format != null && d.format !== BOARD_FORMAT) return { error: `${name} isn’t an Ideaspace board (unknown format). Nothing was changed.` };
+  if (typeof d.version === 'number' && d.version > BOARD_VERSION) return { error: `${name} was saved by a newer Ideaspace (board format ${d.version}). Update Ideaspace to open it — the file was not changed.` };
+  if (!Array.isArray(d.cards) || !ID_RE.test(String(d.root || ''))) return { error: `${name} is missing its cards. It may be damaged. Nothing was changed.` };
+  const cards = d.cards.map(sanitizeCard).filter(Boolean);
+  const ids = new Set(cards.map(c => c.id).concat(d.root));
+  const kept = cards.filter(c => ids.has(c.board) && c.id !== d.root);
+  const keptIds = new Set(kept.map(c => c.id));
+  const conns = (Array.isArray(d.conns) ? d.conns : []).map(sanitizeConn).filter(k => k && keptIds.has(k.from) && keptIds.has(k.to));
+  const bg = {}; if (d.view && d.view.bg && typeof d.view.bg === 'object') for (const [k, v] of Object.entries(d.view.bg)) if (ids.has(k) && v && typeof v === 'object') bg[k] = { color: typeof v.color === 'string' ? v.color.slice(0, 20) : undefined, pat: typeof v.pat === 'string' ? v.pat.slice(0, 10) : undefined };
+  return { data: { title: String(d.title || 'Untitled board').slice(0, 200), icon: typeof d.icon === 'string' ? d.icon.slice(0, 8) : '', color: safeColor(d.color) || '', root: d.root, cards: kept, conns, bg, skipped: d.cards.length - kept.length } };
+}
+
+/* Puts a parsed board into S as a new board. Ids are kept when they are free (so a file keeps the same ids). */
+function addBoardFromData(d, parent, rootId) {
+  const clash = id => !!S.cards[id] || isRoot(id);
+  const map = {};
+  map[d.root] = rootId || (clash(d.root) ? uid() : d.root);
+  d.cards.forEach(c => { map[c.id] = clash(c.id) || Object.values(map).includes(c.id) ? uid() : c.id; });
+  let b = S.cards[map[d.root]];
+  if (!b) b = makeCard('board', parent, Object.assign({ id: map[d.root], title: d.title, icon: d.icon || '📄', color: d.color || undefined }, freeSpot(parent)));
+  d.cards.forEach(c => { const n = Object.assign({}, c, { id: map[c.id], board: map[c.board] || b.id }); S.cards[n.id] = n; maxZ = Math.max(maxZ, n.z || 0); });
+  d.conns.forEach(k => { const id = S.conns[k.id] ? uid() : k.id; S.conns[id] = Object.assign({}, k, { id, from: map[k.from], to: map[k.to] }); });
+  for (const [k, v] of Object.entries(d.bg || {})) if (map[k]) { S.boardBg[map[k]] = v; }
+  return b.id;
+}
+/* Replaces what is inside a board with a file's version (one Undo brings yours back). */
+function replaceBoardFromData(boardId, d) {
+  checkpoint();
+  const old = new Set(descendants(boardId));
+  old.forEach(id => delete S.cards[id]);
+  Object.keys(S.conns).forEach(k => { if (old.has(S.conns[k].from) || old.has(S.conns[k].to)) delete S.conns[k]; });
+  const b = S.cards[boardId]; b.title = d.title; if (d.icon) b.icon = d.icon; if (d.color) b.color = d.color;
+  addBoardFromData(d, b.board, boardId);
+  save();
+}
+
+/* --- File links: which board lives in which file (handles are kept in IndexedDB on this device) --- */
+const FILES = {
+  db: null, links: new Map(), status: new Map(), note: new Map(), mem: new Map(),
+  open() { return this.db || (this.db = new Promise((res, rej) => { const r = indexedDB.open('ideaspace-files', 1); r.onupgradeneeded = () => r.result.createObjectStore('links', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
+  async run(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('links', mode), q = fn(t.objectStore('links')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); },
+  async all() { try { return await this.run('readonly', s => s.getAll()); } catch { return [...this.mem.values()]; } },
+  async get(id) { try { return (await this.run('readonly', s => s.get(id))) || this.mem.get(id); } catch { return this.mem.get(id); } },
+  async put(rec) { this.links.set(rec.id, rec); try { await this.run('readwrite', s => s.put(rec)); this.mem.delete(rec.id); } catch { this.mem.set(rec.id, rec); } },
+  async del(id) { this.links.delete(id); this.status.delete(id); this.mem.delete(id); try { await this.run('readwrite', s => s.delete(id)); } catch {} }
+};
+function fileRootOf(id) { let c = id, g = 0; while (c && !isRoot(c) && g++ < 100) { if (FILES.links.has(c)) return c; c = S.cards[c] && S.cards[c].board; } return null; }
+function topBoardOf(id) { let c = id, g = 0; while (c && S.cards[c] && !isRoot(S.cards[c].board) && g++ < 100) c = S.cards[c].board; return S.cards[c] && S.cards[c].type === 'board' ? c : null; }
+function setFileStatus(id, st, note) { FILES.status.set(id, st); if (note !== undefined) FILES.note.set(id, note); renderFileChip(); }
+async function hasPermission(rec, ask) {
+  try {
+    const o = { mode: 'readwrite' };
+    if ((await rec.handle.queryPermission(o)) === 'granted') return true;
+    return ask ? (await rec.handle.requestPermission(o)) === 'granted' : false;
+  } catch { return false; }
+}
+
+let fileTimer = null, fileBusy = false, fileAgain = false;
+function scheduleFileWrites() { if (!FILES.links.size) return; clearTimeout(fileTimer); fileTimer = setTimeout(writeAllFiles, 700); for (const id of FILES.links.keys()) if (FILES.status.get(id) === 'saved') setFileStatus(id, 'dirty'); }
+async function writeAllFiles() {
+  if (fileBusy) { fileAgain = true; return; }
+  fileBusy = true;
+  try { for (const id of [...FILES.links.keys()]) await writeFile(id); }
+  finally { fileBusy = false; if (fileAgain) { fileAgain = false; scheduleFileWrites(); } }
+}
+async function writeFile(id, opts = {}) {
+  const rec = (await FILES.get(id)) || FILES.links.get(id); if (!rec) return;
+  FILES.links.set(id, rec);
+  const b = S.cards[id];
+  if (!b || !alive(b)) return setFileStatus(id, 'paused', b ? 'The board is in the Trash, so its file is left alone.' : 'The board was deleted.');
+  if (rec.blocked && !opts.force) return setFileStatus(id, 'error', rec.blocked);
+  const p = boardFilePayload(id), hsh = hashOf(p);
+  if (hsh === rec.lastHash && !opts.force) return setFileStatus(id, 'saved');
+  if (!(await hasPermission(rec, opts.ask))) return setFileStatus(id, 'perm');
+  setFileStatus(id, 'saving');
+  try {
+    if (!opts.force) {
+      const f = await rec.handle.getFile();
+      if (rec.lastModified && f.lastModified !== rec.lastModified) return fileChangedOutside(id, rec, f);
+    }
+    const w = await rec.handle.createWritable();
+    await w.write(payloadText(p)); await w.close();
+    const f2 = await rec.handle.getFile();
+    Object.assign(rec, { lastHash: hsh, lastModified: f2.lastModified, blocked: null, name: rec.handle.name || rec.name });
+    await FILES.put(rec);
+    setFileStatus(id, 'saved', '');
+  } catch (e) {
+    const why = e && e.name === 'NotFoundError' ? 'the file was moved or deleted' : e && e.name === 'NotAllowedError' ? 'permission was taken away' : e && e.name === 'QuotaExceededError' ? 'the disk is full' : (e && e.message) || 'unknown error';
+    setFileStatus(id, 'error', `Couldn’t save to ${rec.name}: ${why}. Your changes are safe in Ideaspace.`);
+    toast(`Couldn’t save to ${rec.name} (${why}). Your changes are kept here.`, 'Save as…', () => saveBoardAs(id));
+  }
+}
+const conflictOpen = new Set();
+async function fileChangedOutside(id, rec, file) {
+  setFileStatus(id, 'conflict', `${rec.name} was changed outside Ideaspace.`);
+  if (conflictOpen.has(id)) return;
+  let parsed; try { parsed = parseBoardFile(await file.text(), rec.name); } catch (e) { parsed = { error: 'The file can’t be read.' }; }
+  conflictOpen.add(id);
+  const done = () => { conflictOpen.delete(id); close(); };
+  const useFile = async () => { done(); replaceBoardFromData(id, parsed.data); Object.assign(rec, { lastModified: file.lastModified, lastHash: hashOf(boardFilePayload(id)), blocked: null }); await FILES.put(rec); setFileStatus(id, 'saved', ''); route(true); toast(`Loaded the file’s version. Ctrl+Z brings yours back.`); };
+  const keepMine = async () => { done(); rec.lastModified = file.lastModified; await FILES.put(rec); writeFile(id, { force: true }); };
+  const keepBoth = async () => { done(); const nb = addBoardFromData(Object.assign({}, parsed.data, { title: parsed.data.title + ' (from file)' }), S.cards[id].board); save(); rec.lastModified = file.lastModified; await FILES.put(rec); writeFile(id, { force: true }); toast(`The file’s version was added as “${boardTitle(nb)}”.`); };
+  const close = modal('The file was changed outside Ideaspace', h('div', {},
+    h('p', { style: 'margin-top:0' }, `“${rec.name}” is different from what Ideaspace last saved there — maybe it was edited in another program or on another computer.`),
+    parsed.error ? h('p', { class: 'muted' }, parsed.error + ' You can still keep your version (it will replace the file).') : h('p', { class: 'muted' }, 'Which version do you want?')),
+    [h('button', { class: 'btn', onclick: () => { done(); setFileStatus(id, 'conflict', 'Waiting for you to choose a version.'); } }, 'Decide later'),
+      parsed.error ? null : h('button', { class: 'btn', onclick: keepBoth }, 'Keep both'),
+      parsed.error ? null : h('button', { class: 'btn', onclick: useFile }, 'Use the file’s version'),
+      h('button', { class: 'btn pri', onclick: keepMine }, 'Keep mine')].filter(Boolean));
+}
+
+/* On start: look at every linked file once (permission, outside changes, damaged files) */
+async function initFiles() {
+  if (!('indexedDB' in window)) return;
+  let recs = []; try { recs = await FILES.all(); } catch { return; }
+  for (const rec of recs) {
+    if (!S.cards[rec.id]) { await FILES.del(rec.id); continue; }
+    FILES.links.set(rec.id, rec);
+    await checkFile(rec, false);
+  }
+  renderFileChip();
+}
+async function checkFile(rec, ask) {
+  const id = rec.id;
+  if (!(await hasPermission(rec, ask))) return setFileStatus(id, 'perm');
+  let f; try { f = await rec.handle.getFile(); } catch (e) { return setFileStatus(id, 'error', `${rec.name} can’t be found — it may have been moved, renamed or deleted. Your board is safe here; use Save as to make a new file.`); }
+  if (rec.lastModified && f.lastModified === rec.lastModified) return writeFile(id);
+  const parsed = parseBoardFile(await f.text(), rec.name);
+  if (parsed.error) { rec.blocked = parsed.error + ' Ideaspace won’t write to it until you choose what to do.'; await FILES.put(rec); return setFileStatus(id, 'error', rec.blocked); }
+  const mineChanged = hashOf(boardFilePayload(id)) !== rec.lastHash;
+  if (!mineChanged) {
+    replaceBoardFromData(id, parsed.data);
+    Object.assign(rec, { lastModified: f.lastModified, lastHash: hashOf(boardFilePayload(id)) }); await FILES.put(rec);
+    setFileStatus(id, 'saved', ''); if (cur === id || fileRootOf(cur) === id) route(true);
+    toast(`“${boardTitle(id)}” was updated from its file (it changed outside Ideaspace).`);
+  } else fileChangedOutside(id, rec, f);
+}
+
+/* --- Menu actions --- */
+async function linkBoardToFile(id, handle) {
+  for (const [other, rec] of FILES.links) if (other !== id) { try { if (await rec.handle.isSameEntry(handle)) { toast(`That file is already used by “${boardTitle(other)}”. Choose another name.`); return false; } } catch {} }
+  const rec = { id, handle, name: handle.name, lastHash: null, lastModified: 0, blocked: null };
+  await FILES.put(rec); await writeFile(id, { force: true, ask: true });
+  return FILES.status.get(id) === 'saved';
+}
+async function saveBoardAs(id) {
+  id = id || fileRootOf(cur) || topBoardOf(cur);
+  if (!id) return toast('Open a board first (a space holds many boards, so pick one).');
+  if (!FS_OK) return downloadBoardFile(id);
+  let handle;
+  try { handle = await window.showSaveFilePicker({ suggestedName: safeName(boardTitle(id)) + '.ideaspace.json', types: FILE_TYPES }); }
+  catch (e) { if (e && e.name !== 'AbortError') toast('Couldn’t open the save window: ' + e.message); return; }
+  if (await linkBoardToFile(id, handle)) toast(`“${boardTitle(id)}” now saves to ${handle.name}.`);
+}
+async function openBoardFile() {
+  if (!FS_OK) { $('#boardFileIn').click(); return; }
+  let handle;
+  try { [handle] = await window.showOpenFilePicker({ types: FILE_TYPES, multiple: false }); }
+  catch (e) { if (e && e.name !== 'AbortError') toast('Couldn’t open the file window: ' + e.message); return; }
+  for (const [id, rec] of FILES.links) { try { if (await rec.handle.isSameEntry(handle)) { closeStart(); openBoard(id); return toast(`${handle.name} is already open — here it is.`); } } catch {} }
+  let file, parsed;
+  try { file = await handle.getFile(); parsed = parseBoardFile(await file.text(), handle.name); } catch (e) { parsed = { error: `${handle.name} can’t be read (${e.message}).` }; }
+  if (parsed.error) return modal('Can’t open this file', h('p', {}, parsed.error), [h('button', { class: 'btn pri', onclick: e => e.target.closest('.modal-bg').remove() }, 'OK')]);
+  checkpoint();
+  const space = isRoot(curSpace) && curSpace !== 'unsorted' ? curSpace : firstSpace();
+  const id = addBoardFromData(parsed.data, space); save();
+  const rec = { id, handle, name: handle.name, lastModified: file.lastModified, lastHash: hashOf(boardFilePayload(id)), blocked: null };
+  await FILES.put(rec); setFileStatus(id, 'saved', '');
+  closeStart(); openBoard(id); setTimeout(() => { zoomFit(); toast(`Opened ${handle.name}${parsed.data.skipped ? ` (${parsed.data.skipped} damaged cards were skipped)` : ''}. Changes save to the file.`); }, 120);
+}
+async function importBoardFileFallback(file) {
+  const parsed = parseBoardFile(await file.text(), file.name);
+  if (parsed.error) return modal('Can’t open this file', h('p', {}, parsed.error), [h('button', { class: 'btn pri', onclick: e => e.target.closest('.modal-bg').remove() }, 'OK')]);
+  checkpoint();
+  const id = addBoardFromData(parsed.data, isRoot(curSpace) && curSpace !== 'unsorted' ? curSpace : firstSpace()); save();
+  closeStart(); openBoard(id); setTimeout(() => { zoomFit(); toast(`Added a copy of ${file.name}. This browser can’t save back to files — use Download a backup to keep a copy.`); }, 120);
+}
+function downloadBoardFile(id) {
+  id = id || fileRootOf(cur) || topBoardOf(cur);
+  if (!id) { exportData(); return; }
+  downloadBlob(new Blob([payloadText(boardFilePayload(id))], { type: 'application/json' }), safeName(boardTitle(id)) + '.ideaspace.json');
+  markExported(id); toast(`Downloaded “${boardTitle(id)}”. Open it later with Open file.`);
+}
+async function moveToBrowserOnly(id) {
+  const rec = FILES.links.get(id); if (!rec) return;
+  await FILES.del(id); renderFileChip();
+  toast(`“${boardTitle(id)}” is kept ${store.desktop ? 'in the app' : 'in this browser'} only now. ${rec.name} was left as it is.`);
+}
+
+/* --- Status chip (top bar) and its menu --- */
+const FILE_LABELS = { saved: 'Saved to file', saving: 'Saving…', perm: 'Needs permission', dirty: 'Unsaved changes', error: 'Not saved to file', conflict: 'File changed', paused: 'File paused' };
+function renderFileChip() {
+  const chip = $('#fileChip'); if (!chip || !S) return;
+  const root = fileRootOf(cur), st = root ? FILES.status.get(root) || 'dirty' : null;
+  const label = root ? FILE_LABELS[st] : cur === 'unsorted' ? '' : store.desktop ? 'Saved in the app' : 'Browser only';
+  chip.hidden = !label;
+  chip.className = 'pill fchip' + (st ? ' st-' + st : '');
+  chip.textContent = '';
+  chip.append(h('span', { class: 'fdot' }), label);
+  chip.title = root ? `${FILE_LABELS[st]} — ${(FILES.links.get(root) || {}).name || ''}${FILES.note.get(root) ? '\n' + FILES.note.get(root) : ''}` : store.desktop ? 'Saved in Ideaspace’s file on this PC (boards.json). Click for more.' : 'Saved in this browser’s storage. Click to save it to a file or download a backup.';
+  chip.setAttribute('aria-label', chip.title);
+}
+function openFileMenu(anchor) {
+  const root = fileRootOf(cur), rec = root && FILES.links.get(root), st = root && FILES.status.get(root);
+  const item = (label, fn, sub) => h('button', { class: 'fmi', onclick: () => { pop.remove(); fn(); } }, h('b', {}, label), sub ? h('span', {}, sub) : null);
+  const head = root
+    ? h('div', { class: 'fmh' }, h('b', {}, FILE_LABELS[st] || 'Saved to file'), h('span', {}, rec.name), FILES.note.get(root) ? h('p', {}, FILES.note.get(root)) : null)
+    : h('div', { class: 'fmh' }, h('b', {}, store.desktop ? 'Saved in the app' : 'Browser only'), h('p', {}, store.desktop ? 'Saved in Ideaspace’s file on this PC (boards.json).' : 'Saved in this browser’s storage, which can be cleared unexpectedly. Save to a file regularly to avoid losing your work.'));
+  const items = [];
+  if (root && st === 'perm') items.push(item(`Allow saving to ${rec.name}`, () => checkFile(rec, true), 'Your browser asks once per visit.'));
+  if (root && st === 'error' && rec.blocked) items.push(item('Save my version to the file', async () => { rec.blocked = null; await FILES.put(rec); writeFile(root, { force: true, ask: true }); }, 'Replaces what is in the file now.'));
+  if (root && st === 'conflict') items.push(item('Choose a version…', async () => { try { fileChangedOutside(root, rec, await rec.handle.getFile()); } catch { toast('The file can’t be read.'); } }));
+  if (FS_OK) items.push(item(root ? 'Save as…' : 'Save to a file…', () => saveBoardAs(root || undefined), root ? 'Save to a different file from now on.' : 'This board and everything in it, autosaved.'));
+  items.push(item('Open file…', openBoardFile, FS_OK ? 'Open an .ideaspace.json board.' : 'Adds a copy of an .ideaspace.json board.'));
+  if (root) items.push(item('Move to browser only', () => moveToBrowserOnly(root), 'Stop saving to the file. The file is kept.'));
+  items.push(item('Download a backup', () => downloadBoardFile(root || undefined), topBoardOf(cur) || root ? 'This board as an .ideaspace.json file.' : 'Everything, as one backup file.'));
+  if (!FS_OK) items.push(h('p', { class: 'fmnote' }, 'This browser can’t save straight to a file (Chrome and Edge can). Download a backup now and then to keep a copy.'));
+  const pop = popover(anchor, h('div', { class: 'fmenu' }, head, ...items));
+}
+
+/* --- Start screen --- */
+const RECENT_KEY = 'ideaspace.recent';
+function noteRecent(id) {
+  if (!id || id === 'unsorted') return;
+  try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]').filter(x => x !== id); r.unshift(id); localStorage.setItem(RECENT_KEY, JSON.stringify(r.slice(0, 12))); } catch {}
+}
+function recentBoards() {
+  let r = []; try { r = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch {}
+  const ok = id => spaceById(id) || (S.cards[id] && S.cards[id].type === 'board' && alive(S.cards[id]));
+  const list = r.filter(ok);
+  S.spaces.forEach(sp => { if (!list.includes(sp.id)) list.push(sp.id); });
+  return list.slice(0, 8);
+}
+function startNotice() {
+  return store.desktop ? 'Your boards are saved in Ideaspace’s file on this PC (boards.json), with a backup copy. You can also keep a board in a file of its own.'
+    : 'Your boards are saved in this browser’s storage. Browser storage can be cleared unexpectedly. Save to a file regularly to avoid losing your work.';
+}
+function closeStart() { const s = $('#startScreen'); if (s) { s.remove(); document.removeEventListener('keydown', startKeys); } }
+function startKeys(e) { if (e.key === 'Escape' && $('#startScreen') && !document.querySelector('.modal-bg')) closeStart(); }
+function openStart() {
+  closeStart();
+  try { localStorage.setItem('ideaspace.seenStart', '1'); } catch {}
+  const persistLine = h('p', { class: 'stpersist' });
+  const recents = recentBoards();
+  const scr = h('div', { id: 'startScreen', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Ideaspace start' },
+    h('div', { class: 'stbox' },
+      h('button', { class: 'stx', 'aria-label': 'Close the start screen', title: 'Close (Esc)', onclick: closeStart }, '✕'),
+      h('div', { class: 'stlogo' }, h('i', { innerHTML: $('#logo i') ? $('#logo i').innerHTML : '' })),
+      h('h1', {}, 'Ideaspace'),
+      h('p', { class: 'sttag' }, TAGLINE),
+      h('p', { class: 'stnote' }, startNotice()),
+      persistLine,
+      h('div', { class: 'stbtns' },
+        h('button', { class: 'btn pri', onclick: () => newBoardDialog() }, '＋ New board'),
+        h('button', { class: 'btn', onclick: openBoardFile }, 'Open file'),
+        h('button', { class: 'btn', onclick: () => { closeStart(); openHowTo(); } }, 'How to use')),
+      h('h2', {}, 'Recent'),
+      h('div', { class: 'strecent' }, ...recents.map(id => {
+        const sp = spaceById(id), c = S.cards[id], linked = FILES.links.get(id);
+        return h('button', { class: 'strow', onclick: () => { closeStart(); openBoard(id); } },
+          h('span', { class: 'sticon', 'aria-hidden': 'true' }, sp ? '🗂' : (c.icon || '📁')),
+          h('span', { class: 'stt' }, boardTitle(id), h('small', {}, sp ? 'Space · ' + countText(id) : (spaceById(path(id)[0]) || {}).name || '')),
+          linked ? h('span', { class: 'stfile', title: linked.name }, '💾 ' + linked.name) : null);
+      }))));
+  document.body.append(scr); document.addEventListener('keydown', startKeys);
+  setTimeout(() => { const b = scr.querySelector('.stbtns .btn'); b && b.focus(); }, 30);
+  showPersistState(persistLine);
+}
+async function showPersistState(el) {
+  if (store.desktop || !navigator.storage || !navigator.storage.persisted) return;
+  let on = false; try { on = await navigator.storage.persisted(); } catch {}
+  el.textContent = '';
+  if (on) el.append('✓ This browser has agreed to keep your boards (persistent storage is on).');
+  else el.append('Your browser may clear its storage when the disk is nearly full. ', h('button', { class: 'linkbtn', onclick: async () => { let ok = false; try { ok = await navigator.storage.persist(); } catch {} toast(ok ? 'Done — this browser will keep your boards.' : 'The browser said no. It decides by itself (installing Ideaspace as an app or bookmarking it often helps). Save to a file to be safe.'); showPersistState(el); } }, 'Ask it to keep them'));
+}
+
+/* --- New board dialog --- */
+function newBoardDialog() {
+  const space = isRoot(curSpace) && curSpace !== 'unsorted' ? curSpace : firstSpace();
+  const name = h('input', { class: 'inp', placeholder: 'Board name', value: '', 'aria-label': 'Board name', maxLength: 120 });
+  const opt = (val, title, sub, checked) => h('label', { class: 'nbopt' }, h('input', { type: 'radio', name: 'nbwhere', value: val, checked }), h('span', {}, h('b', {}, title), h('small', {}, sub)));
+  const dl = h('input', { type: 'checkbox' });
+  const body = h('div', { class: 'nbdlg' },
+    h('label', { class: 'nblab' }, 'Name', name),
+    h('fieldset', {}, h('legend', {}, 'Where to keep it'),
+      opt('local', store.desktop ? 'In the Ideaspace app' : 'This browser only', store.desktop ? 'Saved in boards.json on this PC, like your other boards.' : 'Quick and private. Browser storage can be cleared, so download a backup now and then.', true),
+      FS_OK ? opt('file', 'A file on my device', 'Pick a file (.ideaspace.json). Changes save to it automatically, and you can back it up, sync it or send it like any file.', false)
+        : h('div', { class: 'nbnote' }, h('p', {}, 'This browser can’t save straight to a file (Chrome and Edge can).'), h('label', {}, dl, ' Download a copy as soon as it’s made'))),
+    h('p', { class: 'muted', style: 'margin:8px 0 0' }, `It goes in “${boardTitle(space)}”.`));
+  const create = async () => {
+    const where = (body.querySelector('input[name=nbwhere]:checked') || {}).value || 'local';
+    const title = name.value.trim() || 'Untitled board';
+    close(); closeStart(); checkpoint();
+    const b = makeCard('board', space, Object.assign({ title }, freeSpot(space))); save();
+    openBoard(b.id);
+    if (where === 'file') { // still inside the click, so the browser lets the save window open
+      let handle;
+      try { handle = await window.showSaveFilePicker({ suggestedName: safeName(title) + '.ideaspace.json', types: FILE_TYPES }); }
+      catch (e) { toast(e && e.name === 'AbortError' ? 'No file chosen — the board is kept in this browser. Use the save chip to pick a file later.' : 'Couldn’t open the save window: ' + e.message); return; }
+      if (await linkBoardToFile(b.id, handle)) toast(`“${title}” saves to ${handle.name}.`);
+    } else if (dl.checked) downloadBoardFile(b.id);
+  };
+  name.addEventListener('keydown', e => { if (e.key === 'Enter') create(); });
+  const close = modal('New board', body, [h('button', { class: 'btn', onclick: () => close() }, 'Cancel'), h('button', { class: 'btn pri', onclick: create }, 'Create')]);
+  setTimeout(() => name.focus(), 30);
+}
+
+/* --- Backup reminder: a browser-only board not saved anywhere for 7 days --- */
+const DAY = 864e5;
+function exportLog() { try { return JSON.parse(localStorage.getItem('ideaspace.lastExport') || '{}'); } catch { return {}; } }
+function markExported(id) { try { const m = exportLog(); m[id] = Date.now(); localStorage.setItem('ideaspace.lastExport', JSON.stringify(m)); } catch {} hideBackupNag(); }
+function hideBackupNag() { const n = $('#backupNag'); if (n) n.remove(); }
+function checkBackupNag() {
+  hideBackupNag();
+  if (store.desktop || !S || cur === 'unsorted' || fileRootOf(cur)) return;
+  const id = topBoardOf(cur) || curSpace;
+  const kids = descendants(id).map(k => S.cards[k]).filter(c => c && !c.trashed);
+  if (kids.length < 3) return;
+  const oldest = Math.min(...kids.map(c => c.created || Date.now()), (S.cards[id] || {}).created || Date.now());
+  const log = exportLog(), last = Math.max(log[id] || 0, log.all || 0);
+  let snooze = 0; try { snooze = +(JSON.parse(localStorage.getItem('ideaspace.nagSnooze') || '{}')[id] || 0); } catch {}
+  const now = Date.now();
+  if (now - oldest < 7 * DAY || now - last < 7 * DAY || now < snooze) return;
+  const dismiss = () => { try { const m = JSON.parse(localStorage.getItem('ideaspace.nagSnooze') || '{}'); m[id] = now + 7 * DAY; localStorage.setItem('ideaspace.nagSnooze', JSON.stringify(m)); } catch {} hideBackupNag(); };
+  const isBoard = !!S.cards[id];
+  document.body.append(h('div', { id: 'backupNag', role: 'status' },
+    h('span', {}, last ? `“${boardTitle(id)}” hasn’t been backed up for ${Math.floor((now - last) / DAY)} days.` : `“${boardTitle(id)}” is only in this browser’s storage, which can be cleared.`),
+    h('button', { class: 'btn', onclick: () => isBoard ? downloadBoardFile(id) : (exportData(), markExported('all')) }, 'Download a backup'),
+    FS_OK && isBoard ? h('button', { class: 'btn', onclick: () => saveBoardAs(id) }, 'Save to a file') : null,
+    h('button', { class: 'hbtn', 'aria-label': 'Remind me in a week', title: 'Remind me in a week', onclick: dismiss }, '✕')));
+}
+
+/* Called once the board app has started (not in the Save popup) */
+function afterStart() {
+  initFiles();
+  let first = false; try { first = !localStorage.getItem('ideaspace.seenStart'); } catch {}
+  if (first) { try { localStorage.setItem('saveme.seenHowTo', '1'); } catch {} setTimeout(openStart, 300); }
+  checkBackupNag();
+}
