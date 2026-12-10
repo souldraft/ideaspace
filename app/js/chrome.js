@@ -32,3 +32,24 @@
   new MutationObserver(() => { const pen = document.body.classList.contains('penmode'); sel.classList.toggle('on', !pen); draw.classList.toggle('active', pen); })
     .observe(document.body, { attributes: true, attributeFilter: ['class'] });
 })();
+// The Add menu from the canvas: right-click on empty space, or "/" at the pointer (or the middle of the view).
+(function () {
+  const wrap = $('#wrap'); let last = null;
+  wrap.addEventListener('pointermove', e => { last = { clientX: e.clientX, clientY: e.clientY }; }, { passive: true });
+  wrap.addEventListener('contextmenu', e => {
+    if (mode === 'pen' || e.target.closest('.card, .conn, .clabel, .ctb, input, textarea')) return;
+    e.preventDefault(); openAddMenu(canvasPos(e), e);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || pageMode || altMode || document.querySelector('.modal-bg, .pop, #present')) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault();
+    const r = wrap.getBoundingClientRect(), at = last && last.clientX > r.left && last.clientY > r.top ? last : { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    openAddMenu(canvasPos(at), at);
+  });
+})();
+// keep the style popover beside its card while the board scrolls, zooms or the window changes size
+(function () { let q = 0; const later = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; if (typeof placeStylePanel === 'function') placeStylePanel(); }); };
+  $('#wrap').addEventListener('scroll', later, { passive: true }); addEventListener('resize', later); window.addEventListener('pointerup', later); })();
+// rail: Canvas background (top)
+$('#bgTool').addEventListener('click', e => { const open = document.querySelector('.pop .bgpick'); if (open) return open.closest('.pop').remove(); openBgPicker(e.currentTarget); });

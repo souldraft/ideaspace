@@ -146,6 +146,7 @@ function startConnect(e, fromId, dir = 'r') {
     window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
     tmp.remove(); markDrop(null);
     if (target) { if (addConn(fromId, target, connStyleFrom(fromId))) { save(); drawConns(); } else toast('Those two are already connected'); }
+    else if (!moved && dir === 'r') openAddMenu(fromId, canvas().querySelector(`.card[data-id="${fromId}"] .cnh.r`)); // the one "+": click opens the Add menu
     else if (!moved) addChild(fromId, dir);
     else { const q = canvasPos(ev), n = makeNodeLike(fromId, q.x, q.y - 30); addConn(fromId, n.id, connStyleFrom(fromId)); save(); selected = n.id; render(); focusCard(n.id); }
   };

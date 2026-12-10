@@ -17,21 +17,44 @@ function toggleTheme(on = !document.body.classList.contains('dark')) {
   const b = $('#themeBtn'); if (b) b.textContent = on ? '☀️' : '🌙';
   applyCanvasBg(); drawConns(); drawMinimap();
 }
-function applyCanvasBg() {
-  const b = (S.boardBg || {})[cur] || {}, cv = canvas(), dark = document.body.classList.contains('dark');
-  cv.style.backgroundColor = b.color && !dark ? BG[b.color] || '' : dark ? BG_DARK : '';
-  cv.dataset.pat = b.pat || 'dots';
+const BG_PATS = [['dots', 'Dots'], ['grid', 'Grid'], ['lines', 'Lines'], ['plain', 'Plain'], ['paper', 'Paper'], ['grain', 'Grain']];
+/** This board's background: its own choice, else the workspace default, else dots in the app's theme. */
+function canvasBgOf(id) {
+  const b = (S.boardBg || {})[id] || {}, d = S.bgDefault || {}, dark = document.body.classList.contains('dark');
+  let pat = b.pat || d.pat || 'dots'; if (pat === 'none') pat = 'plain';
+  return { pat, tone: b.tone || d.tone || (dark ? 'dark' : 'light'), color: b.color, own: !!(b.pat || b.tone) };
 }
+function applyCanvasBg() {
+  const bg = canvasBgOf(cur), cv = canvas(), m = $('#main');
+  cv.style.backgroundColor = ''; cv.dataset.pat = bg.pat;
+  m.dataset.tone = bg.tone;
+  if (bg.tone === 'light' && bg.color && BG[bg.color] && bg.color !== 'paper') m.style.backgroundColor = BG[bg.color]; else m.style.backgroundColor = '';
+}
+/** Canvas background picker: six patterns, each dark or light, saved on this board; one can be the workspace default. */
 function openBgPicker(anchor) {
-  const b = (S.boardBg || {})[cur] || {};
-  const set = (k, v) => { S.boardBg = S.boardBg || {}; S.boardBg[cur] = Object.assign({}, S.boardBg[cur], { [k]: v }); save(); applyCanvasBg(); pop.remove(); openBgPicker(anchor); };
-  const pop = popover(anchor, h('div', { class: 'bgpick' },
-    h('b', {}, 'Theme'),
-    h('div', { class: 'swrow' }, h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? '' : ' on'), onclick: () => { toggleTheme(false); pop.remove(); openBgPicker(anchor); } }, '☀️ Light'), h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? ' on' : ''), onclick: () => { toggleTheme(true); pop.remove(); openBgPicker(anchor); } }, '🌙 Dark')),
-    h('b', {}, 'Canvas background'),
-    h('div', { class: 'swrow' }, ...Object.entries(BG).map(([k, col]) => h('button', { class: 'sw' + ((b.color || 'paper') === k ? ' on' : ''), style: `background:${col}`, title: k, onclick: () => set('color', k) }))),
-    h('b', {}, 'Pattern'),
-    h('div', { class: 'swrow' }, ...[['dots', '∴ Dots'], ['grid', '# Grid'], ['lines', '☰ Lines'], ['none', '▢ Plain']].map(([k, t]) => h('button', { class: 'pbtn' + ((b.pat || 'dots') === k ? ' on' : ''), onclick: () => set('pat', k) }, t)))));
+  const bg = canvasBgOf(cur);
+  const reopen = () => { pop.remove(); openBgPicker(anchor); };
+  const set = (pat, tone) => { S.boardBg = S.boardBg || {}; const o = Object.assign({}, S.boardBg[cur], { pat, tone }); delete o.color; S.boardBg[cur] = o; save(); applyCanvasBg(); reopen(); };
+  const tile = (pat, name, tone) => h('button', { class: 'bgsw' + (bg.pat === pat && bg.tone === tone ? ' on' : ''), dataset: { pat, tone }, type: 'button', title: `${name} — ${tone}`, 'aria-label': `${name}, ${tone}`, 'aria-pressed': String(bg.pat === pat && bg.tone === tone), onclick: () => set(pat, tone) }, h('span', {}, name));
+  const row = tone => h('div', { class: 'bgrow' }, ...BG_PATS.map(([k, n]) => tile(k, n, tone)));
+  const d = S.bgDefault || {};
+  const pop = popover(anchor, h('div', { class: 'bgpick', role: 'dialog', 'aria-label': 'Canvas background' },
+    h('div', { class: 'bghead' }, h('b', {}, 'Canvas'), h('span', {}, bg.own ? 'Saved on this board' : 'Workspace default')),
+    h('div', { class: 'bglab' }, 'Dark'), row('dark'), h('div', { class: 'bglab' }, 'Light'), row('light'),
+    h('div', { class: 'bgfoot' },
+      h('button', { class: 'pbtn', type: 'button', title: 'New boards, and boards without their own choice, use this', onclick: () => { S.bgDefault = { pat: bg.pat, tone: bg.tone }; save(); applyCanvasBg(); toast('Default canvas for all boards: ' + bg.pat + ', ' + bg.tone); reopen(); } }, d.pat === bg.pat && d.tone === bg.tone ? '✓ Workspace default' : 'Use for all boards'),
+      bg.own ? h('button', { class: 'pbtn', type: 'button', title: 'Forget this board’s own choice', onclick: () => { const o = Object.assign({}, S.boardBg[cur]); delete o.pat; delete o.tone; delete o.color; S.boardBg[cur] = o; save(); applyCanvasBg(); reopen(); } }, 'Reset board') : null),
+    h('div', { class: 'bgtheme' }, h('span', {}, 'App theme'),
+      h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? ' on' : ''), type: 'button', onclick: () => { toggleTheme(true); reopen(); } }, 'Dark'),
+      h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? '' : ' on'), type: 'button', onclick: () => { toggleTheme(false); reopen(); } }, 'Light'))));
+  if (anchor && anchor.closest && anchor.closest('#tools')) { const r = anchor.getBoundingClientRect(); pop.style.left = (r.right + 12) + 'px'; pop.style.top = Math.max(8, Math.min(innerHeight - pop.offsetHeight - 8, r.top)) + 'px'; }
+  const first = pop.querySelector('.bgsw.on') || pop.querySelector('.bgsw'); first && first.focus();
+  pop.addEventListener('keydown', e => {
+    const all = [...pop.querySelectorAll('.bgsw')], n = all.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); pop.remove(); anchor && anchor.focus && anchor.focus(); return; }
+    if (n < 0) return; const mv = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 6, ArrowUp: -6 }[e.key];
+    if (mv) { e.preventDefault(); all[(n + mv + all.length) % all.length].focus(); }
+  });
 }
 function popover(anchor, content) {
   document.querySelectorAll('.pop').forEach(p => p.remove());
@@ -86,19 +109,50 @@ function renderStyle() {
       btn(false, 'Send to back', '⤓', () => layer('back')), btn(false, 'Send backward', '↓', () => layer('down')), btn(false, 'Bring forward', '↑', () => layer('up')), btn(false, 'Bring to front', '⤒', () => layer('front')))) : null,
     h('div', { class: 'sts' }, h('label', {}, 'Actions'), h('div', { class: 'strow' },
       !['board', 'frame'].includes(c.type) ? btn(false, 'Duplicate (Ctrl+D)', '⧉', () => duplicateCard(c.id)) : null,
-      btn(false, 'Move to trash', '🗑', () => trashCard(c.id)),
       btn(false, 'Copy a link to this card', '🔗', () => copyCardLink(c)),
-      btn(c.locked, c.locked ? 'Unlock' : 'Lock', c.locked ? '🔒' : '🔓', () => upd('locked', !c.locked)))));
+      btn(c.locked, c.locked ? 'Unlock' : 'Lock', c.locked ? '🔒' : '🔓', () => upd('locked', !c.locked))),
+      h('div', { class: 'stdiv' }),
+      h('button', { class: 'pbtn sdel', title: 'Delete (Delete key) — you can undo it', onclick: () => trashCard(c.id) }, '🗑 Delete')));
   const fresh = h('div', { id: 'stylePanel', class: 'float' }, h('div', { class: 'shead' }, h('b', {}, 'Style'), h('span', { class: 'scount' }, label(c).slice(0, 22)),
     h('button', { class: 'sx', title: 'Hide the style panel (bring it back with 🎨 on the card toolbar)', onclick: () => { styleOff = true; localStorage.setItem('ideaspace.stylePanel', 'off'); renderStyle(); if (selected) rerender(selected); } }, '✕')), body);
   fresh.addEventListener('pointerdown', e => e.stopPropagation());
   p ? p.replaceWith(fresh) : $('main').append(fresh);
+  placeStylePanel();
 }
-function duplicateCard(id) {
-  const c = S.cards[id]; if (!c || ['board', 'frame'].includes(c.type)) return;
+/** The style popover sits beside the selected card (right side, or left when there is no room), inside the view. */
+function placeStylePanel() {
+  const p = $('#stylePanel'), c = selected && S.cards[selected]; if (!p || !c) return;
+  const el = canvas().querySelector(`.card[data-id="${c.id}"]`), m = $('#main').getBoundingClientRect(); if (!el) return;
+  const cr = el.getBoundingClientRect(), tb = el.querySelector('.ctb'), br = tb ? tb.getBoundingClientRect() : cr;
+  const r = { left: Math.min(cr.left, br.left), right: Math.max(cr.right + 44, br.right), top: cr.top }; // clear of the card, its "+" and its floating bar
+  const w = p.offsetWidth, ht = p.offsetHeight, gap = 16, bottom = m.height - 72; // keep above the board tabs
+  let x = r.right + gap - m.left; if (x + w > m.width - 12) x = r.left - gap - w - m.left; if (x < 84) x = Math.min(m.width - w - 12, Math.max(84, r.right + gap - m.left));
+  const y = Math.max(12, Math.min(bottom - ht, r.top - m.top));
+  p.style.left = Math.round(x) + 'px'; p.style.top = Math.round(y) + 'px';
+}
+function duplicateCard(id) { return duplicateCards([id]); }
+/**
+ * Copies of these cards (offset by dx, dy), with fresh ids; lines between copied cards are copied too, lines to
+ * other cards are not. Boards are skipped (a board holds a whole tree). Locked cards come out unlocked.
+ * One undo step. The copies become the selection. Returns the new ids in the same order.
+ */
+function duplicateCards(ids, { dx = 24, dy = 24, quiet = false } = {}) {
+  const src = ids.map(id => S.cards[id]).filter(c => c && c.type !== 'board');
+  if (!src.length) { if (!quiet) toast('Boards can’t be duplicated this way — use Move or a template.'); return []; }
   checkpoint();
-  const n = JSON.parse(JSON.stringify(c)); n.id = uid(); n.x += 30; n.y += 30; n.z = ++maxZ; n.created = Date.now(); delete n.locked; S.cards[n.id] = n;
-  save(); render(); select(n.id);
+  const map = new Map(), now = Date.now();
+  for (const c of src) {
+    const n = JSON.parse(JSON.stringify(c)); n.id = uid(); n.x = Math.max(0, (c.x || 0) + dx); n.y = Math.max(0, (c.y || 0) + dy);
+    n.z = c.type === 'frame' ? c.z : ++maxZ; n.created = now; delete n.locked; delete n.trashed;
+    if (c.type === 'frame' && c.kind !== 'group') n.order = Math.max(0, ...framesOf(cur).map(f => f.order || 0)) + 1;
+    S.cards[n.id] = n; map.set(c.id, n.id);
+  }
+  for (const k of Object.values(S.conns)) if (map.has(k.from) && map.has(k.to)) { const n = JSON.parse(JSON.stringify(k)); n.id = uid(); n.from = map.get(k.from); n.to = map.get(k.to); S.conns[n.id] = n; }
+  save(); render();
+  const out = [...map.values()];
+  if (out.length === 1) { setMsel([]); select(out[0]); } else { select(null); setMsel(out); }
+  if (src.length < ids.length && !quiet) toast('Boards were left out of the copy.');
+  return out;
 }
 function copyCardLink(c) {
   const url = location.href.split('#')[0] + '#b=' + c.board + '&c=' + c.id;
@@ -188,7 +242,7 @@ function openFind() {
 /* --- Command palette (Ctrl+K) --- */
 function openPalette() {
   if ($('#palette')) return;
-  const tool = t => () => { const b = document.querySelector(`.tool[data-tool="${t}"]`); b && b.click(); };
+  const tool = t => () => { const p = viewCenter(); addCard(t, p.x, p.y); };
   const cmds = [
     ['📝', 'New note', tool('note'), 'N'], ['☑️', 'New to-do list', tool('todo')], ['🔗', 'New link', tool('link')], ['🗂', 'New board', tool('board')], ['🖼️', 'Add an image', tool('image')],
     ['🏠', 'Start screen', () => openStart()], ['🗂', 'New board… (choose where to save it)', () => newBoardDialog()], ['📂', 'Open file… (.ideaspace.json)', () => openBoardFile()], ['💾', 'Save this board to a file…', () => saveBoardAs()], ['⬇️', 'Download this board (.ideaspace.json)', () => downloadBoardFile()],

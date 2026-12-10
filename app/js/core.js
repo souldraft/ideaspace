@@ -307,11 +307,11 @@ function makeCard(type, board, props = {}) {
 
 /* ---------- UI helpers ---------- */
 let toastT;
-function toast(msg, action, fn) {
+function toast(msg, action, fn, ms = 4500) {
   const t = $('#toast'); t.innerHTML = '';
   t.append(h('span', {}, msg));
   if (action) t.append(h('button', { onclick: () => { fn(); t.classList.remove('show'); } }, action));
-  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 4500);
+  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms);
 }
 function modal(title, body, actions = []) {
   const bg = h('div', { class: 'modal-bg' });

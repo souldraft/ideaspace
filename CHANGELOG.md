@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — step 1: controls in the new look (branch feature/core-model)
+- **Add menu** with a search box and groups: **Capture** (Paste — Ctrl V, Note, Link, Image, Video), **Structure** (To-do list, Board) and, for notes/links/images, **On this card** (Heading, Sub-heading). Type to filter, Enter adds the first match, arrows and Esc work. Opens from a card's "+", from a **right-click on empty board**, or with **/**; from the board, the card lands where you opened it.
+- **One "+" per card**, on the right edge, shown on hover: click it for the Add menu (the new card goes to the right, joined by a line), drag it to another card to connect. The corner ＋ stays for slides, groups and boards (and for the keyboard).
+- **Floating selection bar** restyled (walnut glass, ember for what is on, soft red delete); it now starts at the card's left edge so it is never cut off.
+- **Style panel is now a popover** beside the selected card (it follows the card while you scroll or zoom), with Delete at the bottom. On phones it sits along the bottom.
+- **Delete** shows "Card deleted" with **Undo for 8 seconds** (was 4.5).
+- **Duplicate:** Ctrl/Cmd+D now copies a whole selection (lines between the copied cards come along); **Ctrl+drag (Option+drag on a Mac)** drops a copy and leaves the original. One undo step each.
+- **Tool rail** in a new order: Canvas background, Select, Note, Link, To-do, Draw, Templates, then **Trash** (always there, soft red). Board and Image moved into the Add menu.
+- **Canvas background picker** (top of the rail): Dots, Grid, Lines, Plain, Paper and Grain, each **dark or light**, saved per board, with **"Use for all boards"** as the workspace default and "Reset board". Pure CSS. Older colour choices on light boards still show.
+
 ## Unreleased — slice 4A: visual skin (branch feature/core-model)
 - **New look, dark by default.** Ink canvas with a dot grid, a very faint grain and a soft ember glow; warm paper cards with serif titles and small labels; thin dotted brass connectors. **Light theme** (warm paper canvas): ⚙ Settings → Theme.
 - **Fonts:** Instrument Serif for titles and Inter for the interface, both included in Ideaspace (no font service).

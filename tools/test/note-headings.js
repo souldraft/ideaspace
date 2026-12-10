@@ -91,21 +91,33 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await p.mouse.move(bx.x + 120, bx.y + 40, { steps: 8 }); await p.mouse.up(); await sleep(150);
     return p.evaluate(x0 => S.cards[__w].x > x0 + 80, x0);
   });
-  await check('＋ in the corner opens the insert menu (keyboard: focus, arrows, Esc)', async () => {
+  await check('the "+" on the right edge opens the Add menu (search first, Paste on top, arrows, Esc)', async () => {
     await p.evaluate(() => select(__w)); await sleep(80);
-    await p.click(`.card[data-id="${await p.evaluate(() => __w)}"] .cplus`); await sleep(120);
+    const sel = `.card[data-id="${await p.evaluate(() => __w)}"]`;
+    await p.hover(sel); await sleep(250); await p.click(sel + ' .cnh.r'); await sleep(150);
     await shot('insert-menu.png');
     const kinds = await p.evaluate(() => [...document.querySelectorAll('.imenu .fmi')].map(b => b.dataset.kind).join(','));
-    const foc = await p.evaluate(() => document.activeElement.classList.contains('fmi'));
-    await p.keyboard.press('ArrowDown'); const moved = await p.evaluate(() => document.activeElement.dataset.kind === 'sub');
+    const groups = await p.evaluate(() => [...document.querySelectorAll('.imenu .fmg')].map(b => b.textContent).join(','));
+    const key = await p.evaluate(() => (document.querySelector('.imenu .fmi[data-kind=paste] kbd') || {}).textContent);
+    const foc = await p.evaluate(() => document.activeElement.classList.contains('fmsearch'));
+    await p.keyboard.press('ArrowDown'); const moved = await p.evaluate(() => document.activeElement.dataset.kind === 'paste');
     await p.keyboard.press('Escape'); const closed = await p.evaluate(() => !document.querySelector('.imenu'));
-    if (kinds !== 'heading,sub,paste,note,link,image,video,todo,board') throw new Error(kinds);
+    if (kinds !== 'paste,note,link,image,video,todo,board,heading,sub') throw new Error(kinds);
+    if (groups !== 'Capture,Structure,On this card' || key !== 'Ctrl V') throw new Error(groups + ' ' + key);
     return foc && moved && closed;
   });
-  await check('＋ → Note adds a joined note below; ＋ → Video adds a video link', async () => {
+  await check('Add menu search: typing filters, Enter adds the first match', async () => {
+    const r = await p.evaluate(async () => { openAddMenu(__w, document.querySelector(`.card[data-id="${__w}"] .cnh.r`)); const s = document.querySelector('.fmsearch');
+      s.value = 'tick'; s.dispatchEvent(new Event('input')); const shown = [...document.querySelectorAll('.imenu .fmi')].map(b => b.dataset.kind).join(',');
+      const n0 = Object.keys(S.cards).length; s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await new Promise(r => setTimeout(r, 50));
+      const t = S.cards[selected]; const ok = shown === 'todo' && Object.keys(S.cards).length === n0 + 1 && t.type === 'todo' && t.x > S.cards[__w].x + S.cards[__w].w;
+      trashCard(t.id); return ok || shown; });
+    if (r !== true) throw new Error(r); return true;
+  });
+  await check('＋ → Note adds a joined note to the right; ＋ → Video adds a video link', async () => {
     const r = await p.evaluate(async () => { const n0 = Object.keys(S.conns).length; insertFrom(__w, 'note'); const nid = selected;
       window.ask = async () => 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'; insertFrom(__w, 'video'); await new Promise(r => setTimeout(r, 200)); const vid = selected;
-      return { joined: Object.keys(S.conns).length === n0 + 2, below: S.cards[nid].y > S.cards[__w].y, video: S.cards[vid].type === 'link' && /youtube/.test(S.cards[vid].url) }; });
+      return { joined: Object.keys(S.conns).length === n0 + 2, below: S.cards[nid].x > S.cards[__w].x + S.cards[__w].w, video: S.cards[vid].type === 'link' && /youtube/.test(S.cards[vid].url) }; });
     await sleep(300); await shot('insert-added.png');
     if (!(r.joined && r.below && r.video)) throw new Error(JSON.stringify(r)); return true;
   });
@@ -131,7 +143,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
       const n0 = Object.keys(S.cards).length, k0 = Object.keys(S.conns).length; await pasteFrom(src.id); await new Promise(r => setTimeout(r, 400));
       const added = Object.values(S.cards).filter(c => c.created && !(c.id in {})).slice(-1)[0];
       const fresh = Object.values(S.conns).filter(k => k.from === src.id).map(k => S.cards[k.to]);
-      return { n: Object.keys(S.cards).length - n0, joined: fresh.length, types: fresh.map(c => c.type).join(','), below: fresh.every(c => c.y > src.y) }; }, expect);
+      return { n: Object.keys(S.cards).length - n0, joined: fresh.length, types: fresh.map(c => c.type).join(','), below: fresh.every(c => c.x > src.x + src.w) }; }, expect);
     if (!(r.n >= 1 && r.joined >= 1 && r.types === expect && r.below)) throw new Error(JSON.stringify(r)); return true;
   });
   await pasteCase('＋ → Paste a copied link makes a joined link card', () => p.evaluate(() => navigator.clipboard.writeText('https://example.com/page')), 'link');

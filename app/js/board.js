@@ -310,27 +310,82 @@ function headFields(c, body) {
   });
   return [hd, sb];
 }
-// ＋ in a card's top-right corner: add something next to it (or inside a slide / group)
-const INSERT_KINDS = [
-  ['heading', 'Heading', 'A title on this card'], ['sub', 'Sub-heading', 'A smaller line under the heading'],
-  ['paste', 'Paste', 'A link, picture or text you copied'],
-  ['note', 'Note', 'Text, lists, Markdown'], ['link', 'Link', 'Any web page, with a preview'],
-  ['image', 'Image', 'A picture from this device'], ['video', 'Video', 'A YouTube or other video link'],
-  ['todo', 'To-do list', 'Tick things off'], ['board', 'Board', 'A board inside this board'],
+// The Add menu: from a card's "+" (adds next to it, joined by a line, or inside a slide / group), or from the canvas
+// (right-click on empty space, or "/"), where it adds at that spot. Search at the top; Enter adds the first match.
+const ADD_ICON = {
+  paste: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/>', note: '<path d="M5 6h14M5 11h14M5 16h9"/>',
+  link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  video: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',
+  todo: '<rect x="3" y="4" width="6" height="6" rx="1.5"/><path d="M12 7h9M12 17h9"/><rect x="3" y="14" width="6" height="6" rx="1.5"/>',
+  board: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="4"/><rect x="3" y="13" width="8" height="8" rx="4"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+  heading: '<path d="M6 4v16M18 4v16M6 12h12"/>', sub: '<path d="M5 8h14M5 13h9"/>',
+};
+const INSERT_KINDS = [ // [kind, label, description, group, shortcut]
+  ['paste', 'Paste', 'A link, picture, list or text you copied', 'Capture', 'Ctrl V'],
+  ['note', 'Note', 'Text, lists, Markdown', 'Capture', ''], ['link', 'Link', 'Any web page, with a preview', 'Capture', ''],
+  ['image', 'Image', 'A picture from this device', 'Capture', ''], ['video', 'Video', 'A YouTube or other video link', 'Capture', ''],
+  ['todo', 'To-do list', 'Tick things off', 'Structure', ''], ['board', 'Board', 'A board inside this board', 'Structure', ''],
+  ['heading', 'Heading', 'A title on this card', 'On this card', ''], ['sub', 'Sub-heading', 'A smaller line under the heading', 'On this card', ''],
 ];
-function openInsertMenu(id, anchor) {
-  const c = S.cards[id]; if (!c) return;
-  const headed = ['note', 'link', 'image'].includes(c.type);
+function addMenuIcon(k) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', '18'); s.setAttribute('height', '18'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ADD_ICON[k] || ''; return s; } // fixed icon markup from this file, never user data
+/** target: a card id, or { x, y } on the canvas. anchor: an element, or { clientX, clientY }. */
+function openAddMenu(target, anchor) {
+  const c = typeof target === 'string' ? S.cards[target] : null; if (typeof target === 'string' && !c) return;
+  if (anchor && !(anchor instanceof Element)) { const a = h('div', { style: `position:fixed;left:${anchor.clientX}px;top:${anchor.clientY}px;width:1px;height:1px` }); document.body.append(a); setTimeout(() => a.remove(), 0); anchor = a; }
+  const headed = c && ['note', 'link', 'image'].includes(c.type), inside = c && c.type === 'frame';
   const kinds = INSERT_KINDS.filter(([k]) => headed || (k !== 'heading' && k !== 'sub'));
-  const item = ([k, label, sub]) => h('button', { class: 'fmi', dataset: { kind: k }, onclick: () => { pop.remove(); insertFrom(id, k); } }, h('b', {}, label), h('span', {}, sub));
-  const inside = c.type === 'frame';
-  const pop = popover(anchor, h('div', { class: 'fmenu imenu', role: 'menu' }, h('div', { class: 'fmh' }, h('b', {}, inside ? (c.kind === 'group' ? 'Add to this group' : 'Add to this slide') : 'Add'), h('p', {}, inside ? 'Goes inside, so it moves and shows with it.' : 'Goes right below, joined by a line.')), ...kinds.map(item)));
-  const first = pop.querySelector('.fmi'); if (first) first.focus();
+  const run = k => { pop.remove(); if (c) insertFrom(c.id, k); else addAtPoint(target, k); };
+  const item = ([k, label, sub, , key]) => h('button', { class: 'fmi', role: 'menuitem', dataset: { kind: k }, onclick: () => run(k) },
+    h('span', { class: 'fmic' }, addMenuIcon(k)), h('span', { class: 'fmt' }, h('b', {}, label), h('span', {}, sub)), key ? h('kbd', {}, key) : null);
+  const search = h('input', { class: 'fmsearch', type: 'search', placeholder: 'Search to add…', 'aria-label': 'Search what to add', autocomplete: 'off' });
+  const list = h('div', { class: 'fmlist' });
+  const fill = () => {
+    const q = search.value.trim().toLowerCase(); list.innerHTML = '';
+    const shown = kinds.filter(([k, l, d]) => !q || (l + ' ' + d + ' ' + k).toLowerCase().includes(q));
+    let group = null;
+    for (const kd of shown) { if (kd[3] !== group) { group = kd[3]; list.append(h('div', { class: 'fmg', role: 'presentation' }, group)); } list.append(item(kd)); }
+    if (!shown.length) list.append(h('div', { class: 'fmnone' }, 'Nothing matches.'));
+  };
+  fill();
+  const where = inside ? (c.kind === 'group' ? 'Add to this group' : 'Add to this slide') : 'Add';
+  const pop = popover(anchor, h('div', { class: 'fmenu imenu addmenu', role: 'menu', 'aria-label': where },
+    h('div', { class: 'fmh' }, h('b', {}, where), h('p', {}, inside ? 'Goes inside, so it moves and shows with it.' : c ? 'Goes next to this card, joined by a line.' : 'Goes where you opened this menu.')), search, list));
+  search.addEventListener('input', fill);
+  search.focus();
   pop.addEventListener('keydown', e => {
     const all = [...pop.querySelectorAll('.fmi')], n = all.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); all[(n + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length].focus(); }
-    else if (e.key === 'Escape') { e.preventDefault(); pop.remove(); anchor.focus(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!all.length) return; const d = e.key === 'ArrowDown' ? 1 : -1; all[n < 0 ? (d > 0 ? 0 : all.length - 1) : (n + d + all.length) % all.length].focus(); }
+    else if (e.key === 'Enter' && document.activeElement === search) { e.preventDefault(); const f = all[0]; if (f) run(f.dataset.kind); }
+    else if (e.key === 'Escape') { e.preventDefault(); pop.remove(); if (anchor && anchor.isConnected) anchor.focus(); }
   });
+  return pop;
+}
+const openInsertMenu = (id, anchor) => openAddMenu(id, anchor); // older name, kept for callers and tests
+/** Add menu opened on the canvas: put the new card at that spot. */
+function addAtPoint(pt, kind) {
+  const x = Math.max(0, Math.round(pt.x)), y = Math.max(0, Math.round(pt.y));
+  checkpoint();
+  if (kind === 'paste') return pasteAt({ x, y });
+  if (kind === 'video') {
+    return ask('Add a video', 'Paste a YouTube or video address (https://…)').then(u => {
+      u = (u || '').trim(); if (!u) return; if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+      if (!safeUrl(u)) return toast('That address doesn’t look right.');
+      const n = makeCard('link', cur, { x, y, w: 360, url: u, title: hostOf(u) }); save(); selected = n.id; render(); if (!n.img) fillPreview(n);
+    });
+  }
+  addCard(kind, x, y, kind === 'board' ? { title: '' } : {});
+}
+async function pasteAt(spot) {
+  const cb = navigator.clipboard;
+  try {
+    if (cb && cb.read) {
+      for (const it of await cb.read()) { const img = it.types.find(t => t.startsWith('image/')); if (img) { const b = await it.getType(img); return addImages([new File([b], 'pasted.' + (img.split('/')[1] || 'png'), { type: img })], spot); } }
+    }
+    const t = cb && cb.readText ? await cb.readText() : null;
+    if (t && t.trim()) return addFromText(t, spot);
+    return toast('Nothing to paste. Copy a link, a picture or some text first.');
+  } catch { toast('Your browser didn’t allow reading the clipboard. Press Ctrl+V on the board instead.'); }
 }
 function insertSpot(id) { // where a new card goes: inside a slide/group, otherwise below the card
   const c = S.cards[id], r = rectOf(id) || { x: c.x, y: c.y, w: c.w, h: c.h || 100 };
@@ -339,8 +394,8 @@ function insertSpot(id) { // where a new card goes: inside a slide/group, otherw
     const y = inside.length ? Math.max(...inside.map(k => k.y + k.h)) + 24 : r.y + 56;
     return { x: r.x + 32, y: Math.min(y, r.y + Math.max(56, r.h - 120)), inside: true };
   }
-  const below = Object.values(S.conns).filter(k => k.from === id).map(k => rectOf(k.to)).filter(k => k && k.y >= r.y + r.h);
-  return { x: below.length ? Math.max(...below.map(k => k.x + k.w)) + 24 : r.x, y: r.y + r.h + 70, inside: false };
+  const right = Object.values(S.conns).filter(k => k.from === id).map(k => rectOf(k.to)).filter(k => k && k.x >= r.x + r.w);
+  return { x: r.x + r.w + 90, y: right.length ? Math.max(...right.map(k => k.y + k.h)) + 24 : r.y, inside: false }; // to the right, under any ideas already there
 }
 // ＋ → Paste: whatever is on the clipboard becomes the right card (link, picture, list, table or note), next to this card
 let pasteTarget = null; // set when the browser won't let us read the clipboard: the next Ctrl+V lands here instead
@@ -556,7 +611,7 @@ function toolbar(c) {
   const sel = moveSelect([c.id]);
   tb.append(sel);
   tb.append(h('button', { class: c.locked ? 'on' : '', title: c.locked ? 'Unlock — let it move and change again' : 'Lock — stop it moving or changing', onclick: () => { c.locked = !c.locked; save(); rerender(c.id); toast(c.locked ? 'Locked — it won’t move or change' : 'Unlocked'); } }, c.locked ? '🔒 Locked' : '🔓 Lock'));
-  tb.append(h('button', { title: 'Move to trash', onclick: () => trashCard(c.id) }, '🗑'));
+  tb.append(sep(), h('button', { class: 'tdel', title: 'Delete (Delete key) — you can undo it', 'aria-label': 'Delete', onclick: () => trashCard(c.id) }, '🗑'));
   tb.addEventListener('pointerdown', e => e.stopPropagation());
   return tb;
 }
@@ -678,7 +733,7 @@ function trashMany(ids) {
   if (!ids.length) return all.length && toast('Locked — unlock it first to delete.');
   const t = Date.now(); ids.forEach(id => S.cards[id].trashed = t);
   msel = new Set(); selected = null; save(); render();
-  toast(`${ids.length} cards moved to trash`, 'Undo', () => { ids.forEach(id => delete S.cards[id].trashed); save(); render(); });
+  toast(`${ids.length} cards deleted`, 'Undo', () => { ids.forEach(id => delete S.cards[id].trashed); save(); render(); }, 8000);
 }
 
 /* --- actions --- */
@@ -690,7 +745,7 @@ function moveCard(id, board) {
 }
 function trashCard(id) {
   const c = S.cards[id]; if (c.locked) return toast('Locked — unlock it first to delete.'); c.trashed = Date.now(); selected = null; save(); render();
-  toast(`"${label(c).slice(0, 30)}" moved to trash`, 'Undo', () => { delete c.trashed; save(); render(); });
+  toast(`Card deleted — “${label(c).slice(0, 30)}”`, 'Undo', () => { delete c.trashed; save(); render(); }, 8000);
 }
 function addCard(type, x, y, props = {}) {
   if (SHAPE_KINDS.includes(type)) { props = Object.assign({ kind: type }, props); type = 'shape'; }
@@ -843,9 +898,9 @@ function onCanvasPointerDown(e) {
   if (e.button > 0 || e.target.closest('.ctb')) return;
   const connEl = e.target.closest('.conn, .clabel');
   if (connEl) { e.preventDefault(); return selectConn(connEl.getAttribute('data-id')); }
-  const cardEl_ = e.target.closest('.card');
+  let cardEl_ = e.target.closest('.card');
   if (!cardEl_) { select(null); selectConn(null); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); return; }
-  const id = cardEl_.dataset.id, c = S.cards[id];
+  let id = cardEl_.dataset.id, c = S.cards[id];
   if (e.target.closest('.cnh')) return startConnect(e, id, e.target.closest('.cnh').dataset.dir);
   if (c.locked && !e.target.closest('button, a, .ctb')) { e.preventDefault(); if (e.shiftKey) { const ids = new Set(msel.size ? msel : selected ? [selected] : []); ids.has(id) ? ids.delete(id) : ids.add(id); return setMsel([...ids]); } return select(id); }
   if (e.target.closest('.rz')) return startResize(e, cardEl_, c);
@@ -856,13 +911,19 @@ function onCanvasPointerDown(e) {
   if (e.shiftKey) { const ids = new Set(msel.size ? msel : selected ? [selected] : []); ids.has(id) ? ids.delete(id) : ids.add(id); return setMsel([...ids]); }
   const group = msel.size > 1 && msel.has(id);
   if (!group && msel.size) setMsel([]);
-  const sx = e.clientX, sy = e.clientY, ox = c.x, oy = c.y;
-  let moved = false, target = null, members = null;
+  const sx = e.clientX, sy = e.clientY;
+  let ox = c.x, oy = c.y, moved = false, target = null, members = null, copied = null;
+  const wantsCopy = (e.ctrlKey || e.altKey) && !['board', 'frame'].includes(c.type); // Ctrl+drag (Option+drag on a Mac): drag a copy, leave the original
   const mv = ev => {
     const dx = (ev.clientX - sx) / zoom, dy = (ev.clientY - sy) / zoom;
     if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 4) {
       moved = true;
-      if (group) members = groupMembers(id);
+      if (wantsCopy) { // swap the drag over to fresh copies at the same spot
+        const ids = group ? [...msel] : [id], out = duplicateCards(ids, { dx: 0, dy: 0, quiet: true });
+        if (out.length) { copied = out; id = out[ids.indexOf(id)] || out[0]; c = S.cards[id]; ox = c.x; oy = c.y; cardEl_ = ensureCardEl(id) || cardEl_; document.body.classList.add('copying'); }
+      }
+      if (group && !copied) members = groupMembers(id);
+      else if (group && copied) members = copied.filter(x => x !== id).map(x => ({ c: S.cards[x], x: S.cards[x].x, y: S.cards[x].y, el: ensureCardEl(x) }));
       else if (c.type === 'frame') members = frameMembers(c); else { c.z = ++maxZ; cardEl_.style.zIndex = c.z; }
       cardEl_.classList.add('dragging'); if (document.activeElement) document.activeElement.blur();
     }
@@ -878,7 +939,8 @@ function onCanvasPointerDown(e) {
   };
   const up = () => {
     window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-    cardEl_.classList.remove('dragging'); markDrop(null);
+    cardEl_.classList.remove('dragging'); markDrop(null); document.body.classList.remove('copying');
+    if (copied && group) { if (target && target !== 'trash' && target !== c.board) moveMany(copied, target); else { save(); sizeCanvas(); } return; }
     if (moved && group) {
       if (target === 'trash') trashMany([...msel]);
       else if (target && target !== c.board) moveMany([...msel], target);

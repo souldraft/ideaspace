@@ -325,3 +325,108 @@ body:not(.dark) .otag{color:#2E6E64}
 body.altmode #backupNag,body.pagemode #backupNag{display:none}
 #altView,#pageView{bottom:0}
 .maplines{overflow:visible}
+
+/* ======================= i. step 1 controls: rail order, Add menu, one "+" handle, floating bar, style popover, canvas backgrounds ======================= */
+/* rail: Canvas · | · Select (ember) Note Link To-do Draw Templates · | · Trash (soft red) */
+#tools .rdiv{display:block;flex:none;width:28px;height:1px;margin:4px auto;background:var(--line2)}
+html:root body #tools #selectTool.on{background:var(--c-ember);color:#14110F;box-shadow:none}
+html:root body #tools #trashTool{display:flex;margin:0;border:none;color:#E58A7B}
+html:root body:not(.dark) #tools #trashTool{color:#A8402F}
+html:root body #tools #trashTool svg path{fill:none}
+html:root body #tools #trashTool:hover{background:rgba(229,138,123,.14)}
+html:root body:has(.card.dragging) #tools #trashTool{box-shadow:inset 0 0 0 1px currentColor}
+html:root body #tools #trashTool.drop{background:rgba(229,138,123,.28)}
+
+/* Add menu: search, CAPTURE / STRUCTURE groups, icons, shortcuts */
+html:root body .addmenu{width:320px;gap:0;padding:4px}
+html:root body .addmenu .fmh{padding:6px 8px 8px;border:none;margin:0}
+html:root body .addmenu .fmh b{font:400 22px/1.1 var(--font-title)}
+html:root body .addmenu .fmh p{color:var(--muted);font-size:var(--fs-s)}
+.fmsearch{width:100%;height:36px;margin:0 0 4px;padding:0 12px;border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--raised2);color:var(--ink);font:500 var(--fs-m) var(--font-ui)}
+.fmsearch:focus{outline:2px solid var(--c-ember);outline-offset:1px}
+.fmlist{display:flex;flex-direction:column;gap:2px;max-height:min(60vh,420px);overflow:auto}
+.fmg{padding:10px 8px 4px;font:700 11px/1 var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+html:root body .addmenu .fmi{flex-direction:row;align-items:center;gap:12px;padding:8px;border-radius:var(--r-ctl);transition:background var(--t) var(--ease)}
+html:root body .addmenu .fmi:hover,html:root body .addmenu .fmi:focus-visible{background:var(--hover);outline:none}
+html:root body .addmenu .fmi:focus-visible{box-shadow:inset 0 0 0 2px var(--c-ember)}
+.fmic{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--raised2);color:var(--ink)}
+.fmic svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fmi[data-kind=paste] .fmic{background:rgba(241,90,36,.16)}
+.fmt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+html:root body .addmenu .fmt span{color:var(--muted);font-size:var(--fs-s)}
+.fmi kbd{flex:none;font:600 11px/1 var(--font-ui);color:var(--muted);border:1px solid var(--line2);border-radius:6px;padding:4px 6px}
+.fmnone{padding:12px 8px;color:var(--muted);font-size:var(--fs-s)}
+
+/* handles: one "+" on the right edge, on hover — click opens the Add menu, drag draws a line */
+html:root body .card .cnh.t,html:root body .card .cnh.b,html:root body .card .cnh.l{display:none}
+html:root body .card .cnh.r{width:28px;height:28px;margin-top:-14px;right:-40px;border-radius:50%;border:none;background:var(--c-ember);color:#14110F;font:500 20px/27px var(--font-ui);box-shadow:var(--shadow);
+  opacity:0;transform:scale(.85);transition:opacity var(--t) var(--ease),transform var(--t) var(--ease)}
+html:root body .card:hover .cnh.r,html:root body .card.sel .cnh.r{opacity:1;transform:none}
+html:root body .card .cnh.r:hover{transform:scale(1.08)}
+/* the corner ＋ stays for slides, groups and boards; on other cards it is only there for the keyboard */
+html:root body .card.hascnh .cplus{opacity:0;pointer-events:none}
+html:root body .card.hascnh .cplus:focus-visible{opacity:1;pointer-events:auto}
+html:root body.copying .card.dragging{outline:2px dashed var(--c-sea);outline-offset:4px;cursor:copy}
+
+/* floating selection bar */
+html:root body .ctb{gap:2px;padding:4px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--c-walnut) 94%,transparent);color:var(--c-text);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow-hi),var(--hi);font:500 13px var(--font-ui)}
+html:root body .ctb button{color:var(--c-text);min-height:32px;min-width:32px;padding:0 10px;border-radius:10px;transition:background var(--t) var(--ease)}
+html:root body .ctb button:hover{background:rgba(243,236,223,.10)}
+html:root body .ctb button.on{background:var(--c-ember);color:#14110F}
+html:root body .ctb button.dot{min-width:20px;min-height:20px;width:20px;height:20px;padding:0;margin:0 2px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+html:root body .ctb button.dot.on{box-shadow:0 0 0 2px var(--c-walnut),0 0 0 4px var(--c-ember)}
+html:root body .ctb select{height:32px;border-radius:10px;background:rgba(243,236,223,.08);color:var(--c-text);border:none}
+html:root body .ctb .tsep{width:1px;height:20px;margin:0 4px;background:rgba(243,236,223,.16)}
+html:root body .ctb button.tdel{color:#F0A194}
+html:root body .ctb button.tdel:hover{background:rgba(229,138,123,.18)}
+
+/* style popover: sits beside the selected card (placed by placeStylePanel) */
+html:root body #stylePanel{position:absolute;width:248px;max-height:calc(100% - 88px);border-radius:16px;padding:0;overflow:auto;box-shadow:var(--shadow-hi),var(--hi);transition:opacity var(--t) var(--ease)}
+html:root body #stylePanel .shead b{font:400 20px/1.1 var(--font-title)}
+html:root body #stylePanel .sts label{font:700 11px/1 var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+#stylePanel .stdiv{height:1px;background:var(--line);margin:8px 0}
+html:root body #stylePanel .sdel{width:100%;justify-content:center;color:#E58A7B}
+html:root body:not(.dark) #stylePanel .sdel{color:#A8402F}
+@media (max-width:720px){html:root body #stylePanel{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:45%}}
+
+/* canvas backgrounds: six patterns × dark / light, pure CSS. Tone is set on #main (and on the picker tiles). */
+[data-tone=dark]{--cbg:#14110F;--pc:rgba(243,236,223,.11);--pc2:rgba(243,236,223,.05)}
+[data-tone=light]{--cbg:#F3ECDF;--pc:rgba(20,17,15,.13);--pc2:rgba(20,17,15,.05)}
+html:root body #main[data-tone]{background-color:var(--cbg)}
+html:root body #main[data-tone=light]{color-scheme:light}
+html:root body .cv[data-pat]{background-color:transparent!important}
+html:root body .cv[data-pat=dots],.bgsw[data-pat=dots]{background-image:radial-gradient(var(--pc) 1px,transparent 1.5px);background-size:24px 24px}
+html:root body .cv[data-pat=grid],.bgsw[data-pat=grid]{background-image:linear-gradient(var(--pc2) 1px,transparent 1px),linear-gradient(90deg,var(--pc2) 1px,transparent 1px),linear-gradient(var(--pc) 1px,transparent 1px),linear-gradient(90deg,var(--pc) 1px,transparent 1px);background-size:24px 24px,24px 24px,120px 120px,120px 120px}
+html:root body .cv[data-pat=lines],.bgsw[data-pat=lines]{background-image:linear-gradient(var(--pc) 1px,transparent 1px);background-size:100% 32px}
+html:root body .cv[data-pat=plain],html:root body .cv[data-pat=none],.bgsw[data-pat=plain]{background-image:none}
+html:root body #main[data-tone=dark]:has(.cv[data-pat=paper]),.bgsw[data-pat=paper][data-tone=dark]{--cbg:#2A231C}
+html:root body #main[data-tone=light]:has(.cv[data-pat=paper]),.bgsw[data-pat=paper][data-tone=light]{--cbg:#F7F1E5}
+html:root body .cv[data-pat=paper],.bgsw[data-pat=paper]{background-image:repeating-linear-gradient(0deg,var(--pc2) 0 1px,transparent 1px 4px),radial-gradient(var(--pc2) .7px,transparent 1.1px),radial-gradient(var(--pc2) .6px,transparent 1px);background-size:auto,13px 9px,19px 23px;background-position:0 0,4px 2px,11px 7px}
+html:root body .cv[data-pat=grain],.bgsw[data-pat=grain]{background-image:radial-gradient(var(--pc) .6px,transparent 1px),radial-gradient(var(--pc2) .8px,transparent 1.2px),radial-gradient(var(--pc) .5px,transparent .9px);background-size:7px 7px,11px 13px,17px 5px;background-position:0 0,3px 5px,9px 2px}
+
+/* canvas background picker */
+html:root body .bgpick{width:336px;display:flex;flex-direction:column;gap:6px;padding:4px}
+.bghead{display:flex;align-items:baseline;justify-content:space-between;padding:2px 2px 4px}
+.bghead b{font:400 22px/1.1 var(--font-title)}.bghead span{color:var(--muted);font-size:var(--fs-s)}
+.bglab{font:700 11px/1 var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--brass);padding:6px 2px 0}
+.bgrow{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.bgsw{position:relative;aspect-ratio:1;border-radius:12px;border:1px solid var(--line2);background-color:var(--cbg);cursor:pointer;padding:0;overflow:hidden;transition:transform var(--t) var(--ease),box-shadow var(--t) var(--ease)}
+.bgsw span{position:absolute;left:0;right:0;bottom:3px;font:600 9px/1 var(--font-ui);text-align:center;color:var(--c-text)}
+.bgsw[data-tone=light] span{color:var(--c-ink)}
+.bgsw:hover{transform:translateY(-1px)}
+.bgsw.on,.bgsw:focus-visible{outline:none;box-shadow:0 0 0 2px var(--raised),0 0 0 4px var(--c-ember)}
+.bgfoot,.bgtheme{display:flex;gap:6px;align-items:center;padding-top:6px}
+.bgtheme{border-top:1px solid var(--line);margin-top:4px;padding-top:8px}.bgtheme span{flex:1;color:var(--muted);font-size:var(--fs-s)}
+html:root body .pop .bgpick b{text-transform:none;letter-spacing:0;margin:0;color:var(--ink)}
+html:root body .pop:has(.bgpick){max-width:calc(100vw - 16px)}
+.bghead{gap:8px;flex-wrap:wrap}.bghead span{white-space:nowrap}
+/* thumbnails: patterns drawn smaller so they read at tile size */
+.bgsw[data-pat=dots]{background-size:9px 9px!important;--pc:color-mix(in srgb,currentColor 0%,transparent)}
+.bgsw[data-tone=dark][data-pat=dots]{background-image:radial-gradient(rgba(243,236,223,.35) 1px,transparent 1.5px)}
+.bgsw[data-tone=light][data-pat=dots]{background-image:radial-gradient(rgba(20,17,15,.35) 1px,transparent 1.5px)}
+.bgsw[data-pat=grid]{background-size:9px 9px,9px 9px,36px 36px,36px 36px!important}
+.bgsw[data-pat=lines]{background-size:100% 10px!important}
+/* the floating bar starts at the card's left edge (never clipped by the rail side of the board) */
+html:root body .ctb{left:0;transform:none}
+@media (max-width:720px){#tools .rdiv{width:1px;height:24px;margin:auto 4px}}

@@ -395,7 +395,7 @@ function initApp() {
     if ((e.key === 'Delete' || e.key === 'Backspace') && msel.size) { e.preventDefault(); return trashMany([...msel]); }
     if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { e.preventDefault(); trashCard(selected); }
     if (mod && k === 'g') { e.preventDefault(); return groupSelection(); }
-    if (mod && k === 'd' && selected) { e.preventDefault(); return duplicateCard(selected); }
+    if (mod && k === 'd' && (msel.size || selected)) { e.preventDefault(); return duplicateCards(msel.size ? [...msel] : [selected]); }
     if (mod && k === 'a') { e.preventDefault(); return setMsel(children(cur).filter(c => c.type !== 'frame').map(c => c.id)); }
     if (e.key === 'Tab' && selected && S.cards[selected] && !['board', 'frame', 'draw'].includes(S.cards[selected].type)) { e.preventDefault(); return addChild(selected); }
     if (e.key === 'Enter' && selected && S.cards[selected]) { e.preventDefault(); return Object.values(S.conns).some(c => c.to === selected) ? addSibling(selected) : focusCard(selected); }
