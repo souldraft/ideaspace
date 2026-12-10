@@ -597,3 +597,55 @@ button.oltog:hover{color:var(--ink)}button.oltog:focus-visible{outline:2px solid
 .dkol li.top{font:400 30px/1.2 var(--font-title);margin-bottom:6px}
 .dkol li.k-heading{font-weight:700}.dkol li.done{opacity:.6;text-decoration:line-through}
 @media (hover:none){.olmore{opacity:1}}
+
+/* ======================= m. Map tool (step 2.7) ======================= */
+.tvwrap.mpwrap{max-width:none;padding:20px 24px 32px;display:flex;flex-direction:column;min-height:100%;box-sizing:border-box}
+.mpwrap .tvdoctitle{font-size:34px}
+.mpkeys{font-size:var(--fs-s);margin:4px 0 10px}
+.mpbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.mpbody{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;min-height:420px}
+.mpscroll{position:relative;overflow:auto;border:1px solid var(--line2);border-radius:14px;background:var(--raised);max-height:calc(100vh - 230px);min-height:380px;touch-action:pan-x pan-y}
+.mpstage{position:relative}
+.mplines{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.mpline{stroke:var(--c-brass);stroke-width:1.8;opacity:.9}
+body:not(.dark) .mpline{stroke:#8E6E33}
+.mpline.back{stroke-dasharray:2 6}
+.mparrow{fill:var(--c-brass)}body:not(.dark) .mparrow{fill:#8E6E33}
+.mplabel{font:600 12px var(--font-ui);fill:var(--ink);paint-order:stroke;stroke:var(--raised);stroke-width:4px}
+.mpnode{position:absolute;box-sizing:border-box;padding:10px 14px;border-radius:14px;border:1px solid rgba(20,17,15,.12);background:var(--paper,#fff);color:#14110F;box-shadow:0 1px 1px rgba(20,17,15,.1),0 6px 16px rgba(10,8,6,.16);font:400 14px/20px var(--font-ui);cursor:grab;user-select:none;touch-action:none}
+.mpnode.root{font-weight:700;border:2px solid var(--c-ember)}
+.mpnode.empty .mptext{color:#6b645c;font-style:italic}
+.mpnode.empty .mptext:empty::before{content:'New idea'}
+.mptext{display:block;white-space:pre;overflow:hidden}
+.mpnode.sel{outline:3px solid var(--c-ember);outline-offset:2px}
+.mpnode:focus-visible{outline:3px solid var(--c-ember);outline-offset:3px}
+.mpnode.dragging{cursor:grabbing;opacity:.85;z-index:2}
+.mpnode.editing .mptext{visibility:hidden}
+.mpedit{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;border:none;border-radius:14px;padding:10px 14px;font:inherit;background:transparent;color:#14110F;resize:none;outline:none}
+.mpnote{position:absolute;right:6px;top:2px;font-size:12px;color:#6b645c}
+.mpfold{position:absolute;right:-12px;top:50%;transform:translateY(-50%);min-width:26px;height:22px;border-radius:999px;border:1px solid var(--line2);background:var(--raised2);color:var(--ink);font:600 11px var(--font-ui);cursor:pointer;padding:0 6px}
+.mpnode .mpbl{position:absolute;left:8px;bottom:-12px;height:22px;border:none;border-radius:999px;padding:0 8px;background:#F15A24;color:#fff;font:600 11px var(--font-ui);cursor:pointer}
+.mpnode.snap{cursor:default;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.mpside{border:1px solid var(--line2);border-radius:14px;padding:14px;background:var(--raised);align-self:start;display:flex;flex-direction:column;gap:10px}
+.mpside .dklab{display:flex;flex-direction:column;gap:4px}
+.mpside textarea{resize:vertical}
+.mpcolors{display:flex;gap:6px;flex-wrap:wrap}
+.mpsw{width:28px;height:28px;border-radius:50%;border:1px solid rgba(20,17,15,.25);cursor:pointer;padding:0}
+.mpsw.on{outline:3px solid var(--c-ember);outline-offset:2px}
+.mpsw:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.mplinks{display:flex;flex-direction:column;gap:6px}
+.mplinkrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center}
+.mplinkto{font-size:var(--fs-s);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mpx{padding:0 10px}
+.dk-mapwrap{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.dk-map{position:relative;width:100%;height:100%}
+.dk-map .mpline{stroke:#8E6E33}.dk-map .mparrow{fill:#8E6E33}.dk-map .mplabel{fill:#14110F;stroke:#fff}
+@media (max-width:720px){.tvwrap.mpwrap{padding:72px 12px 120px}.mpbody{grid-template-columns:1fr}.mpscroll{max-height:60vh;min-height:300px}}
+@media (prefers-reduced-motion:reduce){.mpnode{transition:none}}
+.mpside{text-align:left}.mpside .mhead{text-align:left;padding:0}
+.mpside .inp,.mpside select{width:100%;box-sizing:border-box;margin:0}
+.mpside .dkbtns{display:flex;flex-wrap:wrap;gap:8px}
+.mpwrap .tvback{align-self:flex-start}
+html:root body .mpside,html:root body .dkside{align-items:stretch}
+.mpside .blchip{height:36px;border:none;border-radius:999px;padding:0 12px;background:rgba(241,90,36,.16);color:var(--ink);font:600 var(--fs-s) var(--font-ui);cursor:pointer}
+.mpside .blchip:focus-visible,.mpnode .mpbl:focus-visible{outline:2px solid var(--ink);outline-offset:2px}

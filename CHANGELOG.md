@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — step 2.7: the Map tool (branch feature/core-model)
+- **Map** in the top bar now opens a real map editor. A new map starts with its central idea: type, then **Tab** for an idea that comes from it, **Enter** for the next idea beside it. **F2** (or just typing) edits an idea, **Delete** removes it with its branch (with Undo), the arrow keys move between ideas, **Space** folds a branch, **Alt+↑/↓** changes the order, Ctrl+Z / Ctrl+Y undo and redo. **Esc** leaves the map canvas.
+- **Mind map** or **Flow** (every line with an arrow, loops allowed), laid out **→ Right**, **↓ Down** or **◎ Radial**. Drag an idea to place it by hand; **⇶ Tidy** puts everything back in the layout. Zoom with − / + and the % button to fit.
+- The panel beside the map edits the selected idea: text, a note (shown as ✎), a colour, labels on its lines, **Join to…** another idea, and Delete.
+- **🎞 Send to Slides** from an idea: it and the ideas that come from it become one slide (a picture of the branch). Change them later and the slide says **Source changed**; **Update from source** takes the new branch, **Open in Map** jumps back. An idea that is on a slide shows **🎞 In 1 deck**.
+- On a board, **⋯ → Make a Map from this board** makes a new mind map from the cards: the board's name in the middle, connected ideas nest, groups hold their cards, to-do lists bring their items. The board is not changed. (This replaces the board's Map view.)
+- Fix: the side panels in Slides and Map no longer squeeze their fields into the middle.
+
 ## Unreleased — step 2.6: the Outline tool (branch feature/core-model)
 - **Outline** in the top bar now opens a real outline editor. Type a line, **Enter** for the next, **Tab** / **Shift+Tab** to nest or lift it, **Backspace** at the start to join it to the line above. Enter in the middle of a line splits it.
 - Start a line with **[ ]** for a to-do (Ctrl+Enter ticks it), **#** for a heading, **-** for a plain line. Words like **#travel** show as tags. Each line's ⋯ menu sets the kind, a due date, sends it to Slides or deletes it (with Undo).

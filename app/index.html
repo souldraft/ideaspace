@@ -40,7 +40,7 @@
       <div class="menuwrap"><button class="hbtn" id="moreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu" title="More: help, export, canvas, updates, trash…"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
         <div id="moreMenu" class="menu" hidden>
           <div class="mhead">This board as</div>
-          <button class="fbtn mview" data-view="map" title="See this board's ideas joined by lines, as a map">🧠 <span>Map view</span></button>
+          <button class="fbtn" id="makeMapBtn" title="Copy this board into a new mind map (the board is not changed)">🧠 <span>Make a Map from this board</span></button>
           <button class="fbtn" id="makeOutlineBtn" title="Copy this board into a new outline (the board is not changed)">☰ <span>Make an Outline from this board</span></button>
           <button class="fbtn mview" id="pageBtn" data-view="page" title="Read and write this board like a document">📄 <span>Page view</span></button>
           <button class="fbtn mview" id="slidesBtn" data-view="slides" title="See, order and add this board's slides">▦ <span>Slides panel</span></button>
@@ -120,6 +120,7 @@
 <script src="js/toolhost.js"></script>
 <script src="js/slides.js"></script>
 <script src="js/outline.js"></script>
+<script src="js/map.js"></script>
 <script src="js/chrome.js"></script>
 <script src="js/boot.js"></script>
 <script type="module" src="js/bridge.js"></script>

@@ -561,3 +561,10 @@ Afterwards the remaining phases (generate from text, CLI + MCP, mood modes, coll
 - Send to Slides from a point stores an outline snapshot (`{type:'outline', content:{title, items}}`) on the slide item. Its `srcRev` is a hash of the snapshot (`olRev`), so "Source changed" compares exactly rather than by rev. Link: `outline/<doc>/<item> → slides/<deck>/<item>`, mode `send`.
 - Make an Outline from this board uses `layout/tree.js outlineTree` on the board model and records `board → outline` links with mode `copy`. The board is read, never written.
 - The board's own Outline view code is still in views.js (reachable from code only) until Map and Page land, then the board-views code goes.
+
+## Step 2.7 notes (Map tool)
+- `app/js/map.js` edits map docs (`{kind, direction, nodes:{id:{text,note?,color?,collapsed?,x?,y?}}, edges:[{id,from,to,label?,style?}], rootId?}`) through `putToolDoc('maps')`. Layouts are the parked ones in `layout/tree.js`: `layoutTree` (right/down), `radialLayout`, `flowLayout`. In a mind map each idea hangs under the first line that leads to it (`mpTree`); other lines are drawn dashed. Sibling order is the order of the lines.
+- Box sizes are estimated from the text (`mpBox`), not measured, so the layout and the slide copy are the same on every screen. A dragged idea stores x/y in layout space and pins the others where they are drawn; Tidy clears them all.
+- Send to Slides stores a `{type:'map'}` snapshot of the branch laid out tidily: boxes (with pre-wrapped lines) and lines by index. Slides draws it with `mpSnapshotEl` (SVG lines + text boxes, all through textContent). `srcRev` is a hash of the snapshot (`mpRev`), compared exactly. Link: `map/<doc>/<idea> → slides/<deck>/<item>`, mode `send`.
+- Make a Map from this board uses `outlineTree` on the board model under a central idea named after the board, and records `board → map` links with mode `copy`.
+- The board's Map view code is still in views.js (reachable from code only); it goes with the other board views after Page lands.

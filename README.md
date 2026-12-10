@@ -68,10 +68,11 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **🎨 Canvas · 🗺 minimap** | Light or dark theme, background colours and patterns (dots, grid, lines, plain) per board, and a minimap to jump around |
 | **🎨 Look** | Dark by default (ink canvas, warm paper cards, serif titles), light “warm paper” theme in ⚙ Settings; slim tool rail, centred view switcher, zoom pill and minimap; canvas colour (five dark, five light, or custom) and texture (dots, grid, lines, plain, paper, grain) per board or for all boards |
 | **➕ Add & edit** | Add menu with search (Paste · Ctrl V on top) from a card's "+", a right-click or **/**; style popover beside the card; Delete with 8-second Undo; Ctrl/Cmd+D and Ctrl/Option+drag to duplicate |
-| **🧰 Tools** | Top bar: Board · Map · Outline · Page · Slides — each tool keeps its own documents (Map and Page editors arriving step by step) |
+| **🧰 Tools** | Top bar: Board · Map · Outline · Page · Slides — each tool keeps its own documents (the Page editor arrives next) |
 | **🎞️ Slides** | Decks with a slide strip, text, pictures, speaker notes and transitions; **🎞 Send to Slides** from a group or a selection; a card shows **In 1 deck**; cards from boards show **Source changed** when edited — Update from source, Detach, Freeze deck; ▶ Present with notes |
 | **☰ Outline** | Lines you nest with Tab; [ ] to-dos, # headings, #tags, due dates; collapse, Alt+Shift+↑↓ to move a point; 🎞 Send to Slides from a point; ⋯ → Make an Outline from this board |
-| **🧭 Board views** | ⋯ → This board as: **Map** (mind map of connected ideas) and **Page** (the Windows app also keeps the **Slides panel** here) |
+| **🧠 Map** | Mind maps and flows: Tab / Enter to add ideas, → ↓ ◎ layouts, drag to place, colours, notes, labelled lines; 🎞 Send to Slides from a branch; ⋯ → Make a Map from this board |
+| **🧭 Board views** | ⋯ → This board as: **Page** (the Windows app also keeps the **Slides panel** here) |
 | **🕘 Version history** | Every change from the last 30 days (go back to just before any of them), plus a copy every hour you work. Restore one board or everything |
 | **↶ Undo · 🔍 Search · 🗑 Trash** | Undo every change, search across all boards, restore deleted cards |
 | **📈 Growth** | What you've built, your streak, top sites and a 26-week heatmap |

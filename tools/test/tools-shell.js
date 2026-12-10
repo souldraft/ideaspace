@@ -26,10 +26,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await p.keyboard.press('n'); await p.keyboard.press('/');
     await p.evaluate(() => { const dt = new DataTransfer(); dt.setData('text/plain', 'pasted'); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true })); }); await sleep(200);
     return p.evaluate(n0 => Object.keys(S.cards).length === n0 && !document.querySelector('.addmenu'), n0); });
-  await check('New map: saved in the maps store, opens with its title field; typing renames it', async () => {
-    await p.click('#toolView .tvnew'); await sleep(300);
-    const focused = await p.evaluate(() => document.activeElement.classList.contains('tvdoctitle'));
-    await p.keyboard.type('Launch flow'); await sleep(700);
+  await check('New map: saved in the maps store, opens on its central idea; the title field renames it', async () => {
+    await p.click('#toolView .tvnew'); await sleep(500);
+    const focused = await p.evaluate(() => document.activeElement.classList.contains('mpedit'));
+    await p.keyboard.press('Escape'); await p.focus('#toolView .tvdoctitle'); await p.keyboard.type('Launch flow'); await sleep(700);
     await shot('tool-map-open.png');
     const d = await p.evaluate(async () => (await store.v2.toolDocs('maps')).map(x => [x.title, x.kind, x.rev]));
     if (!(focused && d.length === 1 && d[0][0] === 'Launch flow' && d[0][1] === 'mind' && d[0][2] >= 2)) throw new Error(JSON.stringify({ focused, d })); return true; });

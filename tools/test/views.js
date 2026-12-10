@@ -25,11 +25,11 @@ const saveNowP = async p => { await p.evaluate(async () => { saveNow(); await sa
     await saveNow(); location.hash = 'b=mm'; await new Promise(r => setTimeout(r, 500));
   });
 
-  await check('The board views are in ⋯ → This board as: Map, Page, Slides panel; plus Make an Outline from this board', async () => (await p.evaluate(() => [...document.querySelectorAll('#moreMenu [data-view]')].map(b => b.dataset.view).join(' · ') + (document.querySelector('#moreMenu #makeOutlineBtn') ? ' +outline' : ''))) === 'map · page · slides +outline');
+  await check('The board views are in ⋯ → This board as: Page, Slides panel; plus Make an Outline / a Map from this board', async () => (await p.evaluate(() => [...document.querySelectorAll('#moreMenu [data-view]')].map(b => b.dataset.view).join(' · ') + (document.querySelector('#moreMenu #makeOutlineBtn') ? ' +outline' : '') + (document.querySelector('#moreMenu #makeMapBtn') ? ' +map' : ''))) === 'page · slides +outline +map');
   await check('Map shows the connected ideas as a tree, and leaves the board as it was', async () => {
     const before = await p.evaluate(() => JSON.stringify(Object.values(S.cards).map(c => [c.id, c.x, c.y])));
     await p.evaluate(() => setView('map')); await sleep(700); await shot('view-map.png');
-    const r = await p.evaluate(() => ({ nodes: [...document.querySelectorAll('.mnode .mtext')].map(e => e.textContent), lines: document.querySelectorAll('.maplines path').length, on: document.querySelector('#moreMenu [data-view].on').dataset.view }));
+    const r = await p.evaluate(() => ({ nodes: [...document.querySelectorAll('.mnode .mtext')].map(e => e.textContent), lines: document.querySelectorAll('.maplines path').length, on: currentView() }));
     const after = await p.evaluate(() => JSON.stringify(Object.values(S.cards).map(c => [c.id, c.x, c.y])));
     if (!(r.nodes.length === 7 && r.lines === 6 && r.on === 'map' && !r.nodes.includes('Not connected') && before === after)) throw new Error(JSON.stringify(r)); return true;
   });
@@ -106,8 +106,8 @@ const saveNowP = async p => { await p.evaluate(async () => { saveNow(); await sa
     if (!(r.fits && r.rows > 5 && r.scroll)) throw new Error(JSON.stringify(r)); return true;
   });
   await check('Keyboard: the board views can be reached in the ⋯ menu and pressed with Enter', async () => {
-    await p.evaluate(() => { $('#moreBtn').click(); }); await p.focus('#moreMenu [data-view="map"]'); await p.keyboard.press('Enter'); await sleep(600);
-    const ok = await p.evaluate(() => currentView() === 'map');
+    await p.evaluate(() => { $('#moreBtn').click(); }); await p.focus('#moreMenu [data-view="page"]'); await p.keyboard.press('Enter'); await sleep(600);
+    const ok = await p.evaluate(() => currentView() === 'page');
     await p.evaluate(() => setView('board')); return ok;
   });
   await check('Map: Flow layout shows every line, loops included, with arrows', async () => {
