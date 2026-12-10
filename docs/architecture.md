@@ -536,3 +536,10 @@ Afterwards the remaining phases (generate from text, CLI + MCP, mood modes, coll
 - Known limits: connector lines between cards on a slide are not part of the item snapshots yet; restoring an old version from history can bring a frame back as a slide (2.4 re-runs the move after a restore).
 - Tests: `tests/unit/v3.test.mjs` (10), one more check in `tools/test/storage-upgrade.js` (6).
 
+## Step 2.3 notes (tool switcher)
+- `js/toolhost.js` (classic script, after views.js): `setTool(t)`, `renderTool()`, the per-tool list and document screen, `TOOL_INFO`. `body.toolmode` hides the board's chrome (CSS section j in skin.css); `#toolView` sits over `#main`.
+- Board views (`setView`) stay as they were, reached from ⋯ → This board as (`#moreMenu [data-view]`; `#pageBtn` / `#slidesBtn` live there now). They go away tool by tool as Map, Outline and Page arrive.
+- In toolmode the board's keydown, paste and "/" handlers return early.
+- Needs the v2 store; where it isn't in use (Windows app, old-storage fallback) a tool says "Not available here yet".
+- Tests: `tools/test/tools-shell.js` (12); `views.js` updated for the ⋯ menu.
+

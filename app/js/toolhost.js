@@ -1,0 +1,109 @@
+// Ideaspace — the tool switcher (Board · Map · Outline · Page · Slides) and the shell the other four tools open in.
+// Board is today's board (canvas, rail, views in ⋯). Map, Outline, Page and Slides have their own documents in their
+// own stores (js/model/tools.js, V2Store.toolDocs/putToolDoc); this file lists them, makes new ones, renames them and
+// moves them to the Trash. Each tool's editor arrives in its own slice (Slides 2.4, Outline 2.6, Map 2.7, Page 2.8).
+// Loaded as a classic script after views.js. Text from documents only ever goes into textContent / input values.
+const TOOL_INFO = {
+  map: { store: 'maps', plural: 'Maps', one: 'map', blurb: 'Flows and mind maps.', step: '2.7',
+    fresh: () => ({ kind: 'mind', direction: 'right', nodes: {}, edges: [] }), count: d => plural(Object.keys(d.nodes || {}).length, 'idea') },
+  outline: { store: 'outlines', plural: 'Outlines', one: 'outline', blurb: 'Drafts, schedules, to-dos and notes.', step: '2.6',
+    fresh: () => ({ items: [] }), count: d => plural((d.items || []).length, 'line') },
+  page: { store: 'pages', plural: 'Pages', one: 'page', blurb: 'Documents: portfolio, presentation, notes, SOPs.', step: '2.8',
+    fresh: () => ({ template: 'blank', props: {}, blocks: [] }), count: d => plural((d.blocks || []).length, 'block') },
+  slides: { store: 'decks', plural: 'Slides', one: 'deck', blurb: 'Decks made from your boards, maps, outlines and pages.', step: '2.4',
+    fresh: () => ({ size: '16:9', frozen: false, slides: [] }), count: d => plural((d.slides || []).length, 'slide') },
+};
+let tool = 'board', toolDocOpen = null;
+const toolStore = () => (typeof store !== 'undefined' && store.v2 && typeof store.v2.toolDocs === 'function') ? store.v2 : null;
+
+function markTool() {
+  document.querySelectorAll('#viewSwitch .ttab').forEach(b => { const on = b.dataset.toolTab === tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+}
+/** Switch tool. Board: back to the canvas (and out of any board view). Others: their document list. */
+async function setTool(t) {
+  if (t !== 'board' && !TOOL_INFO[t]) return;
+  const tv = $('#toolView');
+  if (t === 'board') {
+    const was = tool; tool = 'board'; toolDocOpen = null;
+    document.body.classList.remove('toolmode'); tv.hidden = true; tv.innerHTML = '';
+    if (was === 'board' && typeof currentView === 'function' && currentView() !== 'board') await setView('board'); // Board tab = back to the canvas
+    else if (was !== 'board') { render(); drawMinimap(); }
+    return markTool();
+  }
+  if (typeof currentView === 'function' && currentView() !== 'board') await setView('board');
+  if (burst || saveTimer) saveNow(); // nothing typed on the board is left unsaved
+  select(null); setMsel([]); document.querySelectorAll('.pop').forEach(p => p.remove()); $('#moreMenu').hidden = true;
+  tool = t; toolDocOpen = null;
+  document.body.classList.add('toolmode');
+  markTool(); await renderTool();
+}
+
+const fmtWhen = ts => { if (!ts) return ''; const d = new Date(ts), now = new Date(); return d.toDateString() === now.toDateString() ? 'today, ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(); };
+
+async function renderTool() {
+  const info = TOOL_INFO[tool], tv = $('#toolView'); if (!info) return;
+  const st = toolStore(), keep = tv.scrollTop;
+  tv.hidden = false; tv.innerHTML = '';
+  const wrap = h('div', { class: 'tvwrap' }); tv.append(wrap);
+  if (!st) {
+    wrap.append(h('div', { class: 'tvhead' }, h('div', {}, h('h1', { class: 'tvtitle' }, info.plural), h('p', { class: 'tvblurb' }, info.blurb))),
+      h('div', { class: 'tvempty' }, h('b', {}, 'Not available here yet'), h('p', {}, 'This tool keeps its documents in the browser’s storage, which isn’t in use here (the Windows app, or a browser that blocks it). It comes to the Windows app in a later update.')));
+    return;
+  }
+  const docs = await st.toolDocs(info.store);
+  if (toolDocOpen) { const d = docs.find(x => x.id === toolDocOpen); if (d) return renderToolDoc(wrap, info, d); toolDocOpen = null; }
+  docs.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  wrap.append(h('div', { class: 'tvhead' },
+    h('div', {}, h('h1', { class: 'tvtitle' }, info.plural), h('p', { class: 'tvblurb' }, info.blurb)),
+    h('button', { class: 'btn pri tvnew', type: 'button', onclick: () => newToolDoc() }, '＋ New ' + info.one)));
+  if (!docs.length) {
+    wrap.append(h('div', { class: 'tvempty' }, h('b', {}, `No ${info.plural.toLowerCase()} yet`),
+      tool === 'slides' ? h('p', {}, 'Slides you made on a board are still on that board for now — open them from Board → ⋯ → Slides panel, and ▶ Present works as before. They move here when the Slides tool arrives.')
+        : h('p', {}, `Make your first ${info.one}. Its editor arrives in a later step; what you make now is kept and will open there.`)));
+  } else {
+    wrap.append(h('div', { class: 'tvgrid', role: 'list' }, ...docs.map(d => h('div', { class: 'tvcard', role: 'listitem' },
+      h('button', { class: 'tvopen', type: 'button', onclick: () => { toolDocOpen = d.id; renderTool(); } },
+        h('b', {}, d.title || 'Untitled'), h('span', {}, info.count(d) + ' · edited ' + fmtWhen(d.updatedAt))),
+      h('button', { class: 'tvmore', type: 'button', title: 'Rename or move to Trash', 'aria-label': `More for ${d.title || 'Untitled'}`, onclick: e => toolDocMenu(d, e.currentTarget) }, '⋯')))));
+  }
+  tv.scrollTop = keep;
+}
+
+function renderToolDoc(wrap, info, d) {
+  const title = h('input', { class: 'tvdoctitle', value: d.title || '', placeholder: 'Untitled', maxLength: 200, 'aria-label': 'Title' });
+  let t = 0; title.addEventListener('input', () => { clearTimeout(t); t = setTimeout(async () => { const n = await toolStore().putToolDoc(info.store, { ...d, title: title.value }); if (n) Object.assign(d, n); }, 400); });
+  title.addEventListener('keydown', e => { if (e.key === 'Enter') title.blur(); });
+  wrap.append(
+    h('button', { class: 'tvback', type: 'button', onclick: () => { toolDocOpen = null; renderTool(); } }, '← All ' + info.plural.toLowerCase()),
+    title,
+    h('p', { class: 'tvblurb' }, info.count(d) + ' · edited ' + fmtWhen(d.updatedAt)),
+    h('div', { class: 'tvsoon' }, h('b', {}, `The ${info.plural === 'Slides' ? 'Slides' : info.one[0].toUpperCase() + info.one.slice(1)} editor arrives in step ${info.step}.`),
+      h('p', {}, `This ${info.one} is saved on this device and will open there.`)),
+    h('div', { class: 'tvactions' }, h('button', { class: 'btn', type: 'button', onclick: () => trashToolDoc(d) }, '🗑 Move to Trash')));
+  title.focus();
+}
+
+async function newToolDoc() {
+  const info = TOOL_INFO[tool], st = toolStore(); if (!info || !st) return;
+  const d = await st.putToolDoc(info.store, { id: uid(), title: '', spaceId: null, tags: [], ...info.fresh() });
+  if (!d) return toast('That could not be made.');
+  toolDocOpen = d.id; await renderTool();
+}
+function toolDocMenu(d, anchor) {
+  const info = TOOL_INFO[tool];
+  const pop = popover(anchor, h('div', { class: 'menu tvmenu', role: 'menu' },
+    h('button', { class: 'mitem', role: 'menuitem', onclick: async () => { pop.remove(); const v = await ask('Rename', 'Title', d.title || ''); if (v == null) return; await toolStore().putToolDoc(info.store, { ...d, title: v }); renderTool(); } }, '✎ Rename'),
+    h('button', { class: 'mitem', role: 'menuitem', onclick: () => { pop.remove(); trashToolDoc(d); } }, '🗑 Move to Trash')));
+  const f = pop.querySelector('button'); f && f.focus();
+}
+async function trashToolDoc(d) {
+  const info = TOOL_INFO[tool], st = toolStore(); if (!st) return;
+  await st.deleteToolDoc(info.store, d.id); toolDocOpen = null; await renderTool();
+  toast(`${info.one[0].toUpperCase() + info.one.slice(1)} moved to Trash`, 'Undo', async () => { const cur2 = await st.toolDoc(info.store, d.id); if (cur2) { const { deletedAt, ...rest } = cur2; await st.putToolDoc(info.store, rest); } renderTool(); }, 8000);
+}
+
+document.querySelectorAll('#viewSwitch .ttab').forEach(b => b.addEventListener('click', () => setTool(b.dataset.toolTab)));
+document.addEventListener('keydown', e => {
+  if (!document.body.classList.contains('toolmode') || document.querySelector('.modal-bg, .pop')) return;
+  if (e.key === 'Escape' && toolDocOpen && !(e.target.closest && e.target.closest('input, textarea'))) { e.preventDefault(); toolDocOpen = null; renderTool(); }
+});

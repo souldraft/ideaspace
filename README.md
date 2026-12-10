@@ -68,7 +68,8 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **🎨 Canvas · 🗺 minimap** | Light or dark theme, background colours and patterns (dots, grid, lines, plain) per board, and a minimap to jump around |
 | **🎨 Look** | Dark by default (ink canvas, warm paper cards, serif titles), light “warm paper” theme in ⚙ Settings; slim tool rail, centred view switcher, zoom pill and minimap; canvas colour (five dark, five light, or custom) and texture (dots, grid, lines, plain, paper, grain) per board or for all boards |
 | **➕ Add & edit** | Add menu with search (Paste · Ctrl V on top) from a card's "+", a right-click or **/**; style popover beside the card; Delete with 8-second Undo; Ctrl/Cmd+D and Ctrl/Option+drag to duplicate |
-| **🧭 Views** | One board, five ways to see it: **Board**, **Map** (mind map of connected ideas), **Outline** (an editable list), **Slides** and **Page** |
+| **🧰 Tools** | Top bar: Board · Map · Outline · Page · Slides — each tool keeps its own documents (editors arriving step by step) |
+| **🧭 Board views** | ⋯ → This board as: **Map** (mind map of connected ideas), **Outline** (an editable list), **Page**, and the **Slides panel** |
 | **🕘 Version history** | Every change from the last 30 days (go back to just before any of them), plus a copy every hour you work. Restore one board or everything |
 | **↶ Undo · 🔍 Search · 🗑 Trash** | Undo every change, search across all boards, restore deleted cards |
 | **📈 Growth** | What you've built, your streak, top sites and a 26-week heatmap |

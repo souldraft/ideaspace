@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — step 2.3: the tool switcher (branch feature/core-model)
+- The top bar now switches tools: **Board · Map · Outline · Page · Slides**. Board is your boards, as before.
+- Map, Outline, Page and Slides each open their **own list of documents**: make a new one, open it, rename it, move it to the Trash (with Undo). Their editors arrive in the next steps (Slides 2.4, Outline 2.6, Map 2.7, Page 2.8); what you make now is kept.
+- The board's own views moved to **⋯ → This board as**: Map view, Outline view, Page view and the Slides panel. ▶ Present works as before; your slides stay on their boards until the Slides tool arrives.
+- While another tool is open, board shortcuts and paste don't touch the board.
+- Fix: primary (ember) buttons in dialogs had lost their fill in the new look.
+
 ## Unreleased — step 2.2: moving slides into Slides decks (branch feature/core-model)
 - No visible change yet. The upgrade that moves slides off boards is written and tested, but the app **does not run it until the Slides tool exists** (slice 2.4), so nobody loses Present or the Slides panel in between.
 - What it will do: each board with slides gets one deck ("<board> — slides") in slide order. Cards inside a slide become slide items that refer to the card, with a stored copy and "source changed" when the card is edited later. Notes and transitions move with the slide. On the board, each slide becomes a group with the same title, so the board looks the same. Slides in the Trash are left alone.

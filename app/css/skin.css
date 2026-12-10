@@ -445,3 +445,38 @@ html:root body .ctb{left:0;transform:none}
 .bghint{flex-basis:100%;font-size:var(--fs-s);color:#E9B872}
 body:not(.dark) .bghint{color:#8A5A12}
 .bgfoot .pbtn:disabled{opacity:.45;cursor:default}
+
+/* ======================= j. tools (step 2.3): the other four tools open over the board area ======================= */
+#toolView{position:absolute;inset:0;overflow:auto;z-index:21;background:var(--bg)}
+#toolView[hidden]{display:none}
+body.toolmode #tools,body.toolmode #zoompill,body.toolmode #bottombar,body.toolmode #minimap,body.toolmode #stylePanel,body.toolmode #rightbar,
+body.toolmode #slidesPanel,body.toolmode #mselbar,body.toolmode #findbar,body.toolmode #backupNag,body.toolmode #altView,body.toolmode #pageView,
+body.toolmode #undoBtn,body.toolmode #redoBtn,body.toolmode #shareBtn,body.toolmode #presentBtn,body.toolmode .crumbs,body.toolmode #unsortedBtn,body.toolmode #fileChip{display:none!important}
+.tvwrap{max-width:1040px;margin:0 auto;padding:48px 32px 96px}
+.tvhead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
+.tvtitle{margin:0;font:400 44px/1.05 var(--font-title);color:var(--ink)}
+.tvblurb{margin:6px 0 0;color:var(--muted);font-size:var(--fs-m)}
+.tvnew{flex:none}
+.tvempty,.tvsoon{border:1px dashed var(--line2);border-radius:var(--r-card);padding:32px;color:var(--muted);text-align:center;margin-top:16px}
+.tvempty b,.tvsoon b{display:block;color:var(--ink);font:400 24px/1.2 var(--font-title);margin-bottom:8px}
+.tvempty p,.tvsoon p{margin:0 auto;max-width:520px;line-height:1.5}
+.tvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.tvcard{position:relative;border-radius:var(--r-card);background:var(--paper);box-shadow:var(--shadow);transition:transform var(--t) var(--ease),box-shadow var(--t) var(--ease)}
+.tvcard:hover{transform:translateY(-2px);box-shadow:var(--shadow-hi)}
+.tvopen{display:flex;flex-direction:column;gap:8px;width:100%;min-height:132px;padding:20px 48px 20px 20px;text-align:left;border:none;background:none;border-radius:var(--r-card);color:#14110F;cursor:pointer;font:inherit}
+.tvopen b{font:400 24px/1.15 var(--font-title)}
+.tvopen span{margin-top:auto;font-size:var(--fs-s);color:#5E554B}
+.tvopen:focus-visible,.tvmore:focus-visible,.tvback:focus-visible{outline:2px solid var(--c-ember);outline-offset:2px}
+.tvmore{position:absolute;top:12px;right:12px;width:32px;height:32px;border:none;border-radius:10px;background:transparent;color:#5E554B;font-size:18px;cursor:pointer}
+.tvmore:hover{background:rgba(20,17,15,.08)}
+.tvback{border:none;background:none;color:var(--muted);font:600 var(--fs-m) var(--font-ui);padding:6px 0;cursor:pointer}
+.tvback:hover{color:var(--ink)}
+.tvdoctitle{display:block;width:100%;margin:16px 0 0;border:none;background:none;color:var(--ink);font:400 44px/1.1 var(--font-title);padding:0}
+.tvdoctitle:focus{outline:none;box-shadow:0 2px 0 var(--c-ember)}
+.tvactions{margin-top:24px}
+.mhead{padding:8px 12px 4px;font:700 11px/1 var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+#moreMenu .mview.on{background:rgba(241,90,36,.14)}
+@media (max-width:720px){.tvwrap{padding:72px 16px 120px}.tvtitle,.tvdoctitle{font-size:34px}.tvhead{flex-wrap:wrap;align-items:flex-start}}
+/* primary buttons keep their ember fill (the generic html:root body .btn rule above was winning) */
+html:root body .btn.pri{background:var(--accent);border-color:var(--accent);color:#14110F}
+html:root body .btn.pri:hover{background:#FF6A35;border-color:#FF6A35}

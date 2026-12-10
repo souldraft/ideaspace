@@ -25,11 +25,11 @@ const saveNowP = async p => { await p.evaluate(async () => { saveNow(); await sa
     await saveNow(); location.hash = 'b=mm'; await new Promise(r => setTimeout(r, 500));
   });
 
-  await check('The switcher shows Board · Map · Outline · Slides · Page', async () => (await p.evaluate(() => [...document.querySelectorAll('#viewSwitch .vbtn')].map(b => b.textContent.trim()).join(' · '))) === 'Board · Map · Outline · Slides · Page');
+  await check('The board views are in ⋯ → This board as: Map, Outline, Page, Slides panel', async () => (await p.evaluate(() => [...document.querySelectorAll('#moreMenu [data-view]')].map(b => b.dataset.view).join(' · '))) === 'map · outline · page · slides');
   await check('Map shows the connected ideas as a tree, and leaves the board as it was', async () => {
     const before = await p.evaluate(() => JSON.stringify(Object.values(S.cards).map(c => [c.id, c.x, c.y])));
-    await p.click('#viewSwitch [data-view="map"]'); await sleep(700); await shot('view-map.png');
-    const r = await p.evaluate(() => ({ nodes: [...document.querySelectorAll('.mnode .mtext')].map(e => e.textContent), lines: document.querySelectorAll('.maplines path').length, on: document.querySelector('#viewSwitch .on').dataset.view }));
+    await p.evaluate(() => setView('map')); await sleep(700); await shot('view-map.png');
+    const r = await p.evaluate(() => ({ nodes: [...document.querySelectorAll('.mnode .mtext')].map(e => e.textContent), lines: document.querySelectorAll('.maplines path').length, on: document.querySelector('#moreMenu [data-view].on').dataset.view }));
     const after = await p.evaluate(() => JSON.stringify(Object.values(S.cards).map(c => [c.id, c.x, c.y])));
     if (!(r.nodes.length === 7 && r.lines === 6 && r.on === 'map' && !r.nodes.includes('Not connected') && before === after)) throw new Error(JSON.stringify(r)); return true;
   });
@@ -76,14 +76,14 @@ const saveNowP = async p => { await p.evaluate(async () => { saveNow(); await sa
     await p.evaluate(() => document.querySelector('.orow[data-id="t21"] .oshow').click()); await sleep(700);
     return p.evaluate(() => currentView() === 'board' && selected === 't21');
   });
-  await check('Slides and Page are in the switcher and still work', async () => {
-    await p.click('#viewSwitch [data-view="slides"]'); await sleep(500);
+  await check('Slides panel and Page view (⋯ menu) still work; the Board tab goes back to the canvas', async () => {
+    await p.evaluate(() => { $('#moreBtn').click(); }); await p.click('#moreMenu [data-view="slides"]'); await sleep(500);
     const s = await p.evaluate(() => slidesOpen && !document.querySelector('#slidesPanel').hidden && currentView() === 'slides');
-    await p.click('#viewSwitch [data-view="page"]'); await sleep(500);
+    await p.evaluate(() => { $('#moreBtn').click(); }); await p.click('#moreMenu [data-view="page"]'); await sleep(500);
     const pg = await p.evaluate(() => pageMode && !slidesOpen && document.querySelectorAll('#pageView .pblock').length > 0 && currentView() === 'page');
-    await p.click('#viewSwitch [data-view="board"]'); await sleep(400);
+    await p.click('#viewSwitch [data-tool-tab="board"]'); await sleep(400);
     const bd = await p.evaluate(() => !pageMode && !slidesOpen && !altMode && currentView() === 'board');
-    if (!(s && pg && bd)) throw new Error(JSON.stringify({ s, pg, bd, st: await p.evaluate(() => [slidesOpen, pageMode, altMode, currentView(), document.elementFromPoint(...(r => [r.x + r.width / 2, r.y + r.height / 2])(document.querySelector('#viewSwitch [data-view=page]').getBoundingClientRect())).outerHTML.slice(0, 80)]) }));
+    if (!(s && pg && bd)) throw new Error(JSON.stringify({ s, pg, bd, st: await p.evaluate(() => [slidesOpen, pageMode, altMode, currentView(), document.elementFromPoint(...(r => [r.x + r.width / 2, r.y + r.height / 2])(document.querySelector('#viewSwitch').getBoundingClientRect())).outerHTML.slice(0, 80)]) }));
     return true;
   });
   await check('Undo in the Outline undoes the last edit there', async () => {
@@ -106,8 +106,8 @@ const saveNowP = async p => { await p.evaluate(async () => { saveNow(); await sa
     await p.setViewport({ width: 1300, height: 820 }); await p.evaluate(() => setView('board'));
     if (!(r.fits && r.rows > 5 && r.scroll)) throw new Error(JSON.stringify(r)); return true;
   });
-  await check('Keyboard: the view buttons can be reached with Tab and pressed with Enter', async () => {
-    await p.focus('#viewSwitch [data-view="outline"]'); await p.keyboard.press('Enter'); await sleep(600);
+  await check('Keyboard: the board views can be reached in the ⋯ menu and pressed with Enter', async () => {
+    await p.evaluate(() => { $('#moreBtn').click(); }); await p.focus('#moreMenu [data-view="outline"]'); await p.keyboard.press('Enter'); await sleep(600);
     const ok = await p.evaluate(() => currentView() === 'outline');
     await p.evaluate(() => setView('board')); return ok;
   });

@@ -41,6 +41,7 @@
     e.preventDefault(); openAddMenu(canvasPos(e), e);
   });
   document.addEventListener('keydown', e => {
+    if (document.body.classList.contains('toolmode')) return;
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || pageMode || altMode || document.querySelector('.modal-bg, .pop, #present')) return;
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
     e.preventDefault();

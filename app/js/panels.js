@@ -98,9 +98,9 @@ function openHowTo() {
     h('ol', {},
       h('li', {}, 'Add Frames ', K('F'), ' — each frame is a slide. Put anything inside: shapes, notes, pictures, links.'),
       h('li', {}, 'Press ▶ Present. Use ', K('←'), ' ', K('→'), ' or click to move, ', K('Esc'), ' to stop. ⎙ PDF (or ⇩ Export) saves the slides as a PDF.'),
-      h('li', {}, h('b', {}, '▦ Slides'), ' (top right) shows every slide like Keynote: click to go there, drag to reorder, ⧉ duplicate, ＋ New slide, ⇶ Tidy lines them up. While presenting: G shows all slides, type a number + Enter to jump, B blanks the screen.'),
+      h('li', {}, h('b', {}, '▦ Slides panel'), ' (⋯ menu) shows every slide like Keynote: click to go there, drag to reorder, ⧉ duplicate, ＋ New slide, ⇶ Tidy lines them up. While presenting: G shows all slides, type a number + Enter to jump, B blanks the screen.'),
       h('li', {}, 'Select cards and press ', h('b', {}, '▣ Group'), ' (Ctrl+G) for a named, coloured group — Phase 1, Session 1, anything. Drag its title bar to move everything in it. ', h('b', {}, '🔓 Lock'), ' stops a card or group from moving or changing.'),
-      h('li', {}, h('b', {}, '📄 Page'), ' (top right) shows the board as a document you can write in — like Notion. Every block is still a card on the board.'),
+      h('li', {}, h('b', {}, '📄 Page view'), ' (⋯ menu) shows the board as a document you can write in — like Notion. Every block is still a card on the board.'),
       h('li', {}, K('Ctrl'), '+', K('K'), ' opens all commands and boards. ', K('Ctrl'), '+', K('F'), ' finds on this board. ', K('Ctrl'), '+', K('D'), ' duplicates.'),
       h('li', {}, 'Write #tags in notes (#idea, #later) and filter with #️⃣ Tags at the bottom. Notes understand Markdown: # heading, - list, [ ] task, **bold**.'),
       h('li', {}, 'Paste a list → a to-do list; paste a table from Excel → a grid of notes; paste a YouTube link → a video that plays in the card.'),
@@ -370,6 +370,7 @@ function initApp() {
     addFromText(dt.getData('text/uri-list').split('\n').find(l => l && !l.startsWith('#')) || dt.getData('text/plain'), p);
   });
   document.addEventListener('paste', e => {
+    if (document.body.classList.contains('toolmode')) return;
     if (document.querySelector('.modal-bg') || e.target.closest && e.target.closest('textarea, input')) return;
     const files = [...(e.clipboardData.files || [])];
     if (pasteTarget && pasteTarget.until > Date.now() && S.cards[pasteTarget.id]) { const id = pasteTarget.id; pasteTarget = null; e.preventDefault(); return pasteInto(id, { files: files.filter(f => f.type.startsWith('image/')), text: files.length ? '' : e.clipboardData.getData('text/plain') }); }
@@ -378,6 +379,7 @@ function initApp() {
     const t = e.clipboardData.getData('text/plain'); if (t) { e.preventDefault(); addFromText(t); }
   });
   document.addEventListener('keydown', e => {
+    if (document.body.classList.contains('toolmode')) return; // another tool is open: board keys don't apply (it has its own)
     const mod0 = e.ctrlKey || e.metaKey, k0 = (e.key || '').toLowerCase();
     if (mod0 && k0 === 'k' && !document.querySelector('.modal-bg')) { e.preventDefault(); return openPalette(); }
     if (mod0 && k0 === 'f' && !document.querySelector('.modal-bg') && !pageMode) { e.preventDefault(); return openFind(); }
@@ -422,7 +424,7 @@ function initApp() {
   $('#penTool').onclick = () => setMode(mode === 'pen' ? null : 'pen');
   $('#tplTool').onclick = openTemplates;
   $('#presentBtn').onclick = () => present();
-  document.querySelectorAll('#viewSwitch .vbtn').forEach(b => { b.onclick = () => setView(b.dataset.view); });
+  document.querySelectorAll('#moreMenu [data-view]').forEach(b => { b.onclick = () => { $('#moreMenu').hidden = true; setView(b.dataset.view); }; });
   $('#tagBtn').onclick = e => openTags(e.currentTarget);
   $('#bgBtn').onclick = e => openBgPicker(e.currentTarget);
   $('#mmBtn').onclick = () => toggleMinimap(); $('#mmBtn').classList.toggle('on', mmOn);

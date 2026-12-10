@@ -22,12 +22,12 @@
     <button class="pill fchip" id="fileChip" hidden></button>
     <button class="pill uchip" id="unsortedBtn" title="Things you saved without choosing a board"><b id="unsortedN">0</b> Unsorted</button>
     </div>
-    <div class="tbcenter"><div id="viewSwitch" class="seg" role="group" aria-label="View">
-        <button class="vbtn on" data-view="board" aria-pressed="true" title="Board — the canvas">Board</button>
-        <button class="vbtn" data-view="map" aria-pressed="false" title="Map — the ideas joined by lines, as a mind map">Map</button>
-        <button class="vbtn" data-view="outline" aria-pressed="false" title="Outline — the board as an indented list">Outline</button>
-        <button class="vbtn" id="slidesBtn" data-view="slides" aria-pressed="false" title="Slides — see, order and add slides (like Keynote)">Slides</button>
-        <button class="vbtn" id="pageBtn" data-view="page" aria-pressed="false" title="Page view — read and write this board like a document (like Notion)"><span class="t">Page</span></button>
+    <div class="tbcenter"><div id="viewSwitch" class="seg" role="group" aria-label="Tool">
+        <button class="vbtn ttab on" data-tool-tab="board" aria-pressed="true" title="Board — your boards of cards, links and pictures">Board</button>
+        <button class="vbtn ttab" data-tool-tab="map" aria-pressed="false" title="Map — flows and mind maps">Map</button>
+        <button class="vbtn ttab" data-tool-tab="outline" aria-pressed="false" title="Outline — drafts, schedules, to-dos and notes">Outline</button>
+        <button class="vbtn ttab" data-tool-tab="page" aria-pressed="false" title="Page — documents: portfolio, presentation, notes, SOPs">Page</button>
+        <button class="vbtn ttab" data-tool-tab="slides" aria-pressed="false" title="Slides — compose decks">Slides</button>
       </div></div>
     <div class="tbright">
       <button class="hbtn ub" id="undoBtn" title="Undo (Ctrl+Z)" disabled>↶</button>
@@ -39,6 +39,12 @@
     </div>
       <div class="menuwrap"><button class="hbtn" id="moreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu" title="More: help, export, canvas, updates, trash…"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
         <div id="moreMenu" class="menu" hidden>
+          <div class="mhead">This board as</div>
+          <button class="fbtn mview" data-view="map" title="See this board's ideas joined by lines, as a map">🧠 <span>Map view</span></button>
+          <button class="fbtn mview" data-view="outline" title="See this board as an indented list">☰ <span>Outline view</span></button>
+          <button class="fbtn mview" id="pageBtn" data-view="page" title="Read and write this board like a document">📄 <span>Page view</span></button>
+          <button class="fbtn mview" id="slidesBtn" data-view="slides" title="See, order and add this board's slides">▦ <span>Slides panel</span></button>
+          <div class="msep"></div>
           <button class="fbtn" id="exportBtn" title="Export — PDF, picture, Word, Markdown, web page…">⇩ <span class="t">Export</span></button>
           <button class="fbtn" id="cmdBtn" title="All commands (Ctrl+K)">⌘ <span>All commands</span><kbd>Ctrl K</kbd></button>
           <button class="fbtn" id="tagBtn" title="Filter the board by #tags">#️⃣ <span class="t">Tags</span></button>
@@ -76,6 +82,7 @@
     <div id="slidesPanel" class="float" hidden></div>
     <div id="pageView" hidden></div>
     <div id="altView" hidden></div>
+    <div id="toolView" hidden></div>
     <div id="rightbar" class="float drawpop" role="dialog" aria-label="Draw: shapes, text, pen and frames" hidden>
       <div class="dgrid">
       <button class="dt" draggable="true" data-tool="rect" title="Rectangle (R)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/></svg></button>
@@ -110,6 +117,7 @@
 <script src="js/savepopup.js"></script>
 <script src="js/storage-ui.js"></script>
 <script src="js/views.js"></script>
+<script src="js/toolhost.js"></script>
 <script src="js/chrome.js"></script>
 <script src="js/boot.js"></script>
 <script type="module" src="js/bridge.js"></script>

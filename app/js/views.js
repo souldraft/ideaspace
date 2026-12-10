@@ -17,7 +17,7 @@ const outlineClosed = new Map();          // board id -> Set of collapsed node i
 function currentView() { return pageMode ? 'page' : altMode || (slidesOpen ? 'slides' : 'board'); }
 function markView() {
   const v = currentView();
-  document.querySelectorAll('#viewSwitch .vbtn').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  document.querySelectorAll('#moreMenu [data-view]').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
 }
 const viewsReady = () => !!(ENGINE && store.v2api && store.v2api.tree);
 
