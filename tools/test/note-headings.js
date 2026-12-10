@@ -39,21 +39,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const ok = await p.evaluate(() => [...document.querySelectorAll('.pnhead')].some(i => i.value === 'Research'));
     await shot('headings-page-view.png'); await p.evaluate(() => togglePage(false)); return ok;
   });
-  await check('Slide thumbnails / pictures keep the heading text', () => p.evaluate(() => { const cl = liteClone(); const i = cl.querySelector(`.card[data-id="${__b}"] .nhead`); return i && i.getAttribute('value') === 'Research'; }));
+  await check('Slide thumbnails / pictures keep the heading text', () => p.evaluate(() => { const cl = liteClone(); const i = cl.querySelector(`.card[data-id="${__b}"] .nhead`); return i && i.textContent === 'Research'; }));
   await check('Share link and board file keep the heading', () => p.evaluate(() => sanitizeCard(S.cards[__b]).title === 'Research' && boardFilePayload(cur).cards.find(c => c.id === __b).title === 'Research'));
   await check('Dark mode: heading readable on the paper note', async () => { await p.evaluate(() => toggleTheme(true)); await sleep(150); await shot('headings-dark.png'); const col = await p.evaluate(() => getComputedStyle(document.querySelector(`.card[data-id="${__b}"] .nhead`)).color); await p.evaluate(() => toggleTheme(false)); return col === 'rgb(36, 34, 31)'; });
   await check('Link card: heading line appears when selected, typing saves it', async () => {
     const id = await p.evaluate(() => { const l = makeCard('link', cur, { x: 420, y: 520, w: 300, url: 'https://example.com/', title: 'Example site' }); save(); render(); select(l.id); window.__l = l.id; return l.id; });
     await sleep(150);
-    const shown = await p.evaluate(() => getComputedStyle(document.querySelector(`.card[data-id="${__l}"] .chead`)).display !== 'none');
-    await p.click(`.card[data-id="${id}"] .chead`); await p.keyboard.type('Portfolio'); await p.keyboard.press('Enter'); await sleep(150);
+    const shown = await p.evaluate(() => getComputedStyle(document.querySelector(`.card[data-id="${__l}"] .nhead`)).display !== 'none');
+    await sleep(1500); await p.evaluate(() => { select(__l); const t = document.querySelector(`.card[data-id="${__l}"] .nhead`); t.focus(); }); await p.keyboard.type('Portfolio'); await p.keyboard.press('Enter'); await sleep(150);
     await p.evaluate(() => select(null)); await sleep(100);
-    const kept = await p.evaluate(() => { const h = document.querySelector(`.card[data-id="${__l}"] .chead`); return S.cards[__l].heading === 'Portfolio' && S.cards[__l].title === 'Example site' && getComputedStyle(h).display !== 'none'; });
+    const kept = await p.evaluate(() => { const h = document.querySelector(`.card[data-id="${__l}"] .nhead`); return S.cards[__l].heading === 'Portfolio' && S.cards[__l].title === 'Example site' && getComputedStyle(h).display !== 'none'; });
     await shot('headings-link.png');
     return shown && kept;
   });
-  await check('Link without a heading looks the same as before', () => p.evaluate(() => { const l = makeCard('link', cur, { x: 800, y: 520, w: 300, url: 'https://example.org/', title: 'Plain' }); save(); render(); return getComputedStyle(document.querySelector(`.card[data-id="${l.id}"] .chead`)).display === 'none'; }));
-  await check('Picture card: heading works too', () => p.evaluate(() => { const m = makeCard('image', cur, { x: 80, y: 520, w: 260, src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', heading: 'Moodboard' }); save(); render(); const h = document.querySelector(`.card[data-id="${m.id}"] .chead`); return h.value === 'Moodboard' && getComputedStyle(h).display !== 'none'; }));
+  await check('Link without a heading looks the same as before', () => p.evaluate(() => { const l = makeCard('link', cur, { x: 800, y: 520, w: 300, url: 'https://example.org/', title: 'Plain' }); save(); render(); return getComputedStyle(document.querySelector(`.card[data-id="${l.id}"] .nhead`)).display === 'none'; }));
+  await check('Picture card: heading works too', () => p.evaluate(() => { const m = makeCard('image', cur, { x: 80, y: 520, w: 260, src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', heading: 'Moodboard' }); save(); render(); const h = document.querySelector(`.card[data-id="${m.id}"] .nhead`); return h.value === 'Moodboard' && getComputedStyle(h).display !== 'none'; }));
   await check('Link and picture headings: search, Markdown, text, web page, page view', async () => {
     const r = await p.evaluate(async () => { const bl = docBlocks(cur, false); const md = toMarkdown(bl), tx = toText(bl), html = await toHtmlDoc(bl);
       $('#q').value = 'portfolio'; runSearch(); const sr = $('#results').innerText.toLowerCase().includes('portfolio'); $('#q').value = ''; $('#results').hidden = true;
@@ -65,6 +65,65 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     return true;
   });
   await check('Word export with link and picture headings builds', () => p.evaluate(async () => { const blob = await toDocx(docBlocks(cur, false)); return blob.size > 1000; }));
+  await check('A long heading wraps onto the next line (no sideways scrolling)', async () => {
+    const id = await p.evaluate(() => { const n = makeCard('note', cur, { x: 640, y: 110, w: 240, text: 'body' }); save(); render(); select(n.id); window.__w = n.id; return n.id; });
+    await p.click(`.card[data-id="${id}"] .nhead`); await p.keyboard.type('where its a long heading that keeps going past the edge of the card');
+    await sleep(120);
+    await shot('headings-wrap.png');
+    return p.evaluate(() => { const t = document.querySelector(`.card[data-id="${__w}"] .nhead`); return t.scrollWidth <= t.clientWidth + 1 && t.offsetHeight > 40 && t.scrollHeight <= t.offsetHeight + 2; });
+  });
+  await check('Enter on the heading goes to the sub-heading; Enter again goes to the text', async () => {
+    await p.keyboard.press('Enter'); const a = await p.evaluate(() => document.activeElement.classList.contains('nsub'));
+    await p.keyboard.type('Second level'); await p.keyboard.press('Enter');
+    const b = await p.evaluate(() => document.activeElement.tagName === 'TEXTAREA' && !document.activeElement.className && S.cards[__w].sub === 'Second level');
+    await shot('headings-sub.png'); return a && b;
+  });
+  await check('Sub-heading stays visible after deselecting; shows in exports and search', async () => {
+    await p.evaluate(() => { document.activeElement.blur(); select(null); }); await sleep(100);
+    return p.evaluate(() => { const v = getComputedStyle(document.querySelector(`.card[data-id="${__w}"] .nsub`)).display !== 'none';
+      const md = toMarkdown(docBlocks(cur, false)); $('#q').value = 'second level'; runSearch(); const sr = $('#results').innerText.toLowerCase().includes('where its'); $('#q').value = ''; $('#results').hidden = true;
+      if (!(v && /Second level/.test(md) && sr)) throw new Error(JSON.stringify({ v, md: /Second level/.test(md), sr })); return true; });
+  });
+  await check('A selected card can be dragged by its grip', async () => {
+    const id = await p.evaluate(() => { select(__w); return __w; }); await sleep(100);
+    const g = await p.$(`.card[data-id="${id}"] .grip`); const bx = await g.boundingBox(); const x0 = await p.evaluate(() => S.cards[__w].x);
+    await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await p.mouse.move(bx.x + 120, bx.y + 40, { steps: 8 }); await p.mouse.up(); await sleep(150);
+    return p.evaluate(x0 => S.cards[__w].x > x0 + 80, x0);
+  });
+  await check('＋ in the corner opens the insert menu (keyboard: focus, arrows, Esc)', async () => {
+    await p.evaluate(() => select(__w)); await sleep(80);
+    await p.click(`.card[data-id="${await p.evaluate(() => __w)}"] .cplus`); await sleep(120);
+    await shot('insert-menu.png');
+    const kinds = await p.evaluate(() => [...document.querySelectorAll('.imenu .fmi')].map(b => b.dataset.kind).join(','));
+    const foc = await p.evaluate(() => document.activeElement.classList.contains('fmi'));
+    await p.keyboard.press('ArrowDown'); const moved = await p.evaluate(() => document.activeElement.dataset.kind === 'sub');
+    await p.keyboard.press('Escape'); const closed = await p.evaluate(() => !document.querySelector('.imenu'));
+    if (kinds !== 'heading,sub,note,link,image,video,todo,board') throw new Error(kinds);
+    return foc && moved && closed;
+  });
+  await check('＋ → Note adds a joined note below; ＋ → Video adds a video link', async () => {
+    const r = await p.evaluate(async () => { const n0 = Object.keys(S.conns).length; insertFrom(__w, 'note'); const nid = selected;
+      window.ask = async () => 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'; insertFrom(__w, 'video'); await new Promise(r => setTimeout(r, 200)); const vid = selected;
+      return { joined: Object.keys(S.conns).length === n0 + 2, below: S.cards[nid].y > S.cards[__w].y, video: S.cards[vid].type === 'link' && /youtube/.test(S.cards[vid].url) }; });
+    await sleep(300); await shot('insert-added.png');
+    if (!(r.joined && r.below && r.video)) throw new Error(JSON.stringify(r)); return true;
+  });
+  await check('Slides: ＋ adds inside the slide, no line', () => p.evaluate(() => { const f = makeCard('frame', cur, { x: 1200, y: 80, w: 640, h: 380, title: 'Slide' }); save(); render();
+    const n0 = Object.keys(S.conns).length; const kinds = (openInsertMenu(f.id, document.querySelector(`.card[data-id="${f.id}"] .cplus`)), [...document.querySelectorAll('.imenu .fmi')].map(b => b.dataset.kind));
+    document.querySelector('.pop').remove(); insertFrom(f.id, 'todo'); const t = S.cards[selected];
+    return !kinds.includes('heading') && t.type === 'todo' && t.x > f.x && t.y > f.y && t.y < f.y + f.h && Object.keys(S.conns).length === n0; }));
+  await check('＋ and grip never show in pictures of the board', () => p.evaluate(() => !liteClone().querySelector('.cplus, .grip')));
+  await check('Text colour row in the Style panel, light and dark; colour applies to heading and text', async () => {
+    const r = await p.evaluate(async () => { toggleTheme(true); styleOff = false; select(__l); await new Promise(r => setTimeout(r, 150));
+      const sw = [...document.querySelectorAll('#stylePanel .tcsw')]; const blue = sw.find(b => /Blue/.test(b.title)); blue.click(); await new Promise(r => setTimeout(r, 150));
+      const el = document.querySelector(`.card[data-id="${__l}"]`); const col = getComputedStyle(el.querySelector('.nhead')).color, dc = getComputedStyle(el.querySelector('.lk-desc') || el.querySelector('textarea')).color;
+      return { n: sw.length, col, dc, saved: S.cards[__l].tcolor }; });
+    await shot('text-colour-dark.png');
+    const auto = await p.evaluate(async () => { document.querySelector('#stylePanel .tcsw.auto').click(); await new Promise(r => setTimeout(r, 100)); const ok = !S.cards[__l].tcolor; toggleTheme(false); return ok; });
+    const bad = await p.evaluate(() => sanitizeCard({ id: 'x1', type: 'note', tcolor: 'red;background:url(x)' }).tcolor === undefined);
+    if (!(r.n === 9 && r.col === 'rgb(37, 99, 201)' && r.dc === 'rgb(37, 99, 201)' && r.saved === '#2563c9' && auto && bad)) throw new Error(JSON.stringify(Object.assign(r, { auto, bad })));
+    return true;
+  });
   await b.close();
   results.forEach(([ok, n, w]) => console.log((ok ? 'PASS  ' : 'FAIL  ') + n + (w && !ok ? '  →  ' + w : '')));
   const f = results.filter(r => !r[0]).length; console.log(`\n${results.length - f} passed, ${f} failed.`); process.exit(f ? 1 : 0);

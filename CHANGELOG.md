@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased — card headings (branch feature/card-headings)
+- **Long headings wrap** onto the next line instead of scrolling sideways.
+- **Sub-headings.** A smaller second line under the heading (Enter on the heading goes there; Enter again goes to the text). Shows in search, page view and exports.
+- **Drag grip.** A small handle on the top edge of the selected card, so you can move it even while typing in it.
+- **＋ in the corner of every card and slide.** Opens a menu: Heading, Sub-heading, Note, Link, Image, Video, To-do list, Board. On a card, the new one goes below and is joined by a line; on a slide or group it goes inside. Works with the keyboard (arrows, Enter, Esc).
+- **Text colour** in the Style panel (automatic, black, white, grey, red, orange, green, blue, purple), in light and dark mode. Link descriptions are easier to read in dark mode.
 - **Headings on link and picture cards too.** Select a link or a picture and type a heading above it; the page title of a link stays as it is.
 - **Headings on notes.** Select a note and type a heading above its text: one word, a title or a page name. Enter jumps to the text, ↑ at the start of the text jumps back. Notes without a heading look exactly as before.
 - Headings show in search, Find (Ctrl+F), page view, slides and pictures of the board, and become the titles in Word, web page and Markdown exports.

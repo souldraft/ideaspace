@@ -471,22 +471,46 @@ body.dark #startScreen{background:rgba(24,24,26,.97)}body.dark .stnote{backgroun
 body.dark .strow,body.dark #backupNag{background:#2a2a2d;border-color:#3a3a3e;color:var(--ink)}body.dark .stx{color:#ccc}body.dark .stx:hover,body.dark .fmi:hover{background:#333337}
 body.dark .fmh span,body.dark .fmh p,body.dark .fmi span,body.dark .fmnote,body.dark .nbopt small,body.dark .nbnote{color:#b7b0a7}body.dark .nbopt:has(input:checked){background:#33261d}body.dark .fchip.st-error,body.dark .fchip.st-perm,body.dark .fchip.st-conflict{color:#ff9a6b}
 
-/* --- note headings --- */
-.card.note .nhead{display:block;width:100%;border:none;background:none;outline:none;padding:12px 16px 0;margin:0 0 -6px;font:inherit;font-weight:700;font-size:17px;line-height:1.3;color:inherit;letter-spacing:-.1px;box-sizing:border-box}
-.card.note .nhead::placeholder{color:rgba(0,0,0,.28);font-weight:600}
-.card.note .nhead:placeholder-shown{display:none}
-.card.note.sel .nhead:placeholder-shown,.card.note:focus-within .nhead:placeholder-shown{display:block}
-.card.note .nhead:focus-visible{box-shadow:inset 0 -2px 0 var(--accent)}
-body.dark .card.note .nhead{color:#24221f}
-.pnhead{display:block;width:100%;border:none;background:none;outline:none;font:inherit;font-weight:700;font-size:18px;padding:2px 0 4px;color:inherit}
-.pnhead:placeholder-shown{opacity:.5}
+/* --- card headings, sub-headings, grip, ＋ menu --- */
+.card .nhead,.card .nsub{field-sizing:content;height:auto!important;display:block;width:100%;border:none;background:none;outline:none;resize:none;overflow:hidden;margin:0;font:inherit;color:inherit;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;min-height:0}
+.card .nhead{padding:12px 40px 0 16px;font-weight:700;font-size:17px;line-height:1.3;letter-spacing:-.1px}
+.card .nsub{padding:2px 40px 0 16px;font-weight:600;font-size:14px;line-height:1.35;opacity:.72}
+.card.link .nsub,.card.image .nsub{padding-bottom:8px}.card.link .nhead,.card.image .nhead{padding-bottom:2px}
+.card.note .nsub{margin-bottom:-6px}
+.card .nhead::placeholder,.card .nsub::placeholder{color:rgba(0,0,0,.3);font-weight:600}
+.card .nhead:placeholder-shown,.card .nsub:placeholder-shown{display:none}
+.card.sel .nhead:placeholder-shown,.card:focus-within .nhead:placeholder-shown{display:block}
+.card.sel .nhead:not(:placeholder-shown)~.nsub:placeholder-shown,.card.wantsub .nsub:placeholder-shown,.card .nsub:focus{display:block}
+.card .nhead:focus-visible,.card .nsub:focus-visible{box-shadow:inset 0 -2px 0 var(--accent)}
+body.dark .card.note .nhead,body.dark .card.note .nsub{color:#24221f}
+body.dark .card:not(.note) .nhead::placeholder,body.dark .card:not(.note) .nsub::placeholder{color:rgba(255,255,255,.38)}
+.pnhead,.pnsub{display:block;width:100%;border:none;background:none;outline:none;font:inherit;color:inherit}
+.pnhead{font-weight:700;font-size:18px;padding:2px 0 2px}.pnsub{font-weight:600;font-size:14px;opacity:.75;padding:0 0 4px}
+.pnhead:placeholder-shown,.pnsub:placeholder-shown{opacity:.45}
+.cplus{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--accent);background:#fff;color:var(--accent);font:600 18px/1 system-ui,sans-serif;display:grid;place-items:center;padding:0 0 2px;cursor:pointer;opacity:0;transition:opacity .15s ease-out,transform .15s ease-out;z-index:6;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.card:hover>.cplus,.card.sel>.cplus,.cplus:focus-visible{opacity:1}
+.cplus:hover{transform:scale(1.08);background:var(--accent);color:#fff}
+.cplus:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card.frame>.cplus{top:8px;right:8px}
+.grip{position:absolute;top:-11px;left:50%;width:36px;height:12px;margin-left:-18px;border-radius:6px;background:#fff;border:1px solid rgba(0,0,0,.14);cursor:grab;opacity:0;transition:opacity .15s ease-out;z-index:6;
+  background-image:radial-gradient(circle,rgba(0,0,0,.4) 1.2px,transparent 1.5px);background-size:6px 6px;background-position:3px 0}
+.card.sel>.grip,.card:hover>.grip{opacity:1}.grip:active{cursor:grabbing}
+body.dark .cplus,body.dark .grip{background-color:#2b2a2e}
+.imenu{min-width:250px}.imenu .fmi:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media (hover:none){.card>.cplus{opacity:.9}}
+@media (prefers-reduced-motion:reduce){.cplus,.grip{transition:none}}
 
-.card .chead{display:block;width:100%;border:none;background:none;outline:none;padding:12px 16px 8px;margin:0;font:inherit;font-weight:700;font-size:17px;line-height:1.3;color:inherit;box-sizing:border-box}
-.card .chead::placeholder{color:rgba(0,0,0,.28);font-weight:600}
-.card .chead:placeholder-shown{display:none}
-.card.sel .chead:placeholder-shown,.card:focus-within .chead:placeholder-shown{display:block}
-.card .chead:focus-visible{box-shadow:inset 0 -2px 0 var(--accent)}
-body.dark .card .chead::placeholder{color:rgba(255,255,255,.35)}
+/* --- text colour (Style panel) --- */
+.tcrow{flex-wrap:wrap;gap:6px}
+.tcsw{width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(0,0,0,.18);background:var(--sw,#fff);cursor:pointer;padding:0;font:700 13px/1 system-ui,sans-serif;color:var(--ink)}
+.tcsw.auto{background:linear-gradient(135deg,#fff 50%,#2b2b2e 50%);color:transparent;position:relative}
+.tcsw.auto::after{content:'A';position:absolute;inset:0;display:grid;place-items:center;color:#e8661c;font-weight:800}
+.tcsw.on{outline:2px solid var(--accent);outline-offset:2px}
+.tcsw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body.dark .tcsw{border-color:rgba(255,255,255,.25)}
+.card.tcol textarea,.card.tcol .md,.card.tcol .md *,.card.tcol .lk-desc,.card.tcol input:not([type=checkbox]),.card.tcol .nhead,.card.tcol .nsub,body.dark .card.tcol textarea,body.dark .card.tcol .md,body.dark .card.tcol .nhead,body.dark .card.tcol .nsub{color:var(--tc)!important}
+body.dark .lk-desc{color:#c9c3ba}
+body.dark .card.link textarea::placeholder,body.dark .card.image textarea::placeholder{color:rgba(255,255,255,.45)}
 </style>
 </head>
 <body>
@@ -790,7 +814,7 @@ function ask(title, placeholder, value = '') {
     setTimeout(() => { inp.focus(); inp.select(); }, 30);
   });
 }
-function grow(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; queueDraw(); }
+function grow(ta) { if (ta.classList.contains('nhead') || ta.classList.contains('nsub')) { ta.style.height = ''; if (!CSS.supports('field-sizing', 'content') && ta.offsetParent) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; } return queueDraw(); } ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; queueDraw(); }
 function resizeImage(file, max = 1400) {
   return new Promise((res, rej) => {
     const r = new FileReader();
@@ -1030,13 +1054,94 @@ function connToolbar(k, mid) {
   return tb;
 }
 
-// A heading line for link and picture cards (notes keep theirs in c.title, links use c.title for the page title)
-function cardHeading(c) {
-  const hd = h('input', { class: 'nhead chead', placeholder: 'Heading', value: c.heading || '', maxLength: 140, 'aria-label': 'Card heading', spellcheck: true });
-  hd.setAttribute('value', c.heading || '');
-  hd.addEventListener('input', () => { c.heading = hd.value; hd.setAttribute('value', hd.value); save(); queueDraw(); });
-  hd.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); hd.blur(); } else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); hd.blur(); addChild(c.id); } });
-  return hd;
+// Heading + sub-heading above a card's content. Notes keep the heading in c.title; links and pictures in c.heading
+// (a link's c.title is its page title). The sub-heading is c.sub for all three. Both wrap onto more lines as you type.
+function headFields(c, body) {
+  const key = c.type === 'note' ? 'title' : 'heading';
+  const field = (cls, k, ph, label) => {
+    const t = h('textarea', { class: cls, rows: 1, placeholder: ph, maxLength: 300, 'aria-label': label, spellcheck: true });
+    t.value = c[k] || '';
+    t.addEventListener('input', () => { const v = t.value.replace(/\n/g, ' '); if (v !== t.value) t.value = v; c[k] = v; grow(t); save(); queueDraw(); });
+    return t;
+  };
+  const hd = field('nhead', key, 'Heading', 'Heading'), sb = field('nsub', 'sub', 'Sub-heading', 'Sub-heading');
+  [hd, sb].forEach(t => t.addEventListener('focus', () => grow(t)));
+  const to = (t, end) => { t.focus(); const n = end ? t.value.length : 0; t.setSelectionRange(n, n); };
+  const subShown = () => !!(c.sub || (c[key] || '').trim());
+  const atEnd = t => t.selectionStart === t.value.length && t.selectionEnd === t.value.length;
+  const atStart = t => t.selectionStart === 0 && t.selectionEnd === 0;
+  hd.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || (e.key === 'ArrowDown' && atEnd(hd))) { e.preventDefault(); if (subShown()) to(sb); else if (body) to(body); else hd.blur(); }
+    else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); hd.blur(); addChild(c.id); }
+  });
+  sb.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || (e.key === 'ArrowDown' && atEnd(sb))) { e.preventDefault(); if (body) to(body); else sb.blur(); }
+    else if ((e.key === 'ArrowUp' && atStart(sb)) || (e.key === 'Backspace' && !sb.value)) { e.preventDefault(); to(hd, true); }
+    else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); sb.blur(); addChild(c.id); }
+  });
+  if (body) body.addEventListener('keydown', e => {
+    if (!atStart(body)) return;
+    if (e.key === 'ArrowUp' || (e.key === 'Backspace' && !body.value)) { e.preventDefault(); to(subShown() ? sb : hd, true); }
+  });
+  return [hd, sb];
+}
+// ＋ in a card's top-right corner: add something next to it (or inside a slide / group)
+const INSERT_KINDS = [
+  ['heading', 'Heading', 'A title on this card'], ['sub', 'Sub-heading', 'A smaller line under the heading'],
+  ['note', 'Note', 'Text, lists, Markdown'], ['link', 'Link', 'Any web page, with a preview'],
+  ['image', 'Image', 'A picture from this device'], ['video', 'Video', 'A YouTube or other video link'],
+  ['todo', 'To-do list', 'Tick things off'], ['board', 'Board', 'A board inside this board'],
+];
+function openInsertMenu(id, anchor) {
+  const c = S.cards[id]; if (!c) return;
+  const headed = ['note', 'link', 'image'].includes(c.type);
+  const kinds = INSERT_KINDS.filter(([k]) => headed || (k !== 'heading' && k !== 'sub'));
+  const item = ([k, label, sub]) => h('button', { class: 'fmi', dataset: { kind: k }, onclick: () => { pop.remove(); insertFrom(id, k); } }, h('b', {}, label), h('span', {}, sub));
+  const inside = c.type === 'frame';
+  const pop = popover(anchor, h('div', { class: 'fmenu imenu', role: 'menu' }, h('div', { class: 'fmh' }, h('b', {}, inside ? (c.kind === 'group' ? 'Add to this group' : 'Add to this slide') : 'Add'), h('p', {}, inside ? 'Goes inside, so it moves and shows with it.' : 'Goes right below, joined by a line.')), ...kinds.map(item)));
+  const first = pop.querySelector('.fmi'); if (first) first.focus();
+  pop.addEventListener('keydown', e => {
+    const all = [...pop.querySelectorAll('.fmi')], n = all.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); all[(n + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length].focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); pop.remove(); anchor.focus(); }
+  });
+}
+function insertSpot(id) { // where a new card goes: inside a slide/group, otherwise below the card
+  const c = S.cards[id], r = rectOf(id) || { x: c.x, y: c.y, w: c.w, h: c.h || 100 };
+  if (c.type === 'frame') {
+    const inside = children(cur).filter(k => k.id !== id && k.type !== 'frame').map(k => rectOf(k.id)).filter(k => k && k.x >= r.x && k.y >= r.y && k.x < r.x + r.w && k.y < r.y + r.h);
+    const y = inside.length ? Math.max(...inside.map(k => k.y + k.h)) + 24 : r.y + 56;
+    return { x: r.x + 32, y: Math.min(y, r.y + Math.max(56, r.h - 120)), inside: true };
+  }
+  const below = Object.values(S.conns).filter(k => k.from === id).map(k => rectOf(k.to)).filter(k => k && k.y >= r.y + r.h);
+  return { x: below.length ? Math.max(...below.map(k => k.x + k.w)) + 24 : r.x, y: r.y + r.h + 70, inside: false };
+}
+function insertFrom(id, kind) {
+  const c = S.cards[id]; if (!c) return;
+  if (kind === 'heading' || kind === 'sub') {
+    select(id); const el = canvas().querySelector(`.card[data-id="${id}"]`); if (!el) return;
+    const t = el.querySelector(kind === 'sub' ? '.nsub' : '.nhead');
+    if (kind === 'sub' && !(c.sub || (c[c.type === 'note' ? 'title' : 'heading'] || '').trim())) el.classList.add('wantsub');
+    if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+    return;
+  }
+  const spot = insertSpot(id);
+  const done = n => { if (!spot.inside) addConn(id, n.id, connStyleFrom(id)); save(); selected = n.id; render(); focusCard(n.id); };
+  if (kind === 'image') { pendingImagePos = { x: spot.x, y: spot.y }; pendingImageFrom = spot.inside ? null : id; $('#fileIn').click(); return; }
+  if (kind === 'link' || kind === 'video') {
+    ask(kind === 'video' ? 'Add a video' : 'Add a link', kind === 'video' ? 'Paste a YouTube or video address (https://…)' : 'Paste a web address (https://…)').then(u => {
+      u = (u || '').trim(); if (!u) return; if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+      if (!safeUrl(u)) return toast('That address doesn’t look right.');
+      const n = makeCard('link', cur, { x: spot.x, y: spot.y, w: kind === 'video' ? 360 : 300, url: u, title: hostOf(u) });
+      done(n); if (!n.img) fillPreview(n);
+    });
+    return;
+  }
+  const props = { x: Math.round(spot.x), y: Math.round(spot.y) };
+  if (kind === 'note') Object.assign(props, { w: 240, text: '' });
+  if (kind === 'todo') Object.assign(props, { w: 240 });
+  if (kind === 'board') Object.assign(props, { title: '' });
+  done(makeCard(kind, cur, props));
 }
 function cardEl(c) {
   const el = h('div', { class: 'card ' + c.type + (selected === c.id ? ' sel' : ''), dataset: { id: c.id, type: c.type, kind: c.kind || '' }, style: `left:${c.x}px;top:${c.y}px;width:${c.w}px;z-index:${c.type === 'frame' ? 0 : (c.z || 1)}` });
@@ -1049,21 +1154,13 @@ function cardEl(c) {
   if (c.type === 'note') {
     el.style.background = NOTE_COLORS[c.color] || '#fff';
     const t = ta('text', 'Start typing…'), md = h('div', { class: 'md' });
-    // Heading: one word, a title or a page name. Empty headings stay out of sight until the note is selected.
-    const hd = h('input', { class: 'nhead', placeholder: 'Heading', value: c.title || '', maxLength: 140, 'aria-label': 'Note heading', spellcheck: true });
-    hd.setAttribute('value', c.title || ''); // so slide thumbnails and pictures of the board show it too
-    hd.addEventListener('input', () => { c.title = hd.value; hd.setAttribute('value', hd.value); save(); queueDraw(); });
-    hd.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || (e.key === 'ArrowDown' && hd.selectionStart === hd.value.length)) { e.preventDefault(); t.focus(); t.setSelectionRange(0, 0); }
-      else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); hd.blur(); addChild(c.id); }
-    });
-    t.addEventListener('keydown', e => { if ((e.key === 'ArrowUp' || e.key === 'Backspace') && t.selectionStart === 0 && t.selectionEnd === 0 && (e.key === 'ArrowUp' || !t.value)) { if (e.key === 'Backspace' && t.value) return; e.preventDefault(); hd.focus(); hd.setSelectionRange(hd.value.length, hd.value.length); } });
-    el.append(hd, t, md);
+    const [hd, sb] = headFields(c, t);
+    el.append(hd, sb, t, md);
     const mdUp = () => { const on = hasMd(c.text); el.classList.toggle('hasmd', on); md.innerHTML = on ? mdHtml(c.text) : ''; };
     mdUp(); t.addEventListener('input', mdUp);
   } else if (c.type === 'link') {
     const host = hostOf(c.url), url = safeUrl(c.url);
-    el.append(cardHeading(c));
+    el.append(...headFields(c));
     if (ytId(c.url)) el.append(ytBox(ytId(c.url)));
     else if (safeUrl(c.img) || /^data:image\//.test(c.img || '')) el.append(h('img', { class: 'lk-img', src: c.img, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload: sizeCanvas, onerror() { this.remove(); sizeCanvas(); } }));
     else if (PV_BUSY.has(c.id)) el.append(h('div', { class: 'lk-wait' }, 'Getting a preview…'));
@@ -1099,7 +1196,7 @@ function cardEl(c) {
     title.addEventListener('keydown', e => { if (e.key === 'Enter') title.blur(); });
     el.append(h('div', { class: 'tile', style: `background:${c.color}`, title: 'Open board' }, c.icon), title, h('div', { class: 'meta' }, countText(c.id)));
   } else if (c.type === 'image') {
-    el.append(cardHeading(c), h('div', { class: 'img' }, h('img', { src: c.src, alt: '', draggable: false, onload: sizeCanvas }), ta('text', 'Add a caption…')));
+    el.append(...headFields(c), h('div', { class: 'img' }, h('img', { src: c.src, alt: '', draggable: false, onload: sizeCanvas }), ta('text', 'Add a caption…')));
   } else if (c.type === 'shape') {
     if (c.kind !== 'text') { el.style.height = c.h + 'px'; el.append(shapeSvg(c)); }
     const t = ta('text', c.kind === 'text' ? 'Type here' : '');
@@ -1123,6 +1220,10 @@ function cardEl(c) {
     el.classList.add('hascnh');
     for (const [d, where] of [['t', 'above'], ['r', 'to the right'], ['b', 'below'], ['l', 'to the left']])
       el.append(h('div', { class: 'cnh ' + d, 'data-dir': d, title: `Click to add an idea ${where} · drag to another card to connect` }, '+'));
+  }
+  if (c.type !== 'draw' && !c.locked) {
+    el.append(h('button', { class: 'cplus', type: 'button', title: c.type === 'frame' ? 'Add to this ' + (c.kind === 'group' ? 'group' : 'slide') : 'Add a heading, note, link, image, video…', 'aria-label': 'Add something', 'aria-haspopup': 'menu', onclick: e => { e.stopPropagation(); openInsertMenu(c.id, e.currentTarget); } }, '+'));
+    if (c.type !== 'frame') el.append(h('div', { class: 'grip', title: 'Drag to move', 'aria-hidden': 'true' }));
   }
   if (c.type !== 'board' && !c.locked) el.append(h('div', { class: 'rz', title: 'Resize' }));
   if (c.locked) { el.classList.add('locked'); el.querySelectorAll('textarea, input').forEach(i => i.readOnly = true); if (c.type !== 'frame') el.append(h('span', { class: 'lockb', title: 'Locked' }, '🔒')); }
@@ -1426,15 +1527,15 @@ function openViewer(url, title) {
 function viewerKey(e) { if (e.key === 'Escape' && $('#viewer')) { e.stopPropagation(); closeViewer(); } }
 function closeViewer() { const v = $('#viewer'); if (v) v.remove(); document.removeEventListener('keydown', viewerKey, true); }
 function viewCenter() { const w = $('#wrap'); return { x: (w.scrollLeft + w.clientWidth / 2) / zoom - 140 + (Math.random() * 60 - 30), y: (w.scrollTop + w.clientHeight / 2) / zoom - 80 + (Math.random() * 60 - 30) }; }
-let pendingImagePos = null;
+let pendingImagePos = null, pendingImageFrom = null;
 async function addImages(files, pos) {
   let { x, y } = pos || viewCenter();
   for (const f of files) {
     if (!f.type.startsWith('image/')) continue;
-    try { const src = await resizeImage(f); makeCard('image', cur, { x, y, src, w: 280 }); x += 30; y += 30; }
+    try { const src = await resizeImage(f); const n = makeCard('image', cur, { x, y, src, w: 280 }); if (pendingImageFrom && S.cards[pendingImageFrom]) addConn(pendingImageFrom, n.id, connStyleFrom(pendingImageFrom)); x += 30; y += 30; }
     catch { toast('Could not read ' + f.name); }
   }
-  save(); render();
+  pendingImageFrom = null; save(); render();
 }
 function addFromText(text, pos) {
   text = (text || '').replace(/\r/g, '').trim(); if (!text) return;
@@ -1569,7 +1670,7 @@ function canvasPos(e) { const r = canvas().getBoundingClientRect(); return { x: 
 function runSearch() {
   const q = $('#q').value.trim().toLowerCase(), box = $('#results');
   if (!q) { box.hidden = true; return; }
-  const hits = Object.values(S.cards).filter(c => alive(c)).filter(c => [c.heading, c.text, c.title, c.url, c.desc, ...(c.items || []).map(i => i.t)].some(v => v && String(v).toLowerCase().includes(q))).slice(0, 40);
+  const hits = Object.values(S.cards).filter(c => alive(c)).filter(c => [c.heading, c.sub, c.text, c.title, c.url, c.desc, ...(c.items || []).map(i => i.t)].some(v => v && String(v).toLowerCase().includes(q))).slice(0, 40);
   box.innerHTML = '';
   if (!hits.length) box.append(h('div', { class: 'res' }, h('span', { class: 'rp' }, 'No matches')));
   hits.forEach(c => box.append(h('div', { class: 'res', onclick: () => goToCard(c) }, h('span', {}, ICON_OF[c.type]), h('div', { style: 'min-width:0' }, h('div', { class: 'rt' }, label(c)), h('div', { class: 'rp' }, path(c.board).map(boardTitle).join(' › '))))));
@@ -1962,6 +2063,7 @@ function initApp() {
     if (k === 'p') { e.preventDefault(); setMode(mode === 'pen' ? null : 'pen'); }
   });
   $('#fileIn').addEventListener('change', e => { addImages([...e.target.files], pendingImagePos); e.target.value = ''; });
+  window.addEventListener('focus', () => setTimeout(() => { if (!$('#fileIn').files.length) pendingImageFrom = null; }, 600));
   $('#importIn').addEventListener('change', e => { e.target.files[0] && importData(e.target.files[0]); e.target.value = ''; });
   $('#logo').onclick = () => openStart();
   $('#fileChip').onclick = e => openFileMenu(e.currentTarget);
@@ -2111,7 +2213,7 @@ function startStroke(e) {
 }
 
 /* --- mind maps: drag the ⊕ handle, Tab / Enter to grow ideas --- */
-function focusCard(id) { const el = canvas().querySelector(`.card[data-id="${id}"]`); const f = el && el.querySelector('textarea, .ftitle input, input.tt, input.bt'); if (f) { f.focus(); if (f.select && !f.value) f.select(); } }
+function focusCard(id) { const el = canvas().querySelector(`.card[data-id="${id}"]`); const f = el && el.querySelector('textarea:not(.nhead):not(.nsub), .ftitle input, input.tt, input.bt'); if (f) { f.focus(); if (f.select && !f.value) f.select(); } }
 function makeNodeLike(pid, x, y) {
   const p = S.cards[pid]; x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
   if (p.type === 'shape') return makeCard('shape', cur, { kind: p.kind === 'text' ? 'rect' : p.kind, x, y, w: Math.min(p.w, 220), h: p.kind === 'text' ? 70 : Math.min(p.h, 90), stroke: p.stroke, fill: p.fill, sketch: p.sketch, fs: Math.max(14, Math.min(p.fs || 16, 20) - 2), text: '' });
@@ -2188,7 +2290,7 @@ function snapshotCanvas() {
   cv.querySelectorAll('input').forEach(i => { if (i.type === 'checkbox') i.toggleAttribute('checked', i.checked); else i.setAttribute('value', i.value); });
   const cl = cv.cloneNode(true);
   cl.removeAttribute('id'); cl.style.transform = '';
-  cl.querySelectorAll('.ctb, .cnh, .rz, .hint, .tmpstroke, .selbox, .cbend, input.add').forEach(e => e.remove());
+  cl.querySelectorAll('.ctb, .cnh, .rz, .hint, .tmpstroke, .selbox, .cbend, input.add, .cplus, .grip').forEach(e => e.remove());
   cl.querySelectorAll('.msel').forEach(e => e.classList.remove('msel'));
   cl.querySelectorAll('textarea, input').forEach(e => { e.readOnly = true; e.tabIndex = -1; });
   return cl;
@@ -2199,7 +2301,7 @@ function liteClone() { // a copy of the board for thumbnails — no side effects
   const cv = canvas();
   cv.querySelectorAll('textarea').forEach(t => t.textContent = t.value);
   const cl = cv.cloneNode(true); cl.removeAttribute('id'); cl.style.transform = ''; cl.style.transition = 'none';
-  cl.querySelectorAll('.ctb, .cnh, .rz, .hint, .tmpstroke, .selbox, .cbend, input.add, .card.frame:not(.grp) .ftitle').forEach(e => e.remove());
+  cl.querySelectorAll('.ctb, .cnh, .rz, .hint, .tmpstroke, .selbox, .cbend, input.add, .cplus, .grip, .card.frame:not(.grp) .ftitle').forEach(e => e.remove());
   cl.querySelectorAll('.sel, .msel').forEach(e => e.classList.remove('sel', 'msel'));
   return cl;
 }
@@ -2461,7 +2563,7 @@ async function exportPicture(fmt, scale) {
 function docBlocks(boardId, withSubs, depth = 0, seen = new Set()) {
   const out = []; if (seen.has(boardId)) return out; seen.add(boardId);
   const H = n => Math.min(depth + n, 4);
-  const has = c => c.type === 'note' ? !!((c.text || '').trim() || (c.title || '').trim()) : c.type === 'shape' ? !!(c.text || '').trim() : c.type === 'link' ? !!c.url : c.type === 'todo' ? !!(c.title || (c.items || []).some(i => (i.t || '').trim())) : c.type === 'image' ? !!c.src : c.type === 'board';
+  const has = c => c.type === 'note' ? !!((c.text || '').trim() || (c.title || '').trim() || (c.sub || '').trim()) : c.type === 'shape' ? !!(c.text || '').trim() : c.type === 'link' ? !!c.url : c.type === 'todo' ? !!(c.title || (c.items || []).some(i => (i.t || '').trim())) : c.type === 'image' ? !!c.src : c.type === 'board';
   const kids = children(boardId).filter(c => c.type !== 'draw' && c.type !== 'frame' && has(c));
   const ids = new Set(kids.map(c => c.id));
   const pos = c => ({ x: c.x || 0, y: c.y || 0, w: c.w || 200, h: c.h || 100 });
@@ -2483,6 +2585,7 @@ function docBlocks(boardId, withSubs, depth = 0, seen = new Set()) {
     else if (c.type === 'image') { b.head = (c.text || '').trim(); b.img = c.src; }
     else if (c.type === 'board') { const n = children(c.id).filter(x => x.type !== 'draw').length; b.head = (c.icon ? c.icon + ' ' : '📁 ') + (c.title || 'Untitled board'); b.n = n; if (withSubs && n) later.push(c); }
     if ((c.type === 'link' || c.type === 'image') && (c.heading || '').trim()) b.kicker = c.heading.trim();
+    if (['note', 'link', 'image'].includes(c.type) && (c.sub || '').trim()) { b.rest = [c.sub.trim(), b.rest].filter(Boolean).join('\n'); if (c.type === 'note') b.titled = true; }
     return b;
   };
   const emit = (id, lvl, via) => {
@@ -2703,7 +2806,7 @@ function goToRect(r, pad = 120, maxZoom = 1.2) {
   sizeCanvas();
   w.scrollLeft = Math.max(0, (r.x + r.w / 2) * zoom - w.clientWidth / 2); w.scrollTop = Math.max(0, (r.y + r.h / 2) * zoom - w.clientHeight / 2);
 }
-const cardText = c => [c.heading, c.title, c.text, c.url, c.desc, ...(c.items || []).map(i => i.t)].filter(Boolean).join(' ');
+const cardText = c => [c.heading, c.sub, c.title, c.text, c.url, c.desc, ...(c.items || []).map(i => i.t)].filter(Boolean).join(' ');
 
 /* --- Theme and canvas background --- */
 const BG = { paper: '#f2f0ec', white: '#ffffff', grey: '#eceef1', blue: '#eef4fb', green: '#eef7ee', yellow: '#fbf8ea', pink: '#fbf1ef' };
@@ -2744,8 +2847,10 @@ function popover(anchor, content) {
 /* --- Style panel (font, size, alignment, opacity, layers, actions) --- */
 const FONTS = { hand: 'var(--hand)', sans: 'inherit', mono: "ui-monospace,'Cascadia Code',Consolas,monospace", serif: "Georgia,'Times New Roman',serif" };
 let styleOff = localStorage.getItem('ideaspace.stylePanel') === 'off';
+const TEXT_COLORS = [['', 'Automatic (follows light / dark)'], ['#1f1d1a', 'Black'], ['#ffffff', 'White'], ['#6b6560', 'Grey'], ['#d93a2b', 'Red'], ['#e8661c', 'Orange'], ['#2f8a4c', 'Green'], ['#2563c9', 'Blue'], ['#7b4bc4', 'Purple']];
 function styleCard(el, c) {
   if (c.op != null && c.op < 1) el.style.opacity = c.op;
+  if (c.tcolor && /^#[0-9a-f]{6}$/i.test(c.tcolor)) { el.style.setProperty('--tc', c.tcolor); el.classList.add('tcol'); }
   if (!c.font && !c.tsize && !c.align) return;
   el.querySelectorAll('textarea, .md, input:not([type=checkbox])').forEach(t => {
     if (c.font) t.style.fontFamily = FONTS[c.font] || '';
@@ -2771,6 +2876,8 @@ function renderStyle() {
       btn(c.font === 'hand' || (!c.font && c.sketch), 'Hand-drawn', '✎', () => upd('font', 'hand')), btn(!c.font && !c.sketch || c.font === 'sans', 'Normal', 'A', () => upd('font', 'sans')),
       btn(c.font === 'mono', 'Code', '</>', () => upd('font', 'mono')), btn(c.font === 'serif', 'Serif', h('span', { style: 'font-family:Georgia' }, 'A'), () => upd('font', 'serif')))) : null,
     text ? h('div', { class: 'sts' }, h('label', {}, 'Text size'), h('div', { class: 'strow' }, ...sizes.map(([t, v]) => btn(curSize === v, 'Text size ' + t, t, () => upd(c.type === 'shape' ? 'fs' : 'tsize', v))))) : null,
+    text || c.type === 'image' ? h('div', { class: 'sts' }, h('label', {}, 'Text colour'), h('div', { class: 'strow tcrow' },
+      ...TEXT_COLORS.map(([v, n]) => h('button', { class: 'tcsw' + ((c.tcolor || '') === v ? ' on' : '') + (v ? '' : ' auto'), title: n, 'aria-label': 'Text colour: ' + n, 'aria-pressed': String((c.tcolor || '') === v), style: v ? `--sw:${v}` : '', onclick: () => { if (v) upd('tcolor', v); else { delete c.tcolor; save(); rerender(c.id); renderStyle(); } } }, v ? '' : 'A')))) : null,
     ['note', 'shape'].includes(c.type) ? h('div', { class: 'sts' }, h('label', {}, 'Align'), h('div', { class: 'strow' },
       ...[['left', '⟸', 'Left'], ['center', '≡', 'Centre'], ['right', '⟹', 'Right']].map(([v, t, n]) => btn((c.align || (c.type === 'shape' && c.kind !== 'text' ? 'center' : 'left')) === v, n, t, () => upd('align', v))))) : null,
     h('div', { class: 'sts' }, h('label', {}, 'Opacity ', h('span', { class: 'opv' }, Math.round((c.op ?? 1) * 100) + '%')),
@@ -2820,7 +2927,7 @@ function renderPage() {
     if (b.h) return doc.append(h('h' + Math.min(b.h, 4), { class: 'ph' }, b.text));
     const c = S.cards[b.id]; if (!c) return;
     let inner;
-    if (c.type === 'note') { const ph = h('input', { class: 'pnhead', value: c.title || '', placeholder: 'Heading', maxLength: 140, 'aria-label': 'Note heading' }); ph.addEventListener('input', () => { c.title = ph.value; save(); }); inner = h('div', {}, ph, area(c, 'text', 'Write something…')); }
+    if (c.type === 'note') { const ph = h('input', { class: 'pnhead', value: c.title || '', placeholder: 'Heading', maxLength: 140, 'aria-label': 'Note heading' }); ph.addEventListener('input', () => { c.title = ph.value; save(); }); const ps = h('input', { class: 'pnsub', value: c.sub || '', placeholder: 'Sub-heading', maxLength: 300, 'aria-label': 'Sub-heading' }); ps.addEventListener('input', () => { c.sub = ps.value; save(); }); inner = h('div', {}, ph, ps, area(c, 'text', 'Write something…')); }
     else if (c.type === 'shape') inner = area(c, 'text', 'Write something…');
     else if (c.type === 'todo') {
       const list = h('div', { class: 'ptodo' });
@@ -2837,7 +2944,7 @@ function renderPage() {
     else if (c.type === 'image') inner = h('figure', { class: 'pimg' }, h('img', { src: c.src, alt: '' }), area(c, 'text', 'Add a caption…', 'small'));
     else if (c.type === 'board') inner = h('button', { class: 'pboard', onclick: () => openBoard(c.id) }, h('span', { class: 'pbi' }, c.icon || '📁'), h('b', {}, c.title || 'Untitled board'), h('span', {}, b.n ? plural(b.n, 'card') : 'empty'), h('span', { class: 'pgo' }, 'Open →'));
     if (!inner) return;
-    if (c.type === 'link' || c.type === 'image') { const ph = h('input', { class: 'pnhead', value: c.heading || '', placeholder: 'Heading', maxLength: 140, 'aria-label': 'Card heading' }); ph.addEventListener('input', () => { c.heading = ph.value; save(); }); inner = h('div', {}, ph, inner); }
+    if (c.type === 'link' || c.type === 'image') { const ph = h('input', { class: 'pnhead', value: c.heading || '', placeholder: 'Heading', maxLength: 140, 'aria-label': 'Card heading' }); ph.addEventListener('input', () => { c.heading = ph.value; save(); }); const ps = h('input', { class: 'pnsub', value: c.sub || '', placeholder: 'Sub-heading', maxLength: 300, 'aria-label': 'Sub-heading' }); ps.addEventListener('input', () => { c.sub = ps.value; save(); }); inner = h('div', {}, ph, ps, inner); }
     const bg = c.type === 'note' && NOTE_COLORS[c.color] && c.color !== 'white' ? `background:${NOTE_COLORS[c.color]}` : '';
     doc.append(h('div', { class: 'pblock t-' + c.type + (b.lvl ? ' branch' : ''), dataset: { id: c.id }, style: `--l:${b.lvl};${bg}` },
       b.via ? h('span', { class: 'via' }, b.via) : null, inner,
