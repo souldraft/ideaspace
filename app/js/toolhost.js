@@ -26,6 +26,7 @@ async function setTool(t) {
   if (t === 'board') {
     const was = tool; tool = 'board'; toolDocOpen = null;
     document.body.classList.remove('toolmode'); tv.hidden = true; tv.innerHTML = '';
+    if (typeof refreshBacklinks === 'function') await refreshBacklinks();
     if (was === 'board' && typeof currentView === 'function' && currentView() !== 'board') await setView('board'); // Board tab = back to the canvas
     else if (was !== 'board') { render(); drawMinimap(); }
     return markTool();

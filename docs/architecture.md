@@ -550,3 +550,9 @@ Afterwards the remaining phases (generate from text, CLI + MCP, mood modes, coll
 - `makeCard('frame')` gives a group when `SLIDES_TOOL`. Old transitions map dissolve→fade, push→slide, move→zoom (`v3.js OLD_FX`).
 - Tests: `tools/test/slides.js` (17); baseline, views, migration and storage-upgrade updated for slides living in the Slides tool; unit tests for the re-run.
 
+## Step 2.5 notes (Send to Slides, backlinks)
+- `slides.js`: `openSendToSlides(ids, { groupId })` (dialog) → `sendToSlides(cards, …)`: saves the board first, snapshots the stored nodes, appends one slide (layout scaled to fit 90% of the canvas), one `putToolDoc`, then one link per item (`board/<board>/<card>` → `slides/<deck>/<item>`) plus one for the group (→ the slide). The board's S is not touched (no board undo step).
+- `BACKLINKS` (card id → decks/slides) is rebuilt by `refreshBacklinks()` at start-up, after a send and on going back to Board; links to a deck in the Trash, a removed/detached item or a deleted slide are skipped (left in place, so a deck undo can bring them back).
+- `board.js toolbar()` adds Send to Slides (groups) and the backlink chip; the multi-select bar adds Send to Slides. `moveSelect` lists groups and slides separately.
+- Tests: `tools/test/send.js` (9).
+

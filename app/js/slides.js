@@ -400,3 +400,89 @@ async function presentDeck(deck, from = 0) {
   addEventListener('keydown', key, true); addEventListener('resize', fit);
   document.body.append(ov); ov.focus(); show(i, true);
 }
+
+/* ---------------- Send to Slides (step 2.5): a group or a selection on a board -> a new slide ---------------- */
+/** The cards a send takes: a group's cards (centre inside it), or the selected cards (a selected group brings its cards). */
+function sendCards(ids) {
+  const inside = g => children(g.board).filter(k => k.type !== 'frame' && !k.trashed && (r => { const gr = rectOf(g.id), cx = r.x + r.w / 2, cy = r.y + r.h / 2; return cx > gr.x && cx < gr.x + gr.w && cy > gr.y && cy < gr.y + gr.h; })(rectOf(k.id)));
+  const out = new Map();
+  for (const id of ids) { const c = S.cards[id]; if (!c || c.trashed) continue; if (c.type === 'frame') inside(c).forEach(k => out.set(k.id, k)); else out.set(c.id, c); }
+  return [...out.values()].sort((a, b) => (a.z || 0) - (b.z || 0));
+}
+async function openSendToSlides(ids, { groupId } = {}) {
+  const st = store.v2; if (!SLIDES_TOOL || !st) return;
+  const cards = sendCards(ids); if (!cards.length) return toast('There is nothing in it to send yet.');
+  const g = groupId && S.cards[groupId], decks = (await st.toolDocs('decks')).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const mine = await deckForBoard(cur), pre = mine ? mine.id : '';
+  const title = h('input', { class: 'inp', value: (g && g.title) || '', placeholder: 'Slide title', maxLength: 200, 'aria-label': 'Slide title' });
+  const newName = h('input', { class: 'inp', value: `${boardTitle(cur)} — slides`, maxLength: 200, 'aria-label': 'Name of the new deck' });
+  const pick = h('select', { class: 'inp', 'aria-label': 'Deck' }, h('option', { value: '', selected: !pre }, '＋ A new deck'), ...decks.map(d => h('option', { value: d.id, selected: d.id === pre }, `${d.title || 'Untitled deck'} (${plural(d.slides.length, 'slide')})`)));
+  const nameRow = h('label', { class: 'dklab' }, 'New deck name', newName); nameRow.hidden = !!pre;
+  pick.addEventListener('change', () => { nameRow.hidden = !!pick.value; });
+  const go = h('button', { class: 'btn pri', type: 'button' }, '🎞 Send');
+  const close = modal('Send to Slides', h('div', { class: 'sendbox' },
+    h('p', { style: 'margin-top:0' }, `${plural(cards.length, 'card')} become one new slide at the end of the deck. The slide keeps a copy of each card: when you edit a card here, the slide says “Source changed” until you update it.`),
+    h('label', { class: 'dklab' }, 'Deck', pick), nameRow, h('label', { class: 'dklab' }, 'Slide title', title)),
+    [h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go]);
+  go.onclick = async () => { go.disabled = true; const r = await sendToSlides(cards, { deckId: pick.value, deckTitle: newName.value, title: title.value, groupId }); close(); if (r) toast(`Sent to “${r.deck.title || 'Untitled deck'}” as slide ${r.index + 1}`, 'Open', () => openDeckAt(r.deck.id, r.index), 8000); };
+  setTimeout(() => go.focus(), 0);
+}
+/** Make the slide. One write to the deck (its own undo), one link per item (and one for the group). Returns { deck, index }. */
+async function sendToSlides(cards, { deckId = '', deckTitle = '', title = '', groupId = null } = {}) {
+  const st = store.v2; if (!st) return null;
+  await saveNow(); await saveChain; // the cards as stored now: the copies and "Source changed" are measured from these
+  const nodes = new Map((await st.nodes()).map(n => [n.id, n])), now = Date.now();
+  let deck = deckId ? await st.toolDoc('decks', deckId) : null;
+  if (!deck || deck.deletedAt) deck = { id: uid(), title: deckTitle || `${boardTitle(cur)} — slides`, spaceId: null, tags: [], size: '16:9', frozen: false, slides: [] };
+  const [CW, CH] = DECK_PX[deck.size] || DECK_PX['16:9'];
+  const g = groupId && S.cards[groupId];
+  const rects = cards.map(c => rectOf(c.id));
+  const box = g ? rectOf(g.id) : rects.reduce((b, r) => ({ x: Math.min(b.x, r.x), y: Math.min(b.y, r.y), r: Math.max(b.r, r.x + r.w), b: Math.max(b.b, r.y + r.h) }), { x: Infinity, y: Infinity, r: -Infinity, b: -Infinity });
+  const bw = g ? box.w : box.r - box.x, bh = g ? box.h : box.b - box.y;
+  const k = Math.min(CW * 0.9 / bw, CH * 0.9 / bh, 2), ox = (CW - bw * k) / 2, oy = (CH - bh * k) / 2;
+  const items = [], links = [];
+  cards.forEach((c, i) => {
+    const n = nodes.get(c.id); if (!n) return; const r = rects[i], itemId = uid();
+    items.push({ id: itemId, x: Math.round(ox + (r.x - box.x) * k), y: Math.round(oy + (r.y - box.y) * k), w: Math.max(20, Math.round(r.w * k)), h: Math.max(20, Math.round(r.h * k)),
+      ref: { tool: 'board', doc: c.board, part: c.id, snapshot: snapOf(n), srcRev: n.updatedAt || 0, takenAt: now } });
+    links.push({ id: 'ln-' + uid(), from: { tool: 'board', doc: c.board, part: c.id }, to: { tool: 'slides', doc: deck.id, part: itemId }, mode: 'send', at: now });
+  });
+  if (!items.length) { toast('Those cards could not be read yet — try again in a moment.'); return null; }
+  const slide = { id: uid(), title: (title || (g && g.title) || '').slice(0, 200), items };
+  deck.slides = [...deck.slides, slide];
+  const saved = await st.putToolDoc('decks', deck); if (!saved) { toast('The slide could not be made.'); return null; }
+  if (g) links.push({ id: 'ln-' + uid(), from: { tool: 'board', doc: g.board, part: g.id }, to: { tool: 'slides', doc: saved.id, part: slide.id }, mode: 'send', at: now });
+  for (const l of links) await st.putLink(l);
+  await refreshBacklinks(); if (selected) rerender(selected);
+  return { deck: saved, index: saved.slides.length - 1 };
+}
+async function openDeckAt(deckId, i = 0) {
+  await setTool('slides'); DK.deckId = deckId; DK.slide = i; DK.sel = null; DK.undo = []; DK.redo = []; toolDocOpen = deckId; await renderTool();
+}
+
+/* ---------------- backlinks: which decks use a card ---------------- */
+let BACKLINKS = new Map(); // card id -> [{ deckId, deckTitle, slide, slideTitle }]
+async function refreshBacklinks() {
+  const st = store.v2; if (!SLIDES_TOOL || !st) return;
+  const [links, decks] = await Promise.all([st.links(), st.toolDocs('decks')]);
+  const byId = new Map(decks.map(d => [d.id, d])), m = new Map();
+  for (const l of links) {
+    if (l.from.tool !== 'board' || l.to.tool !== 'slides') continue;
+    const d = byId.get(l.to.doc); if (!d) continue; // the deck is gone or in the Trash
+    const si = d.slides.findIndex(s => s.id === l.to.part || s.items.some(x => x.id === l.to.part && x.ref)); if (si < 0) continue; // removed or detached
+    const arr = m.get(l.from.part) || [];
+    if (!arr.some(x => x.deckId === d.id && x.slide === si)) arr.push({ deckId: d.id, deckTitle: d.title || 'Untitled deck', slide: si, slideTitle: d.slides[si].title || `Slide ${si + 1}` });
+    m.set(l.from.part, arr);
+  }
+  BACKLINKS = m;
+}
+function backlinkChip(cardId) {
+  const uses = BACKLINKS.get(cardId); if (!uses || !uses.length) return null;
+  const n = new Set(uses.map(u => u.deckId)).size;
+  const b = h('button', { class: 'blchip', title: 'Where this is used', 'aria-label': `Used in ${plural(n, 'deck')}` }, `🎞 In ${plural(n, 'deck')}`);
+  b.onclick = e => { e.stopPropagation();
+    const pop = popover(b, h('div', { class: 'menu blmenu', role: 'menu' }, h('div', { class: 'mhead' }, 'Used in'),
+      ...uses.map(u => h('button', { class: 'mitem', role: 'menuitem', onclick: () => { pop.remove(); openDeckAt(u.deckId, u.slide); } }, `${u.deckTitle} — ${u.slideTitle}`))));
+    const f = pop.querySelector('.mitem'); f && f.focus(); };
+  return b;
+}

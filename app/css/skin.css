@@ -558,3 +558,13 @@ html:root body.v3 #moreMenu #slidesBtn{display:none!important}
 @media (max-width:1100px){.dkbody{grid-template-columns:160px minmax(0,1fr)}.dkside{grid-column:1 / -1}}
 @media (max-width:720px){.tvwrap.dkwrap{padding:72px 12px 120px}.dkbody{grid-template-columns:1fr}.dkstrip{flex-direction:row;max-height:none;overflow-x:auto}.dkslide{min-width:140px}.dktitle{font-size:26px}}
 @media (prefers-reduced-motion:reduce){.dkcanvas[class*=fx-]{transition:none}}
+/* step 2.5: Send to Slides, backlinks */
+.sendbox{display:flex;flex-direction:column;gap:12px;min-width:min(420px,80vw)}
+.sendbox .dklab[hidden]{display:none}
+html:root body .ctb .blchip{border-radius:999px;padding:0 10px;background:rgba(241,90,36,.16);color:inherit;font-weight:600}
+.blmenu .mitem{white-space:normal;text-align:left}
+/* native drop-down lists (Move to…, transitions, decks): readable in both themes */
+html:root body.dark select{color-scheme:dark}
+html:root body select option,html:root body select optgroup{background:var(--raised2,#221C17);color:var(--ink,#EDE4D3)}
+html:root body select optgroup{font-weight:700;color:var(--brass,#C9A678)}
+html:root body select option:disabled{color:var(--muted)}

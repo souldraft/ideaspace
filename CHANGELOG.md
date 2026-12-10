@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — step 2.5: Send to Slides and backlinks (branch feature/core-model)
+- **🎞 Send to Slides** on a group's toolbar, and on the bar that appears when several cards are selected: the cards become one new slide at the end of a deck — this board's deck is picked for you, or make a new one. Their layout is kept, scaled to the slide. The board itself doesn't change.
+- A card that is on a slide shows **🎞 In 1 deck** on its toolbar; click it to see which decks and slides, and open one there. Removing the item, detaching it, deleting the slide or moving the deck to the Trash takes it off the list.
+- Fix: in **Move to…**, the list was pale text on white and showed groups as “Slide 0”. It is readable in both themes now, and groups are listed under **Groups** by name.
+
 ## Unreleased — step 2.4: the Slides tool (branch feature/core-model)
 - **Slides** in the top bar now opens your decks. Slides you made on boards move there by themselves the first time you open this version (a backup is kept first); each board's slides become one deck, in the same order, with their speaker notes and transitions. On the board, each slide stays as a group with the same title, so the board looks the same.
 - The deck editor: a strip of slides (new, duplicate, delete, move earlier/later), ＋ Heading, ＋ Text, ＋ Picture, drag to move, the corner to resize, arrow keys to nudge, Ctrl+Z / Ctrl+Y, speaker notes and a transition per slide.

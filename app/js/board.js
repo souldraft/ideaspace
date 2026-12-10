@@ -607,6 +607,10 @@ function toolbar(c) {
     tb.append(ar);
   }
   if (c.kind === 'group') tb.append(h('button', { title: 'Save this group (and what is in it) as a template you can add again', onclick: () => saveGroupTemplate(c) }, '💾 Template'));
+  if (typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL) {
+    if (c.kind === 'group') tb.append(h('button', { class: 'sendsl', title: 'Make a slide from this group (in Slides)', onclick: () => openSendToSlides([c.id], { groupId: c.id }) }, '🎞 Send to Slides'));
+    const bl = backlinkChip(c.id); if (bl) tb.append(bl);
+  }
   if (styleOff) tb.append(h('button', { title: 'Show the style panel', onclick: () => { styleOff = false; localStorage.setItem('ideaspace.stylePanel', 'on'); renderStyle(); rerender(c.id); } }, '🎨'));
   const sel = moveSelect([c.id]);
   tb.append(sel);
@@ -666,6 +670,7 @@ function applyMsel() {
     h('button', { class: 'fbtn', title: 'Put them in a named group that moves together (Ctrl+G)', onclick: () => groupSelection() }, '▣ Group'),
     h('button', { class: 'fbtn', title: 'Lock or unlock them', onclick: () => lockMany([...msel]) }, [...msel].every(id => S.cards[id] && S.cards[id].locked) ? '🔒 Unlock' : '🔓 Lock'),
     moveSelect([...msel]),
+    typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL ? h('button', { class: 'fbtn sendsl', title: 'Make a slide from these cards (in Slides)', onclick: () => openSendToSlides([...msel]) }, '🎞 Send to Slides') : null,
     h('button', { class: 'fbtn', title: 'Move them to trash (Delete)', onclick: () => trashMany([...msel]) }, '🗑'),
     h('button', { class: 'fbtn', title: 'Clear the selection (Esc)', onclick: () => setMsel([]) }, '✕'));
   bar ? bar.replaceWith(fresh) : $('main').append(fresh);
@@ -689,19 +694,19 @@ function groupMembers(except) {
 }
 /* "Move to…" — a board, a space, Unsorted, or a slide (frame) on any board */
 function moveSelect(ids) {
-  const sel = h('select', { title: 'Move to another board, space or slide' }, h('option', { value: '' }, ids.length > 1 ? `Move ${ids.length} to…` : 'Move to…'));
+  const sel = h('select', { title: 'Move to another board, space or group' }, h('option', { value: '' }, ids.length > 1 ? `Move ${ids.length} to…` : 'Move to…'));
   const skip = new Set(ids.flatMap(id => [id, ...descendants(id)]));
   const here = ids.length && S.cards[ids[0]] ? S.cards[ids[0]].board : null;
   const g1 = h('optgroup', { label: 'Boards & spaces' });
   moveTargets(null).filter(([id]) => !skip.has(id) && id !== here).forEach(([id, t]) => g1.append(h('option', { value: id }, t)));
   sel.append(g1);
   const frames = Object.values(S.cards).filter(f => f.type === 'frame' && !f.trashed && !skip.has(f.id) && !skip.has(f.board));
-  if (frames.length) {
-    const g2 = h('optgroup', { label: 'Slides' });
-    frames.sort((a, b) => (a.board === cur ? 0 : 1) - (b.board === cur ? 0 : 1) || boardTitle(a.board).localeCompare(boardTitle(b.board)) || slideNo(a) - slideNo(b))
-      .forEach(f => g2.append(h('option', { value: 'frame:' + f.id }, `▶ Slide ${slideNo(f)}${f.title ? ' · ' + f.title : ''} — ${f.board === cur ? 'this board' : boardTitle(f.board)}`)));
-    sel.append(g2);
-  }
+  const where = f => f.board === cur ? 'this board' : boardTitle(f.board);
+  const order = (a, b) => (a.board === cur ? 0 : 1) - (b.board === cur ? 0 : 1) || boardTitle(a.board).localeCompare(boardTitle(b.board));
+  const groups = frames.filter(f => f.kind === 'group').sort((a, b) => order(a, b) || (a.title || '').localeCompare(b.title || ''));
+  const slides = frames.filter(f => f.kind !== 'group').sort((a, b) => order(a, b) || slideNo(a) - slideNo(b));
+  if (groups.length) { const g = h('optgroup', { label: 'Groups' }); groups.forEach(f => g.append(h('option', { value: 'frame:' + f.id }, `▣ ${f.title || 'Untitled group'} — ${where(f)}`))); sel.append(g); }
+  if (slides.length) { const g = h('optgroup', { label: 'Slides' }); slides.forEach(f => g.append(h('option', { value: 'frame:' + f.id }, `▶ Slide ${slideNo(f)}${f.title ? ' · ' + f.title : ''} — ${where(f)}`))); sel.append(g); }
   sel.addEventListener('change', () => { const v = sel.value; if (!v) return; v.startsWith('frame:') ? moveToFrame(ids, v.slice(6)) : moveMany(ids, v); });
   sel.addEventListener('pointerdown', e => e.stopPropagation());
   return sel;
@@ -720,12 +725,12 @@ function moveMany(ids, board) {
 function moveToFrame(ids, fid) {
   const f = S.cards[fid]; if (!f) return;
   ids = ids.filter(id => S.cards[id] && id !== fid && S.cards[id].type !== 'frame' && !descendants(id).includes(f.board));
-  if (!ids.length) return toast('Slides can’t go inside another slide');
+  if (!ids.length) return toast(f.kind === 'group' ? 'A group can’t go inside another group' : 'Slides can’t go inside another slide');
   const before = ids.map(id => ({ id, board: S.cards[id].board, x: S.cards[id].x, y: S.cards[id].y }));
   const minX = Math.min(...ids.map(id => S.cards[id].x)), minY = Math.min(...ids.map(id => S.cards[id].y));
   ids.forEach(id => { const c = S.cards[id]; c.board = f.board; c.x = f.x + 40 + (c.x - minX); c.y = f.y + 40 + (c.y - minY); c.z = ++maxZ; });
   msel = new Set(); selected = null; save(); render();
-  const where = `slide ${slideNo(f)}` + (f.board === cur ? '' : ' on ' + boardTitle(f.board));
+  const where = (f.kind === 'group' ? `the group “${f.title || 'Untitled group'}”` : `slide ${slideNo(f)}`) + (f.board === cur ? '' : ' on ' + boardTitle(f.board));
   toast(`Moved ${ids.length === 1 ? 'card' : ids.length + ' cards'} to ${where}`, f.board === cur ? 'Undo' : 'Open', f.board === cur ? () => { before.forEach(b => Object.assign(S.cards[b.id], b)); save(); render(); } : () => openBoard(f.board));
 }
 function trashMany(ids) {
