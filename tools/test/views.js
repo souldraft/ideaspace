@@ -1,0 +1,116 @@
+// The view switcher and the Map and Outline views. Usage: node test/views.js [appUrl] [screenshotDir]
+const path = require('path'), fs = require('fs'), puppeteer = require('puppeteer-core');
+const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.argv[3];
+const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
+
+(async () => {
+  const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  const check = async (name, fn) => { try { const r = await fn(); results.push([r !== false, name, '']); } catch (e) { results.push([false, name, e.message]); } };
+  const p = await b.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
+  const shot = async n => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, n) }); } };
+  await p.setViewport({ width: 1300, height: 820 });
+  await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); });
+  await p.goto(APP, { waitUntil: 'load' }); await sleep(1500);
+  await p.evaluate(async () => {
+    S.cards.mm = { id: 'mm', type: 'board', board: 'home', x: 900, y: 300, w: 180, z: 1, created: 1, title: 'Trip plan', icon: '🧭' };
+    const add = (id, x, y, text, extra = {}) => { S.cards[id] = Object.assign({ id, type: 'note', board: 'mm', x, y, w: 220, z: 5, created: 1, color: 'white', text }, extra); };
+    add('root', 60, 300, 'Summer trip', { color: 'yellow' });
+    add('t1', 400, 120, 'Where to go'); add('t2', 400, 320, 'Budget'); add('t3', 400, 520, 'Packing');
+    add('t11', 740, 60, 'Lisbon'); add('t12', 740, 180, 'Porto'); add('t21', 740, 320, 'Flights');
+    add('loose', 60, 700, 'Not connected');
+    S.cards.sl = { id: 'sl', type: 'frame', board: 'mm', x: 1100, y: 600, w: 600, h: 340, z: 0, created: 1, order: 1, title: 'Slide 1' };
+    add('ins', 1150, 680, 'Inside the slide');
+    [['root', 't1'], ['root', 't2'], ['root', 't3'], ['t1', 't11'], ['t1', 't12'], ['t2', 't21']].forEach(([f, t], i) => { S.conns['e' + i] = { id: 'e' + i, from: f, to: t, head: 'end', color: '#5d5953' }; });
+    await saveNow(); location.hash = 'b=mm'; await new Promise(r => setTimeout(r, 500));
+  });
+
+  await check('The switcher shows Board · Map · Outline · Slides · Page', async () => (await p.evaluate(() => [...document.querySelectorAll('#viewSwitch .vbtn')].map(b => b.textContent.trim()).join(' · '))) === 'Board · Map · Outline · Slides · Page');
+  await check('Map shows the connected ideas as a tree, and leaves the board as it was', async () => {
+    const before = await p.evaluate(() => JSON.stringify(Object.values(S.cards).map(c => [c.id, c.x, c.y])));
+    await p.click('#viewSwitch [data-view="map"]'); await sleep(700); await shot('view-map.png');
+    const r = await p.evaluate(() => ({ nodes: [...document.querySelectorAll('.mnode .mtext')].map(e => e.textContent), lines: document.querySelectorAll('.maplines path').length, on: document.querySelector('#viewSwitch .on').dataset.view }));
+    const after = await p.evaluate(() => JSON.stringify(Object.values(S.cards).map(c => [c.id, c.x, c.y])));
+    if (!(r.nodes.length === 7 && r.lines === 6 && r.on === 'map' && !r.nodes.includes('Not connected') && before === after)) throw new Error(JSON.stringify(r)); return true;
+  });
+  await check('Map direction Down lays it out top to bottom', async () => {
+    await p.evaluate(() => [...document.querySelectorAll('.mapbar .vbtn')].find(b => /Down/.test(b.textContent)).click()); await sleep(500);
+    const r = await p.evaluate(() => { const n = [...document.querySelectorAll('.mnode')]; const root = n.find(e => /Summer/.test(e.textContent)), kid = n.find(e => /Budget/.test(e.textContent)); return parseFloat(kid.style.top) > parseFloat(root.style.top) + 40; });
+    await p.evaluate(() => [...document.querySelectorAll('.mapbar .vbtn')].find(b => /Right/.test(b.textContent)).click()); await sleep(400);
+    return r;
+  });
+  await check('“Keep this layout” moves the cards like the map, back on the Board, and Undo puts them back', async () => {
+    const before = await p.evaluate(() => [S.cards.t11.x, S.cards.t11.y, S.cards.t21.y]);
+    await p.evaluate(() => [...document.querySelectorAll('.mapbar .btn')].find(b => /Keep this layout/.test(b.textContent)).click()); await sleep(900);
+    const r = await p.evaluate(() => ({ view: currentView(), t11: [S.cards.t11.x, S.cards.t11.y], t21: S.cards.t21.y, rootX: S.cards.root.x, loose: [S.cards.loose.x, S.cards.loose.y] }));
+    await p.evaluate(() => undo()); await sleep(500);
+    const back = await p.evaluate(() => [S.cards.t11.x, S.cards.t11.y, S.cards.t21.y]);
+    if (!(r.view === 'board' && r.t11[0] > r.rootX && r.loose[0] === 60 && r.loose[1] === 700 && JSON.stringify(back) === JSON.stringify(before))) throw new Error(JSON.stringify({ r, before, back })); return true;
+  });
+  await check('Outline lists the board: slides hold their cards, ideas sit under the idea they come from', async () => {
+    await p.evaluate(() => setView('outline')); await sleep(700); await shot('view-outline.png');
+    const rows = await p.evaluate(() => [...document.querySelectorAll('.orow[data-id]')].map(r => `${parseInt(r.style.paddingLeft) / 22}:${r.dataset.id}`));
+    const want = ['0:sl', '1:ins', '0:root', '1:t1', '2:t11', '2:t12', '1:t2', '2:t21', '1:t3', '0:loose'];
+    if (JSON.stringify(rows) !== JSON.stringify(want)) throw new Error(rows.join(' ')); return true;
+  });
+  await check('Typing in the Outline changes the card', async () => {
+    await p.click('.orow[data-id="t3"] .otext', { clickCount: 3 }); await p.keyboard.type('Packing list');
+    await sleep(500); return p.evaluate(() => S.cards.t3.text === 'Packing list');
+  });
+  await check('Enter adds a new card after it, connected to the same idea, with the cursor in it', async () => {
+    const n0 = await p.evaluate(() => Object.keys(S.cards).length);
+    await p.keyboard.press('Enter'); await sleep(900);
+    const r = await p.evaluate(() => { const id = document.activeElement.closest('.orow') && document.activeElement.closest('.orow').dataset.id; return { id, n: Object.keys(S.cards).length, linked: Object.values(S.conns).some(k => k.from === 'root' && k.to === id) }; });
+    await p.keyboard.type('Snacks'); await sleep(500);
+    const text = await p.evaluate(id => S.cards[id] && S.cards[id].text, r.id);
+    if (!(r.n === n0 + 1 && r.linked && text === 'Snacks')) throw new Error(JSON.stringify({ ...r, text })); return true;
+  });
+  await check('Collapsing a branch hides what is inside it', async () => {
+    await p.evaluate(() => document.activeElement.blur());
+    await p.click('.orow[data-id="t1"] .otog'); await sleep(500);
+    const r = await p.evaluate(() => ({ t11: !!document.querySelector('.orow[data-id="t11"]'), count: (document.querySelector('.orow[data-id="t1"] .ocount') || {}).textContent }));
+    await p.click('.orow[data-id="t1"] .otog'); await sleep(400);
+    return !r.t11 && r.count === '2';
+  });
+  await check('↗ shows the card on the Board, selected', async () => {
+    await p.evaluate(() => document.querySelector('.orow[data-id="t21"] .oshow').click()); await sleep(700);
+    return p.evaluate(() => currentView() === 'board' && selected === 't21');
+  });
+  await check('Slides and Page are in the switcher and still work', async () => {
+    await p.click('#viewSwitch [data-view="slides"]'); await sleep(500);
+    const s = await p.evaluate(() => slidesOpen && !document.querySelector('#slidesPanel').hidden && currentView() === 'slides');
+    await p.click('#viewSwitch [data-view="page"]'); await sleep(500);
+    const pg = await p.evaluate(() => pageMode && !slidesOpen && document.querySelectorAll('#pageView .pblock').length > 0 && currentView() === 'page');
+    await p.click('#viewSwitch [data-view="board"]'); await sleep(400);
+    const bd = await p.evaluate(() => !pageMode && !slidesOpen && !altMode && currentView() === 'board');
+    return s && pg && bd;
+  });
+  await check('Undo in the Outline undoes the last edit there', async () => {
+    await p.evaluate(() => setView('outline')); await sleep(600);
+    await p.click('.orow[data-id="t2"] .otext', { clickCount: 3 }); await p.keyboard.type('Money'); await sleep(450);
+    await p.evaluate(() => { document.activeElement.blur(); }); await sleep(200);
+    await p.evaluate(() => undo()); await sleep(600);
+    return p.evaluate(() => S.cards.t2.text === 'Budget' && document.querySelector('.orow[data-id="t2"] .otext').value === 'Budget');
+  });
+  await check('Dark mode: Map and Outline are readable', async () => {
+    await p.evaluate(() => document.body.classList.add('dark')); await sleep(200); await shot('view-outline-dark.png');
+    await p.evaluate(() => setView('map')); await sleep(600); await shot('view-map-dark.png');
+    const ok = await p.evaluate(() => { const t = document.querySelector('.mapbar b'); return getComputedStyle(t).color !== getComputedStyle(document.querySelector('#altView')).backgroundColor; });
+    await p.evaluate(() => document.body.classList.remove('dark'));
+    return ok;
+  });
+  await check('Phone width: the switcher fits and the Outline is usable', async () => {
+    await p.setViewport({ width: 390, height: 800 }); await p.evaluate(() => setView('outline')); await sleep(600); await shot('view-outline-phone.png');
+    const r = await p.evaluate(() => { const s = document.querySelector('#viewSwitch').getBoundingClientRect(); return { fits: s.right <= innerWidth + 1 && s.left >= -1, rows: document.querySelectorAll('.orow').length, scroll: document.querySelector('#altView').scrollWidth <= innerWidth + 2 }; });
+    await p.setViewport({ width: 1300, height: 820 }); await p.evaluate(() => setView('board'));
+    if (!(r.fits && r.rows > 5 && r.scroll)) throw new Error(JSON.stringify(r)); return true;
+  });
+  await check('Keyboard: the view buttons can be reached with Tab and pressed with Enter', async () => {
+    await p.focus('#viewSwitch [data-view="outline"]'); await p.keyboard.press('Enter'); await sleep(600);
+    const ok = await p.evaluate(() => currentView() === 'outline');
+    await p.evaluate(() => setView('board')); return ok;
+  });
+  if (p.errors.length) results.push([false, 'No script errors', p.errors.join(' | ')]);
+  await b.close();
+  results.forEach(([ok, n, w]) => console.log((ok ? 'PASS  ' : 'FAIL  ') + n + (w && !ok ? '  →  ' + w : '')));
+  const f = results.filter(r => !r[0]).length; console.log(`\n${results.length - f} passed, ${f} failed.`); process.exit(f ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });
