@@ -773,3 +773,47 @@ html:root body .tbright .collab.live{background:var(--c-ember);color:#14110F;box
   .tbright .tbx{display:none!important}
   #moreMenu .inmenu{display:flex!important}
 }
+
+/* ======================= r. Map rail and map objects (toolbars step 2) ======================= */
+html:root body .tvwrap.mpwrap{padding-left:96px}
+@media (max-width:720px){html:root body .tvwrap.mpwrap{padding-left:12px;padding-bottom:140px}}
+.mpkind{font:600 var(--fs-s)/1 var(--font-ui);color:var(--muted);padding:0 4px}
+.mpstage:not(.tool-select){cursor:crosshair}
+.mpstage.tool-pen :is(.mpnode,.mpfree,.mpink,.mpglabel),.mpstage.tool-group :is(.mpnode,.mpfree,.mpink,.mpglabel),
+.mpstage.tool-label :is(.mpnode,.mpfree,.mpink,.mpglabel),.mpstage.tool-node :is(.mpnode,.mpfree,.mpink,.mpglabel),
+.mpstage.tool-connector :is(.mpfree,.mpink,.mpglabel){pointer-events:none}
+.mpstage.tool-connector .mpnode{cursor:alias}
+.mpnode.linkfrom{outline:3px dashed var(--c-ember);outline-offset:3px}
+.mphit{pointer-events:stroke;stroke:transparent;stroke-width:14;cursor:pointer}
+.mpstage:not(.tool-select) .mphit{pointer-events:none}
+.mpline.picked{filter:drop-shadow(0 0 2px #F15A24) drop-shadow(0 0 3px #F15A24)}
+.mplive{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:5}
+.mpliveline{stroke:#F15A24;stroke-width:2;stroke-dasharray:5 5}
+.mpband{fill:rgba(241,90,36,.08);stroke:#F15A24;stroke-dasharray:5 4}
+/* node shapes */
+.mpnode.sh-rect{border-radius:4px}
+.mpnode.sh-terminal{border-radius:999px;padding-left:20px;padding-right:20px}
+.mpnode.sh-circle{border-radius:50%}
+.mpnode:is(.sh-circle,.sh-diamond){display:grid;place-items:center;text-align:center}
+.mpnode.sh-diamond:not(.snap){background:none!important;border:none;box-shadow:none}
+.mpnode .mpdia{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 8px rgba(10,8,6,.18))}
+.mpnode .mpdia polygon{stroke:rgba(20,17,15,.2);stroke-width:1}
+.mpnode.root .mpdia polygon{stroke:var(--c-ember);stroke-width:2}
+.mpnode.sh-diamond .mptext{position:relative}
+.mpnode.snap.sh-diamond{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+/* group boxes */
+.mpgroup{position:absolute;box-sizing:border-box;border:1.5px dashed color-mix(in srgb,var(--g,#8E6E33) 85%,transparent);border-radius:16px;background:color-mix(in srgb,var(--g,#8E6E33) 14%,transparent);pointer-events:none}
+.mpgroup.picked{border-style:solid;border-color:#F15A24}
+.mpglabel{pointer-events:auto;position:absolute;left:10px;top:6px;border:none;border-radius:8px;padding:3px 8px;background:color-mix(in srgb,var(--g,#8E6E33) 35%,var(--raised));color:var(--ink);font:600 12px var(--font-ui);cursor:pointer;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mpglabel:focus-visible{outline:2px solid var(--c-ember);outline-offset:2px}
+/* free labels and pen strokes */
+.mpfree{position:absolute;white-space:pre;font-family:var(--font-ui);font-weight:600;line-height:1.3;color:var(--ink);padding:4px 6px;border-radius:6px;cursor:grab;min-width:20px;min-height:1.3em;z-index:1}
+.mpfree.editing{min-width:180px}
+.mpfree.editing .mptext{visibility:hidden}
+html:root body .mpfreeedit{color:inherit;font:inherit;padding:4px 6px;background:var(--raised);border-radius:6px;box-shadow:0 0 0 2px #F15A24}
+.mpink{position:absolute;cursor:grab}
+:is(.mpfree,.mpink).picked,:is(.mpfree,.mpink):focus-visible{outline:2px solid #F15A24;outline-offset:2px}
+.mpgrip{position:absolute;right:-6px;bottom:-6px;width:12px;height:12px;border-radius:3px;background:#F15A24;cursor:nwse-resize}
+.mpshapes{display:flex;gap:6px;flex-wrap:wrap}
+html:root body .mpshb{width:40px;height:36px;min-height:0;padding:0;display:grid;place-items:center}
+.mpshb.on{box-shadow:inset 0 0 0 2px var(--c-ember)}

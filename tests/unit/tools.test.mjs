@@ -50,6 +50,20 @@ test('map: lines to missing nodes, self-lines and prototype keys are dropped', (
   assert.equal(Object.getPrototypeOf(m.nodes), Object.prototype);
 });
 
+test('map toolbar: shapes, connector styles, groups, labels and strokes are checked', () => {
+  const m = validateMap({ id: 'm', background: '#1F3B36', nodes: { a: { text: 'A', shape: 'diamond' }, b: { text: 'B', shape: 'star' } },
+    edges: [{ id: 'e', from: 'a', to: 'b', style: { curve: 'elbow', width: 3 } }, { id: 'f', from: 'b', to: 'a', style: { curve: 'zigzag', width: 99 } }],
+    groups: [{ id: 'g', label: 'Phase 1', members: ['a', 'b', 'gone', 'a'] }, { id: 'h', members: ['gone'] }],
+    labels: [{ id: 'l', text: 'Note', x: 10, y: 20, size: 200 }, { id: 'l2', text: 'no place' }],
+    ink: [{ id: 'k', x: 0, y: 0, w: 50, h: 40, points: [0, 0, 1000, 1000], width: 4 }, { id: 'k2', x: 0, y: 0, w: 50, h: 40, points: [0, 0, 2000, 5] }, { id: 'k3', x: 0, y: 0, w: 0, h: 4, points: [0, 0, 1, 1] }] });
+  assert.equal(m.nodes.a.shape, 'diamond'); assert.equal(m.nodes.b.shape, undefined);
+  assert.deepEqual(m.edges.map(e => e.style), [{ curve: 'elbow', width: 3 }, undefined]);
+  assert.deepEqual(m.groups, [{ id: 'g', label: 'Phase 1', members: ['a', 'b'] }]);
+  assert.deepEqual(m.labels, [{ id: 'l', text: 'Note', x: 10, y: 20 }]);
+  assert.deepEqual(m.ink.map(k => k.id), ['k']); assert.equal(m.background, '#1F3B36');
+  assert.equal(validateMap({ id: 'n', groups: [], labels: [], ink: [] }).groups, undefined, 'empty lists are not stored');
+});
+
 test('outline: depth never jumps more than one level; repeated ids are dropped; to-dos have done', () => {
   const o = validateOutline({ id: 'o', items: [{ id: 'a', text: 'A', depth: 3 }, { id: 'b', depth: 5 }, { id: 'b', text: 'again' }, { id: 'c', kind: 'todo', due: 'tomorrow' }] });
   assert.deepEqual(o.items.map(i => i.depth), [0, 1, 0]);

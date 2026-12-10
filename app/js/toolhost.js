@@ -111,6 +111,8 @@ document.querySelectorAll('#viewSwitch .ttab').forEach(b => b.addEventListener('
 document.addEventListener('keydown', e => {
   if (!document.body.classList.contains('toolmode') || document.querySelector('.modal-bg, .pop, #dkpresent')) return;
   if (tool === 'slides' && toolDocOpen && typeof deckKey === 'function' && deckKey(e)) return;
+  // map: tool letters and Esc (put the tool down / let go of a picked object) also work when focus is outside the map
+  if (tool === 'map' && toolDocOpen && typeof mpRailKey === 'function' && MP.root && !MP.root.contains(e.target)) mpRailKey(e);
   if (e.defaultPrevented) return;
   if (e.key === 'Escape' && toolDocOpen && !(e.target.closest && e.target.closest('input, textarea'))) { e.preventDefault(); toolDocOpen = null; renderTool(); }
 });

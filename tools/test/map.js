@@ -62,20 +62,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await p.select('.mpside select[aria-label="Join to another idea"]', target); await sleep(200);
     return ev(() => MP.doc.edges.length === 4 && document.querySelectorAll('.mpline.cross').length === 1); });
   await check('Flow: every line with arrows, loops allowed; Down; Radial for mind maps', async () => {
-    await ev(() => [...document.querySelectorAll('.mpbar .vbtn')].find(x => x.textContent === 'Flow').click()); await sleep(200);
+    await ev(() => document.querySelector('.mprail [data-tool=mode]').click()); await sleep(200);
     const f = await ev(() => ({ kind: MP.doc.kind, arrows: document.querySelectorAll('.mpline[marker-end]').length, dirs: [...document.querySelectorAll('.mpbar [aria-label="Direction"] .vbtn')].map(x => x.textContent).join('|') }));
     await shot('map-flow.png');
-    await ev(() => [...document.querySelectorAll('.mpbar .vbtn')].find(x => x.textContent === 'Mind map').click()); await sleep(100);
+    await ev(() => document.querySelector('.mprail [data-tool=mode]').click()); await sleep(100);
     await ev(() => [...document.querySelectorAll('.mpbar .vbtn')].find(x => /Radial/.test(x.textContent)).click()); await sleep(200);
     const r = await ev(() => MP.doc.direction);
     await ev(() => [...document.querySelectorAll('.mpbar .vbtn')].find(x => /Right/.test(x.textContent)).click()); await sleep(100);
     if (!(f.kind === 'flow' && f.arrows === 4 && f.dirs === '→ Right|↓ Down' && r === 'radial')) throw new Error(JSON.stringify({ f, r })); return true; });
-  await check('Drag an idea to place it; Tidy puts it back', async () => {
+  await check('Drag an idea to place it; Layout puts it back', async () => {
     const id = await idOf('Hostel'), box = await ev(id => { const r = document.querySelector(`.mpnode[data-id="${id}"]`).getBoundingClientRect(); return { x: r.x + 20, y: r.y + 10 }; }, id);
     await p.mouse.move(box.x, box.y); await p.mouse.down(); await p.mouse.move(box.x + 60, box.y + 90, { steps: 6 }); await p.mouse.up(); await sleep(200);
     const moved = await ev(id => Number.isFinite(MP.doc.nodes[id].x), id);
-    const tidyOn = await ev(() => ![...document.querySelectorAll('.mpbar .btn')].find(x => /Tidy/.test(x.textContent)).disabled);
-    await ev(() => [...document.querySelectorAll('.mpbar .btn')].find(x => /Tidy/.test(x.textContent)).click()); await sleep(100);
+    const tidyOn = await ev(() => !document.querySelector('.mprail [data-tool=layout]').hasAttribute('aria-disabled'));
+    await ev(() => document.querySelector('.mprail [data-tool=layout]').click()); await sleep(100);
     const tidy = await ev(() => Object.values(MP.doc.nodes).every(n => !Number.isFinite(n.x)));
     if (!(moved && tidyOn && tidy)) throw new Error(JSON.stringify({ moved, tidyOn, tidy })); return true; });
   await check('Ctrl+Z undoes; Ctrl+Y redoes', async () => {
@@ -119,10 +119,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await shot('map-from-board.png');
     if (!(r.same && r.title === 'Ideas' && t === 'Ideas(Root idea(Child idea),Jobs(☐ Call))' && r.links === 3)) throw new Error(JSON.stringify({ r, t })); return true; });
   await check('Maps survive a reload', async () => { await sleep(600); await p.reload({ waitUntil: 'load' }); await sleep(1500); const t = await ev(async () => (await store.v2.toolDocs('maps')).map(o => o.title).sort().join('|')); if (t !== '|Ideas') throw new Error(t); return true; });
-  await check('Escape on an idea leaves the map canvas (focus goes to ＋ Idea), not the document', async () => {
+  await check('Escape on an idea leaves the map canvas (focus goes to the rail Select button), not the document', async () => {
     await p.click('#viewSwitch [data-tool-tab="map"]'); await sleep(300); await p.click('#toolView .tvopen'); await sleep(700);
     await ev(() => mpFocus(MP.sel)); await k('Escape'); await sleep(100);
-    return ev(() => document.activeElement.classList.contains('mpadd') && !!MP.root && MP.root.isConnected); });
+    return ev(() => document.activeElement.matches('.mprail [data-tool=select]') && !!MP.root && MP.root.isConnected); });
   await check('Phone width: the map and its panel fit, no sideways scroll of the page', async () => {
     await p.setViewport({ width: 390, height: 820 }); await sleep(400); await ev(() => drawMap()); await sleep(200); await shot('map-phone.png');
     const r = await ev(() => document.querySelector('#toolView').scrollWidth <= innerWidth + 2); await p.setViewport({ width: 1300, height: 860 }); return r; });

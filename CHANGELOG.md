@@ -8,6 +8,8 @@
 - **Slide background**: a colour per slide, or the same on every slide.
 - **Top bar**: How to use (?), GitHub, Support and **Collaborate** are now buttons of their own. On a phone, How to use, Support and GitHub move into ⋯; Collaborate stays. Collaborate explains what is coming (live sessions are the next step).
 - Escape while typing on a slide ends the edit.
+- **Map has its own tool rail**: Select (V), Node (N; rounded, rectangle, diamond, circle, start / end), Connector (C; curved, straight, elbow), Branch (Tab), Group box (G), Label (L), Pen (P), Layout (A, back to the automatic layout), Flow / Mind map (M), Canvas background (B), Trash (Del). Esc puts a tool down; with focus off an idea, a letter picks a tool.
+- Map lines can be clicked to change their style, colour, thickness, dashes and label, or to delete them. Group boxes follow their ideas; labels and pen strokes can be moved, resized and deleted; undo covers all of it.
 
 ## Unreleased — the old board views are removed (branch feature/core-model)
 - The board's own **Map view**, **Outline view** and **Page view** are removed, in the browser and in the Windows app. The **Map**, **Outline** and **Page** tools replace them: on a board, ⋯ → **Make a Map / an Outline / a Page from this board** copies it into a new document (the board is not changed). Your boards and cards are untouched.

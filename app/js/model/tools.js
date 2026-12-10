@@ -12,6 +12,9 @@ export const LINK_MODES = ['send', 'embed', 'copy'];
 
 export const MAP_KINDS = ['mind', 'flow'];
 export const MAP_DIRECTIONS = ['right', 'down', 'radial'];
+/** Map toolbar (step 2.10): node shapes, connector styles. */
+export const MAP_SHAPES = ['rect', 'rounded', 'diamond', 'circle', 'terminal'];
+export const MAP_CURVES = ['curved', 'straight', 'elbow'];
 export const OUTLINE_KINDS = ['text', 'todo', 'heading'];
 export const PAGE_TEMPLATES = ['blank', 'portfolio', 'presentation', 'notes', 'sop'];
 export const PAGE_BLOCKS = ['h1', 'h2', 'h3', 'p', 'list', 'todo', 'quote', 'image', 'divider', 'callout', 'table', 'embed'];
@@ -53,17 +56,36 @@ export function validateMap(d) {
     if (BAD_KEYS.has(k) || !id(k) || !n || typeof n !== 'object') continue;
     const m = { text: str(n.text, LIMITS.short) ?? '' };
     set(m, 'note', text(n.note)); set(m, 'color', safeColor(n.color)); set(m, 'collapsed', bool(n.collapsed));
-    set(m, 'x', num(n.x)); set(m, 'y', num(n.y));
+    set(m, 'x', num(n.x)); set(m, 'y', num(n.y)); set(m, 'shape', pick(n.shape, MAP_SHAPES));
     nodes[k] = m;
   }
   o.nodes = nodes;
   o.edges = uniq(arr(d.edges, TOOL_LIMITS.mapNodes * 2).map(e => {
     if (!e || !id(e.id) || !nodes[e.from] || !nodes[e.to] || e.from === e.to) return null;
     const x = { id: e.id, from: e.from, to: e.to }; set(x, 'label', str(e.label, 200));
-    if (e.style && typeof e.style === 'object') { const s = {}; set(s, 'color', safeColor(e.style.color)); set(s, 'dash', bool(e.style.dash)); if (Object.keys(s).length) x.style = s; }
+    if (e.style && typeof e.style === 'object') { const s = {}; set(s, 'color', safeColor(e.style.color)); set(s, 'dash', bool(e.style.dash)); set(s, 'curve', pick(e.style.curve, MAP_CURVES)); set(s, 'width', int(e.style.width, 1, 12)); if (Object.keys(s).length) x.style = s; }
     return x;
   }));
   set(o, 'rootId', nodes[d.rootId] ? d.rootId : undefined);
+  // step 2.10: group boxes (drawn around their ideas), free labels and pen strokes (map coordinates), a background
+  const groups = uniq(arr(d.groups, 200).map(g => {
+    if (!g || !id(g.id)) return null;
+    const members = [...new Set(arr(g.members, TOOL_LIMITS.mapNodes).filter(k => typeof k === 'string' && nodes[k] && !BAD_KEYS.has(k)))]; if (!members.length) return null;
+    const x = { id: g.id, members }; set(x, 'label', str(g.label, 200)); set(x, 'color', safeColor(g.color)); return x;
+  }));
+  if (groups.length) o.groups = groups;
+  const labels = uniq(arr(d.labels, 500).map(l => {
+    if (!l || !id(l.id) || num(l.x) === undefined || num(l.y) === undefined) return null;
+    const x = { id: l.id, text: str(l.text, 500) ?? '', x: l.x, y: l.y }; set(x, 'size', int(l.size, 10, 96)); set(x, 'color', safeColor(l.color)); return x;
+  }));
+  if (labels.length) o.labels = labels;
+  const ink = uniq(arr(d.ink, 500).map(k => {
+    if (!k || !id(k.id) || [k.x, k.y].some(v => num(v) === undefined) || !(num(k.w) > 0) || !(num(k.h) > 0) || !Array.isArray(k.points)) return null;
+    const pts = k.points.slice(0, 4000).map(v => int(v, 0, 1000)); if (pts.length < 4 || pts.length % 2 || pts.some(v => v === undefined)) return null;
+    const x = { id: k.id, x: k.x, y: k.y, w: k.w, h: k.h, points: pts }; set(x, 'color', safeColor(k.color)); set(x, 'width', int(k.width, 1, 60)); return x;
+  }));
+  if (ink.length) o.ink = ink;
+  set(o, 'background', safeColor(d.background));
   return o;
 }
 

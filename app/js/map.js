@@ -14,8 +14,13 @@ function mpBox(n) {
   const longest = Math.max(...raw.map(l => l.length)), w = Math.round(Math.min(240, Math.max(90, longest * MP_CH + 30))), per = Math.max(4, Math.floor((w - 28) / MP_CH));
   const lines = []; for (const l of raw) { if (!l) { lines.push(''); continue; } for (let i = 0; i < l.length; i += per) lines.push(l.slice(i, i + per)); }
   const shown = lines.slice(0, 7); if (lines.length > 7) shown[6] = shown[6].slice(0, -1) + '…';
-  return { w, h: 20 * shown.length + 22, lines: shown };
+  const hh = 20 * shown.length + 22, sh = n && n.shape;
+  if (sh === 'diamond') return { w: Math.round(w * 1.45), h: Math.round(hh * 1.7), lines: shown };
+  if (sh === 'circle') { const d = Math.round(Math.max(w * 1.08, hh * 1.5)); return { w: d, h: d, lines: shown }; }
+  return { w, h: hh, lines: shown };
 }
+/** A free label's box (an estimate; map coordinates). */
+function mpLabelBox(l) { const s = l.size || 18, rows = String(l.text || ' ').split('\n').slice(0, 20); return { w: Math.max(40, Math.min(640, Math.max(...rows.map(r => r.length)) * s * 0.56 + 16)), h: rows.length * s * 1.3 + 10 }; }
 /** Each idea under the first line that leads to it (no loops); roots first by rootId, then in the order made. */
 function mpTree(doc) {
   const parent = new Map(), children = new Map(), nodes = doc.nodes;
@@ -58,15 +63,24 @@ function mpLayout(doc, { manual = true } = {}) {
   }
   if (manual) for (const [id, p] of pos) { const n = doc.nodes[id]; if (Number.isFinite(n.x) && Number.isFinite(n.y)) { p.x = n.x; p.y = n.y; } }
   let x0 = Infinity, y0 = Infinity, W = 0, H = 0;
-  for (const p of pos.values()) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); }
-  if (!pos.size) x0 = y0 = 0;
+  const extra = [...(doc.labels || []).map(l => ({ x: l.x, y: l.y, ...mpLabelBox(l) })), ...(doc.ink || []).map(k => ({ x: k.x, y: k.y, w: k.w, h: k.h }))];
+  for (const p of [...pos.values(), ...extra]) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); }
+  if (!pos.size && !extra.length) x0 = y0 = 0;
   for (const p of pos.values()) { p.x -= x0; p.y -= y0; W = Math.max(W, p.x + p.w); H = Math.max(H, p.y + p.h); }
+  for (const p of extra) { W = Math.max(W, p.x - x0 + p.w); H = Math.max(H, p.y - y0 + p.h); }
   if (lines.some(l => l.back)) { if (dir === 'down') W += 140; else H += 140; } // room for lines that loop back
   return { pos, lines, hidden, W, H, x0, y0, dir: doc.kind === 'flow' && dir === 'radial' ? 'right' : dir };
 }
 /** SVG path for a line between two boxes (pad already added by the caller). */
-function mpPath(p, q, dir, { back = false, straight = false } = {}) {
-  if (dir === 'radial' || straight) return `M${p.x + p.w / 2},${p.y + p.h / 2} L${q.x + q.w / 2},${q.y + q.h / 2}`;
+/** Where the line from the middle of box p towards the middle of box q leaves p. */
+function mpEdgePt(p, q) {
+  const cx = p.x + p.w / 2, cy = p.y + p.h / 2, dx = q.x + q.w / 2 - cx, dy = q.y + q.h / 2 - cy;
+  if (!dx && !dy) return { x: cx, y: cy };
+  const t = Math.min(dx ? Math.abs(p.w / 2 / dx) : Infinity, dy ? Math.abs(p.h / 2 / dy) : Infinity);
+  return { x: cx + dx * t, y: cy + dy * t };
+}
+function mpPath(p, q, dir, { back = false, straight = false, curve = 'curved' } = {}) {
+  if (dir === 'radial' || straight || curve === 'straight') { const a = mpEdgePt(p, q), b = mpEdgePt(q, p); return `M${a.x},${a.y} L${b.x},${b.y}`; }
   const right = dir !== 'down';
   if (back) {
     const a = right ? { x: p.x + p.w / 2, y: p.y + p.h } : { x: p.x + p.w, y: p.y + p.h / 2 }, b = right ? { x: q.x + q.w / 2, y: q.y + q.h } : { x: q.x + q.w, y: q.y + q.h / 2 };
@@ -74,22 +88,24 @@ function mpPath(p, q, dir, { back = false, straight = false } = {}) {
     return right ? `M${a.x},${a.y} C${a.x},${m} ${b.x},${m} ${b.x},${b.y}` : `M${a.x},${a.y} C${m},${a.y} ${m},${b.y} ${b.x},${b.y}`;
   }
   // leave from the side facing the other idea (so hand-moved ideas still join neatly)
-  if (right) { const fwd = q.x >= p.x + p.w / 2, a = { x: fwd ? p.x + p.w : p.x, y: p.y + p.h / 2 }, b = { x: fwd ? q.x : q.x + q.w, y: q.y + q.h / 2 }, mx = (a.x + b.x) / 2; return `M${a.x},${a.y} C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}`; }
+  if (right) { const fwd = q.x >= p.x + p.w / 2, a = { x: fwd ? p.x + p.w : p.x, y: p.y + p.h / 2 }, b = { x: fwd ? q.x : q.x + q.w, y: q.y + q.h / 2 }, mx = (a.x + b.x) / 2;
+    return curve === 'elbow' ? `M${a.x},${a.y} H${mx} V${b.y} H${b.x}` : `M${a.x},${a.y} C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}`; }
   const fwd = q.y >= p.y + p.h / 2, a = { x: p.x + p.w / 2, y: fwd ? p.y + p.h : p.y }, b = { x: q.x + q.w / 2, y: fwd ? q.y : q.y + q.h }, my = (a.y + b.y) / 2;
-  return `M${a.x},${a.y} C${a.x},${my} ${b.x},${my} ${b.x},${b.y}`;
+  return curve === 'elbow' ? `M${a.x},${a.y} V${my} H${b.x} V${b.y}` : `M${a.x},${a.y} C${a.x},${my} ${b.x},${my} ${b.x},${b.y}`;
 }
 const mpLabelAt = (p, q) => ({ x: (p.x + p.w / 2 + q.x + q.w / 2) / 2, y: (p.y + p.h / 2 + q.y + q.h / 2) / 2 });
 /** The lines layer (shared by the editor and slide copies). boxes: id -> {x,y,w,h} with pad added. */
-function mpLinesSvg(lines, boxes, dir, W, H, markerId) {
+function mpLinesSvg(lines, boxes, dir, W, H, markerId, { hit = false, picked = null } = {}) {
   const svg = sv('svg', { class: 'mplines', width: W, height: H, viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
   const defs = sv('defs'), mk = sv('marker', { id: markerId, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
   mk.append(sv('path', { d: 'M0,0 L10,5 L0,10 z', class: 'mparrow' })); defs.append(mk); svg.append(defs);
   for (const ln of lines) {
     const p = boxes.get(ln.from), q = boxes.get(ln.to); if (!p || !q) continue;
-    const st = ln.style || {}, a = { d: mpPath(p, q, dir, { back: ln.back, straight: ln.cross }), class: 'mpline' + (ln.back ? ' back' : '') + (ln.cross ? ' cross' : ''), fill: 'none', 'stroke-linecap': 'round' };
-    const css = []; if (st.color) css.push(`stroke:${st.color}`); if (st.dash || ln.cross) css.push('stroke-dasharray:6 6'); if (css.length) a.style = css.join(';');
+    const st = ln.style || {}, a = { d: mpPath(p, q, dir, { back: ln.back, straight: ln.cross, curve: st.curve }), class: 'mpline' + (ln.back ? ' back' : '') + (ln.cross ? ' cross' : '') + (picked && ln.id === picked ? ' picked' : ''), fill: 'none', 'stroke-linecap': 'round' };
+    const css = []; if (st.color) css.push(`stroke:${st.color}`); if (st.width) css.push(`stroke-width:${st.width}`); if (st.dash || ln.cross) css.push('stroke-dasharray:6 6'); if (css.length) a.style = css.join(';');
     if (ln.arrow) a['marker-end'] = `url(#${markerId})`;
     svg.append(sv('path', a));
+    if (hit && ln.id) svg.append(sv('path', { d: a.d, class: 'mphit', 'data-edge': ln.id, fill: 'none' }));
     if (ln.label) { const m = mpLabelAt(p, q), t = sv('text', { x: m.x, y: m.y - 6, class: 'mplabel', 'text-anchor': 'middle' }); t.textContent = ln.label; svg.append(t); }
   }
   return svg;
@@ -98,8 +114,9 @@ function mpLinesSvg(lines, boxes, dir, W, H, markerId) {
 /* ---------------- the editor ---------------- */
 async function renderMapDoc(wrap, d) {
   if (!MP.doc || MP.doc.id !== d.id) { MP.undo = []; MP.redo = []; MP.k = 1; MP.fitted = false; if (!MP.sel || !d.nodes[MP.sel]) MP.sel = null; }
-  MP.doc = structuredClone(d); MP.root = wrap; MP.editing = null;
+  MP.doc = structuredClone(d); MP.root = wrap; MP.editing = null; MP.pick = null; MP.tool = 'select';
   wrap.classList.add('mpwrap');
+  if (!wrap.mpKeys) { wrap.mpKeys = true; wrap.addEventListener('keydown', e => mpRailKey(e)); }
   if (SLIDES_TOOL) await refreshBacklinks();
   if (!Object.keys(MP.doc.nodes).length) { // a new map starts with its central idea
     const id = uid(); MP.doc.nodes[id] = { text: MP.doc.title || '' }; MP.doc.rootId = id; MP.sel = id; drawMap(); mpQueue(); return mpEdit(id, { select: true });
@@ -119,29 +136,29 @@ function drawMap() {
   const seg = (on, text, t, fn) => h('button', { class: 'vbtn' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), title: t, onclick: fn }, text);
   const dirs = doc.kind === 'flow' ? [['right', '→ Right'], ['down', '↓ Down']] : [['right', '→ Right'], ['down', '↓ Down'], ['radial', '◎ Radial']];
   const bar = h('div', { class: 'mpbar' },
-    h('div', { class: 'seg', role: 'group', 'aria-label': 'Kind of map' },
-      seg(doc.kind !== 'flow', 'Mind map', 'A tree: each idea under the one it comes from', () => mpChange(() => { doc.kind = 'mind'; })),
-      seg(doc.kind === 'flow', 'Flow', 'Every line, in the direction it points (loops allowed)', () => mpChange(() => { doc.kind = 'flow'; if (doc.direction === 'radial') doc.direction = 'right'; }))),
+    h('span', { class: 'mpkind' }, doc.kind === 'flow' ? 'Flow' : 'Mind map'),
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Direction' }, ...dirs.map(([d2, t]) => seg(L.dir === d2, t, '', () => mpChange(() => { doc.direction = d2; })))),
-    h('button', { class: 'btn mpadd', type: 'button', title: 'A new idea joined to the selected one (Tab)', onclick: () => mpAdd(MP.sel ? 'child' : 'root') }, '＋ Idea'),
-    h('button', { class: 'btn', type: 'button', disabled: !manual, title: 'Put every idea back in the layout', onclick: () => mpChange(() => { for (const x of Object.values(doc.nodes)) { delete x.x; delete x.y; } }) }, '⇶ Tidy'),
     h('span', { style: 'flex:1' }),
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Zoom' },
       h('button', { class: 'vbtn', type: 'button', 'aria-label': 'Zoom out', onclick: () => mpZoom(MP.k / 1.2) }, '−'),
       h('button', { class: 'vbtn mpk', type: 'button', title: 'Fit the map', onclick: () => mpZoom(0) }, Math.round(MP.k * 100) + '%'),
       h('button', { class: 'vbtn', type: 'button', 'aria-label': 'Zoom in', onclick: () => mpZoom(MP.k * 1.2) }, '+')));
   wrap.append(h('button', { class: 'tvback', type: 'button', onclick: () => mpLeave() }, '← All maps'), title,
-    h('p', { class: 'tvblurb mpkeys' }, `${plural(n, 'idea')} · Tab new idea · Enter next to it · F2 or type to edit · Delete · arrows move · Space fold · drag to place · Esc leaves the map`), bar);
+    h('p', { class: 'tvblurb mpkeys' }, `${plural(n, 'idea')} · Tab new idea · Enter next to it · F2 or type to edit · Delete · arrows move · Space fold · drag to place · Esc, then a letter, picks a tool`), bar, mpRail());
   const W = L.W + MP_PAD * 2, H = L.H + MP_PAD * 2, boxes = new Map();
   for (const [id, p] of L.pos) boxes.set(id, { x: p.x + MP_PAD, y: p.y + MP_PAD, w: p.w, h: p.h });
-  const stage = h('div', { class: 'mpstage', style: `width:${W}px;height:${H}px` });
-  stage.append(mpLinesSvg(L.lines, boxes, L.dir, W, H, 'mpArrow'));
-  const tree = doc.kind === 'flow' ? null : mpTree(doc);
+  const stage = h('div', { class: 'mpstage tool-' + (MP.tool || 'select'), style: `width:${W}px;height:${H}px` });
+  const at = (x, y) => ({ x: x - L.x0 + MP_PAD, y: y - L.y0 + MP_PAD });
+  for (const g of doc.groups || []) { const el = mpGroupEl(g, boxes); if (el) stage.append(el); }
+  stage.append(mpLinesSvg(L.lines, boxes, L.dir, W, H, 'mpArrow', { hit: true, picked: MP.pick && MP.pick.t === 'edge' ? MP.pick.id : null }));
+  for (const k of doc.ink || []) stage.append(mpInkEl(k, at(k.x, k.y)));
+  const tree = doc.kind === 'flow' ? null : mpTree(doc), tabId = MP.sel && boxes.has(MP.sel) ? MP.sel : boxes.keys().next().value;
   for (const [id, b] of boxes) {
     const node = doc.nodes[id], box = mpBox(node), kids = tree ? (tree.children.get(id) || []).length : 0;
-    const el = h('div', { class: 'mpnode' + (id === MP.sel ? ' sel' : '') + (id === doc.rootId ? ' root' : '') + (node.text ? '' : ' empty'), role: 'treeitem', tabindex: id === MP.sel ? '0' : '-1', 'data-id': id,
+    const el = h('div', { class: 'mpnode sh-' + (node.shape || 'rounded') + (id === MP.sel && !MP.pick ? ' sel' : '') + (id === doc.rootId ? ' root' : '') + (node.text ? '' : ' empty'), role: 'treeitem', tabindex: id === tabId ? '0' : '-1', 'data-id': id,
       'aria-selected': String(id === MP.sel), 'aria-label': (node.text || 'New idea') + (node.collapsed ? `, folded, ${plural(mpBranch(doc, id).size - 1, 'idea')} inside` : ''),
       style: `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;${node.color ? 'background:' + node.color : ''}` });
+    if (node.shape === 'diamond') el.append(mpDiamond(node.color));
     el.append(h('span', { class: 'mptext' }, box.lines.join('\n')));
     if (node.note) el.append(h('span', { class: 'mpnote', title: 'Has a note', 'aria-hidden': 'true' }, '✎'));
     if (kids && node.collapsed) el.append(h('button', { class: 'mpfold', type: 'button', tabindex: '-1', title: 'Show the ideas inside', onclick: e => { e.stopPropagation(); mpFold(id); } }, '+' + (mpBranch(doc, id).size - 1)));
@@ -152,8 +169,9 @@ function drawMap() {
     el.addEventListener('focus', () => { if (MP.sel !== id) mpSelect(id, false); });
     stage.append(el);
   }
-  stage.addEventListener('pointerdown', e => { if (e.target === stage || e.target.closest('svg')) { if (MP.editing) mpCommit(); } });
-  const scroll = h('div', { class: 'mpscroll', role: 'tree', 'aria-label': doc.title || 'Map' }, stage);
+  for (const l of doc.labels || []) stage.append(mpLabelEl(l, at(l.x, l.y)));
+  stage.addEventListener('pointerdown', e => mpStageDown(e, stage));
+  const scroll = h('div', { class: 'mpscroll' + (doc.background && mpDarkBg(doc.background) ? ' darkbg' : ''), role: 'tree', 'aria-label': doc.title || 'Map', style: doc.background ? `background:${doc.background}` : null }, stage);
   const body = h('div', { class: 'mpbody' }, scroll, mpSide());
   wrap.append(body);
   if (!MP.fitted) { MP.fitted = true; requestAnimationFrame(() => { const k = Math.min(1, (scroll.clientWidth - 16) / W, Math.max(0.5, (scroll.clientHeight - 16) / H)); MP.k = Math.max(0.35, Math.round(k * 100) / 100); mpApplyZoom(); }); }
@@ -162,7 +180,9 @@ function drawMap() {
 }
 function mpApplyZoom() {
   const st = MP.root && MP.root.querySelector('.mpstage'); if (!st) return;
-  const W = parseFloat(st.style.width), H = parseFloat(st.style.height);
+  // the stage fills the visible canvas, so a click anywhere on it can place a node or a label
+  const sc = MP.root.querySelector('.mpscroll'); if (sc) { st.style.minWidth = Math.floor((sc.clientWidth - 2) / MP.k) + 'px'; st.style.minHeight = Math.floor((sc.clientHeight - 2) / MP.k) + 'px'; }
+  const W = st.offsetWidth, H = st.offsetHeight;
   st.style.transform = `scale(${MP.k})`; st.style.transformOrigin = '0 0';
   st.style.marginRight = `${-W * (1 - MP.k)}px`; st.style.marginBottom = `${-H * (1 - MP.k)}px`;
   const kb = MP.root.querySelector('.mpk'); if (kb) kb.textContent = Math.round(MP.k * 100) + '%';
@@ -174,6 +194,8 @@ function mpZoom(k) {
 /** The panel beside the map: the selected idea's text, note, colour, lines, and Send to Slides. */
 function mpSide() {
   const doc = MP.doc, id = MP.sel, n = id && doc.nodes[id];
+  if (MP.pick && mpPickObj(MP.pick)) return mpPickSide();
+  if (MP.tool === 'pen') return mpPenSide();
   const side = h('aside', { class: 'mpside', 'aria-label': n ? 'Selected idea' : 'This map' });
   if (!n) { side.append(h('div', { class: 'mhead' }, 'This map'), h('p', { class: 'tvblurb' }, 'Select an idea to edit it, colour it, add a note or join it to another idea.')); return side; }
   side.append(h('div', { class: 'mhead' }, id === doc.rootId ? 'Central idea' : 'Idea'));
@@ -183,7 +205,7 @@ function mpSide() {
   note.addEventListener('input', () => { mpTyping(); if (note.value) n.note = note.value; else delete n.note; mpQueue(); mpRedrawSoon(); });
   const colors = h('div', { class: 'mpcolors', role: 'radiogroup', 'aria-label': 'Colour' }, ...MP_COLORS.map(([c, name]) => h('button', { class: 'mpsw' + ((n.color || '') === c ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String((n.color || '') === c), 'aria-label': name, title: name, style: `background:${c || 'var(--paper,#fff)'}`,
     onclick: () => mpChange(() => { if (c) n.color = c; else delete n.color; }, id) })));
-  side.append(h('label', { class: 'dklab' }, 'Text', text), h('label', { class: 'dklab' }, 'Note', note), h('div', { class: 'dklab' }, 'Colour', colors));
+  side.append(h('label', { class: 'dklab' }, 'Text', text), h('label', { class: 'dklab' }, 'Note', note), h('div', { class: 'dklab' }, 'Colour', colors), mpShapeRow(n, id));
   // lines from this idea (label, remove) and joining it to another idea
   const outs = doc.edges.filter(e => e.from === id && doc.nodes[e.to]);
   const lines = h('div', { class: 'mplinks' }, h('div', { class: 'dklab' }, outs.length ? 'Lines from this idea' : 'No lines from this idea yet'));
@@ -211,7 +233,7 @@ function mpRedrawSoon() { clearTimeout(mpRedrawT); mpRedrawT = setTimeout(() => 
 /** Redraw the map but keep the side panel (and its focus) as it is. */
 function mpRedrawStage() { const side = MP.root.querySelector('.mpside'); drawMap(); const fresh = MP.root.querySelector('.mpside'); if (side && fresh) fresh.replaceWith(side); }
 function mpFocus(id) { const el = MP.root && id && MP.root.querySelector(`.mpnode[data-id="${CSS.escape(id)}"]`); if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }
-function mpSelect(id, focus = true) { MP.sel = id; drawMap(); if (focus) mpFocus(id); }
+function mpSelect(id, focus = true) { MP.sel = id; MP.pick = null; drawMap(); if (focus) mpFocus(id); }
 
 /* --- keys on an idea --- */
 function mpKey(e, id) {
@@ -224,7 +246,7 @@ function mpKey(e, id) {
   if (e.key === 'F2') { e.preventDefault(); return mpEdit(id); }
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); return mpDelete(id); }
   if (e.key === ' ') { e.preventDefault(); return mpFold(id); }
-  if (e.key === 'Escape') { e.preventDefault(); const b = MP.root.querySelector('.mpadd'); b && b.focus(); return; }
+  if (e.key === 'Escape') { e.preventDefault(); const b = MP.root.querySelector('.mprail [data-tool=select]'); b && b.focus(); return; }
   if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); return mpOrder(id, e.key === 'ArrowUp' ? -1 : 1); }
   if (e.key.startsWith('Arrow')) { e.preventDefault(); const t = mpNearest(id, e.key); if (t) mpSelect(t); return; }
   if (e.key.length === 1 && !mod && !e.altKey) { e.preventDefault(); return mpEdit(id, { text: e.key }); }
@@ -300,6 +322,8 @@ function mpCancel() {
 /* --- dragging an idea to place it by hand --- */
 function mpPointer(e, id, el) {
   if (e.button !== 0 || e.target.closest('textarea, button')) return;
+  if (MP.tool && MP.tool !== 'select') { if (MP.tool === 'connector') mpConnectFrom(e, id); return; }
+  if (MP.pick) { MP.pick = null; const s = MP.root.querySelector('.mpside'); if (s) s.replaceWith(mpSide()); MP.root.querySelectorAll('.picked').forEach(x => x.classList.remove('picked')); }
   if (MP.editing && MP.editing.id !== id) mpCommit(false);
   if (MP.sel !== id) { MP.sel = id; el.classList.add('sel'); MP.root.querySelectorAll('.mpnode.sel').forEach(x => { if (x !== el) x.classList.remove('sel'); }); }
   const p = MP.L.pos.get(id); if (!p) return;
@@ -331,7 +355,7 @@ async function mpSave() {
 function mpHistory(which) {
   const from = which === 'undo' ? MP.undo : MP.redo, to = which === 'undo' ? MP.redo : MP.undo, prev = from.pop(); if (!prev) return;
   clearTimeout(MP.typingT); MP.typingT = 0; MP.editing = null;
-  to.push(JSON.stringify(MP.doc)); MP.doc = JSON.parse(prev); if (!MP.doc.nodes[MP.sel]) MP.sel = MP.doc.rootId || Object.keys(MP.doc.nodes)[0] || null;
+  to.push(JSON.stringify(MP.doc)); MP.doc = JSON.parse(prev); if (MP.pick && !mpPickObj(MP.pick)) MP.pick = null; if (!MP.doc.nodes[MP.sel]) MP.sel = MP.doc.rootId || Object.keys(MP.doc.nodes)[0] || null;
   mpQueue(); drawMap(); mpFocus(MP.sel);
 }
 async function mpLeave() { if (MP.editing) mpCommit(false); if (MP.saveT) await mpSave(); MP.root = null; MP.L = null; toolDocOpen = null; renderTool(); }
@@ -341,10 +365,10 @@ async function mpLeave() { if (MP.editing) mpCommit(false); if (MP.saveT) await 
 function mpSnapshot(doc, nodeId) {
   if (!doc || !doc.nodes[nodeId]) return null;
   const keep = mpBranch(doc, nodeId), ids = [...keep].slice(0, 120), set = new Set(ids), nodes = {};
-  for (const id of ids) { const n = doc.nodes[id]; nodes[id] = { text: n.text || '' }; if (n.color) nodes[id].color = n.color; }
+  for (const id of ids) { const n = doc.nodes[id]; nodes[id] = { text: n.text || '' }; if (n.color) nodes[id].color = n.color; if (n.shape) nodes[id].shape = n.shape; }
   const sub = { kind: doc.kind, direction: doc.direction, nodes, edges: doc.edges.filter(e => set.has(e.from) && set.has(e.to) && e.to !== nodeId), rootId: nodeId };
   const L = mpLayout(sub, { manual: false }), idx = new Map(ids.map((id, i) => [id, i]));
-  const out = ids.filter(id => L.pos.has(id)).map(id => { const p = L.pos.get(id), b = mpBox(nodes[id]), o = { x: p.x + MP_PAD / 2, y: p.y + MP_PAD / 2, w: p.w, h: p.h, lines: b.lines }; if (nodes[id].color) o.color = nodes[id].color; if (id === nodeId) o.top = true; return o; });
+  const out = ids.filter(id => L.pos.has(id)).map(id => { const p = L.pos.get(id), b = mpBox(nodes[id]), o = { x: p.x + MP_PAD / 2, y: p.y + MP_PAD / 2, w: p.w, h: p.h, lines: b.lines }; if (nodes[id].color) o.color = nodes[id].color; if (nodes[id].shape) o.shape = nodes[id].shape; if (id === nodeId) o.top = true; return o; });
   const lines = L.lines.filter(l => idx.has(l.from) && idx.has(l.to)).map(l => { const o = { from: idx.get(l.from), to: idx.get(l.to) }; if (l.back) o.back = true; if (l.cross) o.cross = true; if (l.arrow) o.arrow = true; if (l.label) o.label = l.label; return o; });
   const W = Math.round(L.W + MP_PAD), H = Math.round(L.H + MP_PAD);
   return { type: 'map', w: W, h: H, content: { title: doc.title || '', kind: doc.kind || 'mind', dir: L.dir, nodes: out, lines } };
@@ -357,7 +381,7 @@ function mpSnapshotEl(c, W, H) {
   nodes.forEach((n, i) => boxes.set(i, { x: +n.x || 0, y: +n.y || 0, w: +n.w || 100, h: +n.h || 40 }));
   const lines = (Array.isArray(c.lines) ? c.lines : []).map(l => ({ from: l.from, to: l.to, back: !!l.back, cross: !!l.cross, arrow: !!l.arrow, label: typeof l.label === 'string' ? l.label : '' }));
   el.append(mpLinesSvg(lines, boxes, ['right', 'down', 'radial'].includes(c.dir) ? c.dir : 'right', W, H, 'mpA' + Math.random().toString(36).slice(2, 8)));
-  nodes.forEach((n, i) => { const b = boxes.get(i); el.append(h('div', { class: 'mpnode snap' + (n.top ? ' root' : ''), style: `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;${typeof n.color === 'string' && /^#[0-9a-f]{3,8}$/i.test(n.color) ? 'background:' + n.color : ''}` },
+  nodes.forEach((n, i) => { const b = boxes.get(i); const shp = ['rect', 'rounded', 'diamond', 'circle', 'terminal'].includes(n.shape) ? n.shape : 'rounded'; el.append(h('div', { class: 'mpnode snap sh-' + shp + (n.top ? ' root' : ''), style: `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;${typeof n.color === 'string' && /^#[0-9a-f]{3,8}$/i.test(n.color) ? 'background:' + n.color : ''}` },
     h('span', { class: 'mptext' }, (Array.isArray(n.lines) ? n.lines : []).filter(s => typeof s === 'string').join('\n')))); });
   return el;
 }
