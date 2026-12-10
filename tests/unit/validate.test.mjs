@@ -48,7 +48,7 @@ test('file format v2: write, read back, refuse newer versions and other files', 
   const r = parseFile(text);
   assert.equal(r.kind, 'board'); assert.equal(r.root, 'b1');
   assert.equal(r.doc.nodes.length, doc.nodes.length);
-  assert.match(parseFile(JSON.stringify({ format: 'ideaspace', formatVersion: 3 })).error, /newer Ideaspace/);
+  assert.match(parseFile(JSON.stringify({ format: 'ideaspace', formatVersion: 4 })).error, /newer Ideaspace/);
   assert.match(parseFile('{nope').error, /damaged/);
   assert.match(parseFile('{"cards":{}}').error, /not an Ideaspace v2/);
 });

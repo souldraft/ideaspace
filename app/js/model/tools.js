@@ -1,0 +1,190 @@
+// The five tools (step 2): Board, Map, Outline, Page, Slides. Each has its own documents and schema; they are
+// connected only by reference (links, and slide items that keep a snapshot of their source). No DOM.
+// See docs/five-tools-plan.md §3. Board documents are today's boards/nodes/edges and are validated in validate.js.
+import { ID_RE, LIMITS } from './types.js';
+import { plain, safeColor, safeImage, safeUrl } from './validate.js';
+
+export const TOOLS = ['board', 'map', 'outline', 'page', 'slides'];
+/** IndexedDB store (and file key) for each tool's documents. Board lives in boards + nodes + edges. */
+export const TOOL_STORE = { map: 'maps', outline: 'outlines', page: 'pages', slides: 'decks' };
+export const TOOL_STORES = Object.values(TOOL_STORE);
+export const LINK_MODES = ['send', 'embed', 'copy'];
+
+export const MAP_KINDS = ['mind', 'flow'];
+export const MAP_DIRECTIONS = ['right', 'down', 'radial'];
+export const OUTLINE_KINDS = ['text', 'todo', 'heading'];
+export const PAGE_TEMPLATES = ['blank', 'portfolio', 'presentation', 'notes', 'sop'];
+export const PAGE_BLOCKS = ['h1', 'h2', 'h3', 'p', 'list', 'todo', 'quote', 'image', 'divider', 'callout', 'table', 'embed'];
+export const DECK_SIZES = ['16:9', '4:3', '1:1', 'A4'];
+export const TRANSITIONS = ['none', 'fade', 'slide', 'zoom'];
+export const TOOL_LIMITS = { mapNodes: 5000, outlineItems: 10000, depth: 12, blocks: 5000, slides: 500, items: 300, rows: 200, cols: 30 };
+
+const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const str = (v, max = LIMITS.short) => typeof v === 'string' ? v.slice(0, max) : undefined;
+const text = v => str(v, LIMITS.text);
+const num = (v, lim = LIMITS.coord) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= lim ? v : undefined;
+const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi ? v : undefined;
+const bool = v => typeof v === 'boolean' ? v : undefined;
+const id = v => typeof v === 'string' && ID_RE.test(v) ? v : undefined;
+const pick = (v, list) => list.includes(v) ? v : undefined;
+const set = (o, k, v) => { if (v !== undefined) o[k] = v; };
+const arr = (v, max) => Array.isArray(v) ? v.slice(0, max) : [];
+const date = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined; // a calendar day, yyyy-mm-dd
+const tags = v => Array.isArray(v) ? [...new Set(v.filter(t => typeof t === 'string').map(t => t.toLowerCase().trim().slice(0, 30)).filter(Boolean))].slice(0, 50) : [];
+/** Unique ids within one list: a repeated id is dropped (the first wins). */
+const uniq = list => { const seen = new Set(); return list.filter(x => x && !seen.has(x.id) && seen.add(x.id)); };
+
+/** Fields every tool document has. */
+function base(d) {
+  if (!d || typeof d !== 'object' || !id(d.id)) return null;
+  const o = { id: d.id, title: str(d.title, 200) ?? '', spaceId: id(d.spaceId) ?? null, tags: tags(d.tags), rev: int(d.rev, 0, 1e12) ?? 0 };
+  set(o, 'createdAt', num(d.createdAt, 1e14)); set(o, 'updatedAt', num(d.updatedAt, 1e14)); set(o, 'deletedAt', num(d.deletedAt, 1e14));
+  if (d.ext && typeof d.ext === 'object') { const e = plain(d.ext); if (Object.keys(e).length) o.ext = e; }
+  return o;
+}
+
+/* ---------- Map: a flow or a mind map ---------- */
+export function validateMap(d) {
+  const o = base(d); if (!o) return null;
+  o.kind = pick(d.kind, MAP_KINDS) ?? 'mind'; o.direction = pick(d.direction, MAP_DIRECTIONS) ?? 'right';
+  const nodes = {};
+  const src = d.nodes && typeof d.nodes === 'object' && !Array.isArray(d.nodes) ? d.nodes : {};
+  for (const [k, n] of Object.entries(src).slice(0, TOOL_LIMITS.mapNodes)) {
+    if (BAD_KEYS.has(k) || !id(k) || !n || typeof n !== 'object') continue;
+    const m = { text: str(n.text, LIMITS.short) ?? '' };
+    set(m, 'note', text(n.note)); set(m, 'color', safeColor(n.color)); set(m, 'collapsed', bool(n.collapsed));
+    set(m, 'x', num(n.x)); set(m, 'y', num(n.y));
+    nodes[k] = m;
+  }
+  o.nodes = nodes;
+  o.edges = uniq(arr(d.edges, TOOL_LIMITS.mapNodes * 2).map(e => {
+    if (!e || !id(e.id) || !nodes[e.from] || !nodes[e.to] || e.from === e.to) return null;
+    const x = { id: e.id, from: e.from, to: e.to }; set(x, 'label', str(e.label, 200));
+    if (e.style && typeof e.style === 'object') { const s = {}; set(s, 'color', safeColor(e.style.color)); set(s, 'dash', bool(e.style.dash)); if (Object.keys(s).length) x.style = s; }
+    return x;
+  }));
+  set(o, 'rootId', nodes[d.rootId] ? d.rootId : undefined);
+  return o;
+}
+
+/* ---------- Outline: a flat list with depth (drafts, schedules, to-dos, notes) ---------- */
+export function validateOutline(d) {
+  const o = base(d); if (!o) return null;
+  let prev = -1;
+  o.items = uniq(arr(d.items, TOOL_LIMITS.outlineItems).map(it => {
+    if (!it || !id(it.id)) return null;
+    // depth can only go one deeper than the line above, so the tree is always well formed
+    const depth = Math.min(int(it.depth, 0, TOOL_LIMITS.depth) ?? 0, prev + 1); prev = depth;
+    const x = { id: it.id, text: str(it.text, LIMITS.text) ?? '', depth, kind: pick(it.kind, OUTLINE_KINDS) ?? 'text' };
+    if (x.kind === 'todo') x.done = it.done === true;
+    set(x, 'due', date(it.due)); const t = tags(it.tags); if (t.length) x.tags = t;
+    return x;
+  }));
+  return o;
+}
+
+/* ---------- Page: blocks in a column (step A); free layout comes later (step B) ---------- */
+function block(b) {
+  if (!b || !id(b.id)) return null;
+  const type = pick(b.type, PAGE_BLOCKS); if (!type) return null;
+  const x = { id: b.id, type };
+  switch (type) {
+    case 'h1': case 'h2': case 'h3': case 'p': case 'quote': case 'callout': x.text = text(b.text) ?? ''; break;
+    case 'list': x.ordered = b.ordered === true; x.items = arr(b.items, LIMITS.items).filter(s => typeof s === 'string').map(s => s.slice(0, LIMITS.short)); break;
+    case 'todo': x.items = arr(b.items, LIMITS.items).filter(i => i && typeof i === 'object').map(i => ({ t: str(i.t) ?? '', d: i.d === true })); break;
+    case 'image': set(x, 'src', safeImage(b.src)); set(x, 'caption', str(b.caption)); set(x, 'alt', str(b.alt, 400)); break;
+    case 'divider': break;
+    case 'table': x.rows = arr(b.rows, TOOL_LIMITS.rows).filter(Array.isArray).map(r => r.slice(0, TOOL_LIMITS.cols).map(c => (typeof c === 'string' ? c : '').slice(0, LIMITS.short))); break;
+    case 'embed': { const r = ref(b.ref); if (!r) return null; x.ref = r; break; } // live, read-only: no snapshot
+  }
+  if (type === 'callout') set(x, 'tone', pick(b.tone, ['note', 'tip', 'warn']));
+  set(x, 'url', safeUrl(b.url));
+  return x;
+}
+export function validatePage(d) {
+  const o = base(d); if (!o) return null;
+  o.template = pick(d.template, PAGE_TEMPLATES) ?? 'blank';
+  const p = d.props && typeof d.props === 'object' ? d.props : {}, props = {};
+  set(props, 'version', str(p.version, 40)); set(props, 'owner', str(p.owner, 120)); set(props, 'reviewDate', date(p.reviewDate));
+  set(props, 'status', pick(p.status, ['draft', 'in review', 'approved', 'retired']));
+  o.props = props;
+  o.blocks = uniq(arr(d.blocks, TOOL_LIMITS.blocks).map(block));
+  if (d.layout && typeof d.layout === 'object') o.layout = plain(d.layout); // step B; kept as plain data until then
+  return o;
+}
+
+/* ---------- references (Slides items, Page embeds, links) ---------- */
+/** Where something comes from: a tool, a document in it, and optionally a part (a group, branch, item or block id). */
+export function ref(r) {
+  if (!r || typeof r !== 'object' || !pick(r.tool, TOOLS) || !id(r.doc)) return null;
+  const o = { tool: r.tool, doc: r.doc }; set(o, 'part', id(r.part)); return o;
+}
+/** A stored copy of the source at the time it was sent: plain data drawn by the source tool's static renderer. */
+function snapshot(s) {
+  if (!s || typeof s !== 'object') return undefined;
+  const o = plain(s);
+  // pictures inside a snapshot must still be safe picture addresses
+  const clean = v => { if (Array.isArray(v)) return v.map(clean); if (v && typeof v === 'object') { for (const k of Object.keys(v)) { if (k === 'src' || k === 'image') { const s2 = safeImage(v[k]); if (s2) v[k] = s2; else delete v[k]; } else v[k] = clean(v[k]); } } return v; };
+  return clean(o);
+}
+
+/* ---------- Slides: a deck of slides; items are made here (own) or refer to a source (ref + snapshot) ---------- */
+function item(it) {
+  if (!it || !id(it.id)) return null;
+  const x = { id: it.id, x: num(it.x) ?? 0, y: num(it.y) ?? 0, w: num(it.w, 1e5) ?? 200, h: num(it.h, 1e5) ?? 100 };
+  if (it.ref && typeof it.ref === 'object') {
+    const r = ref(it.ref); if (!r) return null;
+    r.snapshot = snapshot(it.ref.snapshot) ?? null; r.srcRev = int(it.ref.srcRev, 0, 1e12) ?? 0; r.takenAt = num(it.ref.takenAt, 1e14) ?? 0;
+    x.ref = r;
+  } else if (it.own && typeof it.own === 'object') {
+    const t = pick(it.own.type, ['text', 'heading', 'image', 'shape', 'list']); if (!t) return null;
+    const own = { type: t }; set(own, 'text', text(it.own.text)); set(own, 'src', safeImage(it.own.src));
+    set(own, 'items', Array.isArray(it.own.items) ? it.own.items.filter(s => typeof s === 'string').slice(0, LIMITS.items).map(s => s.slice(0, LIMITS.short)) : undefined);
+    if (it.own.style && typeof it.own.style === 'object') { const s = {}; set(s, 'color', safeColor(it.own.style.color)); set(s, 'fill', safeColor(it.own.style.fill)); set(s, 'size', num(it.own.style.size, 400)); set(s, 'align', pick(it.own.style.align, ['left', 'center', 'right'])); set(s, 'bold', bool(it.own.style.bold)); if (Object.keys(s).length) own.style = s; }
+    x.own = own;
+  } else return null;
+  return x;
+}
+export function validateDeck(d) {
+  const o = base(d); if (!o) return null;
+  o.size = pick(d.size, DECK_SIZES) ?? '16:9'; o.frozen = d.frozen === true;
+  o.slides = uniq(arr(d.slides, TOOL_LIMITS.slides).map(s => {
+    if (!s || !id(s.id)) return null;
+    const x = { id: s.id, items: uniq(arr(s.items, TOOL_LIMITS.items).map(item)) };
+    set(x, 'title', str(s.title, 200)); set(x, 'notes', text(s.notes)); set(x, 'transition', pick(s.transition, TRANSITIONS));
+    set(x, 'background', safeColor(s.background));
+    return x;
+  }));
+  return o;
+}
+
+/* ---------- links: who uses what (backlinks, "copied from…") ---------- */
+export function validateLink(l) {
+  if (!l || typeof l !== 'object' || !id(l.id)) return null;
+  const from = ref(l.from), to = ref(l.to), mode = pick(l.mode, LINK_MODES);
+  if (!from || !to || !mode) return null;
+  const o = { id: l.id, from, to, mode, at: num(l.at, 1e14) ?? 0 };
+  return o;
+}
+
+export const VALIDATE_TOOL = { maps: validateMap, outlines: validateOutline, pages: validatePage, decks: validateDeck, links: validateLink };
+
+/** The tool parts of a document (as in a file): every record validated, repeated ids dropped. */
+export function validateTools(d) {
+  const out = {};
+  for (const [k, f] of Object.entries(VALIDATE_TOOL)) out[k] = uniq((Array.isArray(d && d[k]) ? d[k] : []).map(f));
+  return out;
+}
+
+/**
+ * Status of a slide item that refers to a source, worked out from what is stored (never fetched, never automatic).
+ * source: the current source record (or null when it is gone / in the Trash).
+ * Returns 'own' | 'frozen' (the deck is frozen: no checks) | 'up-to-date' | 'changed' | 'missing' (the last snapshot is kept).
+ */
+export function refStatus(item, source, deck) {
+  if (!item || !item.ref) return 'own';
+  if (deck && deck.frozen) return 'frozen';
+  if (!source || source.deletedAt) return 'missing';
+  return (source.rev ?? 0) > (item.ref.srcRev ?? 0) ? 'changed' : 'up-to-date';
+}
+

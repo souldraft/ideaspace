@@ -518,3 +518,11 @@ Afterwards the remaining phases (generate from text, CLI + MCP, mood modes, coll
 2. **Group membership:** make it explicit (`parentId`, proposed) or keep today's geometric rule?
 3. **The `model` node type:** keep it reserved for a future 3-D model viewer (proposed), or drop it?
 4. **Version number:** release the result as Ideaspace **3.0.0** (proposed, because the storage changes)?
+
+## Step 2.1 notes (five tools, storage groundwork)
+- Plan: `docs/five-tools-plan.md`. Schemas and validators: `js/model/tools.js` (`validateMap/Outline/Page/Deck/Link`, `validateTools`, `refStatus`).
+- IndexedDB version 2 adds `maps`, `outlines`, `pages`, `decks`, `links` (empty). `meta.schemaVersion` stays 2 until the v2 → v3 migration (slice 2.2).
+- `V2Store`: `toolDocs`, `toolDoc`, `putToolDoc` (validated, `rev` + 1, timestamps from the store), `deleteToolDoc` (Trash by default), `putLink`, `deleteLink`, `backlinks`. `save()` (boards) never touches these stores.
+- Upgrade safety: `onblocked` waits with a banner instead of falling back to the old storage; `onversionchange` closes this tab's connection and asks for a reload.
+- File format 3 (`io/format.js`): + maps, outlines, pages, decks, links; reads 2. `toFile` and `parseFile` pass through `stripSecrets`; so do backups and the operation log.
+- Tests: `tests/unit/tools.test.mjs` (13), `tools/test/storage-upgrade.js` (5).

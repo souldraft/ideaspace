@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — step 2.1: five tools, storage groundwork (branch feature/core-model)
+- No visible change. Groundwork for the five tools (Board, Map, Outline, Page, Slides): a schema and a validator for each (`js/model/tools.js`), slide items that keep a snapshot of their source with a status (up to date / source changed / source missing / frozen — never updated automatically), and links between tools for backlinks.
+- **Storage:** the database gets five new, empty stores (maps, outlines, pages, decks, links). If an older Ideaspace tab is still open, the app now waits and asks you to close it, instead of falling back to the old storage.
+- **File format v3:** files also carry maps, outlines, pages, decks and links. v1 and v2 files still open.
+- **Secrets never leave:** API keys, tokens and passwords are removed from exports, backups and the change log (`js/model/secrets.js`). Ideaspace stores none today; this is the guard for later.
+
 ## Unreleased — step 1: controls in the new look (branch feature/core-model)
 - **Add menu** with a search box and groups: **Capture** (Paste — Ctrl V, Note, Link, Image, Video), **Structure** (To-do list, Board) and, for notes/links/images, **On this card** (Heading, Sub-heading). Type to filter, Enter adds the first match, arrows and Esc work. Opens from a card's "+", from a **right-click on empty board**, or with **/**; from the board, the card lands where you opened it.
 - **One "+" per card**, on the right edge, shown on hover: click it for the Add menu (the new card goes to the right, joined by a line), drag it to another card to connect. The corner ＋ stays for slides, groups and boards (and for the keyboard).

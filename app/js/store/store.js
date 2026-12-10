@@ -6,6 +6,8 @@
 import { SCHEMA_VERSION } from '../model/types.js';
 import { v1ToV2, v2ToV1, canon, roundTrips } from './convert.js';
 import { boardOf } from '../ops/ops.js';
+import { TOOL_STORES, VALIDATE_TOOL } from '../model/tools.js';
+import { stripSecrets } from '../model/secrets.js';
 
 export const DB_NAME = 'ideaspace';
 export const DAY = 864e5, KEEP_OLD_DAYS = 14;
@@ -15,9 +17,14 @@ export const STORES = {
   nodes: ['id', false, ['boardId', 'parentId', 'updatedAt', 'deletedAt']], edges: ['id', false, ['boardId', 'from', 'to']],
   assets: ['hash'], templates: ['id'], settings: ['key'], viewState: ['boardId'],
   ops: ['seq', true, ['ts', 'boardId', 'txId']], checkpoints: ['key', false, ['boardId', 'ts']], backups: ['key', false, ['ts']],
+  // step 2: the other four tools' documents, and the links between tools (IndexedDB version 2)
+  maps: ['id', false, ['spaceId', 'updatedAt', 'deletedAt']], outlines: ['id', false, ['spaceId', 'updatedAt', 'deletedAt']],
+  pages: ['id', false, ['spaceId', 'updatedAt', 'deletedAt']], decks: ['id', false, ['spaceId', 'updatedAt', 'deletedAt']],
+  links: ['id', false, ['from.doc', 'to.doc']],
 };
+export const IDB_VERSION = 2; // 1: the v2 stores; 2: + maps, outlines, pages, decks, links (added empty; nothing else changes)
 const CONTENT = ['workspace', 'spaces', 'boards', 'nodes', 'edges', 'assets', 'templates']; // replaced as a whole by a migration
-const KEY = { meta: 'key', workspace: 'id', spaces: 'id', boards: 'id', nodes: 'id', edges: 'id', assets: 'hash', templates: 'id', settings: 'key', viewState: 'boardId', checkpoints: 'key', backups: 'key', ops: 'seq' };
+const KEY = { meta: 'key', workspace: 'id', spaces: 'id', boards: 'id', nodes: 'id', edges: 'id', assets: 'hash', templates: 'id', settings: 'key', viewState: 'boardId', checkpoints: 'key', backups: 'key', ops: 'seq' , maps: 'id', outlines: 'id', pages: 'id', decks: 'id', links: 'id' };
 
 export class MigrationError extends Error { constructor(msg, cause) { super(msg); this.name = 'MigrationError'; this.cause = cause; } }
 
@@ -40,17 +47,23 @@ export function memoryAdapter() {
   };
 }
 
-export function idbAdapter(name = DB_NAME) {
+/**
+ * onBlocked: an older tab still has the database open, so the upgrade waits (it never falls back to the old storage,
+ * which would show stale boards); tell the person to close that tab. onVersionChange: a newer tab wants to upgrade;
+ * this tab closes its connection so it can, and should ask to be reloaded.
+ */
+export function idbAdapter(name = DB_NAME, { onBlocked, onVersionChange } = {}) {
   const db = new Promise((res, rej) => {
-    const r = indexedDB.open(name, 1);
+    const r = indexedDB.open(name, IDB_VERSION);
     r.onupgradeneeded = () => {
       for (const [s, [keyPath, autoIncrement, idx]] of Object.entries(STORES)) {
         if (r.result.objectStoreNames.contains(s)) continue;
         const os = r.result.createObjectStore(s, { keyPath, autoIncrement: !!autoIncrement });
-        for (const i of idx || []) os.createIndex(i, i);
+        for (const i of idx || []) os.createIndex(i, i); // a dotted name (from.doc) is a key path into the record
       }
     };
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('database blocked by another tab'));
+    r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); onVersionChange && onVersionChange(); }; res(d); };
+    r.onerror = () => rej(r.error); r.onblocked = () => { onBlocked && onBlocked(); }; // keep waiting: success follows once the old tab closes
   });
   return {
     kind: 'idb',
@@ -121,8 +134,37 @@ export class V2Store {
     for (const s of CONTENT) doc[s] = await this.a.getAll(s);
     doc.workspace = doc.workspace[0] || null;
     doc.assets = await Promise.all(doc.assets.map(decodeAsset));
+    for (const s of [...TOOL_STORES, 'links']) doc[s] = await this.a.getAll(s);
     return doc;
   }
+
+  /* ---------- the other tools' documents (Map, Outline, Page, Slides) and links ----------
+     Kept apart from the board diffing in save(): they are written one document at a time, validated, with rev + 1. */
+  async toolDocs(store, { withDeleted = false } = {}) {
+    if (!VALIDATE_TOOL[store] || store === 'links') throw new Error('not a tool store: ' + store);
+    const all = await this.a.getAll(store); return withDeleted ? all : all.filter(d => !d.deletedAt);
+  }
+  async toolDoc(store, docId) { return (await this.toolDocs(store, { withDeleted: true })).find(d => d.id === docId) || null; }
+  /** Save one document: validated (null if it isn't valid), rev goes up by one, updatedAt is now. Returns what was stored. */
+  async putToolDoc(store, rec) {
+    const v = VALIDATE_TOOL[store]; if (!v || store === 'links') throw new Error('not a tool store: ' + store);
+    const old = await this.toolDoc(store, rec && rec.id), now = this.now();
+    const clean = v({ ...rec, rev: (old ? old.rev || 0 : 0) + 1, createdAt: old ? old.createdAt ?? now : rec.createdAt ?? now, updatedAt: now });
+    if (!clean) return null;
+    await this.a.write([{ store, put: clean }]);
+    return clean;
+  }
+  /** To the Trash (kept, so slides that use it keep their snapshot and say "source missing"); forever = gone. */
+  async deleteToolDoc(store, docId, { forever = false } = {}) {
+    const old = await this.toolDoc(store, docId); if (!old) return false;
+    await this.a.write([forever ? { store, del: docId } : { store, put: { ...old, deletedAt: this.now(), rev: (old.rev || 0) + 1 } }]);
+    return true;
+  }
+  async links() { return this.a.getAll('links'); }
+  async putLink(l) { const c = VALIDATE_TOOL.links(l); if (!c) return null; await this.a.write([{ store: 'links', put: c }]); return c; }
+  async deleteLink(linkId) { await this.a.write([{ store: 'links', del: linkId }]); }
+  /** Everything that uses this document (or one part of it): the backlinks. */
+  async backlinks(tool, docId, part) { return (await this.links()).filter(l => l.from.tool === tool && l.from.doc === docId && (part == null || l.from.part === part)); }
 
   async records(doc) {
     const out = [];
@@ -146,7 +188,7 @@ export class V2Store {
    */
   async migrate(v1, { source = 'saveme', settings } = {}) {
     const ts = this.now(), backupKey = 'pre-v2-' + new Date(ts).toISOString();
-    await this.a.write([{ store: 'backups', put: { key: backupKey, ts, source, json: JSON.stringify(v1) } }, { store: 'meta', put: { key: 'migrationState', value: 'backup-made' } }]);
+    await this.a.write([{ store: 'backups', put: { key: backupKey, ts, source, json: JSON.stringify(stripSecrets(v1)) } }, { store: 'meta', put: { key: 'migrationState', value: 'backup-made' } }]);
     let rt;
     try { rt = await roundTrips(v1, { now: ts, hashCache: this.hashCache }); } catch (e) { throw new MigrationError('Your boards could not be converted.', e); }
     if (!rt.ok) throw new MigrationError('The converted boards did not match the originals, so nothing was changed.');
@@ -206,7 +248,7 @@ export class V2Store {
   async logRows(tx) {
     if (this.seq == null) this.seq = (await this.a.getAll('ops')).reduce((m, r) => Math.max(m, r.seq), 0) + 1;
     const { txId, ts, actor, label, origin } = tx;
-    return tx.ops.map(o => ({ store: 'ops', put: { seq: this.seq++, txId, ts, actor, label, origin, boardId: boardOf(o), op: o.op, rec: o.store, id: o.id, data: o.data, prev: o.prev } }));
+    return tx.ops.map(o => ({ store: 'ops', put: { seq: this.seq++, txId, ts, actor, label, origin, boardId: boardOf(o), op: o.op, rec: o.store, id: o.id, data: stripSecrets(o.data), prev: stripSecrets(o.prev) } }));
   }
   /** Transactions in the log, oldest first (optionally only those after `since`). */
   async txs({ since = -Infinity } = {}) {
@@ -239,7 +281,7 @@ export class V2Store {
   async backups() { return (await this.a.getAll('backups')).sort((a, b) => b.ts - a.ts).map(({ key, ts, source, json }) => ({ key, ts, source, size: json.length })); }
   async backupState(key) { const b = (await this.a.getAll('backups')).find(x => x.key === key); return b ? JSON.parse(b.json) : null; }
   /** Keep a copy of `S` before a risky step (restore, import). */
-  async keepCopy(S, why) { const ts = this.now(); const key = why + '-' + new Date(ts).toISOString(); await this.a.write([{ store: 'backups', put: { key, ts, source: why, json: JSON.stringify(S) } }]); return key; }
+  async keepCopy(S, why) { const ts = this.now(); const key = why + '-' + new Date(ts).toISOString(); await this.a.write([{ store: 'backups', put: { key, ts, source: why, json: JSON.stringify(stripSecrets(S)) } }]); return key; }
   /** Going back to the previous storage: stop treating v2 as current (the v1 data is written by the caller). */
   async markWentBack() { await this.setMeta({ schemaVersion: 0, migrationState: 'went-back', wentBackAt: this.now() }); }
   async markOldDataRemoved() { await this.setMeta({ oldDataRemoved: true }); }

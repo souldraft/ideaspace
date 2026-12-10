@@ -2,7 +2,7 @@
 // See docs/architecture.md §2.
 
 export const SCHEMA_VERSION = 2;   // IndexedDB schema
-export const FORMAT_VERSION = 2;   // .ideaspace.json file format
+export const FORMAT_VERSION = 3;   // .ideaspace.json file format (3: + maps, outlines, pages, decks, links; reads 2)
 export const FORMAT = 'ideaspace';
 export const UNSORTED = 'unsorted';
 

@@ -27,7 +27,7 @@ const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && 
     r.onerror = () => rej(r.error);
   }), state));
   const readV1 = p => p.evaluate(() => new Promise(res => { const r = indexedDB.open('saveme', 1); r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get('state'); q.onsuccess = () => { res(q.result || null); r.result.close(); }; }; }));
-  const v2Count = (p, s) => p.evaluate(s => new Promise(res => { const r = indexedDB.open('ideaspace', 1); r.onsuccess = () => { const q = r.result.transaction(s).objectStore(s).count(); q.onsuccess = () => { res(q.result); r.result.close(); }; }; r.onupgradeneeded = () => {}; }), s);
+  const v2Count = (p, s) => p.evaluate(s => new Promise(res => { const r = indexedDB.open('ideaspace'); r.onsuccess = () => { const q = r.result.transaction(s).objectStore(s).count(); q.onsuccess = () => { res(q.result); r.result.close(); }; }; r.onupgradeneeded = () => {}; }), s);
   const meta = p => p.evaluate(async () => store.v2 ? store.v2.meta() : null);
   const open = async p => { await p.goto(APP, { waitUntil: 'load' }); await sleep(1800); };
 
@@ -50,7 +50,7 @@ const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && 
     const bk = await p.evaluate(async () => (await store.v2.backups()).length);
     return bk === 1 && canon(await readV1(p)) === canon(fixture);
   });
-  await check('Settings were copied into the v2 settings store', async () => (await p.evaluate(() => new Promise(res => { const r = indexedDB.open('ideaspace', 1); r.onsuccess = () => { const q = r.result.transaction('settings').objectStore('settings').get('app'); q.onsuccess = () => res(q.result && q.result.value['ideaspace.theme']); }; }))) === 'dark');
+  await check('Settings were copied into the v2 settings store', async () => (await p.evaluate(() => new Promise(res => { const r = indexedDB.open('ideaspace'); r.onsuccess = () => { const q = r.result.transaction('settings').objectStore('settings').get('app'); q.onsuccess = () => res(q.result && q.result.value['ideaspace.theme']); }; }))) === 'dark');
   await check('Changes are saved to v2 and survive a reload; no notice the second time', async () => {
     await p.evaluate(() => { document.querySelectorAll('.modal-bg').forEach(m => m.remove()); S.cards.n1.text = 'edited after upgrade'; save(); });
     await sleep(900); await open(p);
