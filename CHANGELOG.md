@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — save location (branch feature/save-location)
+- **Choose where a board lives.** A new start screen (logo, “One board, two moods.”, a clear note that browser storage can be cleared) with **New board**, **Open file** and **How to use**, plus your recent boards. Click the logo to see it again.
+- **Boards in a file on your device** (Chrome and Edge): pick “A file on my device” when you make a board, or **Save to a file** later. Changes save to the `.ideaspace.json` file automatically. If the browser needs your permission again after a restart, a **Needs permission** chip asks with one click.
+- **Never lose work silently.** A status chip shows *Saved to file*, *Saving*, *Needs permission*, *Unsaved changes* or *Browser only*. If a file can't be written, Ideaspace says why and keeps your changes. If the file was changed somewhere else, you choose: keep mine, use the file's version, or keep both. Damaged files and files from a newer Ideaspace are never overwritten.
+- **Open file / Save as / Move to browser only / Download a backup** in the chip's menu and the Ctrl+K palette. Browsers without file saving (Firefox, Safari) get Download a copy instead.
+- **Backup reminder** for a browser-only board that hasn't been backed up for 7 days (dismiss to snooze for a week), and Ideaspace now tells you whether the browser agreed to keep its storage.
+- **Safer imports:** board files, share links and backups are checked card by card (links must be http(s), pictures must be real pictures, odd fields are dropped).
+- The top bar fits phone screens (search folds into an icon until you tap it).
+
 ## 2.9.2 — 2026-12-10
 - **No more old versions** — if an older Ideaspace is still running in the tray, a newer one now closes it and takes over. Before, opening a new Ideaspace.exe could show the old version.
 - **Install on this PC** — the first time you open the downloaded Ideaspace.exe it offers to install itself (your Programs folder, with Start menu and desktop shortcuts). Open it from there and Windows stops asking "Run anyway" every time. Updating works the same way: open the new download and choose Yes.

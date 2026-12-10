@@ -70,7 +70,8 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **↶ Undo · 🔍 Search · 🗑 Trash** | Undo every change, search across all boards, restore deleted cards |
 | **📈 Growth** | What you've built, your streak, top sites and a 26-week heatmap |
 | **⟳ Updates** | The **Update** button shows a red number when a new version is out and can update by itself |
-| **💾 Backup** | ⚙ Settings → Export / Import backup (one JSON file) |
+| **💾 Where to save** | A start screen and a **New board** dialog let you choose: keep a board in this browser, or in **a file on your device** (`.ideaspace.json`, Chrome and Edge) that saves automatically. The status chip in the top bar always says where it is: *Saved to file*, *Saving*, *Needs permission*, *Unsaved changes* or *Browser only*. Open file, Save as, Move to browser only and Download a backup are one click away, and a gentle reminder appears if a browser-only board hasn't been backed up for a week |
+| **💾 Backup** | ⚙ Settings → Export / Import backup (everything, one JSON file), or download a single board as an `.ideaspace.json` file |
 
 ### Screenshots
 
@@ -140,7 +141,8 @@ Get-FileHash .\Ideaspace.exe -Algorithm SHA256
 ## Privacy
 
 - **No account, no tracking, no ads, no analytics.** Ideaspace has no server that holds your data.
-- **Your boards stay on your device:** in your browser's storage (IndexedDB), or in a file on your PC with the Windows app.
+- **Your boards stay on your device:** in your browser's storage (IndexedDB), in a file on your PC with the Windows app, or in an `.ideaspace.json` file you picked. Ideaspace can only touch files you choose, and the browser asks again before writing to them in a new visit.
+- **Opened files and share links are checked** before anything is added: only http(s) links and real pictures are kept, and anything that could run code is removed.
 - **Share links** carry the board inside the link (after the `#`, which browsers never send to a server). **Version history** stays on your device.
 - **YouTube cards** show a thumbnail from YouTube; the video itself loads (from youtube-nocookie.com) only when you press play.
 - **Link previews for links you add by hand:** to show a picture and description, Ideaspace sends that link's web address (only the address) to [microlink.io](https://microlink.io). Links saved with the 📌 button don't need this. Turn it off in ⚙ Settings → Link previews.

@@ -25,12 +25,15 @@ li{margin:5px 0}
 <nav><div><a href="./"><img src="brand/icon-64.png" alt="">Ideaspace</a></div></nav>
 <main>
   <h1>Privacy policy</h1>
-  <p class="muted">For the Ideaspace app (website and Windows app) and the “Ideaspace — Save to board” browser extension. Last updated: 9 December 2026.</p>
+  <p class="muted">For the Ideaspace app (website and Windows app) and the “Ideaspace — Save to board” browser extension. Last updated: 10 December 2026.</p>
 
   <div class="box"><b>In short:</b> Ideaspace collects no personal data. There are no accounts, no analytics, no ads and no tracking. Your boards are stored only on your own device.</div>
 
   <h2>Your boards</h2>
   <p>Everything you save — links, notes, pictures, to-dos, drawings — is stored on your device: in your browser’s storage (IndexedDB) when you use the website, or in a file on your PC (<code>%APPDATA%\Ideaspace\boards.json</code>) when you use the Windows app. The developer has no server that receives or stores your boards and cannot see them.</p>
+  <p><b>Boards kept in a file.</b> If you choose “A file on my device” (or Save to a file), Ideaspace writes that board to the <code>.ideaspace.json</code> file you picked, using your browser’s file access. Ideaspace can only touch the files you pick, and your browser asks you before it may write to them again in a new visit. Ideaspace remembers which file belongs to which board in your browser’s storage on this device; that record never leaves the device. What happens to the file afterwards (for example if it is in a folder that syncs to a cloud service) is up to you and that service.</p>
+  <p><b>Persistent storage.</b> Ideaspace asks your browser to keep its storage instead of clearing it when the disk is full. This is a setting inside your browser; nothing is sent anywhere.</p>
+  <p><b>Files you open.</b> Board files, backups and share links you open are checked before anything is added: web addresses must be http(s), pictures must be web or embedded pictures, and anything that could run code is removed.</p>
 
   <h2>The browser extension</h2>
   <ul>
