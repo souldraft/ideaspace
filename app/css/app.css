@@ -489,6 +489,8 @@ body.dark .cplus,body.dark .grip{background-color:#2b2a2e}
 @media (hover:none){.card>.cplus{opacity:.9}}
 @media (prefers-reduced-motion:reduce){.cplus,.grip{transition:none}}
 
+/* --- Version history › Recent changes --- */
+.hist.recent{max-height:240px;overflow:auto;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--line, #ddd)}
 /* --- Settings › Your data --- */
 .stbk{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 .stbkrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.stbkrow span{flex:1;min-width:160px;font-size:13px}

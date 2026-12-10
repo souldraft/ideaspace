@@ -406,6 +406,31 @@ async function openHistory() {
   });
   const close = modal('🕘 Version history', h('div', {}, h('p', { style: 'margin-top:0' }, `A copy of everything is kept every hour you work, for 30 days, on this device. Restoring “${boardTitle(cur)}” only changes this board — and you can undo it.`), list),
     [h('button', { class: 'btn pri', onclick: () => close() }, 'Done')]);
+  if (store.v2 && ENGINE) { list.before(recentChanges(() => close())); if (snaps.length) list.prepend(h('h4', { style: 'margin:4px 0 6px' }, 'Hourly copies')); }
+}
+
+/* Recent changes, from the operation log (each step you could undo, for 30 days). Going back is itself undoable. */
+function recentChanges(close) {
+  const box = h('div', { class: 'hist recent' }, h('h4', { style: 'margin:4px 0 6px' }, 'Recent changes'));
+  (async () => {
+    const all = await store.v2.txs(), shown = all.filter(t => t.origin !== 'load').slice(-25).reverse();
+    if (!shown.length) return box.append(h('p', { class: 'muted' }, 'Changes you make appear here.'));
+    const words = { undo: 'Undo', redo: 'Redo', restore: 'Restored a backup', import: 'Imported' };
+    shown.forEach(tx => {
+      const d = new Date(tx.ts), what = words[tx.origin] && tx.origin !== 'edit' ? words[tx.origin] + ' · ' + store.v2api.describe(tx.ops) : store.v2api.describe(tx.ops);
+      const goBack = async () => {
+        if (burst || saveTimer) saveNow(); await saveChain;
+        const fresh = await store.v2.txs(), i = fresh.findIndex(t => t.txId === tx.txId); if (i < 0) return toast('That change is no longer in the history.');
+        await snapshot('before going back to an earlier change');
+        S = migrate(ENGINE.stateAt(fresh.slice(i))); await saveNow(); close(); route(true);
+        toast(`Back to just before “${what}” (${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })})`, 'Undo', () => undo());
+      };
+      box.append(h('div', { class: 'hrow' },
+        h('div', {}, h('b', {}, what), h('small', {}, d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }))),
+        h('div', { class: 'hbtns' }, h('button', { class: 'btn', title: 'Put everything back as it was just before this change (you can undo this)', onclick: goBack }, 'Go back to before this'))));
+    });
+  })().catch(e => { console.warn(e); box.remove(); });
+  return box;
 }
 
 /* --- Share a board as a link: the board is packed inside the link — nothing is uploaded anywhere --- */
