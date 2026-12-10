@@ -30,6 +30,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await p.screenshot({ path: path.join(OUT, `${PRE}${theme}-full.png`) });
     await p.evaluate(() => select('n1')); await sleep(300);
     await p.screenshot({ path: path.join(OUT, `${PRE}${theme}-selected.png`) });
+    await p.evaluate(() => select(null)); await p.click('#moreBtn'); await sleep(250); await p.screenshot({ path: path.join(OUT, `${PRE}${theme}-menu.png`) });
+    await p.keyboard.press('Escape'); await p.click('#drawTool'); await sleep(250); await p.screenshot({ path: path.join(OUT, `${PRE}${theme}-draw.png`) }); await p.keyboard.press('Escape');
     await p.evaluate(() => { select(null); location.hash = 'b=empty'; }); await sleep(700);
     await p.screenshot({ path: path.join(OUT, `${PRE}${theme}-empty.png`) });
     await p.evaluate(() => openSettings()); await sleep(500);
