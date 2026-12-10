@@ -5,6 +5,7 @@ import { V2Store, idbAdapter, MigrationError } from './store/store.js';
 import { Engine } from './ops/engine.js';
 import { describe } from './ops/ops.js';
 import * as tree from './layout/tree.js';
+import { openDesktopTools } from './store/desktop.js';
 
 // A plain banner (no app UI is needed, and no data goes into it).
 function notice(msg, reload) {
@@ -17,7 +18,7 @@ function notice(msg, reload) {
 }
 
 const api = {
-  MigrationError, Engine, describe, tree,
+  MigrationError, Engine, describe, tree, openDesktopTools,
   async open() {
     const t = window.__IDEASPACE_TEST__ || {}; // browser tests only: simulate a crash during the upgrade
     const st = new V2Store(idbAdapter(undefined, {

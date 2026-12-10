@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — the tools in the Windows app (branch feature/core-model)
+- The **Windows app** now has **Map**, **Outline**, **Page** and **Slides** too, with Send to Slides, embeds, backlinks, export and search, as in the browser. They are kept in `%APPDATA%\Ideaspace\tools.json` (with a backup copy, `tools.backup.json`), next to your boards in `boards.json`.
+- The first time the new version starts, slides you made on boards move to the Slides tool (one deck per board; your boards look the same, each slide stays as a group). Before anything moves, Ideaspace keeps dated copies of `boards.json` (and `tools.json`, if there is one) in the same folder.
+- The board views (⋯ → Map view / Outline view / Page view) are gone from the Windows app’s menu; ⋯ → **Make a Map / an Outline / a Page from this board** replaces them, as in the browser.
+- Fix: the Windows app’s server sometimes reset the connection when it refused a request; it now reads the request first.
+- Use one Ideaspace window at a time for maps, outlines, pages and decks: two windows editing them at once can overwrite each other’s last change. (Boards were already safe.)
+
 ## Unreleased — step 2.9: export decks, search everything (branch feature/core-model)
 - **⇩ Export** in the deck editor: **PDF** (one page per slide, sized for the deck: 16:9, 4:3, square or A4; choose “Save as PDF” in the print window) or a **web page (.html)**: one file with every slide, which opens in any browser and works offline. Tick **Include speaker notes** to add them (a notes page after each slide in the PDF, under each slide on the web page).
 - Exports show the slides as they are: items from boards, maps, outlines and pages use the copies the slides keep. Exporting never updates anything.

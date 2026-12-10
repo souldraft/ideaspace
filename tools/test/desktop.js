@@ -1,0 +1,91 @@
+// The Windows app with the tools: maps, outlines, pages and decks kept in tools.json by the desktop server,
+// slides on boards moved to decks at start, board cards used by slides. Runs desktop/Ideaspace.py's server
+// (tools/test/desktop-server.py) with a temporary data folder. Usage: node test/desktop.js [unused] [shotDir]
+const path = require('path'), fs = require('fs'), os = require('os'), { spawn } = require('child_process'), puppeteer = require('puppeteer-core');
+const SHOTS = process.argv[3], PY = process.env.PYTHON || 'python';
+const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
+function server(dir) {
+  return new Promise((res, rej) => {
+    const p = spawn(PY, [path.join(__dirname, 'desktop-server.py'), dir], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let err = ''; p.stderr.on('data', d => err += d);
+    p.stdout.on('data', d => { const m = String(d).match(/READY (\d+)/); if (m) res({ p, url: `http://127.0.0.1:${m[1]}/` }); });
+    p.on('exit', c => rej(new Error('server exited ' + c + ' ' + err)));
+  });
+}
+const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+(async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ideaspace-desk-'));
+  const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  const errors = [];
+  const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
+  const open = async url => {
+    const p = await b.newPage(); p.on('pageerror', e => errors.push(e.message));
+    await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); });
+    await p.setViewport({ width: 1300, height: 900 }); await p.goto(url, { waitUntil: 'load' }); await sleep(1800); return p;
+  };
+  let srv = await server(dir), p = await open(srv.url);
+  const ev = (f, ...a) => p.evaluate(f, ...a);
+
+  await check('The Windows app has the tools: Map, Outline, Page and Slides (tools.json), boards stay in boards.json', async () => {
+    const r = await ev(() => ({ desk: store.desktop, tools: !!(store.tools && store.tools.desktop), v2: store.v2, v3: SLIDES_TOOL && document.body.classList.contains('v3') }));
+    if (!(r.desk && r.tools && r.v2 === null && r.v3)) throw new Error(JSON.stringify(r)); return true; });
+  await check('⋯ menu shows “Make a Map / Outline / Page from this board” (not the old board views)', async () =>
+    (await ev(() => [...document.querySelectorAll('#moreMenu .fbtn')].filter(b => getComputedStyle(b).display !== 'none' && (b.dataset.view || b.classList.contains('mkfrom'))).map(b => b.id).join(' '))) === 'makeMapBtn makeOutlineBtn makePageBtn');
+  await check('A new outline is written to tools.json (with a backup on the next save) and opens again after a restart', async () => {
+    await ev(async () => { await setTool('outline'); await newToolDoc(); }); await sleep(600);
+    await p.keyboard.type('Walrus plan'); await sleep(1500);
+    await ev(async () => { if (OL.saveT) await olSave(); });
+    const t = readJson(path.join(dir, 'tools.json'));
+    if (!(t.outlines.length === 1 && JSON.stringify(t.outlines).includes('Walrus plan'))) throw new Error(JSON.stringify(t).slice(0, 300));
+    await ev(() => setTool('board')); await sleep(300); await p.close();
+    p = await open(srv.url);
+    return ev(async () => (await store.tools.toolDocs('outlines')).some(o => JSON.stringify(o).includes('Walrus plan'))); });
+  await check('Make a Map from this board works in the Windows app', async () => {
+    await ev(() => { makeCard('note', cur, { x: 300, y: 300, text: 'Quokka idea' }); save(); }); await sleep(800);
+    await ev(() => mapFromBoard()); await sleep(1200);
+    const t = readJson(path.join(dir, 'tools.json'));
+    return t.maps.length === 1 && JSON.stringify(t.maps).includes('Quokka idea') && t.links.some(l => l.mode === 'copy') && fs.existsSync(path.join(dir, 'tools.backup.json')); });
+  await check('Search finds the outline and the map', async () => {
+    await ev(() => setTool('board')); await sleep(300);
+    await p.focus('#q'); await p.keyboard.type('walrus'); await sleep(700);
+    const w = await ev(() => $('#results').textContent);
+    await ev(() => { $('#q').value = ''; }); await p.keyboard.type('quokka'); await sleep(700);
+    const q = await ev(() => $('#results').textContent);
+    return /Outline/.test(w) && /Map/.test(q); });
+  await p.close(); srv.p.kill(); await sleep(300);
+
+  // a Windows app from before: slides on a board in boards.json, no tools.json
+  const S = readJson(path.join(dir, 'boards.json')), board = Object.values(S.cards).find(c => c.type === 'board' && !c.trashed).id;
+  S.cards.sl1 = { id: 'sl1', type: 'frame', board, x: 1000, y: 100, w: 960, h: 540, z: 1, created: 1, title: 'Opening', notes: 'Say hello', order: 1 };
+  S.cards.sl2 = { id: 'sl2', type: 'frame', board, x: 2100, y: 100, w: 960, h: 540, z: 1, created: 1, title: 'Plan', order: 2 };
+  S.cards.n1 = { id: 'n1', type: 'note', board, x: 1100, y: 200, w: 300, z: 5, created: 1, text: 'Hello audience' };
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'ideaspace-desk-'));
+  fs.writeFileSync(path.join(dir2, 'boards.json'), JSON.stringify(S));
+  srv = await server(dir2); p = await open(srv.url);
+  await check('At start, slides on boards move to a deck; dated copies of boards.json are made first', async () => {
+    const r = await ev(async () => { const d = await store.tools.toolDocs('decks'); return { n: d.length, slides: d[0] && d[0].slides.map(s => s.title + ':' + s.items.length).join(), notes: d[0] && d[0].slides[0].notes, kind: S.cards.sl1.kind, toast: $('#toast').innerText }; });
+    const b2 = readJson(path.join(dir2, 'boards.json')), copies = fs.readdirSync(dir2).filter(f => /^boards\.pre-v3-.*\.json$/.test(f));
+    const copy = copies[0] && readJson(path.join(dir2, copies[0]));
+    if (!(r.n === 1 && r.slides === 'Opening:1,Plan:0' && r.notes === 'Say hello' && r.kind === 'group' && b2.cards.sl1.kind === 'group' && copies.length === 1 && copy.cards.sl1.kind === undefined && /moved to the new Slides tool/.test(r.toast)))
+      throw new Error(JSON.stringify({ r, copies })); return true; });
+  await check('After a restart the moved slide’s card is still “up to date”; editing the card makes it “source changed”', async () => {
+    await p.close(); p = await open(srv.url);
+    const st = async () => ev(async () => { const d = (await store.tools.toolDocs('decks'))[0]; await openDeckAt(d.id, 0); await new Promise(r => setTimeout(r, 600)); return statusOf(DK.deck.slides[0].items[0]); });
+    const before = await st();
+    await ev(() => setTool('board')); await sleep(300);
+    await ev(() => { S.cards.n1.text = 'Hello everyone'; save(); }); await sleep(1200);
+    const after = await st();
+    if (!(before === 'up-to-date' && after === 'changed')) throw new Error(before + ' / ' + after); return true; });
+  await check('Update takes the card’s new text into the slide and saves the deck to tools.json', async () => {
+    await ev(async () => { await updateItems([DK.deck.slides[0].items[0]]); }); await sleep(1200);
+    const t = readJson(path.join(dir2, 'tools.json'));
+    return JSON.stringify(t.decks).includes('Hello everyone') && (await ev(() => statusOf(DK.deck.slides[0].items[0]))) === 'up-to-date'; });
+  await check('The deck exports as a web page in the Windows app too', async () => {
+    const html = await ev(async () => deckHtml(DK.deck, {}));
+    return html.includes('Hello everyone') && html.includes('Opening'); });
+  if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, 'desktop-deck.png') }); }
+  await b.close(); srv.p.kill();
+  for (const d of [dir, dir2]) fs.rmSync(d, { recursive: true, force: true });
+  results.forEach(([ok, n, w]) => console.log((ok ? 'PASS  ' : 'FAIL  ') + n + (w && !ok ? '  →  ' + w : '')));
+  const f = results.filter(r => !r[0]).length; console.log(`\n${results.length - f} passed, ${f} failed.`); process.exit(f ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

@@ -45,7 +45,7 @@ async function renderPageDoc(wrap, d) {
   if (!PG.doc || PG.doc.id !== d.id) { PG.undo = []; PG.redo = []; }
   PG.doc = structuredClone(d); PG.root = wrap;
   wrap.classList.add('pgwrap');
-  const st = store.v2;
+  const st = store.tools;
   if (st) { const [outlines, maps, nodes] = await Promise.all([st.toolDocs('outlines'), st.toolDocs('maps'), st.nodes()]);
     PG.src = { outlines: new Map(outlines.map(o => [o.id, o])), maps: new Map(maps.map(m => [m.id, m])), nodes: new Map(nodes.map(n => [n.id, n])) }; }
   if (SLIDES_TOOL) await refreshBacklinks();
@@ -339,7 +339,7 @@ async function pgOpenEmbed(b) {
   if (r.tool === 'board') { await setTool('board'); const c = S.cards[r.part]; if (c) { goToCard(c); setTimeout(() => select(c.id), 120); } }
 }
 async function pgEmbedPicker(b) {
-  const st = store.v2; if (!st) return;
+  const st = store.tools; if (!st) return;
   const toolSel = h('select', { class: 'inp', 'aria-label': 'Tool' }, h('option', { value: 'outline' }, 'An outline'), h('option', { value: 'map' }, 'A map'), h('option', { value: 'board' }, 'A card on a board'));
   const docSel = h('select', { class: 'inp', 'aria-label': 'Document' }), partSel = h('select', { class: 'inp', 'aria-label': 'Part' });
   const fill = () => {
@@ -380,7 +380,7 @@ function pgTyping() { if (!PG.typingT) pgPush(); clearTimeout(PG.typingT); PG.ty
 function pgChange(fn, focusId, at, item) { pgPush(); fn(); pgQueue(); drawPage(); if (focusId) pgFocus(focusId, at, item); }
 function pgQueue() { clearTimeout(PG.saveT); PG.saveT = setTimeout(pgSave, 400); }
 async function pgSave() {
-  clearTimeout(PG.saveT); PG.saveT = 0; const st = store.v2; if (!st || !PG.doc) return;
+  clearTimeout(PG.saveT); PG.saveT = 0; const st = store.tools; if (!st || !PG.doc) return;
   // an embed without a source can't be stored (the validator drops it), so keep it out of what is saved
   const out = PG.doc.blocks.some(b => b.type === 'embed' && !b.ref) ? Object.assign({}, PG.doc, { blocks: PG.doc.blocks.filter(b => b.type !== 'embed' || b.ref) }) : PG.doc;
   const n = await st.putToolDoc('pages', out); if (!n) return toast('This page could not be saved.');
@@ -429,7 +429,7 @@ function pgSnapshot(doc, id) {
 }
 function pgRev(snap) { const s = JSON.stringify(snap ? snap.content.blocks : null); let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x; }
 async function pgOpenSend(b) {
-  const st = store.v2; if (!st) return;
+  const st = store.tools; if (!st) return;
   if (PG.saveT) await pgSave();
   const sec = pgSection(PG.doc.blocks, b.id), decks = (await st.toolDocs('decks')).sort((a, c) => (c.updatedAt || 0) - (a.updatedAt || 0));
   const pick = h('select', { class: 'inp', 'aria-label': 'Deck' }, h('option', { value: '' }, '＋ A new deck'), ...decks.map((d, i) => h('option', { value: d.id, selected: i === 0 }, `${d.title || 'Untitled deck'} (${plural(d.slides.length, 'slide')})`)));
@@ -447,7 +447,7 @@ async function pgOpenSend(b) {
   setTimeout(() => go.focus(), 0);
 }
 async function pgSendToSlides(blockId, { deckId = '', deckTitle = '', title = '' } = {}) {
-  const st = store.v2, snap = pgSnapshot(PG.doc, blockId); if (!st || !snap) return null;
+  const st = store.tools, snap = pgSnapshot(PG.doc, blockId); if (!st || !snap) return null;
   let deck = deckId ? await st.toolDoc('decks', deckId) : null;
   if (!deck || deck.deletedAt) deck = { id: uid(), title: deckTitle || `${PG.doc.title || 'Page'} — slides`, spaceId: null, tags: [], size: '16:9', frozen: false, slides: [] };
   const [CW, CH] = DECK_PX[deck.size] || DECK_PX['16:9'], w = Math.min(snap.w, CW - 120), hh = Math.min(snap.h, CH - 120), now = Date.now(), iid = uid();
@@ -461,7 +461,7 @@ async function pgSendToSlides(blockId, { deckId = '', deckTitle = '', title = ''
 
 /* --- Make a Page from a board (a copy; each block remembers its card) --- */
 async function pageFromBoard() {
-  const st = store.v2; if (!st) return;
+  const st = store.tools; if (!st) return;
   await saveNow(); await saveChain;
   const blocks = [], from = [], B = pgBlock;
   let branch = null; // connected ideas under a card become one list
@@ -491,4 +491,4 @@ async function pageFromBoard() {
   toast(`Made a page from “${boardTitle(cur)}” — the board is unchanged.`);
 }
 
-$('#makePageBtn').addEventListener('click', () => { $('#moreMenu').hidden = true; if (!store.v2) return toast('Pages aren’t available here yet.'); pageFromBoard(); });
+$('#makePageBtn').addEventListener('click', () => { $('#moreMenu').hidden = true; if (!store.tools) return toast('Pages aren’t available here yet.'); pageFromBoard(); });

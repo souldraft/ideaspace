@@ -140,7 +140,7 @@ function olPush() { OL.undo.push(JSON.stringify(OL.doc)); if (OL.undo.length > 1
 function olChange(fn, focusId, at) { olPush(); fn(); olQueue(); drawOutline(); if (focusId) olFocus(focusId, at); }
 function olQueue() { clearTimeout(OL.saveT); OL.saveT = setTimeout(olSave, 400); }
 async function olSave() {
-  clearTimeout(OL.saveT); OL.saveT = 0; const st = store.v2; if (!st || !OL.doc) return;
+  clearTimeout(OL.saveT); OL.saveT = 0; const st = store.tools; if (!st || !OL.doc) return;
   const n = await st.putToolDoc('outlines', OL.doc); if (!n) return toast('This outline could not be saved.');
   OL.doc.rev = n.rev; OL.doc.updatedAt = n.updatedAt;
 }
@@ -162,7 +162,7 @@ function olSnapshot(doc, itemId) {
 /** A number that changes when the point or a line under it changes (the slide item's srcRev for outline sources). */
 function olRev(snap) { const s = JSON.stringify(snap ? snap.content.items : null); let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x; }
 async function olOpenSend(it) {
-  const st = store.v2; if (!st) return;
+  const st = store.tools; if (!st) return;
   if (OL.saveT) await olSave();
   const decks = (await st.toolDocs('decks')).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   const pick = h('select', { class: 'inp', 'aria-label': 'Deck' }, h('option', { value: '' }, '＋ A new deck'), ...decks.map((d, i) => h('option', { value: d.id, selected: i === 0 }, `${d.title || 'Untitled deck'} (${plural(d.slides.length, 'slide')})`)));
@@ -180,7 +180,7 @@ async function olOpenSend(it) {
   setTimeout(() => go.focus(), 0);
 }
 async function olSendToSlides(itemId, { deckId = '', deckTitle = '', title = '' } = {}) {
-  const st = store.v2, snap = olSnapshot(OL.doc, itemId); if (!st || !snap) return null;
+  const st = store.tools, snap = olSnapshot(OL.doc, itemId); if (!st || !snap) return null;
   let deck = deckId ? await st.toolDoc('decks', deckId) : null;
   if (!deck || deck.deletedAt) deck = { id: uid(), title: deckTitle || `${OL.doc.title || 'Outline'} — slides`, spaceId: null, tags: [], size: '16:9', frozen: false, slides: [] };
   const [CW, CH] = DECK_PX[deck.size] || DECK_PX['16:9'], w = Math.min(snap.w, CW - 120), hh = Math.min(snap.h, CH - 120), now = Date.now(), iid = uid();
@@ -194,7 +194,7 @@ async function olSendToSlides(itemId, { deckId = '', deckTitle = '', title = '' 
 
 /* --- Make an Outline from a board (a copy; each line remembers its card) --- */
 async function outlineFromBoard() {
-  const st = store.v2; if (!st) return;
+  const st = store.tools; if (!st) return;
   await saveNow(); await saveChain;
   const { nodes, edges } = await boardModel(), T = store.v2api.tree, tree = T.outlineTree(nodes, edges, sizeOnBoard);
   const items = [], from = [];
@@ -214,4 +214,4 @@ async function outlineFromBoard() {
   toast(`Made an outline from “${boardTitle(cur)}” — the board is unchanged.`);
 }
 
-$('#makeOutlineBtn').addEventListener('click', () => { $('#moreMenu').hidden = true; if (!store.v2) return toast('Outlines aren’t available here yet.'); outlineFromBoard(); });
+$('#makeOutlineBtn').addEventListener('click', () => { $('#moreMenu').hidden = true; if (!store.tools) return toast('Outlines aren’t available here yet.'); outlineFromBoard(); });

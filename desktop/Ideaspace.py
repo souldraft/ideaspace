@@ -2,7 +2,7 @@
 
 Runs Ideaspace on your PC:
   * a tiny web server on http://127.0.0.1:47123 (only this PC can reach it) that serves the app
-    and keeps your boards in %APPDATA%\\Ideaspace\\boards.json
+    and keeps your boards in %APPDATA%\\Ideaspace\\boards.json, and your maps, outlines, pages and decks in tools.json
   * opens the app in its own window (Microsoft Edge / Chrome "app" window, or your default browser)
   * a tray icon near the clock: Open Ideaspace, Start with Windows, Open data folder, Quit
 The browser "Ideaspace" bookmark button saves into the desktop app while it is running.
@@ -45,6 +45,9 @@ STATIC_TYPES = {"css": "text/css; charset=utf-8", "js": "text/javascript; charse
 DATA_DIR = Path(os.environ.get("APPDATA", Path.home())) / APP_NAME
 DATA_FILE = DATA_DIR / "boards.json"
 BACKUP_FILE = DATA_DIR / "boards.backup.json"
+TOOLS_FILE = DATA_DIR / "tools.json"          # maps, outlines, pages, decks and the links between them
+TOOLS_BACKUP = DATA_DIR / "tools.backup.json"
+TOOL_KEYS = {"maps", "outlines", "pages", "decks", "links", "meta"}
 OLD_DATA_DIR = Path(os.environ.get("APPDATA", Path.home())) / OLD_NAME
 INSTALL_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Programs" / APP_NAME
 INSTALLED_EXE = INSTALL_DIR / f"{APP_NAME}.exe"
@@ -237,6 +240,43 @@ def write_state(body: bytes):
         return _rev
 
 
+def read_tools():
+    with _lock:
+        try:
+            return TOOLS_FILE.read_bytes()
+        except FileNotFoundError:
+            return None
+
+
+def write_tools(body: bytes):
+    """tools.json: an object whose values are lists, under known keys only. Same safety as boards: backup, atomic."""
+    data = json.loads(body)
+    if not isinstance(data, dict) or not set(data) <= TOOL_KEYS or not all(isinstance(v, list) for v in data.values()):
+        raise ValueError("not a tools file")
+    with _lock:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        if TOOLS_FILE.exists():
+            shutil.copyfile(TOOLS_FILE, TOOLS_BACKUP)
+        tmp = TOOLS_FILE.with_suffix(".tmp")
+        tmp.write_bytes(body)
+        os.replace(tmp, TOOLS_FILE)
+
+
+def keep_copy(why):
+    """A dated copy of boards.json and tools.json before a one-time change (moving slides off boards). Never overwritten."""
+    if why not in ("pre-v3",):
+        raise ValueError("unknown reason")
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    made = []
+    with _lock:
+        for f in (DATA_FILE, TOOLS_FILE):
+            if f.exists():
+                dest = DATA_DIR / f"{f.stem}.{why}-{stamp}.json"
+                shutil.copy2(f, dest)
+                made.append(dest.name)
+    return made
+
+
 class _MetaParser(HTMLParser):
     """Collects <meta property/name=… content=…> and the <title> of a web page."""
 
@@ -341,6 +381,13 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return True
 
+    def _refuse(self, code=403, msg=b"Forbidden"):
+        # read a small request body first: answering without reading it can make Windows reset the connection
+        n = int(self.headers.get("Content-Length") or 0)
+        if 0 < n <= 1024 * 1024:
+            self.rfile.read(n)
+        return self._send(code, msg)
+
     def _send(self, code, body=b"", ctype="text/plain; charset=utf-8", extra=None):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
@@ -355,7 +402,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0].split("#")[0]
-        if not self._allowed(api=path in ("/api/state", "/api/rev", "/api/preview")):
+        if not self._allowed(api=path in ("/api/state", "/api/rev", "/api/preview", "/api/tools")):
             return self._send(403, b"Forbidden")
         if path == "/api/preview":
             url = (parse_qs(urlparse(self.path).query).get("url") or [""])[0]
@@ -373,6 +420,9 @@ class Handler(BaseHTTPRequestHandler):
             if data is None:
                 return self._send(204, extra={"X-Rev": str(_rev)})
             return self._send(200, data, "application/json", {"X-Rev": str(_rev)})
+        if path == "/api/tools":
+            data = read_tools()
+            return self._send(204) if data is None else self._send(200, data, "application/json")
         if path in ("/", "/index.html"):
             return self._send(200, APP_HTML.read_bytes(), "text/html; charset=utf-8")
         body = static_file(path)
@@ -381,8 +431,16 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(404, b"Not found")
 
     def do_POST(self):
+        if self.path.startswith("/api/keep?") and self._allowed(api=True):
+            why = (parse_qs(urlparse(self.path).query).get("why") or [""])[0]
+            try:
+                return self._send(200, json.dumps(keep_copy(why)).encode(), "application/json")
+            except ValueError:
+                return self._send(400, b"Unknown reason")
+            except OSError as e:
+                return self._send(500, str(e).encode())
         if self.path != "/api/quit" or not self._allowed(api=True):
-            return self._send(403, b"Forbidden")
+            return self._refuse()
         self._send(200, b"bye")
         def bye():
             _lock.acquire(timeout=10)  # never in the middle of writing boards
@@ -390,11 +448,19 @@ class Handler(BaseHTTPRequestHandler):
         threading.Timer(0.2, bye).start()
 
     def do_PUT(self):
-        if self.path != "/api/state" or not self._allowed(api=True):
-            return self._send(403, b"Forbidden")
+        if self.path not in ("/api/state", "/api/tools") or not self._allowed(api=True):
+            return self._refuse()
         n = int(self.headers.get("Content-Length") or 0)
         if n <= 0 or n > MAX_BODY:
             return self._send(413, b"Too large")
+        if self.path == "/api/tools":
+            try:
+                write_tools(self.rfile.read(n))
+            except ValueError:
+                return self._send(400, b"Not a tools file")
+            except OSError as e:
+                return self._send(500, str(e).encode())
+            return self._send(200, b"ok")
         try:
             rev = write_state(self.rfile.read(n))
         except ValueError:
@@ -541,9 +607,10 @@ def selftest():
     """Starts a private test server on a free port (never the real one), with boards in a temporary folder,
     saves and reads boards through the API, and checks the guards. It can't reach a running Ideaspace."""
     import tempfile
-    global DATA_DIR, DATA_FILE, BACKUP_FILE, PORT, ORIGIN
+    global DATA_DIR, DATA_FILE, BACKUP_FILE, TOOLS_FILE, TOOLS_BACKUP, PORT, ORIGIN
     DATA_DIR = Path(tempfile.mkdtemp())
     DATA_FILE, BACKUP_FILE = DATA_DIR / "boards.json", DATA_DIR / "boards.backup.json"
+    TOOLS_FILE, TOOLS_BACKUP = DATA_DIR / "tools.json", DATA_DIR / "tools.backup.json"
     srv = Server((HOST, 0), Handler)
     PORT = srv.server_address[1]
     ORIGIN = f"http://{HOST}:{PORT}"
@@ -590,6 +657,17 @@ def selftest():
     parser.feed('<html><head><title>T</title><meta property="og:image" content="/pic.png"><meta name="description" content="D"></head></html>')
     check("reads page title / picture / description", parser.title == "T" and parser.meta.get("og:image") == "/pic.png" and parser.meta.get("description") == "D")
     check("backup file written", (call("PUT", "/api/state", b'{"cards":{}}', {"X-SaveMe": "1"})[0] == 200) and BACKUP_FILE.exists())
+    J = {"X-SaveMe": "1", "Content-Type": "application/json"}
+    check("no tools yet = 204", call("GET", "/api/tools", headers={"X-SaveMe": "1"})[0] == 204)
+    check("save tools", call("PUT", "/api/tools", b'{"maps":[{"id":"m1"}],"links":[],"meta":[]}', J)[0] == 200)
+    check("read tools back", b'"m1"' in call("GET", "/api/tools", headers={"X-SaveMe": "1"})[1])
+    check("tools backup written", call("PUT", "/api/tools", b'{"maps":[]}', J)[0] == 200 and b'"m1"' in TOOLS_BACKUP.read_bytes())
+    check("tools refuse unknown keys / wrong shapes", call("PUT", "/api/tools", b'{"cards":[]}', J)[0] == 400 and call("PUT", "/api/tools", b'{"maps":{}}', J)[0] == 400 and call("PUT", "/api/tools", b'[]', J)[0] == 400)
+    check("tools need X-SaveMe header", call("GET", "/api/tools")[0] == 403 and call("PUT", "/api/tools", b'{}', {"Content-Type": "application/json"})[0] == 403)
+    check("tools refuse other websites", call("PUT", "/api/tools", b'{}', {**J, "Origin": "https://evil.example"})[0] == 403)
+    st, body, _ = call("POST", "/api/keep?why=pre-v3", b"", {"X-SaveMe": "1"})
+    check("dated copies before moving slides", st == 200 and len(json.loads(body)) == 2 and len(list(DATA_DIR.glob("*.pre-v3-*.json"))) == 2)
+    check("dated copies: only known reasons, X-SaveMe needed", call("POST", "/api/keep?why=..%2Fx", b"", {"X-SaveMe": "1"})[0] == 400 and call("POST", "/api/keep?why=pre-v3", b"")[0] == 403)
     old, new = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp()) / "Ideaspace"
     (old / "boards.json").write_text('{"cards":{"x":{}}}')
     second = None

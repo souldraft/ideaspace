@@ -8,7 +8,7 @@ const TS_ICON = { outline: '☰', map: '🧠', page: '📄', slides: '🎞' }, T
 
 /** Read the four tools' documents (at most every 2 s); runs the search again when they arrive. */
 function toolSearchLoad() {
-  const st = typeof store !== 'undefined' && store.v2; if (!st || typeof st.toolDocs !== 'function' || !SLIDES_TOOL) return;
+  const st = typeof store !== 'undefined' && store.tools; if (!st || typeof st.toolDocs !== 'function' || !SLIDES_TOOL) return;
   if (TS.loading || Date.now() - TS.at < 2000) return;
   TS.loading = Promise.all(['outlines', 'maps', 'pages', 'decks'].map(s => st.toolDocs(s))).then(([outlines, maps, pages, decks]) => {
     TS.docs = { outlines, maps, pages, decks }; TS.at = Date.now(); TS.loading = null;

@@ -59,12 +59,15 @@ const store = {
   desktop: false, // true when served by Ideaspace.exe: boards are kept in a file on the PC
   rev: 0,
   v2: null,           // the v2 store, when in use
+  desktopTools: null, // the Windows app: maps, outlines, pages and decks in tools.json (boards stay in boards.json)
+  /** Where the Map, Outline, Page and Slides tools keep their documents: the v2 store, or tools.json in the Windows app. */
+  get tools() { return this.v2 || this.desktopTools; },
   upgraded: null,     // backup key, set on the start that migrated
   upgradeFailed: null,
   migrating: false,
   async open() {
     if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) {
-      try { const r = await fetch('/api/ping', { cache: 'no-store' }); if (r.ok && (await r.json()).app === 'saveme') { this.desktop = true; await this.loadApi(); return; } } catch {}
+      try { const r = await fetch('/api/ping', { cache: 'no-store' }); if (r.ok && (await r.json()).app === 'saveme') { this.desktop = true; await this.loadApi(); await this.openDesktopTools(); return; } } catch {}
     }
     try {
       this.db = await new Promise((res, rej) => {
@@ -79,6 +82,17 @@ const store = {
       catch (e) { console.warn('Using the previous storage:', e); this.v2 = null; }
     }
     try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+  },
+  async openDesktopTools() {
+    if (!this.v2api || typeof this.v2api.openDesktopTools !== 'function') return;
+    try {
+      this.desktopTools = await this.v2api.openDesktopTools({
+        state: () => S,
+        loadBoards: async () => { const r = await fetch('/api/state', { cache: 'no-store', headers: { 'X-SaveMe': '1' } }); return r.status === 200 ? r.json() : null; },
+        saveBoards: s => this.save(s),
+        keepCopy: async why => { const r = await fetch('/api/keep?why=' + encodeURIComponent(why), { method: 'POST', headers: { 'X-SaveMe': '1' } }); if (!r.ok) throw new Error('copy failed'); },
+      });
+    } catch (e) { console.warn('Maps, outlines, pages and decks are not available:', e); this.desktopTools = null; }
   },
   /** The v2 modules (storage, operations). Without them the app still works the old way (snapshot undo, old storage). */
   async loadApi() {

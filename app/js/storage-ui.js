@@ -42,7 +42,7 @@ async function storageNotices() {
 function storageSection() {
   const box = h('div', { class: 'stdata' });
   (async () => {
-    if (store.desktop) return box.append(h('h4', {}, 'Your data'), h('p', {}, 'Your boards are kept in Ideaspace’s file on this PC (boards.json), with a backup copy next to it.'));
+    if (store.desktop) return box.append(h('h4', {}, 'Your data'), h('p', {}, 'Your boards are kept in Ideaspace’s file on this PC (boards.json), and your maps, outlines, pages and decks in tools.json, each with a backup copy next to it.'));
     box.append(h('h4', {}, 'Your data'));
     if (localStorage.getItem(V1_FLAG) === 'v1') {
       box.append(h('p', {}, 'You went back to the previous storage. Your boards are kept there, as before the upgrade.'),

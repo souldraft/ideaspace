@@ -73,7 +73,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **☰ Outline** | Lines you nest with Tab; [ ] to-dos, # headings, #tags, due dates; collapse, Alt+Shift+↑↓ to move a point; 🎞 Send to Slides from a point; ⋯ → Make an Outline from this board |
 | **🧠 Map** | Mind maps and flows: Tab / Enter to add ideas, → ↓ ◎ layouts, drag to place, colours, notes, labelled lines; 🎞 Send to Slides from a branch; ⋯ → Make a Map from this board |
 | **📄 Page** | Documents as blocks: headings, lists, to-dos, quotes, callouts, pictures, tables; templates incl. **SOP** (version, owner, review date, status); “/” and Markdown-style shortcuts; live embeds of outlines, maps and cards; 🎞 Send to Slides; ⋯ → Make a Page from this board |
-| **🧭 From a board** | ⋯ → **Make an Outline / a Map / a Page from this board** (a copy; the board is unchanged). The Windows app keeps the board views (**Map**, **Outline**, **Page**) and the **Slides panel** |
+| **🧭 From a board** | ⋯ → **Make an Outline / a Map / a Page from this board** (a copy; the board is unchanged) |
 | **🕘 Version history** | Every change from the last 30 days (go back to just before any of them), plus a copy every hour you work. Restore one board or everything |
 | **↶ Undo · 🔍 Search · 🗑 Trash** | Undo every change, search across all boards, restore deleted cards |
 | **📈 Growth** | What you've built, your streak, top sites and a 26-week heatmap |
@@ -138,7 +138,7 @@ Until it's in the Chrome Web Store: download **[ideaspace-extension.zip](https:/
 
 **Updating:** download the new zip, extract it, open Ideaspace.exe and choose **Yes**. It closes the running copy and replaces it. An older Ideaspace that is still running is always closed for you, so you never end up looking at an old version. **Removing:** quit from the tray, then delete the `Ideaspace` folder in `%LOCALAPPDATA%\Programs` and the two shortcuts. Your boards in `%APPDATA%\Ideaspace` stay until you delete them.
 
-Boards are kept in `%APPDATA%\Ideaspace\boards.json` with a backup copy. Coming from Save Me? Your boards in `%APPDATA%\Save Me` are copied over on first start (the old folder is left untouched).
+Boards are kept in `%APPDATA%\Ideaspace\boards.json`, and maps, outlines, pages and decks in `tools.json`, each with a backup copy. When slides move off boards (once, on the first start of this version), dated copies such as `boards.pre-v3-20261210-093000.json` are kept too. Coming from Save Me? Your boards in `%APPDATA%\Save Me` are copied over on first start (the old folder is left untouched).
 
 Check the download against the SHA-256 on the release page:
 
@@ -202,7 +202,7 @@ If Ideaspace helps you, you can tip ₹20 to ₹300 by UPI (GPay, PhonePe, Paytm
 | `privacy.html` | Privacy policy (app and extension) |
 | `extension/` | The Chrome / Edge extension (Manifest V3) and its store texts |
 | `blog/` | Articles, starting with *A second brain you can see* |
-| `desktop/Ideaspace.py` | Windows app: local server on 127.0.0.1:47123, boards file, Save Me migration, app window, tray icon, self-test |
+| `desktop/Ideaspace.py` | Windows app: local server on 127.0.0.1:47123, boards and tools files, Save Me migration, app window, tray icon, self-test |
 | `build.bat` | One-click build of `Ideaspace.exe` |
 | `brand/` | Logo, app icons and favicons |
 | `docs/` | Screenshots, the architecture plan and the manual test checklist |

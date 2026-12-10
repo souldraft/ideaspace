@@ -324,7 +324,7 @@ function mpTyping() { if (!MP.typingT) mpPush(); clearTimeout(MP.typingT); MP.ty
 function mpChange(fn, focusId) { mpPush(); fn(); mpQueue(); drawMap(); if (focusId) mpFocus(focusId); }
 function mpQueue() { clearTimeout(MP.saveT); MP.saveT = setTimeout(mpSave, 400); }
 async function mpSave() {
-  clearTimeout(MP.saveT); MP.saveT = 0; const st = store.v2; if (!st || !MP.doc) return;
+  clearTimeout(MP.saveT); MP.saveT = 0; const st = store.tools; if (!st || !MP.doc) return;
   const n = await st.putToolDoc('maps', MP.doc); if (!n) return toast('This map could not be saved.');
   MP.doc.rev = n.rev; MP.doc.updatedAt = n.updatedAt;
 }
@@ -362,7 +362,7 @@ function mpSnapshotEl(c, W, H) {
   return el;
 }
 async function mpOpenSend(id) {
-  const st = store.v2; if (!st) return;
+  const st = store.tools; if (!st) return;
   if (MP.editing) mpCommit(false); if (MP.saveT) await mpSave();
   const doc = MP.doc, n = mpBranch(doc, id).size;
   const decks = (await st.toolDocs('decks')).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -381,7 +381,7 @@ async function mpOpenSend(id) {
   setTimeout(() => go.focus(), 0);
 }
 async function mpSendToSlides(nodeId, { deckId = '', deckTitle = '', title = '' } = {}) {
-  const st = store.v2, snap = mpSnapshot(MP.doc, nodeId); if (!st || !snap) return null;
+  const st = store.tools, snap = mpSnapshot(MP.doc, nodeId); if (!st || !snap) return null;
   let deck = deckId ? await st.toolDoc('decks', deckId) : null;
   if (!deck || deck.deletedAt) deck = { id: uid(), title: deckTitle || `${MP.doc.title || 'Map'} — slides`, spaceId: null, tags: [], size: '16:9', frozen: false, slides: [] };
   const [CW, CH] = DECK_PX[deck.size] || DECK_PX['16:9'], k = Math.min(1.6, (CW - 160) / snap.w, (CH - 160) / snap.h), w = Math.round(snap.w * k), hh = Math.round(snap.h * k), now = Date.now(), iid = uid();
@@ -395,7 +395,7 @@ async function mpSendToSlides(nodeId, { deckId = '', deckTitle = '', title = '' 
 
 /* --- Make a Map from a board (a copy; each idea remembers its card) --- */
 async function mapFromBoard() {
-  const st = store.v2; if (!st) return;
+  const st = store.tools; if (!st) return;
   await saveNow(); await saveChain;
   const { nodes, edges } = await boardModel(), T = store.v2api.tree, tree = T.outlineTree(nodes, edges, sizeOnBoard);
   const rootId = uid(), mnodes = { [rootId]: { text: boardTitle(cur) } }, medges = [], from = [];
@@ -416,4 +416,4 @@ async function mapFromBoard() {
   toast(`Made a map from “${boardTitle(cur)}” — the board is unchanged.`);
 }
 
-$('#makeMapBtn').addEventListener('click', () => { $('#moreMenu').hidden = true; if (!store.v2) return toast('Maps aren’t available here yet.'); mapFromBoard(); });
+$('#makeMapBtn').addEventListener('click', () => { $('#moreMenu').hidden = true; if (!store.tools) return toast('Maps aren’t available here yet.'); mapFromBoard(); });

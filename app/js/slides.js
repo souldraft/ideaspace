@@ -2,7 +2,7 @@
 // snapshot) and from the deck's own text and pictures. Never updated by itself: an item whose card changed says
 // "Source changed" and waits for "Update from source". Detach makes an item the deck's own; Freeze deck stops all
 // checks. Loaded as a classic script after toolhost.js. Text from documents only goes into textContent / values.
-let SLIDES_TOOL = false;     // true once slides live in the Slides tool (browser storage v3); the Windows app keeps slides on boards
+let SLIDES_TOOL = false;     // true once slides live in the Slides tool (storage v3: the browser's, or tools.json in the Windows app)
 let slidesMovedN = 0;        // slides moved at start-up (said once, after start)
 const DECK_PX = { '16:9': [960, 540], '4:3': [800, 600], '1:1': [700, 700], A4: [842, 595] };
 const FX = [['none', 'None'], ['fade', 'Fade'], ['slide', 'Slide'], ['zoom', 'Zoom']];
@@ -10,7 +10,7 @@ const FX = [['none', 'None'], ['fade', 'Fade'], ['slide', 'Slide'], ['zoom', 'Zo
 /* ---------------- moving slides off boards (2.2's migrateToV3) ---------------- */
 /** Move any slides on boards into decks. reload: S is read again from storage when something moved. Returns how many slides moved. */
 async function moveSlides({ reload = false } = {}) {
-  const st = store.v2; if (store.desktop || !st || typeof st.migrateToV3 !== 'function') return 0;
+  const st = store.tools; if (!st || typeof st.migrateToV3 !== 'function') return 0;
   let n = 0;
   try {
     const r = await st.migrateToV3();
@@ -39,7 +39,7 @@ function slidesStartNote() {
 }
 /** The deck made from this board (by the move, or by Send to Slides later), if there is one with slides. */
 async function deckForBoard(boardId) {
-  const st = store.v2; if (!SLIDES_TOOL || !st) return null;
+  const st = store.tools; if (!SLIDES_TOOL || !st) return null;
   const ids = new Set((await st.links()).filter(l => l.from.tool === 'board' && l.from.doc === boardId && l.to.tool === 'slides').map(l => l.to.doc));
   const decks = (await st.toolDocs('decks')).filter(d => ids.has(d.id) && d.slides.length).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   return decks[0] || null;
@@ -130,7 +130,7 @@ const srcOf = it => {
   if (it.ref.tool === 'page') { const d = DK.pages.get(it.ref.doc), snap = d && typeof pgSnapshot === 'function' && pgSnapshot(d, it.ref.part); return snap ? { rev: pgRev(snap), exact: true, snap } : null; }
   if (it.ref.tool === 'map') { const d = DK.maps.get(it.ref.doc), snap = d && typeof mpSnapshot === 'function' && mpSnapshot(d, it.ref.part); return snap ? { rev: mpRev(snap), exact: true, snap } : null; }
   if (it.ref.tool !== 'board') return null;
-  const n = DK.nodes.get(it.ref.part); return n ? { rev: n.updatedAt || 0, deletedAt: n.deletedAt || (S.cards[n.id] && S.cards[n.id].trashed) } : null;
+  const n = DK.nodes.get(it.ref.part); return n ? { rev: n.updatedAt || 0, exact: !!store.desktop, deletedAt: n.deletedAt || (S.cards[n.id] && S.cards[n.id].trashed) } : null;
 };
 function statusOf(it) {
   if (!it.ref) return 'own';
@@ -141,7 +141,7 @@ function statusOf(it) {
 const STATUS_TEXT = { 'up-to-date': 'Up to date', changed: 'Source changed', missing: 'Source missing', frozen: 'Frozen', own: 'Made here' };
 
 async function renderDeck(wrap, d) {
-  const st = store.v2; if (!st) return;
+  const st = store.tools; if (!st) return;
   DK.deck = structuredClone(d); DK.slide = Math.min(DK.slide, Math.max(0, d.slides.length - 1)); if (DK.deckId !== d.id) { DK.slide = 0; DK.undo = []; DK.redo = []; DK.sel = null; DK.deckId = d.id; }
   const [nodes, assets, outlines, maps, pages] = await Promise.all([st.nodes(), st.allAssets(), st.toolDocs('outlines'), st.toolDocs('maps'), st.toolDocs('pages')]);
   DK.nodes = new Map(nodes.map(n => [n.id, n])); DK_ASSETS = assets; DK.outlines = new Map(outlines.map(o => [o.id, o])); DK.maps = new Map(maps.map(m => [m.id, m])); DK.pages = new Map(pages.map(p => [p.id, p]));
@@ -264,7 +264,7 @@ function pushUndo() { DK.undo.push(JSON.stringify(DK.deck)); if (DK.undo.length 
 function commit(fn) { pushUndo(); fn(DK.deck); queueDeckSave(); drawDeck(); }
 function queueDeckSave() { clearTimeout(DK.saveT); DK.saveT = setTimeout(saveDeck, 400); }
 async function saveDeck() {
-  clearTimeout(DK.saveT); DK.saveT = 0; const st = store.v2; if (!st || !DK.deck) return;
+  clearTimeout(DK.saveT); DK.saveT = 0; const st = store.tools; if (!st || !DK.deck) return;
   const n = await st.putToolDoc('decks', DK.deck);
   if (!n) return toast('This deck could not be saved.');
   DK.deck.rev = n.rev; DK.deck.updatedAt = n.updatedAt;
@@ -334,7 +334,7 @@ function detachItem(it) {
   toast('Detached — it is this deck’s own now', 'Undo', () => deckHistory('undo'), 8000);
 }
 async function dropLinksFor(items) {
-  const st = store.v2; if (!st) return; const ids = new Set(items.map(i => i.id));
+  const st = store.tools; if (!st) return; const ids = new Set(items.map(i => i.id));
   for (const l of await st.links()) if (l.to.tool === 'slides' && l.to.doc === DK.deck.id && ids.has(l.to.part)) await st.deleteLink(l.id);
 }
 async function openSource(it) {
@@ -387,7 +387,7 @@ function deckKey(e) {
 async function presentDeck(deck, from = 0) {
   if (!deck || !deck.slides.length) return toast('This deck has no slides yet.');
   if (DK.saveT) await saveDeck();
-  if (!DK_ASSETS.size && store.v2) DK_ASSETS = await store.v2.allAssets();
+  if (!DK_ASSETS.size && store.tools) DK_ASSETS = await store.tools.allAssets();
   document.querySelectorAll('#dkpresent').forEach(x => x.remove());
   const [CW, CH] = DECK_PX[deck.size] || DECK_PX['16:9'], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let i = Math.max(0, Math.min(from, deck.slides.length - 1));
@@ -435,7 +435,7 @@ function sendCards(ids) {
   return [...out.values()].sort((a, b) => (a.z || 0) - (b.z || 0));
 }
 async function openSendToSlides(ids, { groupId } = {}) {
-  const st = store.v2; if (!SLIDES_TOOL || !st) return;
+  const st = store.tools; if (!SLIDES_TOOL || !st) return;
   const cards = sendCards(ids); if (!cards.length) return toast('There is nothing in it to send yet.');
   const g = groupId && S.cards[groupId], decks = (await st.toolDocs('decks')).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   const mine = await deckForBoard(cur), pre = mine ? mine.id : '';
@@ -454,7 +454,7 @@ async function openSendToSlides(ids, { groupId } = {}) {
 }
 /** Make the slide. One write to the deck (its own undo), one link per item (and one for the group). Returns { deck, index }. */
 async function sendToSlides(cards, { deckId = '', deckTitle = '', title = '', groupId = null } = {}) {
-  const st = store.v2; if (!st) return null;
+  const st = store.tools; if (!st) return null;
   await saveNow(); await saveChain; // the cards as stored now: the copies and "Source changed" are measured from these
   const nodes = new Map((await st.nodes()).map(n => [n.id, n])), now = Date.now();
   let deck = deckId ? await st.toolDoc('decks', deckId) : null;
@@ -488,7 +488,7 @@ async function openDeckAt(deckId, i = 0) {
 /* ---------------- backlinks: which decks use a card ---------------- */
 let BACKLINKS = new Map(); // card id -> [{ deckId, deckTitle, slide, slideTitle }]
 async function refreshBacklinks() {
-  const st = store.v2; if (!SLIDES_TOOL || !st) return;
+  const st = store.tools; if (!SLIDES_TOOL || !st) return;
   const [links, decks] = await Promise.all([st.links(), st.toolDocs('decks')]);
   const byId = new Map(decks.map(d => [d.id, d])), m = new Map();
   for (const l of links) {

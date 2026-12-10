@@ -265,7 +265,7 @@ function recentBoards() {
   return list.slice(0, 8);
 }
 function startNotice() {
-  return store.desktop ? 'Your boards are saved in Ideaspace’s file on this PC (boards.json), with a backup copy. You can also keep a board in a file of its own.'
+  return store.desktop ? 'Your boards are saved in Ideaspace’s file on this PC (boards.json), with a backup copy; maps, outlines, pages and decks are in tools.json beside it. You can also keep a board in a file of its own.'
     : 'Your boards are saved in this browser’s storage. Browser storage can be cleared unexpectedly. Save to a file regularly to avoid losing your work.';
 }
 function closeStart() { const s = $('#startScreen'); if (s) { s.remove(); document.removeEventListener('keydown', startKeys); } }

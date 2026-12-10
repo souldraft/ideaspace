@@ -17,7 +17,7 @@ function openDeckExport(deck) {
     row('📄', 'PDF', 'One page per slide — choose “Save as PDF” in the print window', () => printDeck(deck, { notes: notes.checked })),
     row('🌐', 'Web page (.html)', 'One file with every slide; opens in any browser, works offline', async () => downloadBlob(new Blob([await deckHtml(deck, { notes: notes.checked })], { type: 'text/html' }), safeName(deck.title || 'Ideaspace deck') + '.html'))));
 }
-async function deckAssets() { if (store.v2 && (!DK_ASSETS || !DK_ASSETS.size)) DK_ASSETS = await store.v2.allAssets(); }
+async function deckAssets() { if (store.tools && (!DK_ASSETS || !DK_ASSETS.size)) DK_ASSETS = await store.tools.allAssets(); }
 
 /** PDF: every slide on its own page (and its notes on the page after, if asked), then the print window. */
 async function printDeck(deck, { notes = false } = {}) {

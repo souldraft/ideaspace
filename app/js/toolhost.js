@@ -14,7 +14,7 @@ const TOOL_INFO = {
     fresh: () => ({ size: '16:9', frozen: false, slides: [{ id: uid(), title: '', items: [] }] }), count: d => plural((d.slides || []).length, 'slide') },
 };
 let tool = 'board', toolDocOpen = null;
-const toolStore = () => (typeof store !== 'undefined' && store.v2 && typeof store.v2.toolDocs === 'function') ? store.v2 : null;
+const toolStore = () => (typeof store !== 'undefined' && store.tools && typeof store.tools.toolDocs === 'function') ? store.tools : null;
 
 function markTool() {
   document.querySelectorAll('#viewSwitch .ttab').forEach(b => { const on = b.dataset.toolTab === tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
