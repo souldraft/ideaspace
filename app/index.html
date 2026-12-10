@@ -46,6 +46,7 @@
     <div id="wrap"><div id="sizer"><div id="canvas" class="cv"></div></div></div>
     <div id="slidesPanel" class="float" hidden></div>
     <div id="pageView" hidden></div>
+    <div id="altView" hidden></div>
     <div id="rightbar" class="float" aria-label="Draw and templates">
       <div class="dgrid">
       <button class="dt" draggable="true" data-tool="rect" title="Rectangle (R)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/></svg></button>
@@ -60,8 +61,13 @@
       <button class="tool rtool" id="tplTool" draggable="false" title="Start from a template"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M17 13.5l1.2 2.3 2.3 1.2-2.3 1.2-1.2 2.3-1.2-2.3-2.3-1.2 2.3-1.2z" fill="#f15a24" stroke="none"/></svg></span>Templates</button>
     </div>
     <div id="topright" class="float">
-      <button class="fbtn" id="pageBtn" title="Page view — read and write this board like a document (like Notion)">📄 <span class="t">Page</span></button>
-      <button class="fbtn" id="slidesBtn" title="Slides — see, order and add slides (like Keynote)">▦ <span class="t">Slides</span></button>
+      <div id="viewSwitch" class="seg" role="group" aria-label="View">
+        <button class="vbtn on" data-view="board" aria-pressed="true" title="Board — the canvas">Board</button>
+        <button class="vbtn" data-view="map" aria-pressed="false" title="Map — the ideas joined by lines, as a mind map">Map</button>
+        <button class="vbtn" data-view="outline" aria-pressed="false" title="Outline — the board as an indented list">Outline</button>
+        <button class="vbtn" id="slidesBtn" data-view="slides" aria-pressed="false" title="Slides — see, order and add slides (like Keynote)">Slides</button>
+        <button class="vbtn" id="pageBtn" data-view="page" aria-pressed="false" title="Page view — read and write this board like a document (like Notion)"><span class="t">Page</span></button>
+      </div>
       <button class="fbtn" id="exportBtn" title="Export — PDF, picture, Word, Markdown, web page…">⇩ <span class="t">Export</span></button>
       <button class="fbtn pri" id="presentBtn" title="Present this board — frames become slides">▶ <span class="t">Present</span></button>
     </div>
@@ -103,6 +109,7 @@
 <script src="js/templates.js"></script>
 <script src="js/savepopup.js"></script>
 <script src="js/storage-ui.js"></script>
+<script src="js/views.js"></script>
 <script src="js/boot.js"></script>
 <script type="module" src="js/bridge.js"></script>
 </body>

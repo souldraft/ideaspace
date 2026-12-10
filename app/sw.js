@@ -1,6 +1,6 @@
 // Ideaspace offline support: keeps a copy of the app so it opens without internet.
 // Your boards are not stored here; they live in the browser's own storage.
-const CACHE = 'ideaspace-2.9.2-ops-1';
+const CACHE = 'ideaspace-2.9.2-views-1';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './css/app.css',
@@ -16,6 +16,7 @@ const SHELL = [
   './js/savepopup.js',
   './js/boot.js',
   './js/storage-ui.js',
+  './js/views.js',
   './js/bridge.js',
   './js/model/types.js',
   './js/model/validate.js',
@@ -25,6 +26,7 @@ const SHELL = [
   './js/io/legacy.js',
   './js/ops/ops.js',
   './js/ops/engine.js',
+  './js/layout/tree.js',
 ];
 // tools/check-sw.mjs fails the tests if a file in app/css or app/js is missing here.
 

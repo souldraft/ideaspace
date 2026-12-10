@@ -109,9 +109,8 @@ function copyCardLink(c) {
 let pageMode = false;
 function togglePage(on = !pageMode) {
   pageMode = on; document.body.classList.toggle('pagemode', on); $('#pageBtn').classList.toggle('on', on);
-  $('#pageBtn').querySelector('.t').textContent = on ? 'Board' : 'Page';
   if (on) { select(null); setMsel([]); renderPage(); } else { $('#pageView').hidden = true; render(); }
-  renderStyle(); drawMinimap();
+  renderStyle(); drawMinimap(); if (typeof markView === 'function') markView();
 }
 function renderPage() {
   const pv = $('#pageView'); pv.hidden = false; const keep = pv.scrollTop; pv.innerHTML = '';
@@ -194,7 +193,7 @@ function openPalette() {
     ['📝', 'New note', tool('note'), 'N'], ['☑️', 'New to-do list', tool('todo')], ['🔗', 'New link', tool('link')], ['🗂', 'New board', tool('board')], ['🖼️', 'Add an image', tool('image')],
     ['🏠', 'Start screen', () => openStart()], ['🗂', 'New board… (choose where to save it)', () => newBoardDialog()], ['📂', 'Open file… (.ideaspace.json)', () => openBoardFile()], ['💾', 'Save this board to a file…', () => saveBoardAs()], ['⬇️', 'Download this board (.ideaspace.json)', () => downloadBoardFile()],
     ['🎞️', 'New slide', () => newSlide()], ['▶️', 'Present', () => present()], ['▦', 'Slides panel', () => toggleSlides()],
-    ['📄', 'Page view / board view', () => togglePage()], ['🔍', 'Find on this board', openFind, 'Ctrl+F'], ['#️⃣', 'Filter by tag', () => openTags($('#tagBtn'))],
+    ['📄', 'Page view / board view', () => setView(pageMode ? 'board' : 'page')], ['🧠', 'Map view', () => setView('map')], ['☰', 'Outline view', () => setView('outline')], ['🔍', 'Find on this board', openFind, 'Ctrl+F'], ['#️⃣', 'Filter by tag', () => openTags($('#tagBtn'))],
     ['⇩', 'Export (PDF, PNG, Word, Markdown…)', openExport], ['📤', 'Share this board as a link', shareBoard], ['🕘', 'Version history', openHistory],
     ['▣', 'Group the selection', groupSelection, 'Ctrl+G'], ['🌳', 'Arrange the mind map (both sides)', () => arrangeSelected('both')], ['➡️', 'Arrange as a tree →', () => arrangeSelected('right')], ['⬇️', 'Arrange as a tree ↓', () => arrangeSelected('down')],
     ['🌙', 'Dark mode on / off', () => toggleTheme()], ['🎨', 'Canvas background', () => openBgPicker($('#bgBtn'))], ['🗺', 'Minimap on / off', () => toggleMinimap()],

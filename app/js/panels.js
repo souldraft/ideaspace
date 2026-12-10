@@ -416,8 +416,7 @@ function initApp() {
   $('#penTool').onclick = () => setMode(mode === 'pen' ? null : 'pen');
   $('#tplTool').onclick = openTemplates;
   $('#presentBtn').onclick = () => present();
-  $('#slidesBtn').onclick = () => toggleSlides();
-  $('#pageBtn').onclick = () => togglePage();
+  document.querySelectorAll('#viewSwitch .vbtn').forEach(b => { b.onclick = () => setView(b.dataset.view); });
   $('#tagBtn').onclick = e => openTags(e.currentTarget);
   $('#bgBtn').onclick = e => openBgPicker(e.currentTarget);
   $('#mmBtn').onclick = () => toggleMinimap(); $('#mmBtn').classList.toggle('on', mmOn);

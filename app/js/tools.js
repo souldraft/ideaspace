@@ -195,7 +195,7 @@ function slideThumb(f, W, src) {
 }
 function toggleSlides(on = !slidesOpen) {
   slidesOpen = on; try { localStorage.setItem('ideaspace.slidesPanel', on ? '1' : '0'); } catch {}
-  document.body.classList.toggle('slidesopen', on); $('#slidesBtn').classList.toggle('on', on); renderSlides();
+  document.body.classList.toggle('slidesopen', on); $('#slidesBtn').classList.toggle('on', on); renderSlides(); if (typeof markView === 'function') markView();
 }
 function refreshSlides() { if (!slidesOpen) return; clearTimeout(slidesT); slidesT = setTimeout(renderSlides, 350); }
 function renderSlides() {

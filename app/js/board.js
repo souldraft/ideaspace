@@ -40,6 +40,7 @@ function render() {
   growAll(cv);
   applyCanvasBg(); sizeCanvas(); updUndo(); applyMsel(); refreshSlides(); applyTagFilter(); renderStyle();
   if (pageMode) renderPage();
+  if (altMode) renderAlt();
   renderFileChip();
   $('#unsortedN').textContent = children('unsorted').length;
   document.title = (cur === curSpace && S.spaces.length < 2 ? '' : boardTitle(cur) + ' · ') + 'Ideaspace';
