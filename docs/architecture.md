@@ -190,6 +190,23 @@ Op { seq, txId, ts, actor, op: OpName, boardId, id, data, prev }   // prev = wha
   that counter is enough for Phase 5's first version. Nothing in v2 assumes one writer.
 * **File-backed boards** (Phase 1) are written from the board's current records, debounced, as today.
 
+**As built in slice 3** (differences from the plan above):
+* `app/js/ops/ops.js` (diff, invert, apply, History, describe) and `app/js/ops/engine.js`. Ops carry
+  `{ op, store, id, data, prev }`; updates are field patches `{ set, unset }` so `undefined` survives JSON.
+* The old UI still edits the v1 state `S` directly (slice 4 replaces it). At each save point — the same
+  moments that ended an undo step before (300 ms pause, click, shortcut) — the engine diffs `S` against the
+  model and records one tx. **The model and the database are changed only by applying/recording ops**, so
+  `ops.tx(...)` wrappers come with the new canvas in slice 4.
+* Saves run one after another (`saveChain`); undo waits for pending saves so it always inverts the right tx.
+* The log stores one row per op (`seq` assigned by the store). Pictures are no longer deleted on save;
+  `gcAssets()` (8 s after start, after pruning ops older than 30 days) removes those no card or op uses.
+* "As it was at": current model + the inverse of every logged tx after that time (no checkpoints needed while
+  the log is complete). The hourly copies in `ideaspace-history` remain for now.
+* Other tabs: `BroadcastChannel` sends `{ tx }`; the receiver applies it when not typing / saving.
+  Field-level last-writer-wins for concurrent edits.
+* Windows app: undo uses ops in memory; boards still saved whole to `boards.json` (no log) until slice 6.
+* Fallback: if the modules don't load, the old copy-based undo is used.
+
 ---
 
 ## 5. Storage

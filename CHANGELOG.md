@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — core model, slice 3 (branch feature/core-model)
+- **Undo keeps steps, not copies.** Every change is now recorded as small operations (card added, moved, changed, deleted…). Undo and redo apply those, so they use far less memory on big boards; the undo list holds up to 200 steps (was 60).
+- **Version history › Recent changes:** every step from the last 30 days, with **Go back to before this** (and you can undo going back). The hourly copies are still there below.
+- **Other tabs** get your changes as they happen, without reloading the whole board — and a change waits while you are typing in that tab instead of being skipped.
+- **Pictures** you delete stay stored until nothing in the 30-day history needs them, so undo and going back can bring them back.
+- If the new code can't load in a browser, undo works the old way.
+- **Tests:** 12 new unit tests for operations (43 in all) and 13 browser checks for undo, other tabs, the history list and the fallback.
+
 ## Unreleased — core model, slice 2 (branch feature/core-model)
 - **New storage in the browser.** Boards are now kept in a new database on your device (one record per card, line, board and picture, instead of one big block). Pictures are stored once as pictures, not as long text, so big boards load and save faster. Saving writes only what changed.
 - **Automatic, safe upgrade.** On the first start, your boards are copied over after **a full backup is made**. The upgrade is checked before it is used; if anything doesn't match, or the browser closes half-way, nothing changes and your boards stay where they were. A one-time notice offers **Download backup file**.
