@@ -1,7 +1,7 @@
 // Ideaspace — constants, storage, model and UI helpers. Loaded as a classic script, in order, by index.html (all files share one global scope).
 'use strict';
 /* ---------- constants ---------- */
-const NOTE_COLORS = {white:'#ffffff',yellow:'#fff4bf',green:'#def3d4',blue:'#dbe9fd',pink:'#fde0e3',purple:'#ebe2fc'};
+const NOTE_COLORS = {white:'#F7F1E5',yellow:'#F7E7B4',green:'#DDEAD2',blue:'#D6E6E8',pink:'#F5DCD3',purple:'#E6DDEE'}; // warm paper tones (slice 4A skin); keys are what is stored
 const TILE_COLORS = ['#c9a678','#efd8b6','#e2d6c6','#4f7df3','#7fb77e','#e9a6b3','#a88de2','#f0b44c','#5fc3c0','#b9b5b0'];
 const ICONS = ['🧩','🖌️','📐','🏗️','⚙️','💡','📁','🎨','📚','🔧','🧠','🚀','📷','🎵','🛒','✈️','🏠','💼','📝','⭐','❤️','🌿','☕','🎯','📊','🔌','♾️','🙂','🗂️','🧱','🛠️','🌍'];
 const GITHUB_USER = 'souldraft';

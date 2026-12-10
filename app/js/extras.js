@@ -9,9 +9,9 @@ function goToRect(r, pad = 120, maxZoom = 1.2) {
 const cardText = c => [c.heading, c.sub, c.title, c.text, c.url, c.desc, ...(c.items || []).map(i => i.t)].filter(Boolean).join(' ');
 
 /* --- Theme and canvas background --- */
-const BG = { paper: '#f2f0ec', white: '#ffffff', grey: '#eceef1', blue: '#eef4fb', green: '#eef7ee', yellow: '#fbf8ea', pink: '#fbf1ef' };
-const BG_DARK = '#1c1c1e';
-if (localStorage.getItem('ideaspace.theme') === 'dark') document.body.classList.add('dark');
+const BG = { paper: '#F3ECDF', white: '#ffffff', grey: '#eceef1', blue: '#eef4fb', green: '#eef7ee', yellow: '#fbf8ea', pink: '#fbf1ef' };
+const BG_DARK = '#14110F';
+if (localStorage.getItem('ideaspace.theme') !== 'light') document.body.classList.add('dark'); // dark is the default; light is chosen in Settings
 function toggleTheme(on = !document.body.classList.contains('dark')) {
   document.body.classList.toggle('dark', on); try { localStorage.setItem('ideaspace.theme', on ? 'dark' : 'light'); } catch {}
   const b = $('#themeBtn'); if (b) b.textContent = on ? '☀️' : '🌙';
@@ -287,7 +287,7 @@ function arrangeMap(startId, mode = 'both') {
 }
 
 /* --- Minimap --- */
-let mmOn = localStorage.getItem('ideaspace.minimap') === '1', mmBound = false, mmRaf = 0;
+let mmOn = localStorage.getItem('ideaspace.minimap') !== '0', mmBound = false, mmRaf = 0;
 function toggleMinimap(on = !mmOn) { mmOn = on; try { localStorage.setItem('ideaspace.minimap', on ? '1' : '0'); } catch {} const b = $('#mmBtn'); b && b.classList.toggle('on', on); drawMinimap(); }
 function drawMinimap() {
   let m = $('#minimap');
