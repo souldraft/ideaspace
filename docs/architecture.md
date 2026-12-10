@@ -207,6 +207,11 @@ Op { seq, txId, ts, actor, op: OpName, boardId, id, data, prev }   // prev = wha
 * Windows app: undo uses ops in memory; boards still saved whole to `boards.json` (no log) until slice 6.
 * Fallback: if the modules don't load, the old copy-based undo is used.
 
+**Slice 4, part 1 (parked 10 Dec 2026 for "slice 4A: visual skin"):** big-board performance (field-sizing,
+layout containment, virtualised canvas above 300 cards, one-pass `descendants`), `layout/tree.js` (outline/map
+trees, tidy layout), `views.js` (switcher, Map, Outline). Still to do in slice 4: canvas rendering from v2 nodes,
+Outline Tab-indent / `[ ]` / `#`, Slides speaker notes and presenter mode, Map "Flow" and radial layouts.
+
 ---
 
 ## 5. Storage

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — core model, slice 4 (part 1, parked for the visual skin) (branch feature/core-model)
+- **Big boards are fast.** 500 cards: drawing the board 630 → ~25 ms, switching boards 594 → ~50 ms. 5,000 cards: usable (smooth scrolling); before, one redraw took minutes. Boards with 300+ cards only put the cards near the screen on the page; search, selecting, frames, pictures, slides and Present still see every card.
+- **View switcher: Board · Map · Outline · Slides · Page.** **Map** shows the ideas joined by lines as a tree (→ Right or ↓ Down) without moving anything; **Keep this layout** moves those cards to match (undoable). **Outline** lists the board: slides and groups hold their cards, connected ideas sit under the idea they come from; type to edit, Enter adds a card, collapse branches, ↗ shows a card on the board.
+- The "only in this browser" reminder now sits below the top bar, so it no longer covers the view buttons or gets covered by messages.
+- **Tests:** performance script (`npm run perf`), big-board test (11 checks), views test (14 checks), tree layout unit tests.
+
 ## Unreleased — core model, slice 3 (branch feature/core-model)
 - **Undo keeps steps, not copies.** Every change is now recorded as small operations (card added, moved, changed, deleted…). Undo and redo apply those, so they use far less memory on big boards; the undo list holds up to 200 steps (was 60).
 - **Version history › Recent changes:** every step from the last 30 days, with **Go back to before this** (and you can undo going back). The hourly copies are still there below.
