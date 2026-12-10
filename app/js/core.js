@@ -255,7 +255,14 @@ function path(id) {
   return out;
 }
 function countText(id) { const k = children(id); const b = k.filter(c => c.type === 'board').length, n = k.length - b; const p = []; if (b) p.push(b + (b === 1 ? ' board' : ' boards')); if (n || !b) p.push(n + (n === 1 ? ' card' : ' cards')); return p.join(', '); }
-function descendants(id) { const out = []; for (const c of Object.values(S.cards)) if (c.board === id) { out.push(c.id); out.push(...descendants(c.id)); } return out; }
+// Every card inside a board, at any depth (same order as before: depth first, in card order). One pass to index
+// cards by board, then a walk — the old version scanned every card for every card found (minutes at 5,000 cards).
+function descendants(id) {
+  const kids = new Map();
+  for (const c of Object.values(S.cards)) { let l = kids.get(c.board); if (!l) kids.set(c.board, l = []); l.push(c.id); }
+  const out = [], seen = new Set([id]), walk = p => { for (const k of kids.get(p) || []) { if (seen.has(k)) continue; seen.add(k); out.push(k); walk(k); } };
+  walk(id); return out;
+}
 function boardTree(exclude, root = curSpace) {
   const out = [];
   const rec = (pid, d) => children(pid).filter(c => c.type === 'board' && c.id !== exclude).sort((a, b) => (a.title || '').localeCompare(b.title || '')).forEach(c => { out.push({ id: c.id, title: c.title || 'Untitled board', depth: d }); rec(c.id, d + 1); });
@@ -325,7 +332,22 @@ function ask(title, placeholder, value = '') {
     setTimeout(() => { inp.focus(); inp.select(); }, 30);
   });
 }
-function grow(ta) { if (ta.classList.contains('nhead') || ta.classList.contains('nsub')) { ta.style.height = ''; if (!CSS.supports('field-sizing', 'content') && ta.offsetParent) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; } return queueDraw(); } ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; queueDraw(); }
+// Text boxes on cards grow with their text. Where the browser can do that itself (field-sizing, see app.css) nothing
+// is measured here; elsewhere growAll() measures many boxes with two layouts in total instead of one per box.
+const FIELD_SIZING = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('field-sizing', 'content');
+function grow(ta) {
+  if (FIELD_SIZING && ta.closest('.card')) { ta.style.height = ''; return queueDraw(); }
+  if (ta.classList.contains('nhead') || ta.classList.contains('nsub')) { ta.style.height = ''; if (ta.offsetParent) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; } return queueDraw(); }
+  ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; queueDraw();
+}
+function growAll(root) {
+  const list = [...root.querySelectorAll('textarea')];
+  if (FIELD_SIZING) { list.forEach(t => { if (t.closest('.card')) t.style.height = ''; else grow(t); }); return queueDraw(); }
+  list.forEach(t => { t.style.height = 'auto'; });                  // write
+  const hs = list.map(t => t.scrollHeight);                         // read (one layout)
+  list.forEach((t, i) => { t.style.height = hs[i] + 'px'; });       // write
+  queueDraw();
+}
 function resizeImage(file, max = 1400) {
   return new Promise((res, rej) => {
     const r = new FileReader();

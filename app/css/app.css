@@ -89,8 +89,9 @@ aside{background:#fff;border-right:1px solid var(--line);display:flex;flex-direc
 .cv{position:absolute;left:0;top:0;transform-origin:0 0;background-color:var(--bg);background-image:radial-gradient(#d2ccc4 1px,transparent 1.3px);background-size:22px 22px}
 .hint{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;color:var(--muted);pointer-events:none;max-width:420px}
 .hint h2{color:var(--ink);margin:0 0 6px;font-size:20px}
-.card{position:absolute;background:#fff;border-radius:5px;box-shadow:var(--shadow);user-select:none;-webkit-user-select:none;touch-action:none;transition:box-shadow .15s}
+.card{position:absolute;contain:layout style;background:#fff;border-radius:5px;box-shadow:var(--shadow);user-select:none;-webkit-user-select:none;touch-action:none;transition:box-shadow .15s}
 .card textarea,.card input{user-select:text;-webkit-user-select:text}
+.card textarea{field-sizing:content} /* grows with its text without measuring in JS (core.js grow) */
 .card.sel{box-shadow:0 0 0 2px var(--accent),var(--shadow)}
 .card.msel{box-shadow:0 0 0 2px #1c7ed6,var(--shadow)}
 .selbox{position:absolute;z-index:9000;pointer-events:none;border:1.5px solid #1c7ed6;background:rgba(28,126,214,.10)}
