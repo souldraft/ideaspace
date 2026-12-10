@@ -1,15 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <title>Ideaspace</title>
-  <!-- Small-size version: bigger cards, thicker links, so it stays clear at 16-32 px -->
-  <rect width="512" height="512" rx="116" fill="#F15A24"/>
-  <g fill="#FFFFFF">
-    <rect x="76" y="100" width="160" height="128" rx="26"/>
-    <rect x="276" y="100" width="160" height="128" rx="26"/>
-    <rect x="76" y="284" width="160" height="128" rx="26"/>
-  </g>
-  <g stroke="#FFFFFF" stroke-width="28" stroke-linecap="round">
-    <line x1="236" y1="164" x2="276" y2="164"/>
-    <line x1="156" y1="228" x2="156" y2="284"/>
-  </g>
-  <path d="M356 262 Q356 348 442 348 Q356 348 356 434 Q356 348 270 348 Q356 348 356 262 Z" fill="#FFE9A8"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><title>Ideaspace</title><rect width="512" height="512" rx="112" fill="#F15A24"/><circle cx="256" cy="160" r="66" fill="#14110F"/><rect x="216" y="250" width="80" height="170" rx="40" fill="#14110F"/></svg>
