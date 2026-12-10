@@ -59,17 +59,53 @@ function sizeCanvas(zoomOnly) { // zoomOnly: the lines are inside the zoomed lay
   const w = Math.max(wrap.clientWidth / zoom, mx + 400), hh = Math.max(wrap.clientHeight / zoom, my + 400);
   cv.style.width = w + 'px'; cv.style.height = hh + 'px';
   cv.style.transform = zoom === 1 ? '' : `scale(${zoom})`;
+  // card controls (bar, "+", handles) live in the zoomed canvas but undo the zoom, so they keep their pixel size
+  cv.style.setProperty('--iz', String(1 / zoom)); cv.classList.toggle('zlow', zoom < 0.4);
+  queueOverlays();
   const sz = $('#sizer'); sz.style.width = w * zoom + 'px'; sz.style.height = hh * zoom + 'px';
   const zl = $('#zlabel'); if (zl) zl.textContent = Math.round(zoom * 100) + '%';
   if (!zoomOnly) drawConns();
   cancelAnimationFrame(mmRaf); mmRaf = requestAnimationFrame(drawMinimap);
 }
 /* --- zoom --- */
+const ZOOM_MAX = 3;
+/*
+ * Controls that follow a card on screen. The bar, "+", grip and handles are children of the card (so they move with it
+ * on every frame of a drag, pan or zoom) and are counter-scaled by --iz in CSS (so they stay the same size). Once per
+ * animation frame this only reads the selected card's rectangle and writes: the bar's side (above / below), its
+ * sideways nudge so it is never clipped, the style panel's place, and popovers anchored on the board (re-placed, or
+ * closed when their card has left the view).
+ */
+let ovRaf = 0;
+function queueOverlays() { if (!ovRaf) ovRaf = requestAnimationFrame(syncOverlays); }
+function syncOverlays() {
+  ovRaf = 0;
+  const wrap = $('#wrap'); if (!wrap) return;
+  const view = wrap.getBoundingClientRect(), cv = canvas();
+  const el = selected && cv && cv.querySelector(`.card[data-id="${CSS.escape(selected)}"]`), tb = el && el.querySelector(':scope > .ctb');
+  const out = r => r.bottom < view.top || r.top > view.bottom || r.right < view.left || r.left > view.right;
+  if (el && tb) {
+    const r = el.getBoundingClientRect(), bh = tb.offsetHeight, bw = tb.offsetWidth, gap = 8;
+    const below = r.top - bh - gap * 2 < view.top && r.bottom + bh + gap * 2 <= view.bottom;
+    let dx = 0; if (r.left < view.left + gap) dx = view.left + gap - r.left; if (r.left + dx + bw > view.right - gap) dx = Math.max(view.left + gap - r.left, view.right - gap - bw - r.left);
+    el.classList.toggle('ctb-below', below);
+    tb.style.setProperty('--ctbx', (dx / zoom).toFixed(1) + 'px');
+  }
+  const sp = $('#stylePanel');
+  if (sp && el) { const r = el.getBoundingClientRect(); sp.classList.toggle('offview', out(r)); if (typeof placeStylePanel === 'function') placeStylePanel(); }
+  for (const pop of document.querySelectorAll('.pop')) {
+    const a = pop._anchor; if (!a || !cv || !cv.contains(a)) continue;
+    if (!a.isConnected) { pop.remove(); continue; }
+    const host = a.closest('.card') || a; if (out(host.getBoundingClientRect())) { pop.remove(); continue; } // its card has left the view
+    const r = a.getBoundingClientRect();
+    if (typeof placePop === 'function') placePop(pop, r, pop._side || 'below', { alignRight: true });
+  }
+}
 function setZoom(z, cx, cy) {
   const w = $('#wrap'), r = w.getBoundingClientRect();
   if (cx == null) { cx = r.left + w.clientWidth / 2; cy = r.top + w.clientHeight / 2; }
   const px = (w.scrollLeft + cx - r.left) / zoom, py = (w.scrollTop + cy - r.top) / zoom;
-  zoom = Math.min(2.5, Math.max(0.2, Math.round(z * 100) / 100));
+  zoom = Math.min(ZOOM_MAX, Math.max(0.2, Math.round(z * 100) / 100));
   sizeCanvas(true);
   w.scrollLeft = px * zoom - (cx - r.left); w.scrollTop = py * zoom - (cy - r.top);
   queueSync();
@@ -560,7 +596,7 @@ function select(id) {
   const prev = selected; selected = id;
   if (id) ensureCardEl(id);
   [prev, id].forEach(x => { if (!x) return; const el = canvas().querySelector(`.card[data-id="${x}"]`); if (!el) return; el.classList.toggle('sel', x === id); const tb = el.querySelector('.ctb'); tb && tb.remove(); if (x === id) el.append(toolbar(S.cards[x])); });
-  renderStyle();
+  renderStyle(); queueOverlays();
   if ([prev, id].some(x => x && S.cards[x] && ['note', 'link', 'image'].includes(S.cards[x].type))) queueDraw();
 }
 function toolbar(c) {

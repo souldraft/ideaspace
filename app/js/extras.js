@@ -129,7 +129,8 @@ function popover(anchor, content) {
   document.querySelectorAll('.pop').forEach(p => p.remove());
   const pop = h('div', { class: 'pop float' }, content); document.body.append(pop);
   const r = anchor ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2 };
-  placePop(pop, r, anchor && anchor.closest && anchor.closest('#tools, .trail') ? 'right' : 'below', { alignRight: true });
+  pop._anchor = anchor || null; pop._side = anchor && anchor.closest && anchor.closest('#tools, .trail') ? 'right' : 'below';
+  placePop(pop, r, pop._side, { alignRight: true });
   setTimeout(() => { const off = e => { if (!pop.contains(e.target) && !(anchor && anchor.contains(e.target))) { pop.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); });
   return pop;
 }

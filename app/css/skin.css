@@ -835,3 +835,25 @@ html:root body .dkopt.on{color:var(--c-ember)}
 .dkgap{flex:1;min-width:4px}
 .dkstripbar.compact .dksb:not(.dkplay) .dksl{display:none}
 .dkstripbar.compact .dksb:not(.dkplay){padding:0 10px}
+
+/* ======================= t. Zoom: card controls keep their pixel size and stay on the card ======================= */
+/* --iz = 1 / zoom (set on #canvas). Each control is scaled by it about the point where it touches the card. */
+#canvas{--iz:1}
+#wrap{touch-action:pan-x pan-y}
+html:root body .card>.ctb{left:0;transform:translateX(var(--ctbx,0px)) scale(var(--iz));transform-origin:0 100%;bottom:calc(100% + 16px * var(--iz))}
+html:root body .card.frame>.ctb{bottom:calc(100% + 42px * var(--iz))}
+html:root body .card.ctb-below>.ctb{bottom:auto;top:calc(100% + 10px * var(--iz));transform-origin:0 0}
+html:root body .ctb.free{transform:scale(var(--iz)) translate(-50%,-100%);transform-origin:0 0}
+html:root body .card>.cplus{transform:scale(var(--iz));transform-origin:100% 0}
+html:root body .card>.cplus:hover{transform:scale(calc(var(--iz) * 1.08))}
+html:root body .card>.grip{top:auto;bottom:calc(100% - 1px);margin-left:0;transform:translateX(-50%) scale(var(--iz));transform-origin:50% 100%}
+html:root body .card>.rz{transform:scale(var(--iz));transform-origin:10px 10px}
+html:root body .card .cnh.r{right:auto;left:calc(100% + 12px * var(--iz));margin-top:0;transform:translateY(-50%) scale(var(--iz));transform-origin:0 50%}
+html:root body .card:hover .cnh.r,html:root body .card.sel .cnh.r{transform:translateY(-50%) scale(var(--iz))}
+html:root body .card .cnh.r:hover{transform:translateY(-50%) scale(calc(var(--iz) * 1.08))}
+html:root body .cbend{transform:scale(var(--iz))}
+.card.sel{box-shadow:0 0 0 calc(2px * var(--iz)) var(--c-ember),0 10px 30px rgba(10,8,6,.30)!important}
+/* below 40 %: only the selection outline */
+#canvas.zlow :is(.ctb,.cplus,.grip,.rz,.cnh,.cbend){display:none!important}
+#stylePanel.offview{visibility:hidden}
+html:root body .card .cnh.r{transition:opacity var(--t) var(--ease)}

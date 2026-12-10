@@ -50,7 +50,9 @@
   });
 })();
 // keep the style popover beside its card while the board scrolls, zooms or the window changes size
-(function () { let q = 0; const later = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; if (typeof placeStylePanel === 'function') placeStylePanel(); }); };
-  $('#wrap').addEventListener('scroll', later, { passive: true }); addEventListener('resize', later); window.addEventListener('pointerup', later); })();
+// (and the card's bar, "+" and popovers): one pass per animation frame, on pan, zoom, resize, drag and pointer up
+(function () { const later = () => queueOverlays();
+  $('#wrap').addEventListener('scroll', later, { passive: true }); addEventListener('resize', later); window.addEventListener('pointerup', later);
+  window.addEventListener('pointermove', e => { if (e.buttons) later(); }, { passive: true }); })();
 // rail: Canvas background (top)
 $('#bgTool').addEventListener('click', e => { const open = document.querySelector('.pop .bgpick'); if (open) return open.closest('.pop').remove(); openBgPicker(e.currentTarget); });

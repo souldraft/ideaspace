@@ -450,7 +450,14 @@ function initApp() {
   $('#zoomIn').onclick = () => setZoom(zoom * 1.2); $('#zoomOut').onclick = () => setZoom(zoom / 1.2);
   $('#zlabel').onclick = () => setZoom(1); $('#zoomFit').onclick = zoomFit;
   $('#growthBtn').onclick = openGrowth;
-  wrap.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY * 0.002), e.clientX, e.clientY); } }, { passive: false });
+  wrap.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY * 0.002), e.clientX, e.clientY); } }, { passive: false }); // trackpad pinch arrives as Ctrl+wheel
+  // two-finger pinch on touch screens: zoom about the point between the fingers (one finger still scrolls)
+  { const pts = new Map(); let base = null;
+    const dist = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+    wrap.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) base = { ...dist(), z: zoom }; }, { passive: true });
+    wrap.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2 && base && base.d > 10) { const m = dist(); setZoom(base.z * m.d / base.d, m.x, m.y); } }, { passive: true });
+    const end = e => { pts.delete(e.pointerId); if (pts.size < 2) base = null; };
+    wrap.addEventListener('pointerup', end); wrap.addEventListener('pointercancel', end); }
   // Install as an app (PWA)
   let installEvt = null;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#installBtn').hidden = false; });
