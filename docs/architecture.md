@@ -212,6 +212,10 @@ layout containment, virtualised canvas above 300 cards, one-pass `descendants`),
 trees, tidy layout), `views.js` (switcher, Map, Outline). Still to do in slice 4: canvas rendering from v2 nodes,
 Outline Tab-indent / `[ ]` / `#`, Slides speaker notes and presenter mode, Map "Flow" and radial layouts.
 
+**Slice 4A, visual skin (10 Dec 2026):** `css/skin.css` holds the design tokens and the whole look, layered after
+`app.css` (dark default via `body.dark`, light = no class). `js/chrome.js` only opens/closes the ⋯ menu and the Draw
+pop-over and wires Select/Share; every button keeps its id and handler. Fonts in `vendor/fonts` (OFL).
+
 ---
 
 ## 5. Storage

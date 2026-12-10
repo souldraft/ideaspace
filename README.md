@@ -66,6 +66,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **⌘K Commands** | <kbd>Ctrl</kbd>+<kbd>K</kbd> runs any action or jumps to any board. <kbd>Ctrl</kbd>+<kbd>F</kbd> finds on the board and flies to each match |
 | **🖌️ Style panel** | Font (hand-drawn, normal, code, serif), size, alignment, opacity, layers, duplicate, copy link, lock |
 | **🎨 Canvas · 🗺 minimap** | Light or dark theme, background colours and patterns (dots, grid, lines, plain) per board, and a minimap to jump around |
+| **🎨 Look** | Dark by default (ink canvas, warm paper cards, serif titles), light “warm paper” theme in ⚙ Settings; slim tool rail, centred view switcher, zoom pill and minimap |
 | **🧭 Views** | One board, five ways to see it: **Board**, **Map** (mind map of connected ideas), **Outline** (an editable list), **Slides** and **Page** |
 | **🕘 Version history** | Every change from the last 30 days (go back to just before any of them), plus a copy every hour you work. Restore one board or everything |
 | **↶ Undo · 🔍 Search · 🗑 Trash** | Undo every change, search across all boards, restore deleted cards |

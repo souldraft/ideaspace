@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — slice 4A: visual skin (branch feature/core-model)
+- **New look, dark by default.** Ink canvas with a dot grid, a very faint grain and a soft ember glow; warm paper cards with serif titles and small labels; thin dotted brass connectors. **Light theme** (warm paper canvas): ⚙ Settings → Theme.
+- **Fonts:** Instrument Serif for titles and Inter for the interface, both included in Ideaspace (no font service).
+- **Top bar:** logo, the board title with the Unsorted chip, the view switcher in the centre, then undo/redo, search, **⋯ menu** (Export, commands, tags, canvas, minimap, growth, Update, Trash, help, GitHub, support, install), ⚙, **Share** and **Present**.
+- **Tool rail:** a slim floating column of icons (Select, Note, Link, To-do, Board, Image, Draw, Templates) with names on hover; it becomes a bar along the bottom on phones. Drag a card and a Trash target appears in the rail.
+- **Draw** (shapes, text, pen, frames) opens as a small pop-over from the rail instead of a fixed panel.
+- **Bottom:** zoom pill (left), board tabs (centre), minimap (right, now on by default — turn it off in ⋯ → Minimap).
+- **New logo, the "spark card"**, for the tab icon, app icon, extension icon, Windows app and start screen (`brand/`, regenerate with `tools/make-icons.js` + `make-ico.py`).
+- Accessibility: text on ember buttons is now ink (5.5:1, was white at 2.9:1); keyboard focus ring on every control; reduced-motion turns off transitions and the grain.
+- No change to boards, files or what any button does.
+
 ## Unreleased — core model, slice 4 (part 1, parked for the visual skin) (branch feature/core-model)
 - **Big boards are fast.** 500 cards: drawing the board 630 → ~25 ms, switching boards 594 → ~50 ms. 5,000 cards: usable (smooth scrolling); before, one redraw took minutes. Boards with 300+ cards only put the cards near the screen on the page; search, selecting, frames, pictures, slides and Present still see every card.
 - **View switcher: Board · Map · Outline · Slides · Page.** **Map** shows the ideas joined by lines as a tree (→ Right or ↓ Down) without moving anything; **Keep this layout** moves those cards to match (undoable). **Outline** lists the board: slides and groups hold their cards, connected ideas sit under the idea they come from; type to edit, Enter adds a card, collapse branches, ↗ shows a card on the board.
