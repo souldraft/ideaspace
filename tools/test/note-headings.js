@@ -19,7 +19,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const h = document.querySelector(`.card[data-id="${__a}"] .nhead`); const hidden = getComputedStyle(h).display === 'none';
     select(__a); const shown = getComputedStyle(h).display !== 'none'; select(null); return hidden && shown;
   }));
-  await check('A note with a heading shows it in bold above the text', () => p.evaluate(() => { const h = document.querySelector(`.card[data-id="${__b}"] .nhead`); return h.value === 'Research' && getComputedStyle(h).display !== 'none' && +getComputedStyle(h).fontWeight >= 700; }));
+  await check('A note with a heading shows it in bold above the text', () => p.evaluate(() => { const h = document.querySelector(`.card[data-id="${__b}"] .nhead`); return h.value === 'Research' && getComputedStyle(h).display !== 'none' && (+getComputedStyle(h).fontWeight >= 700 || /Instrument Serif/.test(getComputedStyle(h).fontFamily)); })); // bold, or the serif title face (slice 4A skin)
   await shot('headings-board.png');
   await check('Typing a heading saves it; Enter moves to the text', async () => {
     await p.evaluate(() => select(__a)); await p.click(`.card[data-id="${await p.evaluate(() => __a)}"] .nhead`);
@@ -42,7 +42,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   });
   await check('Slide thumbnails / pictures keep the heading text', () => p.evaluate(() => { const cl = liteClone(); const i = cl.querySelector(`.card[data-id="${__b}"] .nhead`); return i && i.textContent === 'Research'; }));
   await check('Share link and board file keep the heading', () => p.evaluate(() => sanitizeCard(S.cards[__b]).title === 'Research' && boardFilePayload(cur).cards.find(c => c.id === __b).title === 'Research'));
-  await check('Dark mode: heading readable on the paper note', async () => { await p.evaluate(() => toggleTheme(true)); await sleep(150); await shot('headings-dark.png'); const col = await p.evaluate(() => getComputedStyle(document.querySelector(`.card[data-id="${__b}"] .nhead`)).color); await p.evaluate(() => toggleTheme(false)); return col === 'rgb(36, 34, 31)'; });
+  await check('Dark mode: heading readable on the paper note', async () => { await p.evaluate(() => toggleTheme(true)); await sleep(150); await shot('headings-dark.png'); const col = await p.evaluate(() => getComputedStyle(document.querySelector(`.card[data-id="${__b}"] .nhead`)).color); await p.evaluate(() => toggleTheme(false)); return col === 'rgb(36, 34, 31)' || col === 'rgb(20, 17, 15)'; }); // old ink, or the skin's ink #14110F
   await check('Link card: heading line appears when selected, typing saves it', async () => {
     const id = await p.evaluate(() => { const l = makeCard('link', cur, { x: 420, y: 520, w: 300, url: 'https://example.com/', title: 'Example site' }); save(); render(); select(l.id); window.__l = l.id; return l.id; });
     await sleep(150);

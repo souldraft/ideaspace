@@ -82,7 +82,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const pg = await p.evaluate(() => pageMode && !slidesOpen && document.querySelectorAll('#pageView .pblock').length > 0 && currentView() === 'page');
     await p.click('#viewSwitch [data-view="board"]'); await sleep(400);
     const bd = await p.evaluate(() => !pageMode && !slidesOpen && !altMode && currentView() === 'board');
-    return s && pg && bd;
+    if (!(s && pg && bd)) throw new Error(JSON.stringify({ s, pg, bd, st: await p.evaluate(() => [slidesOpen, pageMode, altMode, currentView(), document.elementFromPoint(...(r => [r.x + r.width / 2, r.y + r.height / 2])(document.querySelector('#viewSwitch [data-view=page]').getBoundingClientRect())).outerHTML.slice(0, 80)]) }));
+    return true;
   });
   await check('Undo in the Outline undoes the last edit there', async () => {
     await p.evaluate(() => setView('outline')); await sleep(600);
