@@ -72,6 +72,7 @@ async function renderTool() {
 
 function renderToolDoc(wrap, info, d) {
   if (tool === 'slides' && typeof renderDeck === 'function' && SLIDES_TOOL) return renderDeck(wrap, d);
+  if (tool === 'outline' && typeof renderOutlineDoc === 'function') return renderOutlineDoc(wrap, d);
   const title = h('input', { class: 'tvdoctitle', value: d.title || '', placeholder: 'Untitled', maxLength: 200, 'aria-label': 'Title' });
   let t = 0; title.addEventListener('input', () => { clearTimeout(t); t = setTimeout(async () => { const n = await toolStore().putToolDoc(info.store, { ...d, title: title.value }); if (n) Object.assign(d, n); }, 400); });
   title.addEventListener('keydown', e => { if (e.key === 'Enter') title.blur(); });

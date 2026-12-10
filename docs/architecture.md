@@ -556,3 +556,8 @@ Afterwards the remaining phases (generate from text, CLI + MCP, mood modes, coll
 - `board.js toolbar()` adds Send to Slides (groups) and the backlink chip; the multi-select bar adds Send to Slides. `moveSelect` lists groups and slides separately.
 - Tests: `tools/test/send.js` (9).
 
+## Step 2.6 notes (Outline tool)
+- `app/js/outline.js` edits outline docs (`{items:[{id,text,depth,kind,done?,due?,tags?}]}`) through `putToolDoc('outlines')`. Depth is clamped to at most the line above + 1 (`olFix`). Undo/redo is per open outline; collapsed points live in localStorage `ideaspace.ol.closed.<id>`.
+- Send to Slides from a point stores an outline snapshot (`{type:'outline', content:{title, items}}`) on the slide item. Its `srcRev` is a hash of the snapshot (`olRev`), so "Source changed" compares exactly rather than by rev. Link: `outline/<doc>/<item> → slides/<deck>/<item>`, mode `send`.
+- Make an Outline from this board uses `layout/tree.js outlineTree` on the board model and records `board → outline` links with mode `copy`. The board is read, never written.
+- The board's own Outline view code is still in views.js (reachable from code only) until Map and Page land, then the board-views code goes.

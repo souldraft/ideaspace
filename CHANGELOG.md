@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — step 2.6: the Outline tool (branch feature/core-model)
+- **Outline** in the top bar now opens a real outline editor. Type a line, **Enter** for the next, **Tab** / **Shift+Tab** to nest or lift it, **Backspace** at the start to join it to the line above. Enter in the middle of a line splits it.
+- Start a line with **[ ]** for a to-do (Ctrl+Enter ticks it), **#** for a heading, **-** for a plain line. Words like **#travel** show as tags. Each line's ⋯ menu sets the kind, a due date, sends it to Slides or deletes it (with Undo).
+- Collapse a point to hide the lines under it (it shows how many). **Alt+Shift+↑/↓** moves a point with everything under it. Ctrl+Z / Ctrl+Y undo and redo. Saved as you type.
+- **🎞 Send to Slides** from a point: the point and the lines under it become a slide. Edit them later and the slide says **Source changed**; **Update from source** takes the new lines, **Open in Outline** jumps back. A point that is on a slide shows **🎞 In 1 deck**.
+- On a board, **⋯ → Make an Outline from this board** makes a new outline from the cards: connected ideas nest under each other, groups become headings, to-do lists become to-dos. The board is not changed. (This replaces the board's Outline view.)
+
 ## Unreleased — step 2.5: Send to Slides and backlinks (branch feature/core-model)
 - **🎞 Send to Slides** on a group's toolbar, and on the bar that appears when several cards are selected: the cards become one new slide at the end of a deck — this board's deck is picked for you, or make a new one. Their layout is kept, scaled to the slide. The board itself doesn't change.
 - A card that is on a slide shows **🎞 In 1 deck** on its toolbar; click it to see which decks and slides, and open one there. Removing the item, detaching it, deleting the slide or moving the deck to the Trash takes it off the list.

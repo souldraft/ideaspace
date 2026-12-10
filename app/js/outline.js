@@ -1,0 +1,217 @@
+// Ideaspace — the Outline tool (step 2.6): drafts, schedules, to-dos and notes as a flat list of lines with a depth.
+// Keys from the parked outline view: Enter, Tab / Shift+Tab, "[ ] " for a to-do, #word tags. Points can be sent to
+// Slides (a slide item that refers to the point and the lines under it, with a stored copy).
+// Loaded as a classic script after slides.js. Text only ever goes into textContent / values.
+const OL = { doc: null, undo: [], redo: [], saveT: 0, root: null, typingT: 0, focusId: null, focusAt: null };
+const olClosedKey = id => 'ideaspace.ol.closed.' + id;
+const olClosed = () => { try { return new Set(JSON.parse(localStorage.getItem(olClosedKey(OL.doc.id)) || '[]')); } catch { return new Set(); } };
+const olSetClosed = s => { try { localStorage.setItem(olClosedKey(OL.doc.id), JSON.stringify([...s])); } catch {} };
+const olTags = text => [...new Set((String(text).match(/(^|\s)#([\p{L}\p{N}_-]{1,40})/gu) || []).map(t => t.trim().slice(1).toLowerCase()))].slice(0, 20);
+/** The point at i and every line under it (deeper, until the next line at its depth or above). */
+function olSubtree(items, i) { const d = items[i].depth; let j = i + 1; while (j < items.length && items[j].depth > d) j++; return [i, j]; }
+const olHasKids = (items, i) => i + 1 < items.length && items[i + 1].depth > items[i].depth;
+
+async function renderOutlineDoc(wrap, d) {
+  if (!OL.doc || OL.doc.id !== d.id) { OL.undo = []; OL.redo = []; }
+  OL.doc = structuredClone(d); OL.root = wrap;
+  wrap.classList.add('olwrap');
+  if (SLIDES_TOOL) await refreshBacklinks();
+  drawOutline();
+  const first = wrap.querySelector('.oltext');
+  if (OL.focusId) olFocus(OL.focusId, OL.focusAt); else if (!d.title) wrap.querySelector('.oldoctitle').focus(); else if (first) first.focus();
+}
+function drawOutline() {
+  const wrap = OL.root, doc = OL.doc; if (!wrap || !doc) return;
+  const keep = $('#toolView').scrollTop;
+  wrap.innerHTML = '';
+  const title = h('input', { class: 'tvdoctitle oldoctitle', value: doc.title || '', placeholder: 'Untitled outline', maxLength: 200, 'aria-label': 'Outline title' });
+  title.addEventListener('focus', () => olPush()); title.addEventListener('input', () => { doc.title = title.value; olQueue(); });
+  title.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); if (!doc.items.length) olInsert(0, { depth: 0 }); else olFocus(doc.items[0].id, 0); } });
+  const done = doc.items.filter(i => i.kind === 'todo'), nDone = done.filter(i => i.done).length;
+  wrap.append(h('button', { class: 'tvback', type: 'button', onclick: () => olLeave() }, '← All outlines'), title,
+    h('p', { class: 'tvblurb olkeys' }, `${plural(doc.items.length, 'line')}${done.length ? ` · ${nDone} of ${done.length} done` : ''} · Enter new line · Tab / Shift+Tab indent · “[ ] ” to-do · “# ” heading · #word tag · Alt+Shift+↑↓ move`));
+  const closed = olClosed(), list = h('div', { class: 'ollist', role: 'tree', 'aria-label': doc.title || 'Outline' });
+  let hideBelow = Infinity;
+  doc.items.forEach((it, i) => {
+    if (it.depth > hideBelow) return; hideBelow = Infinity;
+    const kids = olHasKids(doc.items, i), isClosed = kids && closed.has(it.id);
+    if (isClosed) hideBelow = it.depth;
+    list.append(olRow(it, i, kids, isClosed));
+  });
+  if (!doc.items.length) list.append(h('p', { class: 'tvblurb' }, 'Empty. Press Enter in the title, or the button below, to start writing.'));
+  wrap.append(list, h('button', { class: 'btn', type: 'button', style: 'margin-top:16px', onclick: () => olInsert(doc.items.length, { depth: 0 }) }, '＋ New line'));
+  $('#toolView').scrollTop = keep;
+}
+function olRow(it, i, kids, isClosed) {
+  const doc = OL.doc;
+  const ta = h('textarea', { class: 'oltext', rows: 1, 'aria-label': it.kind === 'todo' ? 'To-do' : it.kind === 'heading' ? 'Heading' : 'Line', placeholder: i === 0 && doc.items.length === 1 ? 'Start writing…' : '' });
+  ta.value = it.text || '';
+  const grow = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+  requestAnimationFrame(grow);
+  ta.addEventListener('input', () => {
+    const m = /^(\[( |x|X)?\]|#|-) /.exec(ta.value);
+    if (m && it.kind === 'text') { olPush(); ta.value = ta.value.slice(m[0].length); if (m[1] === '#') it.kind = 'heading'; else if (m[1] !== '-') { it.kind = 'todo'; it.done = !!(m[2] && m[2].trim()); } it.text = ta.value; olQueue(); OL.focusId = it.id; OL.focusAt = 0; return drawOutline(), olFocus(it.id, 0); }
+    if (!OL.typingT) olPush(); clearTimeout(OL.typingT); OL.typingT = setTimeout(() => { OL.typingT = 0; }, 800);
+    it.text = ta.value; const t = olTags(it.text); if (t.length) it.tags = t; else delete it.tags;
+    grow(); olQueue();
+  });
+  ta.addEventListener('keydown', e => olKey(e, it, ta));
+  ta.addEventListener('focus', () => { OL.focusId = it.id; });
+  const marker = it.kind === 'todo'
+    ? h('input', { type: 'checkbox', class: 'olcheck', checked: !!it.done, 'aria-label': 'Done', onchange: e => olChange(() => { it.done = e.target.checked; }) })
+    : h('span', { class: 'olbullet', 'aria-hidden': 'true' }, it.kind === 'heading' ? '' : '•');
+  const uses = SLIDES_TOOL ? backlinkChip(it.id) : null;
+  const row = h('div', { class: 'olrow ol-' + it.kind + (it.done ? ' done' : ''), role: 'treeitem', 'aria-level': it.depth + 1, 'data-id': it.id, style: `--d:${it.depth}` },
+    kids ? h('button', { class: 'oltog', type: 'button', 'aria-expanded': String(!isClosed), title: isClosed ? 'Show the lines under it' : 'Hide the lines under it', onclick: () => { const s = olClosed(); isClosed ? s.delete(it.id) : s.add(it.id); olSetClosed(s); drawOutline(); } }, isClosed ? '▸' : '▾') : h('span', { class: 'oltog' }),
+    marker, ta,
+    it.due ? h('span', { class: 'oldue', title: 'Due' }, new Date(it.due + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })) : null,
+    ...(it.tags || []).slice(0, 4).map(t => h('span', { class: 'otag' }, '#' + t)),
+    isClosed ? h('span', { class: 'ocount' }, String(olSubtree(doc.items, i)[1] - i - 1)) : null,
+    uses,
+    h('button', { class: 'olmore', type: 'button', title: 'More', 'aria-label': 'More for this line', onclick: e => olMenu(it, e.currentTarget) }, '⋯'));
+  return row;
+}
+function olFocus(id, at) {
+  const ta = OL.root && OL.root.querySelector(`.olrow[data-id="${CSS.escape(id)}"] .oltext`); if (!ta) return;
+  ta.focus(); const p = at == null ? ta.value.length : Math.min(at, ta.value.length); ta.setSelectionRange(p, p); OL.focusAt = null;
+}
+const olIdx = it => OL.doc.items.indexOf(it);
+function olKey(e, it, ta) {
+  const items = OL.doc.items, i = olIdx(it), mod = e.ctrlKey || e.metaKey, k = (e.key || '').toLowerCase();
+  if (mod && (k === 'z' || k === 'y')) { e.preventDefault(); return olHistory(k === 'y' || e.shiftKey ? 'redo' : 'undo'); }
+  if (e.isComposing) return;
+  if (e.key === 'Enter' && mod && it.kind === 'todo') { e.preventDefault(); return olChange(() => { it.done = !it.done; }, it.id); }
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    const at = ta.selectionStart, before = ta.value.slice(0, at), after = ta.value.slice(ta.selectionEnd);
+    const closed = olClosed(), kidsOpen = olHasKids(items, i) && !closed.has(it.id);
+    olPush(); it.text = before;
+    const pos = kidsOpen ? i + 1 : olSubtree(items, i)[1];
+    return olInsert(pos, { depth: kidsOpen ? it.depth + 1 : it.depth, kind: it.kind === 'todo' ? 'todo' : 'text', text: after }, true);
+  }
+  if (e.key === 'Tab') { e.preventDefault(); return olIndent(it, e.shiftKey ? -1 : 1); }
+  if (e.key === 'Backspace' && ta.selectionStart === 0 && ta.selectionEnd === 0) {
+    if (it.kind !== 'text') { e.preventDefault(); return olChange(() => { it.kind = 'text'; delete it.done; }, it.id, 0); }
+    if (it.depth > 0 && !ta.value) { e.preventDefault(); return olIndent(it, -1); }
+    if (i > 0) { e.preventDefault(); const prev = items[i - 1], at = (prev.text || '').length;
+      return olChange(() => { prev.text = (prev.text || '') + ta.value; items.splice(i, 1); for (let j = i; j < items.length && items[j].depth > it.depth; j++) items[j].depth--; olFix(); }, prev.id, at); }
+  }
+  if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); return olMove(it, e.key === 'ArrowUp' ? -1 : 1); }
+  const rows = [...OL.root.querySelectorAll('.oltext')], r = rows.indexOf(ta);
+  if (e.key === 'ArrowDown' && ta.selectionStart === ta.value.length && rows[r + 1]) { e.preventDefault(); rows[r + 1].focus(); rows[r + 1].setSelectionRange(0, 0); }
+  if (e.key === 'ArrowUp' && ta.selectionStart === 0) { e.preventDefault(); if (rows[r - 1]) { rows[r - 1].focus(); const n = rows[r - 1].value.length; rows[r - 1].setSelectionRange(n, n); } else OL.root.querySelector('.oldoctitle').focus(); }
+  if (e.key === 'Escape') { e.preventDefault(); ta.blur(); }
+}
+/** Keep the tree well formed: each line at most one deeper than the line above. */
+function olFix() { let prev = -1; for (const x of OL.doc.items) { x.depth = Math.max(0, Math.min(x.depth, prev + 1)); prev = x.depth; } }
+function olInsert(pos, { depth = 0, kind = 'text', text = '' } = {}, pushed = false) {
+  if (!pushed) olPush();
+  const it = { id: uid(), text, depth, kind }; if (kind === 'todo') it.done = false;
+  OL.doc.items.splice(pos, 0, it); olFix(); olQueue(); drawOutline(); olFocus(it.id, 0);
+}
+function olIndent(it, dir) {
+  const items = OL.doc.items, i = olIdx(it), [a, b] = olSubtree(items, i);
+  if (dir > 0 && (i === 0 || items[i - 1].depth < it.depth)) return; // nothing above at this depth to nest under
+  if (dir < 0 && it.depth === 0) return;
+  const at = (OL.root.querySelector(`.olrow[data-id="${CSS.escape(it.id)}"] .oltext`) || {}).selectionStart;
+  olChange(() => { for (let j = a; j < b; j++) items[j].depth += dir; olFix(); }, it.id, at);
+}
+function olMove(it, dir) {
+  const items = OL.doc.items, i = olIdx(it), [a, b] = olSubtree(items, i);
+  if (dir < 0) { let p = a - 1; while (p >= 0 && items[p].depth > it.depth) p--; if (p < 0 || items[p].depth < it.depth) return;
+    olChange(() => { const block = items.splice(a, b - a); items.splice(p, 0, ...block); }, it.id); }
+  else { if (b >= items.length || items[b].depth < it.depth) return; const [, nb] = olSubtree(items, b);
+    olChange(() => { const block = items.splice(a, b - a); items.splice(nb - (b - a), 0, ...block); }, it.id); }
+}
+function olMenu(it, anchor) {
+  const kinds = [['text', '• Line'], ['todo', '☐ To-do'], ['heading', 'H Heading']];
+  const due = h('input', { type: 'date', class: 'inp', value: it.due || '', 'aria-label': 'Due date' });
+  due.addEventListener('change', () => { pop.remove(); olChange(() => { if (due.value) it.due = due.value; else delete it.due; }, it.id); });
+  const pop = popover(anchor, h('div', { class: 'menu olmenu', role: 'menu' },
+    ...kinds.map(([k, l]) => h('button', { class: 'mitem' + (it.kind === k ? ' on' : ''), role: 'menuitemradio', 'aria-checked': String(it.kind === k), onclick: () => { pop.remove(); olChange(() => { it.kind = k; if (k === 'todo') it.done = !!it.done; else delete it.done; }, it.id); } }, l)),
+    h('label', { class: 'dklab', style: 'padding:6px 12px' }, 'Due', due),
+    SLIDES_TOOL ? h('button', { class: 'mitem', role: 'menuitem', onclick: () => { pop.remove(); olOpenSend(it); } }, '🎞 Send to Slides') : null,
+    h('button', { class: 'mitem', role: 'menuitem', onclick: () => { pop.remove(); const items = OL.doc.items, [a, b] = olSubtree(items, olIdx(it)); olChange(() => { items.splice(a, b - a); olFix(); }); toast(b - a > 1 ? `${b - a} lines deleted` : 'Line deleted', 'Undo', () => olHistory('undo'), 8000); } }, '🗑 Delete (with the lines under it)')));
+  const f = pop.querySelector('.mitem'); f && f.focus();
+}
+
+/* --- undo, saving --- */
+function olPush() { OL.undo.push(JSON.stringify(OL.doc)); if (OL.undo.length > 120) OL.undo.shift(); OL.redo.length = 0; }
+function olChange(fn, focusId, at) { olPush(); fn(); olQueue(); drawOutline(); if (focusId) olFocus(focusId, at); }
+function olQueue() { clearTimeout(OL.saveT); OL.saveT = setTimeout(olSave, 400); }
+async function olSave() {
+  clearTimeout(OL.saveT); OL.saveT = 0; const st = store.v2; if (!st || !OL.doc) return;
+  const n = await st.putToolDoc('outlines', OL.doc); if (!n) return toast('This outline could not be saved.');
+  OL.doc.rev = n.rev; OL.doc.updatedAt = n.updatedAt;
+}
+function olHistory(which) {
+  const from = which === 'undo' ? OL.undo : OL.redo, to = which === 'undo' ? OL.redo : OL.undo, prev = from.pop(); if (!prev) return;
+  clearTimeout(OL.typingT); OL.typingT = 0;
+  to.push(JSON.stringify(OL.doc)); OL.doc = JSON.parse(prev); olQueue(); const f = OL.focusId; drawOutline(); if (f) olFocus(f);
+}
+async function olLeave() { if (OL.saveT) await olSave(); OL.root = null; OL.focusId = null; toolDocOpen = null; renderTool(); }
+
+/* --- Send to Slides: a point and the lines under it become one slide item (a copy that remembers its source) --- */
+/** What a slide keeps of a point: its lines (depth made relative), drawn by the Slides tool. */
+function olSnapshot(doc, itemId) {
+  const items = doc.items, i = items.findIndex(x => x.id === itemId); if (i < 0) return null;
+  const [a, b] = olSubtree(items, i), d0 = items[i].depth;
+  const lines = items.slice(a, b).slice(0, 40).map(x => { const o = { text: x.text || '', depth: x.depth - d0, kind: x.kind }; if (x.kind === 'todo') o.done = !!x.done; return o; });
+  return { type: 'outline', w: 760, h: Math.min(500, 40 + lines.length * 34), content: { title: doc.title || '', items: lines } };
+}
+/** A number that changes when the point or a line under it changes (the slide item's srcRev for outline sources). */
+function olRev(snap) { const s = JSON.stringify(snap ? snap.content.items : null); let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x; }
+async function olOpenSend(it) {
+  const st = store.v2; if (!st) return;
+  if (OL.saveT) await olSave();
+  const decks = (await st.toolDocs('decks')).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const pick = h('select', { class: 'inp', 'aria-label': 'Deck' }, h('option', { value: '' }, '＋ A new deck'), ...decks.map((d, i) => h('option', { value: d.id, selected: i === 0 }, `${d.title || 'Untitled deck'} (${plural(d.slides.length, 'slide')})`)));
+  const newName = h('input', { class: 'inp', value: `${OL.doc.title || 'Outline'} — slides`, maxLength: 200, 'aria-label': 'Name of the new deck' });
+  const nameRow = h('label', { class: 'dklab' }, 'New deck name', newName); nameRow.hidden = !!pick.value;
+  pick.addEventListener('change', () => { nameRow.hidden = !!pick.value; });
+  const title = h('input', { class: 'inp', value: (it.text || '').slice(0, 200), maxLength: 200, 'aria-label': 'Slide title' });
+  const n = olSubtree(OL.doc.items, olIdx(it)); const go = h('button', { class: 'btn pri', type: 'button' }, '🎞 Send');
+  const close = modal('Send to Slides', h('div', { class: 'sendbox' },
+    h('p', { style: 'margin-top:0' }, `This point${n[1] - n[0] > 1 ? ` and the ${plural(n[1] - n[0] - 1, 'line')} under it` : ''} become one new slide at the end of the deck. The slide keeps a copy: when you change these lines, it says “Source changed” until you update it.`),
+    h('label', { class: 'dklab' }, 'Deck', pick), nameRow, h('label', { class: 'dklab' }, 'Slide title', title)),
+    [h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go]);
+  go.onclick = async () => { go.disabled = true; const r = await olSendToSlides(it.id, { deckId: pick.value, deckTitle: newName.value, title: title.value }); close();
+    if (r) { drawOutline(); toast(`Sent to “${r.deck.title || 'Untitled deck'}” as slide ${r.index + 1}`, 'Open', () => openDeckAt(r.deck.id, r.index), 8000); } };
+  setTimeout(() => go.focus(), 0);
+}
+async function olSendToSlides(itemId, { deckId = '', deckTitle = '', title = '' } = {}) {
+  const st = store.v2, snap = olSnapshot(OL.doc, itemId); if (!st || !snap) return null;
+  let deck = deckId ? await st.toolDoc('decks', deckId) : null;
+  if (!deck || deck.deletedAt) deck = { id: uid(), title: deckTitle || `${OL.doc.title || 'Outline'} — slides`, spaceId: null, tags: [], size: '16:9', frozen: false, slides: [] };
+  const [CW, CH] = DECK_PX[deck.size] || DECK_PX['16:9'], w = Math.min(snap.w, CW - 120), hh = Math.min(snap.h, CH - 120), now = Date.now(), iid = uid();
+  const item = { id: iid, x: Math.round((CW - w) / 2), y: Math.round((CH - hh) / 2), w, h: hh, ref: { tool: 'outline', doc: OL.doc.id, part: itemId, snapshot: snap, srcRev: olRev(snap), takenAt: now } };
+  deck.slides = [...deck.slides, { id: uid(), title: title.slice(0, 200), items: [item] }];
+  const saved = await st.putToolDoc('decks', deck); if (!saved) { toast('The slide could not be made.'); return null; }
+  await st.putLink({ id: 'ln-' + uid(), from: { tool: 'outline', doc: OL.doc.id, part: itemId }, to: { tool: 'slides', doc: saved.id, part: iid }, mode: 'send', at: now });
+  await refreshBacklinks();
+  return { deck: saved, index: saved.slides.length - 1 };
+}
+
+/* --- Make an Outline from a board (a copy; each line remembers its card) --- */
+async function outlineFromBoard() {
+  const st = store.v2; if (!st) return;
+  await saveNow(); await saveChain;
+  const { nodes, edges } = await boardModel(), T = store.v2api.tree, tree = T.outlineTree(nodes, edges, sizeOnBoard);
+  const items = [], from = [];
+  const walk = (id, depth) => {
+    const c = S.cards[id]; if (!c || depth > 12) return;
+    const text = c.type === 'board' ? boardTitle(c.id) : String(c[outlineKey(c)] || c.text || c.url || '').split('\n')[0].slice(0, 2000);
+    const it = { id: uid(), text, depth, kind: c.type === 'frame' ? 'heading' : 'text' }; items.push(it); from.push([c.id, it.id]);
+    if (c.type === 'todo') (c.items || []).forEach(x => items.push({ id: uid(), text: x.t || '', depth: depth + 1, kind: 'todo', done: !!x.d }));
+    (tree.children.get(id) || []).forEach(k => walk(k, depth + 1));
+  };
+  tree.roots.forEach(id => walk(id, 0));
+  const d = await st.putToolDoc('outlines', { id: uid(), title: boardTitle(cur), spaceId: null, tags: [], items });
+  if (!d) return toast('The outline could not be made.');
+  const now = Date.now();
+  for (const [cid, iid] of from) await st.putLink({ id: 'ln-' + uid(), from: { tool: 'board', doc: cur, part: cid }, to: { tool: 'outline', doc: d.id, part: iid }, mode: 'copy', at: now });
+  await setTool('outline'); toolDocOpen = d.id; await renderTool();
+  toast(`Made an outline from “${boardTitle(cur)}” — the board is unchanged.`);
+}
+
+$('#makeOutlineBtn').addEventListener('click', () => { $('#moreMenu').hidden = true; if (!store.v2) return toast('Outlines aren’t available here yet.'); outlineFromBoard(); });

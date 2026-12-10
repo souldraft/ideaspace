@@ -25,7 +25,7 @@ const saveNowP = async p => { await p.evaluate(async () => { saveNow(); await sa
     await saveNow(); location.hash = 'b=mm'; await new Promise(r => setTimeout(r, 500));
   });
 
-  await check('The board views are in ⋯ → This board as: Map, Outline, Page, Slides panel', async () => (await p.evaluate(() => [...document.querySelectorAll('#moreMenu [data-view]')].map(b => b.dataset.view).join(' · '))) === 'map · outline · page · slides');
+  await check('The board views are in ⋯ → This board as: Map, Page, Slides panel; plus Make an Outline from this board', async () => (await p.evaluate(() => [...document.querySelectorAll('#moreMenu [data-view]')].map(b => b.dataset.view).join(' · ') + (document.querySelector('#moreMenu #makeOutlineBtn') ? ' +outline' : ''))) === 'map · page · slides +outline');
   await check('Map shows the connected ideas as a tree, and leaves the board as it was', async () => {
     const before = await p.evaluate(() => JSON.stringify(Object.values(S.cards).map(c => [c.id, c.x, c.y])));
     await p.evaluate(() => setView('map')); await sleep(700); await shot('view-map.png');
@@ -106,8 +106,8 @@ const saveNowP = async p => { await p.evaluate(async () => { saveNow(); await sa
     if (!(r.fits && r.rows > 5 && r.scroll)) throw new Error(JSON.stringify(r)); return true;
   });
   await check('Keyboard: the board views can be reached in the ⋯ menu and pressed with Enter', async () => {
-    await p.evaluate(() => { $('#moreBtn').click(); }); await p.focus('#moreMenu [data-view="outline"]'); await p.keyboard.press('Enter'); await sleep(600);
-    const ok = await p.evaluate(() => currentView() === 'outline');
+    await p.evaluate(() => { $('#moreBtn').click(); }); await p.focus('#moreMenu [data-view="map"]'); await p.keyboard.press('Enter'); await sleep(600);
+    const ok = await p.evaluate(() => currentView() === 'map');
     await p.evaluate(() => setView('board')); return ok;
   });
   await check('Map: Flow layout shows every line, loops included, with arrows', async () => {
