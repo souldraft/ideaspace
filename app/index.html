@@ -480,6 +480,13 @@ body.dark .fmh span,body.dark .fmh p,body.dark .fmi span,body.dark .fmnote,body.
 body.dark .card.note .nhead{color:#24221f}
 .pnhead{display:block;width:100%;border:none;background:none;outline:none;font:inherit;font-weight:700;font-size:18px;padding:2px 0 4px;color:inherit}
 .pnhead:placeholder-shown{opacity:.5}
+
+.card .chead{display:block;width:100%;border:none;background:none;outline:none;padding:12px 16px 8px;margin:0;font:inherit;font-weight:700;font-size:17px;line-height:1.3;color:inherit;box-sizing:border-box}
+.card .chead::placeholder{color:rgba(0,0,0,.28);font-weight:600}
+.card .chead:placeholder-shown{display:none}
+.card.sel .chead:placeholder-shown,.card:focus-within .chead:placeholder-shown{display:block}
+.card .chead:focus-visible{box-shadow:inset 0 -2px 0 var(--accent)}
+body.dark .card .chead::placeholder{color:rgba(255,255,255,.35)}
 </style>
 </head>
 <body>
@@ -722,10 +729,10 @@ function boardTree(exclude, root = curSpace) {
 }
 function label(c) {
   if (c.type === 'note') return (c.title || c.text || 'Empty note').split('\n')[0].slice(0, 80);
-  if (c.type === 'link') return c.title || c.url;
+  if (c.type === 'link') return (c.heading ? c.heading + ' · ' : '') + (c.title || c.url);
   if (c.type === 'todo') return c.title || 'To-do list';
   if (c.type === 'board') return c.title || 'Untitled board';
-  if (c.type === 'image') return c.text || 'Image';
+  if (c.type === 'image') return c.heading || c.text || 'Image';
   if (c.type === 'shape') return (c.text || c.kind).split('\n')[0].slice(0, 80);
   if (c.type === 'frame') return c.title || 'Frame';
   if (c.type === 'draw') return 'Drawing';
@@ -1023,6 +1030,14 @@ function connToolbar(k, mid) {
   return tb;
 }
 
+// A heading line for link and picture cards (notes keep theirs in c.title, links use c.title for the page title)
+function cardHeading(c) {
+  const hd = h('input', { class: 'nhead chead', placeholder: 'Heading', value: c.heading || '', maxLength: 140, 'aria-label': 'Card heading', spellcheck: true });
+  hd.setAttribute('value', c.heading || '');
+  hd.addEventListener('input', () => { c.heading = hd.value; hd.setAttribute('value', hd.value); save(); queueDraw(); });
+  hd.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); hd.blur(); } else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); hd.blur(); addChild(c.id); } });
+  return hd;
+}
 function cardEl(c) {
   const el = h('div', { class: 'card ' + c.type + (selected === c.id ? ' sel' : ''), dataset: { id: c.id, type: c.type, kind: c.kind || '' }, style: `left:${c.x}px;top:${c.y}px;width:${c.w}px;z-index:${c.type === 'frame' ? 0 : (c.z || 1)}` });
   const ta = (key, ph) => {
@@ -1048,6 +1063,7 @@ function cardEl(c) {
     mdUp(); t.addEventListener('input', mdUp);
   } else if (c.type === 'link') {
     const host = hostOf(c.url), url = safeUrl(c.url);
+    el.append(cardHeading(c));
     if (ytId(c.url)) el.append(ytBox(ytId(c.url)));
     else if (safeUrl(c.img) || /^data:image\//.test(c.img || '')) el.append(h('img', { class: 'lk-img', src: c.img, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload: sizeCanvas, onerror() { this.remove(); sizeCanvas(); } }));
     else if (PV_BUSY.has(c.id)) el.append(h('div', { class: 'lk-wait' }, 'Getting a preview…'));
@@ -1083,7 +1099,7 @@ function cardEl(c) {
     title.addEventListener('keydown', e => { if (e.key === 'Enter') title.blur(); });
     el.append(h('div', { class: 'tile', style: `background:${c.color}`, title: 'Open board' }, c.icon), title, h('div', { class: 'meta' }, countText(c.id)));
   } else if (c.type === 'image') {
-    el.append(h('div', { class: 'img' }, h('img', { src: c.src, alt: '', draggable: false, onload: sizeCanvas }), ta('text', 'Add a caption…')));
+    el.append(cardHeading(c), h('div', { class: 'img' }, h('img', { src: c.src, alt: '', draggable: false, onload: sizeCanvas }), ta('text', 'Add a caption…')));
   } else if (c.type === 'shape') {
     if (c.kind !== 'text') { el.style.height = c.h + 'px'; el.append(shapeSvg(c)); }
     const t = ta('text', c.kind === 'text' ? 'Type here' : '');
@@ -1129,7 +1145,7 @@ function select(id) {
   const prev = selected; selected = id;
   [prev, id].forEach(x => { if (!x) return; const el = canvas().querySelector(`.card[data-id="${x}"]`); if (!el) return; el.classList.toggle('sel', x === id); const tb = el.querySelector('.ctb'); tb && tb.remove(); if (x === id) el.append(toolbar(S.cards[x])); });
   renderStyle();
-  if ([prev, id].some(x => x && S.cards[x] && S.cards[x].type === 'note')) queueDraw();
+  if ([prev, id].some(x => x && S.cards[x] && ['note', 'link', 'image'].includes(S.cards[x].type))) queueDraw();
 }
 function toolbar(c) {
   const tb = h('div', { class: 'ctb' });
@@ -1553,7 +1569,7 @@ function canvasPos(e) { const r = canvas().getBoundingClientRect(); return { x: 
 function runSearch() {
   const q = $('#q').value.trim().toLowerCase(), box = $('#results');
   if (!q) { box.hidden = true; return; }
-  const hits = Object.values(S.cards).filter(c => alive(c)).filter(c => [c.text, c.title, c.url, c.desc, ...(c.items || []).map(i => i.t)].some(v => v && String(v).toLowerCase().includes(q))).slice(0, 40);
+  const hits = Object.values(S.cards).filter(c => alive(c)).filter(c => [c.heading, c.text, c.title, c.url, c.desc, ...(c.items || []).map(i => i.t)].some(v => v && String(v).toLowerCase().includes(q))).slice(0, 40);
   box.innerHTML = '';
   if (!hits.length) box.append(h('div', { class: 'res' }, h('span', { class: 'rp' }, 'No matches')));
   hits.forEach(c => box.append(h('div', { class: 'res', onclick: () => goToCard(c) }, h('span', {}, ICON_OF[c.type]), h('div', { style: 'min-width:0' }, h('div', { class: 'rt' }, label(c)), h('div', { class: 'rp' }, path(c.board).map(boardTitle).join(' › '))))));
@@ -2466,6 +2482,7 @@ function docBlocks(boardId, withSubs, depth = 0, seen = new Set()) {
     else if (c.type === 'todo') { b.head = c.title || 'To-do list'; b.items = (c.items || []).filter(i => (i.t || '').trim()); b.titled = true; }
     else if (c.type === 'image') { b.head = (c.text || '').trim(); b.img = c.src; }
     else if (c.type === 'board') { const n = children(c.id).filter(x => x.type !== 'draw').length; b.head = (c.icon ? c.icon + ' ' : '📁 ') + (c.title || 'Untitled board'); b.n = n; if (withSubs && n) later.push(c); }
+    if ((c.type === 'link' || c.type === 'image') && (c.heading || '').trim()) b.kicker = c.heading.trim();
     return b;
   };
   const emit = (id, lvl, via) => {
@@ -2494,11 +2511,13 @@ function toMarkdown(blocks) {
     if (b.h) return L.push('', '#'.repeat(b.h) + ' ' + md(b.text), '');
     let head = b.card === 'link' ? `[${md(b.head)}](${b.url})` : b.card === 'image' ? (/^https?:/.test(b.img) ? `![${md(b.head)}](${b.img})` : `*(picture${b.head ? ': ' + md(b.head) : ''})*`) : md(b.head);
     if (b.card === 'board') head = `${md(b.head)} — ${b.n ? plural(b.n, 'card') : 'empty'}`;
+    if (b.kicker && b.lvl) head = `**${md(b.kicker)}** — ` + head;
     if (b.via) head = `*${md(b.via)}:* ` + head;
     const extra = [];
     if (b.desc) extra.push('*' + md(b.desc.replace(/\n/g, ' ')) + '*  ');
     if (b.rest) extra.push(...md(b.rest).split('\n').map(l => l + '  '));
     if (b.items) extra.push(...b.items.map(i => `- [${i.d ? 'x' : ' '}] ${md(i.t)}`));
+    if (b.lvl === 0 && b.kicker) L.push('', '#### ' + md(b.kicker));
     if (b.lvl === 0) { const bold = b.titled || b.card === 'link'; L.push('', bold ? `**${head}**` : head + (extra.length ? '  ' : '')); if (extra.length) L.push(...(bold ? [''] : []), ...extra); L.push(''); }
     else { const ind = '  '.repeat(b.lvl - 1); L.push(`${ind}- ${head}`, ...extra.map(l => `${ind}  ${l}`)); }
   });
@@ -2509,6 +2528,7 @@ function toText(blocks) {
   blocks.forEach(b => {
     if (b.h) return L.push('', b.h === 1 ? b.text.toUpperCase() : b.text, (b.h === 1 ? '=' : '-').repeat(Math.min(60, [...b.text].length)), '');
     let head = b.card === 'image' ? '[picture' + (b.head ? ': ' + b.head : '') + ']' : b.card === 'board' ? `${b.head} — ${b.n ? plural(b.n, 'card') : 'empty'}` : b.head;
+    if (b.kicker) head = b.kicker + ' — ' + head;
     if (b.via) head = b.via + ': ' + head;
     const extra = [];
     if (b.url) extra.push(b.url);
@@ -2562,6 +2582,7 @@ async function toHtmlDoc(blocks, title) {
     else if (b.card === 'link') inner = `${b.img && b.lvl === 0 ? `<a class="lkimg" href="${esc(safeUrl(b.url) || '#')}"><img src="${esc(b.img)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></a>` : ''}<div class="host">${esc(hostOf(b.url))}</div><a class="ttl" href="${esc(safeUrl(b.url) || '#')}">${esc(b.head)}</a>${b.desc ? `<p class="desc">${lines(b.desc)}</p>` : ''}${b.rest ? `<p>${lines(b.rest)}</p>` : ''}`;
     else if (b.card === 'todo') { const n = b.items.filter(i => i.d).length; inner = `<b class="ttl">${esc(b.head)}</b><span class="prog">${n}/${b.items.length}</span><ul class="checks">${b.items.map(i => `<li class="${i.d ? 'done' : ''}"><span class="box">${i.d ? '✓' : ''}</span>${esc(i.t)}</li>`).join('')}</ul>`; }
     else if (b.card === 'image') inner = `<img src="${esc(b.img)}" alt="" loading="lazy">${b.head ? `<div class="cap">${esc(b.head)}</div>` : ''}`;
+    if (b.kicker) inner = `<b class="ttl">${esc(b.kicker)}</b>` + inner;
     else if (b.card === 'board') inner = `<b class="ttl">${esc(b.head)}</b><span class="prog">${b.n ? plural(b.n, 'card') : 'empty'}</span>`;
     const bg = b.card === 'note' && noteHex(b.color) ? ` style="background:${noteHex(b.color)}"` : '';
     return `<div class="item lvl${Math.min(b.lvl, 6)}${b.lvl ? ' branch' : ''}" style="--l:${b.lvl}">${via}<div class="card ${b.card}"${bg}>${inner}</div></div>`;
@@ -2625,6 +2646,7 @@ async function toDocx(blocks) {
     const restLines = (t, o = {}) => t.split('\n').map((l, j, a) => para(run(l, o), { ...restOpt, after: j === a.length - 1 && !L ? 200 : restOpt.after })).join('');
     if (b.card === 'note' || b.card === 'shape') { out.push(para(bullet + viaRun + run(b.head, { b: b.titled }), headOpt)); if (b.rest) out.push(restLines(b.rest)); }
     else if (b.card === 'link') {
+      if (b.kicker) out.push(para(bullet + run(b.kicker, { b: true, sz: 24 }), { ...headOpt, after: 40, keep: true }));
       if (pics[i]) out.push(para(image(pics[i], L ? 260 : 420), { ind: L ? sub : 0, after: 80, keep: true }));
       out.push(para(bullet + viaRun + (safeUrl(b.url) ? link(b.head, b.url) : run(b.head, { b: true })), { ...headOpt, after: 0, keep: true }));
       out.push(para(run(hostOf(b.url) || b.url, { color: '8A8580', sz: 18 }), { ind: L ? sub : 0, after: b.desc || b.rest ? 40 : 200 }));
@@ -2637,6 +2659,7 @@ async function toDocx(blocks) {
       b.items.forEach((it, j) => out.push(para(run(it.d ? '☑  ' : '☐  ', { color: it.d ? 'F15A24' : '8A8580' }) + run(it.t, { s: it.d, color: it.d ? '8A8580' : null }), { ind: (L ? sub : 0) + 300, after: j === b.items.length - 1 ? 200 : 40 })));
     }
     else if (b.card === 'image') {
+      if (b.kicker) out.push(para(bullet + run(b.kicker, { b: true, sz: 24 }), { ...headOpt, after: 40, keep: true }));
       out.push(pics[i] ? para(image(pics[i], L ? 300 : 560), { ind: L ? sub : 0, after: b.head ? 40 : 200, keep: !!b.head }) : para(bullet + run('[picture]', { i: true, color: '8A8580' }), headOpt));
       if (b.head) out.push(para(run(b.head, { i: true, color: '5D5953', sz: 20 }), { ind: L ? sub : 0, after: 200 }));
     }
@@ -2680,7 +2703,7 @@ function goToRect(r, pad = 120, maxZoom = 1.2) {
   sizeCanvas();
   w.scrollLeft = Math.max(0, (r.x + r.w / 2) * zoom - w.clientWidth / 2); w.scrollTop = Math.max(0, (r.y + r.h / 2) * zoom - w.clientHeight / 2);
 }
-const cardText = c => [c.title, c.text, c.url, c.desc, ...(c.items || []).map(i => i.t)].filter(Boolean).join(' ');
+const cardText = c => [c.heading, c.title, c.text, c.url, c.desc, ...(c.items || []).map(i => i.t)].filter(Boolean).join(' ');
 
 /* --- Theme and canvas background --- */
 const BG = { paper: '#f2f0ec', white: '#ffffff', grey: '#eceef1', blue: '#eef4fb', green: '#eef7ee', yellow: '#fbf8ea', pink: '#fbf1ef' };
@@ -2814,6 +2837,7 @@ function renderPage() {
     else if (c.type === 'image') inner = h('figure', { class: 'pimg' }, h('img', { src: c.src, alt: '' }), area(c, 'text', 'Add a caption…', 'small'));
     else if (c.type === 'board') inner = h('button', { class: 'pboard', onclick: () => openBoard(c.id) }, h('span', { class: 'pbi' }, c.icon || '📁'), h('b', {}, c.title || 'Untitled board'), h('span', {}, b.n ? plural(b.n, 'card') : 'empty'), h('span', { class: 'pgo' }, 'Open →'));
     if (!inner) return;
+    if (c.type === 'link' || c.type === 'image') { const ph = h('input', { class: 'pnhead', value: c.heading || '', placeholder: 'Heading', maxLength: 140, 'aria-label': 'Card heading' }); ph.addEventListener('input', () => { c.heading = ph.value; save(); }); inner = h('div', {}, ph, inner); }
     const bg = c.type === 'note' && NOTE_COLORS[c.color] && c.color !== 'white' ? `background:${NOTE_COLORS[c.color]}` : '';
     doc.append(h('div', { class: 'pblock t-' + c.type + (b.lvl ? ' branch' : ''), dataset: { id: c.id }, style: `--l:${b.lvl};${bg}` },
       b.via ? h('span', { class: 'via' }, b.via) : null, inner,

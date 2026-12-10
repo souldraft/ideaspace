@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased — note headings (branch feature/card-headings)
+## Unreleased — card headings (branch feature/card-headings)
+- **Headings on link and picture cards too.** Select a link or a picture and type a heading above it; the page title of a link stays as it is.
 - **Headings on notes.** Select a note and type a heading above its text: one word, a title or a page name. Enter jumps to the text, ↑ at the start of the text jumps back. Notes without a heading look exactly as before.
 - Headings show in search, Find (Ctrl+F), page view, slides and pictures of the board, and become the titles in Word, web page and Markdown exports.
 
