@@ -1088,6 +1088,7 @@ function headFields(c, body) {
 // ＋ in a card's top-right corner: add something next to it (or inside a slide / group)
 const INSERT_KINDS = [
   ['heading', 'Heading', 'A title on this card'], ['sub', 'Sub-heading', 'A smaller line under the heading'],
+  ['paste', 'Paste', 'A link, picture or text you copied'],
   ['note', 'Note', 'Text, lists, Markdown'], ['link', 'Link', 'Any web page, with a preview'],
   ['image', 'Image', 'A picture from this device'], ['video', 'Video', 'A YouTube or other video link'],
   ['todo', 'To-do list', 'Tick things off'], ['board', 'Board', 'A board inside this board'],
@@ -1116,6 +1117,40 @@ function insertSpot(id) { // where a new card goes: inside a slide/group, otherw
   const below = Object.values(S.conns).filter(k => k.from === id).map(k => rectOf(k.to)).filter(k => k && k.y >= r.y + r.h);
   return { x: below.length ? Math.max(...below.map(k => k.x + k.w)) + 24 : r.x, y: r.y + r.h + 70, inside: false };
 }
+// ＋ → Paste: whatever is on the clipboard becomes the right card (link, picture, list, table or note), next to this card
+let pasteTarget = null; // set when the browser won't let us read the clipboard: the next Ctrl+V lands here instead
+async function pasteInto(id, data) { // data: { files: [File], text: string }
+  const spot = insertSpot(id), before = new Set(Object.keys(S.cards));
+  if (data.files && data.files.length) { pendingImageFrom = spot.inside ? null : id; await addImages(data.files, spot); return true; }
+  const text = (data.text || '').trim(); if (!text) return false;
+  addFromText(text, spot);
+  await new Promise(r => setTimeout(r, 0));
+  const added = Object.keys(S.cards).filter(k => !before.has(k)).map(k => S.cards[k]);
+  if (!spot.inside && added.length && added.length <= 12 && !added.some(c => c.type === 'frame')) {
+    added.forEach(n => addConn(id, n.id, connStyleFrom(id))); save(); render();
+  }
+  if (added.length === 0 && /^https?:/i.test(text)) return true; // a link card can still be on its way (address check)
+  return added.length > 0;
+}
+async function pasteFrom(id) {
+  const cb = navigator.clipboard;
+  try {
+    if (cb && cb.read) {
+      const items = await cb.read();
+      for (const it of items) {
+        const img = it.types.find(t => t.startsWith('image/'));
+        if (img) { const b = await it.getType(img); return pasteInto(id, { files: [new File([b], 'pasted.' + (img.split('/')[1] || 'png'), { type: img })] }); }
+      }
+      for (const it of items) if (it.types.includes('text/plain')) { const t = await (await it.getType('text/plain')).text(); if (await pasteInto(id, { text: t })) return; }
+      return toast('Nothing to paste. Copy a link, a picture or some text first.');
+    }
+    if (cb && cb.readText) { const t = await cb.readText(); if (await pasteInto(id, { text: t })) return; return toast('Nothing to paste. Copy a link, a picture or some text first.'); }
+    throw new Error('no clipboard');
+  } catch {
+    pasteTarget = { id, until: Date.now() + 20000 };
+    toast('Your browser didn’t allow reading the clipboard. Press Ctrl+V now and it lands next to this card.');
+  }
+}
 function insertFrom(id, kind) {
   const c = S.cards[id]; if (!c) return;
   if (kind === 'heading' || kind === 'sub') {
@@ -1125,6 +1160,7 @@ function insertFrom(id, kind) {
     if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
     return;
   }
+  if (kind === 'paste') return pasteFrom(id);
   const spot = insertSpot(id);
   const done = n => { if (!spot.inside) addConn(id, n.id, connStyleFrom(id)); save(); selected = n.id; render(); focusCard(n.id); };
   if (kind === 'image') { pendingImagePos = { x: spot.x, y: spot.y }; pendingImageFrom = spot.inside ? null : id; $('#fileIn').click(); return; }
@@ -2032,6 +2068,8 @@ function initApp() {
   document.addEventListener('paste', e => {
     if (document.querySelector('.modal-bg') || e.target.closest && e.target.closest('textarea, input')) return;
     const files = [...(e.clipboardData.files || [])];
+    if (pasteTarget && pasteTarget.until > Date.now() && S.cards[pasteTarget.id]) { const id = pasteTarget.id; pasteTarget = null; e.preventDefault(); return pasteInto(id, { files: files.filter(f => f.type.startsWith('image/')), text: files.length ? '' : e.clipboardData.getData('text/plain') }); }
+    pasteTarget = null;
     if (files.length) { e.preventDefault(); return addImages(files); }
     const t = e.clipboardData.getData('text/plain'); if (t) { e.preventDefault(); addFromText(t); }
   });

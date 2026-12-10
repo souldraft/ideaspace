@@ -34,7 +34,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | | |
 |---|---|
 | **📌 Save from any website** | The 📌 bookmark button (or the extension) saves the page you're on — picture, title, description — into the board you choose. Selected text comes along as a note |
-| **📝 Cards** | Notes (6 colours, an optional **heading** above the text — plus a sub-heading; links and pictures can have them too; ＋ in a card's corner adds a note, link, image, video or to-do next to it; text colour in the Style panel — and Markdown: `#` heading, `-` list, `[ ]` task, `**bold**`), links, to-do lists, images, YouTube videos that play in the card, and boards inside boards |
+| **📝 Cards** | Notes (6 colours, an optional **heading** above the text — plus a sub-heading; links and pictures can have them too; ＋ in a card's corner adds a note, link, image, video or to-do next to it, or pastes what you copied; text colour in the Style panel — and Markdown: `#` heading, `-` list, `[ ]` task, `**bold**`), links, to-do lists, images, YouTube videos that play in the card, and boards inside boards |
 | **📋 Smart paste** | Paste a list → a to-do list · a table from Excel or Sheets → a grid of notes · several links → several cards · a picture → an image card |
 | **🗂️ Spaces** | Tabs along the bottom, like sheets in Excel (Work, Study, Personal…). Double-click to rename |
 | **👁 Link viewer** | Read a saved page in a panel next to your board |

@@ -5,6 +5,7 @@
 - **Sub-headings.** A smaller second line under the heading (Enter on the heading goes there; Enter again goes to the text). Shows in search, page view and exports.
 - **Drag grip.** A small handle on the top edge of the selected card, so you can move it even while typing in it.
 - **＋ in the corner of every card and slide.** Opens a menu: Heading, Sub-heading, Note, Link, Image, Video, To-do list, Board. On a card, the new one goes below and is joined by a line; on a slide or group it goes inside. Works with the keyboard (arrows, Enter, Esc).
+- **＋ → Paste.** Turns whatever you copied into the right card next to this one: a link, a picture, a bullet list (as a to-do list), a table or plain text. If the browser won't let the app read the clipboard, press Ctrl+V and it lands in the same place. The clipboard is read only when you click Paste, and nothing leaves your device.
 - **Text colour** in the Style panel (automatic, black, white, grey, red, orange, green, blue, purple), in light and dark mode. Link descriptions are easier to read in dark mode.
 - **Headings on link and picture cards too.** Select a link or a picture and type a heading above it; the page title of a link stays as it is.
 - **Headings on notes.** Select a note and type a heading above its text: one word, a title or a page name. Enter jumps to the text, ↑ at the start of the text jumps back. Notes without a heading look exactly as before.
