@@ -95,7 +95,7 @@ function startStroke(e) {
 }
 
 /* --- mind maps: drag the ⊕ handle, Tab / Enter to grow ideas --- */
-function focusCard(id) { const el = canvas().querySelector(`.card[data-id="${id}"]`); const f = el && el.querySelector('textarea:not(.nhead):not(.nsub), .ftitle input, input.tt, input.bt'); if (f) { f.focus(); if (f.select && !f.value) f.select(); } }
+function focusCard(id) { const el = ensureCardEl(id); const f = el && el.querySelector('textarea:not(.nhead):not(.nsub), .ftitle input, input.tt, input.bt'); if (f) { f.focus(); if (f.select && !f.value) f.select(); } }
 function makeNodeLike(pid, x, y) {
   const p = S.cards[pid]; x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
   if (p.type === 'shape') return makeCard('shape', cur, { kind: p.kind === 'text' ? 'rect' : p.kind, x, y, w: Math.min(p.w, 220), h: p.kind === 'text' ? 70 : Math.min(p.h, 90), stroke: p.stroke, fill: p.fill, sketch: p.sketch, fs: Math.max(14, Math.min(p.fs || 16, 20) - 2), text: '' });
@@ -171,6 +171,7 @@ function snapshotCanvas() {
   cv.querySelectorAll('textarea').forEach(t => t.textContent = t.value);
   cv.querySelectorAll('input').forEach(i => { if (i.type === 'checkbox') i.toggleAttribute('checked', i.checked); else i.setAttribute('value', i.value); });
   const cl = cv.cloneNode(true);
+  if (virt) { const have = new Set([...cv.querySelectorAll('.card')].map(e => e.dataset.id)); virtKids.forEach(id => { const c = S.cards[id]; if (c && !have.has(id)) { const el = cardEl(c); el.querySelectorAll('textarea').forEach(t => t.textContent = t.value); cl.append(el); } }); } // big boards: every card, not only those on screen
   cl.removeAttribute('id'); cl.style.transform = '';
   cl.querySelectorAll('.ctb, .cnh, .rz, .hint, .tmpstroke, .selbox, .cbend, input.add, .cplus, .grip').forEach(e => e.remove());
   cl.querySelectorAll('.msel').forEach(e => e.classList.remove('msel'));

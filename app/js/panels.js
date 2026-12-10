@@ -12,7 +12,7 @@ function runSearch() {
 function goToCard(c) {
   $('#results').hidden = true; $('#q').value = '';
   const go = () => {
-    const el = canvas().querySelector(`.card[data-id="${c.id}"]`); if (!el) return;
+    const el = ensureCardEl(c.id); if (!el) return; // on a big board the card may not be on the page yet
     const w = $('#wrap'); w.scrollTo({ left: Math.max(0, (c.x + c.w / 2) * zoom - w.clientWidth / 2), top: Math.max(0, c.y * zoom - 120), behavior: 'smooth' });
     el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1500);
   };
@@ -441,6 +441,7 @@ function initApp() {
   document.addEventListener('pointerdown', e => { if (!e.target.closest('.search')) $('#results').hidden = true; });
   window.addEventListener('hashchange', route);
   window.addEventListener('resize', sizeCanvas);
+  $('#wrap').addEventListener('scroll', queueSync, { passive: true }); // big boards: bring cards near the screen onto the page
   const reload = async () => {
     if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.card')) return; // don't disrupt typing
     S = migrate((await store.load()) || S); await startEngine(); route(true);

@@ -173,7 +173,7 @@ function openFind() {
   const show = () => {
     cnt.textContent = hits.length ? `${i + 1} of ${hits.length}` : inp.value.trim() ? 'No match' : '';
     canvas().querySelectorAll('.hitnow').forEach(e => e.classList.remove('hitnow')); if (!hits.length) return;
-    const el = canvas().querySelector(`.card[data-id="${hits[i]}"]`); if (el) el.classList.add('hitnow'); goToRect(rectOf(hits[i]), 280, 1);
+    const el = ensureCardEl(hits[i]); if (el) el.classList.add('hitnow'); goToRect(rectOf(hits[i]), 280, 1);
   };
   const run = () => { clear(); const q = inp.value.trim().toLowerCase();
     hits = q ? children(cur).filter(c => c.type !== 'draw' && (label(c) + ' ' + cardText(c)).toLowerCase().includes(q)).sort((a, b) => Math.round(a.y / 60) - Math.round(b.y / 60) || a.x - b.x).map(c => c.id) : [];
@@ -303,12 +303,12 @@ function drawMinimap() {
   m.hidden = false;
   const g = m.getContext('2d'), dark = document.body.classList.contains('dark');
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  const els = [...canvas().querySelectorAll('.card')];
+  const rects = boardRects();
   const v = { x: wrap.scrollLeft / zoom, y: wrap.scrollTop / zoom, w: wrap.clientWidth / zoom, h: wrap.clientHeight / zoom };
-  const b = contentBounds() || v, ux = Math.min(b.x, v.x), uy = Math.min(b.y, v.y), uw = Math.max(b.x + b.w, v.x + v.w) - ux, uh = Math.max(b.y + b.h, v.y + v.h) - uy;
+  const b = contentBounds(rects) || v, ux = Math.min(b.x, v.x), uy = Math.min(b.y, v.y), uw = Math.max(b.x + b.w, v.x + v.w) - ux, uh = Math.max(b.y + b.h, v.y + v.h) - uy;
   const k = Math.min((W - 12) / uw, (H - 12) / uh), ox = (W - uw * k) / 2, oy = (H - uh * k) / 2; m._t = { k, ox, oy, ux, uy };
   const X = x => ox + (x - ux) * k, Y = y => oy + (y - uy) * k;
-  els.forEach(el => { const c = S.cards[el.dataset.id]; if (!c) return; const x = X(el.offsetLeft), y = Y(el.offsetTop), w = Math.max(2, el.offsetWidth * k), hh = Math.max(2, el.offsetHeight * k);
+  rects.forEach(({ id, r }) => { const c = S.cards[id]; if (!c) return; const x = X(r.x), y = Y(r.y), w = Math.max(2, r.w * k), hh = Math.max(2, r.h * k);
     if (c.type === 'frame') { g.strokeStyle = c.kind === 'group' ? (c.color || '#9db8e0') : dark ? '#666' : '#bdb5aa'; g.lineWidth = 1; g.strokeRect(x, y, w, hh); return; }
     g.fillStyle = c.type === 'note' ? (NOTE_COLORS[c.color] || '#ffffff') : c.type === 'board' ? (c.color || '#c9a678') : dark ? '#55555a' : '#d9d3cb'; g.fillRect(x, y, w, hh); });
   g.strokeStyle = '#f15a24'; g.lineWidth = 1.5; g.strokeRect(X(v.x), Y(v.y), v.w * k, v.h * k);

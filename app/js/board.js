@@ -29,13 +29,15 @@ function render() {
   renderCrumbs(); renderSpaces();
   const cv = canvas(); cv.innerHTML = '';
   const kids = children(cur).sort((a, b) => (a.z || 0) - (b.z || 0));
-  kids.filter(c => c.type === 'frame').sort((a, b) => (a.kind === 'group') - (b.kind === 'group')).forEach(c => cv.append(cardEl(c))); // frames sit underneath everything
+  virt = kids.length >= VIRT_MIN; virtKids = virt ? new Set(kids.map(c => c.id)) : null; lastSync = null;
+  const vr = virt ? viewRect() : null, want = c => !virt || meets(modelRect(c), vr) || keepOnPage(c.id);
+  kids.filter(c => c.type === 'frame').sort((a, b) => (a.kind === 'group') - (b.kind === 'group')).forEach(c => cv.append(cardEl(c))); // frames sit underneath everything (always on the page)
   cv.append(sv('svg', { class: 'links' }));
-  kids.filter(c => c.type !== 'frame').forEach(c => { maxZ = Math.max(maxZ, c.z || 0); cv.append(cardEl(c)); });
+  kids.filter(c => c.type !== 'frame').forEach(c => { maxZ = Math.max(maxZ, c.z || 0); if (want(c)) cv.append(cardEl(c)); });
   if (!kids.length) cv.append(h('div', { class: 'hint' },
     h('h2', {}, cur === 'unsorted' ? 'Nothing unsorted' : 'This board is empty'),
     cur === 'unsorted' ? 'Things you save with the 📌 Ideaspace button (without choosing a board) land here.' : 'Drag a tool from the left, double-click anywhere to add a note, paste a link or image — or start from a Template.'));
-  cv.querySelectorAll('textarea').forEach(grow);
+  growAll(cv);
   applyCanvasBg(); sizeCanvas(); updUndo(); applyMsel(); refreshSlides(); applyTagFilter(); renderStyle();
   if (pageMode) renderPage();
   renderFileChip();
@@ -51,16 +53,17 @@ function renderCrumbs() {
   });
   nav.hidden = path(cur).length < 2; // at the top of a space the tab already shows its name
 }
-function sizeCanvas() {
+function sizeCanvas(zoomOnly) { // zoomOnly: the lines are inside the zoomed layer, so they don't need drawing again
   const wrap = $('#wrap'), cv = canvas();
   let mx = 0, my = 0;
-  cv.querySelectorAll('.card').forEach(el => { mx = Math.max(mx, el.offsetLeft + el.offsetWidth); my = Math.max(my, el.offsetTop + el.offsetHeight); });
+  boardRects().forEach(({ r }) => { mx = Math.max(mx, r.x + r.w); my = Math.max(my, r.y + r.h); });
   const w = Math.max(wrap.clientWidth / zoom, mx + 400), hh = Math.max(wrap.clientHeight / zoom, my + 400);
   cv.style.width = w + 'px'; cv.style.height = hh + 'px';
   cv.style.transform = zoom === 1 ? '' : `scale(${zoom})`;
   const sz = $('#sizer'); sz.style.width = w * zoom + 'px'; sz.style.height = hh * zoom + 'px';
   const zl = $('#zlabel'); if (zl) zl.textContent = Math.round(zoom * 100) + '%';
-  drawConns(); drawMinimap();
+  if (!zoomOnly) drawConns();
+  cancelAnimationFrame(mmRaf); mmRaf = requestAnimationFrame(drawMinimap);
 }
 /* --- zoom --- */
 function setZoom(z, cx, cy) {
@@ -68,8 +71,9 @@ function setZoom(z, cx, cy) {
   if (cx == null) { cx = r.left + w.clientWidth / 2; cy = r.top + w.clientHeight / 2; }
   const px = (w.scrollLeft + cx - r.left) / zoom, py = (w.scrollTop + cy - r.top) / zoom;
   zoom = Math.min(2.5, Math.max(0.2, Math.round(z * 100) / 100));
-  sizeCanvas();
+  sizeCanvas(true);
   w.scrollLeft = px * zoom - (cx - r.left); w.scrollTop = py * zoom - (cy - r.top);
+  queueSync();
 }
 function zoomFit() {
   const b = contentBounds(), w = $('#wrap'); if (!b) return setZoom(1);
@@ -77,9 +81,9 @@ function zoomFit() {
   sizeCanvas();
   w.scrollLeft = Math.max(0, (b.x + b.w / 2) * zoom - w.clientWidth / 2); w.scrollTop = Math.max(0, (b.y + b.h / 2) * zoom - w.clientHeight / 2 + 20);
 }
-function contentBounds() {
+function contentBounds(rects) {
   let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
-  canvas().querySelectorAll('.card').forEach(el => { x1 = Math.min(x1, el.offsetLeft); y1 = Math.min(y1, el.offsetTop); x2 = Math.max(x2, el.offsetLeft + el.offsetWidth); y2 = Math.max(y2, el.offsetTop + el.offsetHeight); });
+  (rects || boardRects()).forEach(({ r }) => { x1 = Math.min(x1, r.x); y1 = Math.min(y1, r.y); x2 = Math.max(x2, r.x + r.w); y2 = Math.max(y2, r.y + r.h); });
   return x1 === Infinity ? null : { x: x1 - 40, y: y1 - 40, w: x2 - x1 + 80, h: y2 - y1 + 80 };
 }
 
@@ -112,7 +116,65 @@ function deleteSpace(sp) {
 /* --- connectors (mind-map lines and arrows between cards) --- */
 let drawQueued = false;
 function queueDraw() { if (drawQueued) return; drawQueued = true; requestAnimationFrame(() => { drawQueued = false; drawConns(); }); }
-function rectOf(id) { const el = canvas().querySelector(`.card[data-id="${id}"]`); return el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null; }
+function rectOf(id) {
+  const el = canvas().querySelector(`.card[data-id="${id}"]`);
+  if (el) { const r = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }; if (virt) SIZES.set(id, r.h); return r; }
+  return virt && virtKids.has(id) && S.cards[id] ? modelRect(S.cards[id]) : null; // a card of this board that isn't on the page right now
+}
+
+/* --- Big boards (VIRT_MIN cards or more): only cards near the screen are on the page ---------------------------
+   Frames, the selected card(s) and the card being edited always are. Cards are added and removed as you scroll
+   or zoom (syncVisible); sizes of cards not on the page come from the card (x, y, w, h) or the last measurement.
+   Smaller boards are rendered whole, exactly as before. */
+const VIRT_MIN = 300, VIRT_MARGIN = 700;
+const EST_H = { note: 110, todo: 120, link: 250, image: 220, board: 190, shape: 120, draw: 100, frame: 300 };
+let virt = false, virtKids = null, pressing = false, syncQueued = false;
+const SIZES = new Map(); // card id -> last measured height (cards whose height follows their content)
+const modelRect = c => ({ x: c.x || 0, y: c.y || 0, w: c.w || 240, h: c.h || SIZES.get(c.id) || EST_H[c.type] || 120 });
+const meets = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+function viewRect(margin = VIRT_MARGIN) { const w = $('#wrap'); return { x: w.scrollLeft / zoom - margin, y: w.scrollTop / zoom - margin, w: w.clientWidth / zoom + 2 * margin, h: w.clientHeight / zoom + 2 * margin }; }
+function keepOnPage(id) { const a = document.activeElement; return id === selected || (typeof msel !== 'undefined' && msel.has(id)) || !!(a && a.closest && a.closest(`.card[data-id="${id}"]`)); }
+/** Rectangles of every card on this board (from the page where it is there, else from the card). */
+function boardRects() {
+  if (!virt) return [...canvas().querySelectorAll('.card')].map(el => ({ id: el.dataset.id, el, r: { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } }));
+  const els = new Map([...canvas().querySelectorAll('.card')].map(el => [el.dataset.id, el]));
+  return [...virtKids].filter(id => S.cards[id]).map(id => { const el = els.get(id); return { id, el, r: el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : modelRect(S.cards[id]) }; });
+}
+/** Make sure a card of this board is on the page (before selecting, focusing or highlighting it). */
+function ensureCardEl(id) {
+  const cv = canvas(); let el = cv.querySelector(`.card[data-id="${id}"]`);
+  if (el || !virt || !virtKids.has(id) || !S.cards[id]) return el;
+  el = cardEl(S.cards[id]); cv.append(el); growAll(el); applyMsel(); applyTagFilter();
+  return el;
+}
+let lastSync = null; // scroll position and zoom of the last sync: small scrolls stay inside the margin, no work needed
+function queueSync() {
+  if (!virt || syncQueued) return;
+  const w = $('#wrap'), at = { x: w.scrollLeft / zoom, y: w.scrollTop / zoom, z: zoom };
+  if (lastSync && lastSync.z === at.z && Math.abs(at.x - lastSync.x) < VIRT_MARGIN / 3 && Math.abs(at.y - lastSync.y) < VIRT_MARGIN / 3) return;
+  syncQueued = true; requestAnimationFrame(() => { syncQueued = false; syncVisible(); });
+}
+function syncVisible() {
+  if (!virt || pressing) return;
+  { const w = $('#wrap'); lastSync = { x: w.scrollLeft / zoom, y: w.scrollTop / zoom, z: zoom }; }
+  const cv = canvas(), vr = viewRect(), have = new Map([...cv.querySelectorAll(':scope > .card')].map(el => [el.dataset.id, el]));
+  const add = [], drop = [];
+  for (const id of virtKids) {
+    const c = S.cards[id]; if (!c || c.type === 'frame') continue;
+    const on = meets(modelRect(c), vr) || keepOnPage(id), el = have.get(id);
+    if (on && !el) add.push(c); else if (!on && el) drop.push(el);
+  }
+  if (!add.length && !drop.length) return;
+  drop.forEach(el => { if (!S.cards[el.dataset.id] || !S.cards[el.dataset.id].h) SIZES.set(el.dataset.id, el.offsetHeight); }); // read all first…
+  drop.forEach(el => el.remove());                                                                                                 // …then write
+  const frag = document.createDocumentFragment(), made = add.map(c => { maxZ = Math.max(maxZ, c.z || 0); const el = cardEl(c); frag.append(el); return el; });
+  cv.append(frag); made.forEach(el => growAll(el));
+  if (made.length) { applyMsel(); applyTagFilter(); }
+  queueDraw();
+}
+addEventListener('pointerdown', () => { pressing = true; }, true);
+addEventListener('pointerup', () => { pressing = false; queueSync(); }, true);
+addEventListener('pointercancel', () => { pressing = false; queueSync(); }, true);
 function edgeToward(r, t) { // the point on a card's edge facing t
   const c = { x: r.x + r.w / 2, y: r.y + r.h / 2 }, dx = t.x - c.x, dy = t.y - c.y;
   if (Math.abs(dx) / r.w >= Math.abs(dy) / r.h) { const sg = Math.sign(dx) || 1; return { x: c.x + sg * (r.w / 2 + 3), y: c.y }; }
@@ -158,8 +220,11 @@ function arrowHead(p, d) {
 function drawConns() {
   const cv = canvas(), svg = cv.querySelector('.links'); if (!svg) return;
   svg.innerHTML = ''; cv.querySelectorAll('.clabel, .ctb.free, .cbend').forEach(e => e.remove());
+  const vr = virt ? viewRect(200) : null, els = new Map([...cv.querySelectorAll('.card')].map(el => [el.dataset.id, el]));
+  const rect = id => { const el = els.get(id); if (el) { const r = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }; if (virt) SIZES.set(id, r.h); return r; } return virt && virtKids.has(id) && S.cards[id] ? modelRect(S.cards[id]) : null; };
   for (const k of Object.values(S.conns || {})) {
-    const a = rectOf(k.from), b = rectOf(k.to); if (!a || !b) continue;
+    const a = rect(k.from), b = rect(k.to); if (!a || !b) continue;
+    if (vr && !meets({ x: Math.min(a.x, b.x) - 200, y: Math.min(a.y, b.y) - 200, w: Math.abs(a.x - b.x) + Math.max(a.w, b.w) + 400, h: Math.abs(a.y - b.y) + Math.max(a.h, b.h) + 400 }, vr)) continue; // can't cross the screen
     const g = connGeom(a, b, k), col = k.color || LINE_COLORS[0];
     const line = { stroke: col, 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
     const grp = sv('g', { class: 'conn' + (selConn === k.id ? ' sel' : ''), 'data-id': k.id });
@@ -439,6 +504,7 @@ function select(id) {
   if (id && selConn) { selConn = null; drawConns(); }
   if (selected === id) return;
   const prev = selected; selected = id;
+  if (id) ensureCardEl(id);
   [prev, id].forEach(x => { if (!x) return; const el = canvas().querySelector(`.card[data-id="${x}"]`); if (!el) return; el.classList.toggle('sel', x === id); const tb = el.querySelector('.ctb'); tb && tb.remove(); if (x === id) el.append(toolbar(S.cards[x])); });
   renderStyle();
   if ([prev, id].some(x => x && S.cards[x] && ['note', 'link', 'image'].includes(S.cards[x].type))) queueDraw();
@@ -563,7 +629,7 @@ function groupSelection() { // Dynamo-style group: a named, coloured box; everyt
 function ungroup(g) { delete S.cards[g.id]; selected = null; save(); render(); toast('Group removed — the cards are still here', 'Undo', () => undo()); }
 function lockMany(ids) { const on = !ids.every(id => S.cards[id] && S.cards[id].locked); ids.forEach(id => { if (S.cards[id]) S.cards[id].locked = on; }); save(); render(); toast(on ? `${ids.length} locked — they won’t move or change` : `${ids.length} unlocked`); }
 function groupMembers(except) {
-  return [...msel].filter(id => id !== except && S.cards[id] && !S.cards[id].locked).map(id => ({ c: S.cards[id], x: S.cards[id].x, y: S.cards[id].y, el: canvas().querySelector(`.card[data-id="${id}"]`) })).filter(m => m.c && m.el);
+  return [...msel].filter(id => id !== except && S.cards[id] && !S.cards[id].locked).map(id => ({ c: S.cards[id], x: S.cards[id].x, y: S.cards[id].y, el: canvas().querySelector(`.card[data-id="${id}"]`) })).filter(m => m.c);
 }
 /* "Move to…" — a board, a space, Unsorted, or a slide (frame) on any board */
 function moveSelect(ids) {
@@ -802,7 +868,7 @@ function onCanvasPointerDown(e) {
     if (moved) {
       c.x = Math.max(0, Math.round(ox + dx)); c.y = Math.max(0, Math.round(oy + dy));
       cardEl_.style.left = c.x + 'px'; cardEl_.style.top = c.y + 'px';
-      if (members) members.forEach(m => { m.c.x = Math.max(0, Math.round(m.x + dx)); m.c.y = Math.max(0, Math.round(m.y + dy)); m.el.style.left = m.c.x + 'px'; m.el.style.top = m.c.y + 'px'; });
+      if (members) members.forEach(m => { m.c.x = Math.max(0, Math.round(m.x + dx)); m.c.y = Math.max(0, Math.round(m.y + dy)); if (m.el) { m.el.style.left = m.c.x + 'px'; m.el.style.top = m.c.y + 'px'; } });
       target = c.type === 'frame' ? null : dropTargetAt(ev.clientX, ev.clientY, id);
       if (group && target && msel.has(target)) target = null;
       markDrop(target);
