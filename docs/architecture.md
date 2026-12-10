@@ -543,3 +543,10 @@ Afterwards the remaining phases (generate from text, CLI + MCP, mood modes, coll
 - Needs the v2 store; where it isn't in use (Windows app, old-storage fallback) a tool says "Not available here yet".
 - Tests: `tools/test/tools-shell.js` (12); `views.js` updated for the ⋯ menu.
 
+## Step 2.4 notes (Slides tool)
+- `js/slides.js` (classic, after toolhost.js): `moveSlides()` runs `V2Store.migrateToV3()` at start-up (before `store.load()`), `afterBoardsReplaced()` after import / restore / version restore / going back to a change; `SLIDES_TOOL` (and `body.v3`) is on when storage is v3. The Windows app (`store.desktop`) and the old-storage fallback keep slides on boards.
+- `migrateToV3()` runs again whenever slide frames are found on a v3 storage (backup `pre-slides-move-*`); with no slides it only records schemaVersion 3 (no backup); on a new, empty storage it does nothing. Its backup is now a v1 state, so Settings › Restore can read it.
+- Deck editor: `renderDeck()` / `drawDeck()`; its own undo (JSON snapshots, 80 steps); saved 400 ms after a change with `putToolDoc` (rev + 1). Item status from the stored node's `updatedAt` vs `ref.srcRev` (`statusOf`, same rules as `model/tools.js refStatus`). Update copies the node into `ref.snapshot`; Detach turns the item into `own` and deletes its link record.
+- `makeCard('frame')` gives a group when `SLIDES_TOOL`. Old transitions map dissolve→fade, push→slide, move→zoom (`v3.js OLD_FX`).
+- Tests: `tools/test/slides.js` (17); baseline, views, migration and storage-upgrade updated for slides living in the Slides tool; unit tests for the re-run.
+

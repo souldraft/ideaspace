@@ -26,13 +26,14 @@ setTimeout(storageWatch, 8000); // a storage upgrade in progress gets more time
 (async () => {
   try {
     await store.open();
+    if (!SAVE_MODE) slidesMovedN = await moveSlides(); // slides on boards -> decks in the Slides tool (once; again after an import)
     S = (await store.load()) || seed();
     if (!S.cards) S = seed();
     S = migrate(S);
     Object.values(S.cards).forEach(c => { maxZ = Math.max(maxZ, c.z || 0); });
     await startEngine();
     await saveNow('load');
-    if (SAVE_MODE) initSaveView(); else { initApp(); afterStart(); }
+    if (SAVE_MODE) initSaveView(); else { initApp(); afterStart(); setTimeout(slidesStartNote, 1200); }
     started = true;
     if (!SAVE_MODE) setTimeout(storageNotices, 400);
     if (store.v2) setTimeout(() => store.v2.pruneOps(Date.now() - 30 * 864e5).then(() => store.v2.gcAssets()).catch(e => console.warn('log tidy-up', e)), 8000); // the log keeps 30 days

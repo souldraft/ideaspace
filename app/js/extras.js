@@ -295,7 +295,8 @@ function openPalette() {
   const cmds = [
     ['📝', 'New note', tool('note'), 'N'], ['☑️', 'New to-do list', tool('todo')], ['🔗', 'New link', tool('link')], ['🗂', 'New board', tool('board')], ['🖼️', 'Add an image', tool('image')],
     ['🏠', 'Start screen', () => openStart()], ['🗂', 'New board… (choose where to save it)', () => newBoardDialog()], ['📂', 'Open file… (.ideaspace.json)', () => openBoardFile()], ['💾', 'Save this board to a file…', () => saveBoardAs()], ['⬇️', 'Download this board (.ideaspace.json)', () => downloadBoardFile()],
-    ['🎞️', 'New slide', () => newSlide()], ['▶️', 'Present', () => present()], ['▦', 'Slides panel', () => toggleSlides()],
+    ...(SLIDES_TOOL ? [['🎞️', 'New deck (Slides)', () => setTool('slides').then(() => newToolDoc())], ['▶️', 'Present', () => presentBoard()]]
+      : [['🎞️', 'New slide', () => newSlide()], ['▶️', 'Present', () => presentBoard()], ['▦', 'Slides panel', () => toggleSlides()]]),
     ['🧭', 'Go to Maps', () => setTool('map')], ['🧭', 'Go to Outlines', () => setTool('outline')], ['🧭', 'Go to Pages', () => setTool('page')], ['🧭', 'Go to Slides', () => setTool('slides')],
     ['📄', 'This board as a page / back to the board', () => setView(pageMode ? 'board' : 'page')], ['🧠', 'This board as a map', () => setView('map')], ['☰', 'This board as an outline', () => setView('outline')], ['🔍', 'Find on this board', openFind, 'Ctrl+F'], ['#️⃣', 'Filter by tag', () => openTags($('#tagBtn'))],
     ['⇩', 'Export (PDF, PNG, Word, Markdown…)', openExport], ['📤', 'Share this board as a link', shareBoard], ['🕘', 'Version history', openHistory],
@@ -498,11 +499,11 @@ async function openHistory() {
       const now = subtree(S.cards, cur), then = subtree(snap.cards, cur);
       now.forEach(id => delete S.cards[id]); Object.keys(S.conns).forEach(k => { if (now.has(S.conns[k].from) || now.has(S.conns[k].to)) delete S.conns[k]; });
       then.forEach(id => S.cards[id] = snap.cards[id]); Object.values(snap.conns || {}).forEach(k => { if (then.has(k.from) && then.has(k.to)) S.conns[k.id] = k; });
-      save(); render(); close(); toast(`“${boardTitle(cur)}” is back as it was on ${d.toLocaleString()}`, 'Undo', () => undo());
+      save(); render(); close(); toast(`“${boardTitle(cur)}” is back as it was on ${d.toLocaleString()}`, 'Undo', () => undo()); await afterBoardsReplaced();
     };
     const restoreAll = async () => {
       if (!confirm(`Put everything back as it was on ${d.toLocaleString()}? (A copy of how it is now is kept in the history.)`)) return;
-      await snapshot('before restoring everything'); S = migrate(JSON.parse(s.json)); await saveNow(); close(); route(); toast('Everything restored');
+      await snapshot('before restoring everything'); S = migrate(JSON.parse(s.json)); await saveNow(); close(); route(); toast('Everything restored'); await afterBoardsReplaced();
     };
     list.append(h('div', { class: 'hrow' }, h('div', {}, h('b', {}, d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })), h('small', {}, `${s.cards} cards${s.why ? ' · saved ' + s.why : ''}`)),
       h('div', { class: 'hbtns' }, h('button', { class: 'btn', title: 'Bring back only the board you are on', onclick: restoreBoard }, 'Restore this board'), h('button', { class: 'btn', onclick: restoreAll }, 'Restore all'))));
@@ -525,7 +526,7 @@ function recentChanges(close) {
         if (burst || saveTimer) saveNow(); await saveChain;
         const fresh = await store.v2.txs(), i = fresh.findIndex(t => t.txId === tx.txId); if (i < 0) return toast('That change is no longer in the history.');
         await snapshot('before going back to an earlier change');
-        S = migrate(ENGINE.stateAt(fresh.slice(i))); await saveNow(); close(); route(true);
+        S = migrate(ENGINE.stateAt(fresh.slice(i))); await saveNow(); close(); route(true); await afterBoardsReplaced();
         toast(`Back to just before “${what}” (${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })})`, 'Undo', () => undo());
       };
       box.append(h('div', { class: 'hrow' },

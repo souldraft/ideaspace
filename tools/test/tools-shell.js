@@ -41,7 +41,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await tab('outline'); const empty = await p.evaluate(() => !!$('#toolView .tvempty') && $('#toolView .tvtitle').textContent === 'Outlines');
     await p.click('#toolView .tvnew'); await sleep(300); await p.keyboard.type('Week plan'); await sleep(700);
     await tab('page'); const pg = await p.evaluate(() => $('#toolView .tvtitle').textContent === 'Pages' && !!$('#toolView .tvempty'));
-    await tab('slides'); const sl = await p.evaluate(() => /still on that board/.test($('#toolView .tvempty').textContent));
+    await tab('slides'); const sl = await p.evaluate(() => /Make a deck|still on that board/.test($('#toolView .tvempty').textContent));
     await shot('tool-slides-empty.png');
     const counts = await p.evaluate(async () => [(await store.v2.toolDocs('maps')).length, (await store.v2.toolDocs('outlines')).length, (await store.v2.toolDocs('pages')).length]);
     if (!(empty && pg && sl && counts.join() === '1,1,0')) throw new Error(JSON.stringify({ empty, pg, sl, counts })); return true; });

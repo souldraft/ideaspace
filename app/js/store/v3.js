@@ -13,7 +13,9 @@ export const V3_SCHEMA = 3;
 /** Slide sizes the app offers (frame width x height) -> deck size and its canvas. */
 export const DECK_CANVAS = { '16:9': [960, 540], '4:3': [800, 600], '1:1': [700, 700], A4: [842, 595] };
 
-const isSlide = n => n && n.type === 'frame' && !n.deletedAt && (n.content || {}).role !== 'group';
+/** The board presenter's transitions -> the Slides tool's. */
+export const OLD_FX = { dissolve: 'fade', push: 'slide', move: 'zoom', none: 'none', fade: 'fade', slide: 'slide', zoom: 'zoom' };
+export const isSlide = n => n && n.type === 'frame' && !n.deletedAt && (n.content || {}).role !== 'group';
 const rectOf = n => ({ x: n.x || 0, y: n.y || 0, w: n.w || 200, h: n.h || 100 });
 const cut = (s, max = 64) => s.length <= max ? s : s.slice(0, max);
 /** The deck size whose shape is closest to this frame. */
@@ -58,7 +60,7 @@ export function slidesToDecks(doc, { now = Date.now() } = {}) {
       });
       const slide = { id: f.id, title: c.title || `Slide ${si + 1}`, items };
       if (c.notes) slide.notes = c.notes;
-      if (c.transition) slide.transition = c.transition;
+      if (c.transition && OLD_FX[c.transition]) slide.transition = OLD_FX[c.transition];
       // the frame stays on the board as a group with the slide's title; its notes / transition now live in the deck
       const g = structuredClone(f); g.content = { title: c.title || `Slide ${si + 1}`, role: 'group' };
       if (g.ext) { delete g.ext.kind; if (!Object.keys(g.ext).length) delete g.ext; }

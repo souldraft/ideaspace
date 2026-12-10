@@ -26,7 +26,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   })));
   await check('The app works after the upgrade (a card saves)', () => app.evaluate(async () => { const c = makeCard('note', cur, { x: 100, y: 100, text: 'after upgrade' }); save(); await new Promise(r => setTimeout(r, 1500)); return !!S.cards[c.id]; }));
   await check('2.2: slides move to a deck in the real database; after a reload the board shows a group in its place', async () => {
-    await app.evaluate(async () => { const f = makeCard('frame', cur, { x: 40, y: 40, w: 960, h: 540, title: 'Pitch', notes: 'Smile' }); f.order = 1;
+    await app.evaluate(async () => { const f = makeCard('frame', cur, { x: 40, y: 40, w: 960, h: 540, title: 'Pitch', notes: 'Smile' }); f.order = 1; delete f.kind; // a slide, as an import would bring back
       makeCard('note', cur, { x: 120, y: 120, w: 240, text: 'Inside the slide' }); save(); await new Promise(r => setTimeout(r, 300)); await store.flush?.(); saveNow && saveNow(); await new Promise(r => setTimeout(r, 1500)); window.__f = f.id; });
     const fid = await app.evaluate(() => __f);
     const r = await app.evaluate(async () => { const st = await __v2api.open(); const out = await st.migrateToV3(); return out.report; });

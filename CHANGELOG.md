@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — step 2.4: the Slides tool (branch feature/core-model)
+- **Slides** in the top bar now opens your decks. Slides you made on boards move there by themselves the first time you open this version (a backup is kept first); each board's slides become one deck, in the same order, with their speaker notes and transitions. On the board, each slide stays as a group with the same title, so the board looks the same.
+- The deck editor: a strip of slides (new, duplicate, delete, move earlier/later), ＋ Heading, ＋ Text, ＋ Picture, drag to move, the corner to resize, arrow keys to nudge, Ctrl+Z / Ctrl+Y, speaker notes and a transition per slide.
+- A slide that shows a card from a board keeps a copy of it. When the card is edited it says **Source changed**; when the card is deleted, **Source missing** (the copy stays). Nothing updates by itself: **↻ Update from source** (one item, or all changed), **Detach** (make it the deck's own), **❄ Freeze deck** (stop checking).
+- **▶ Present** a deck: arrows / Space, Home / End, S for speaker notes with what comes next, Esc to stop. On a board, ▶ Present shows that board's deck when it has one, and the board itself otherwise.
+- After you import a backup or restore a version, any slides it brings back onto boards move to Slides again.
+- A new frame on a board is a group. (The Windows app keeps slides on boards until a later update.)
+- The old presenter's Dissolve, Push and Move transitions become Fade, Slide and Zoom.
+
 ## Unreleased — step 2.3: the tool switcher (branch feature/core-model)
 - The top bar now switches tools: **Board · Map · Outline · Page · Slides**. Board is your boards, as before.
 - Map, Outline, Page and Slides each open their **own list of documents**: make a new one, open it, rename it, move it to the Trash (with Undo). Their editors arrive in the next steps (Slides 2.4, Outline 2.6, Map 2.7, Page 2.8); what you make now is kept.

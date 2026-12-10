@@ -294,6 +294,7 @@ function makeCard(type, board, props = {}) {
   const c = Object.assign({ id: uid(), type, board, w: { board: 180, shape: 200, frame: 960, draw: 100 }[type] || 280, created: Date.now() }, props);
   if (type === 'shape' && props.kind === 'text' && props.w == null) c.w = 240;
   if (type === 'frame' && c.h == null) c.h = 540;
+  if (type === 'frame' && c.kind == null && typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL) c.kind = 'group'; // slides live in the Slides tool: a frame on a board is a group
   if (c.x == null) Object.assign(c, freeSpot(board));
   c.z = ++maxZ;
   if (type === 'board') { c.title = c.title || ''; c.icon = c.icon || ICONS[Math.floor(Math.random() * ICONS.length)]; c.color = c.color || TILE_COLORS[Math.floor(Math.random() * TILE_COLORS.length)]; }

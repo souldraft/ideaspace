@@ -72,13 +72,14 @@ const results = [];
 
   await check('4. Groups and lock', () => ev(() => {
     msel = new Set(children(cur).filter(c => c.type === 'note').slice(0, 2).map(c => c.id)); applyMsel();
+    const before = new Set(children(cur).filter(c => c.kind === 'group').map(c => c.id));
     groupSelection();
-    const g = children(cur).find(c => c.kind === 'group'); if (!g) return false;
+    const g = children(cur).find(c => c.kind === 'group' && !before.has(c.id)); if (!g) return false;
     g.title = 'Phase 1'; save();
     const lockId = children(cur).find(c => c.type === 'todo').id; lockMany([lockId]);
     const locked = S.cards[lockId].locked === true;
     trashCard(lockId); const stillThere = !S.cards[lockId].trashed;
-    ungroup(g); return locked && stillThere && !children(cur).some(c => c.kind === 'group');
+    ungroup(g); return locked && stillThere && !children(cur).some(c => c.id === g.id);
   }));
 
   await check('5. Undo and redo', () => ev(async () => {
@@ -119,17 +120,14 @@ const results = [];
     return (await ev(() => Object.keys(S.cards).length)) > n0;
   });
 
-  await check('9. Slides panel and present', async () => {
-    await ev(() => { const b = makeCard('board', curSpace, { title: 'Slides test' }); save(); openBoard(b.id); }); await sleep(400);
-    await ev(() => { newSlide(); newSlide(); toggleSlides(true); });
-    await sleep(300);
-    const ok1 = await ev(() => { const f = framesOf(cur); duplicateSlide(f[0]); tidySlides(); return framesOf(cur).length === 3 && document.querySelectorAll('#slidesPanel .slide, #slidesPanel [data-id]').length >= 3; });
-    await ev(() => present()); await sleep(800);
+  await check('9. Slides tool here: a new frame is a group; ▶ Present shows a board without a deck', async () => {
+    await ev(() => { const b = makeCard('board', curSpace, { title: 'Slides test' }); save(); openBoard(b.id); makeCard('note', cur, { x: 100, y: 100, text: 'Present me' }); save(); render(); }); await sleep(400);
+    const ok1 = await ev(() => { if (!SLIDES_TOOL) return true; newSlide(); return framesOf(cur).length === 0 && children(cur).some(c => c.kind === 'group'); });
+    await ev(() => presentBoard()); await sleep(800);
     await page.keyboard.press('ArrowRight'); await sleep(400); await page.keyboard.press('g'); await sleep(300);
     const grid = await ev(() => !!document.querySelector('.pgrid'));
     await page.keyboard.press('Escape'); await sleep(200); await page.keyboard.press('Escape'); await sleep(400);
-    await ev(() => toggleSlides(false));
-    return ok1 && grid;
+    return ok1 && grid && await ev(() => !document.querySelector('#present'));
   });
 
   await check('10. Page view, find, palette, tags, minimap, style, smart paste', async () => {

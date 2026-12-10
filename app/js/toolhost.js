@@ -11,7 +11,7 @@ const TOOL_INFO = {
   page: { store: 'pages', plural: 'Pages', one: 'page', blurb: 'Documents: portfolio, presentation, notes, SOPs.', step: '2.8',
     fresh: () => ({ template: 'blank', props: {}, blocks: [] }), count: d => plural((d.blocks || []).length, 'block') },
   slides: { store: 'decks', plural: 'Slides', one: 'deck', blurb: 'Decks made from your boards, maps, outlines and pages.', step: '2.4',
-    fresh: () => ({ size: '16:9', frozen: false, slides: [] }), count: d => plural((d.slides || []).length, 'slide') },
+    fresh: () => ({ size: '16:9', frozen: false, slides: [{ id: uid(), title: '', items: [] }] }), count: d => plural((d.slides || []).length, 'slide') },
 };
 let tool = 'board', toolDocOpen = null;
 const toolStore = () => (typeof store !== 'undefined' && store.v2 && typeof store.v2.toolDocs === 'function') ? store.v2 : null;
@@ -58,7 +58,7 @@ async function renderTool() {
     h('button', { class: 'btn pri tvnew', type: 'button', onclick: () => newToolDoc() }, '＋ New ' + info.one)));
   if (!docs.length) {
     wrap.append(h('div', { class: 'tvempty' }, h('b', {}, `No ${info.plural.toLowerCase()} yet`),
-      tool === 'slides' ? h('p', {}, 'Slides you made on a board are still on that board for now — open them from Board → ⋯ → Slides panel, and ▶ Present works as before. They move here when the Slides tool arrives.')
+      tool === 'slides' ? h('p', {}, SLIDES_TOOL ? 'Make a deck, or use Send to Slides on a board (next step). Slides you made on boards appear here as decks.' : 'Slides you made on a board are still on that board here — open them from Board → ⋯ → Slides panel.')
         : h('p', {}, `Make your first ${info.one}. Its editor arrives in a later step; what you make now is kept and will open there.`)));
   } else {
     wrap.append(h('div', { class: 'tvgrid', role: 'list' }, ...docs.map(d => h('div', { class: 'tvcard', role: 'listitem' },
@@ -70,6 +70,7 @@ async function renderTool() {
 }
 
 function renderToolDoc(wrap, info, d) {
+  if (tool === 'slides' && typeof renderDeck === 'function' && SLIDES_TOOL) return renderDeck(wrap, d);
   const title = h('input', { class: 'tvdoctitle', value: d.title || '', placeholder: 'Untitled', maxLength: 200, 'aria-label': 'Title' });
   let t = 0; title.addEventListener('input', () => { clearTimeout(t); t = setTimeout(async () => { const n = await toolStore().putToolDoc(info.store, { ...d, title: title.value }); if (n) Object.assign(d, n); }, 400); });
   title.addEventListener('keydown', e => { if (e.key === 'Enter') title.blur(); });
@@ -104,6 +105,7 @@ async function trashToolDoc(d) {
 
 document.querySelectorAll('#viewSwitch .ttab').forEach(b => b.addEventListener('click', () => setTool(b.dataset.toolTab)));
 document.addEventListener('keydown', e => {
-  if (!document.body.classList.contains('toolmode') || document.querySelector('.modal-bg, .pop')) return;
+  if (!document.body.classList.contains('toolmode') || document.querySelector('.modal-bg, .pop, #dkpresent')) return;
+  if (tool === 'slides' && toolDocOpen && typeof deckKey === 'function' && deckKey(e)) return;
   if (e.key === 'Escape' && toolDocOpen && !(e.target.closest && e.target.closest('input, textarea'))) { e.preventDefault(); toolDocOpen = null; renderTool(); }
 });

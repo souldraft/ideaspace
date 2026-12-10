@@ -76,9 +76,8 @@ const saveNowP = async p => { await p.evaluate(async () => { saveNow(); await sa
     await p.evaluate(() => document.querySelector('.orow[data-id="t21"] .oshow').click()); await sleep(700);
     return p.evaluate(() => currentView() === 'board' && selected === 't21');
   });
-  await check('Slides panel and Page view (⋯ menu) still work; the Board tab goes back to the canvas', async () => {
-    await p.evaluate(() => { $('#moreBtn').click(); }); await p.click('#moreMenu [data-view="slides"]'); await sleep(500);
-    const s = await p.evaluate(() => slidesOpen && !document.querySelector('#slidesPanel').hidden && currentView() === 'slides');
+  await check('Page view (⋯ menu) still works (the Slides panel is the Slides tool now); the Board tab goes back to the canvas', async () => {
+    const s = await p.evaluate(() => SLIDES_TOOL && getComputedStyle($('#slidesBtn')).display === 'none');
     await p.evaluate(() => { $('#moreBtn').click(); }); await p.click('#moreMenu [data-view="page"]'); await sleep(500);
     const pg = await p.evaluate(() => pageMode && !slidesOpen && document.querySelectorAll('#pageView .pblock').length > 0 && currentView() === 'page');
     await p.click('#viewSwitch [data-tool-tab="board"]'); await sleep(400);
@@ -151,10 +150,10 @@ const saveNowP = async p => { await p.evaluate(async () => { saveNow(); await sa
     await p.keyboard.press('Escape'); await sleep(300); await p.evaluate(() => { localStorage.removeItem('ideaspace.presenter'); setView('board'); });
     if (!(saved.notes === 'Welcome everyone' && saved.fx === 'dissolve' && saved.v2notes === 'Welcome everyone' && saved.v2fx === 'dissolve' && pres === 'Welcome everyone')) throw new Error(JSON.stringify({ saved, pres })); return true;
   });
-  await check('Speaker notes survive a reload', async () => {
+  await check('After a reload the slide is in a deck (Slides tool) with its notes; Dissolve became Fade; the board keeps a group', async () => {
     await p.reload({ waitUntil: 'load' }); await sleep(1500);
-    const r = await p.evaluate(() => S.cards.sl && [S.cards.sl.notes, S.cards.sl.fx]);
-    if (!(r && r[0] === 'Welcome everyone' && r[1] === 'dissolve')) throw new Error(JSON.stringify(r)); return true;
+    const r = await p.evaluate(async () => { const d = (await store.v2.toolDocs('decks')).find(x => x.slides.some(s => s.id === 'sl')), s = d && d.slides.find(s => s.id === 'sl'); return [s && s.notes, s && s.transition, S.cards.sl.kind]; });
+    if (!(r[0] === 'Welcome everyone' && r[1] === 'fade' && r[2] === 'group')) throw new Error(JSON.stringify(r)); return true;
   });
   if (p.errors.length) results.push([false, 'No script errors', p.errors.join(' | ')]);
   await b.close();

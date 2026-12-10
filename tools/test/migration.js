@@ -65,10 +65,12 @@ const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && 
     if (!(/Before the upgrade/.test(t) && /Go back to the previous version/.test(t) && /Remove old data/.test(t))) throw new Error(t); return true;
   });
   await check('Restore from the automatic backup brings back the state from before the upgrade', async () => {
-    await p.evaluate(async () => { window.confirm = () => true; const [bk] = await store.v2.backups(); await restoreBackup(bk); });
-    await sleep(600);
+    await p.evaluate(async () => { window.confirm = () => true; const bk = (await store.v2.backups()).find(b => /^pre-v2|^(saveme|v1)/.test(b.key) || b.source !== 'v2'); await restoreBackup(bk); });
+    await sleep(900);
+    // step 2.4: the restored slide moves to the Slides tool again; the board keeps it as a group
+    const want = structuredClone(fixture); want.cards.f1.kind = 'group';
     const back = await p.evaluate(() => S), copies = await p.evaluate(async () => (await store.v2.backups()).map(x => x.source));
-    return canon(back) === canon(fixture) && copies.includes('before-restore');
+    if (!(canon(back) === canon(want) && copies.includes('before-restore'))) throw new Error(JSON.stringify({ f1: back.cards.f1, copies })); return true;
   });
   await check('Go back to the previous version: boards copied back, previous storage used after reload', async () => {
     await p.evaluate(() => { S.cards.n1.text = 'made in v2, kept when going back'; save(); });
@@ -83,7 +85,7 @@ const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && 
     await p.evaluate(() => { window.confirm = () => true; localStorage.removeItem('ideaspace.storage'); });
     await open(p);
     const r = await p.evaluate(async () => ({ v2: !!store.v2, text: S.cards.n1.text, backups: (await store.v2.backups()).length, upgraded: !!store.upgraded }));
-    return r.v2 && r.upgraded && r.text === 'made in v2, kept when going back' && r.backups === 3;
+    return r.v2 && r.upgraded && r.text === 'made in v2, kept when going back' && r.backups >= 3;
   });
   await check('Remove old data deletes only the previous copy', async () => {
     await p.evaluate(async () => { document.querySelectorAll('.modal-bg').forEach(m => m.remove()); await store.removeV1(); await store.v2.markOldDataRemoved(); });

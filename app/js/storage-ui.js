@@ -81,6 +81,7 @@ async function restoreBackup(b) {
   await snapshot('before restoring a backup');
   S = migrate(state); await saveNow('restore'); resetUndo();
   document.querySelectorAll('.modal-bg').forEach(m => m.remove()); route(true); toast('Backup restored.');
+  if (typeof afterBoardsReplaced === 'function') await afterBoardsReplaced(); // slides in an older backup move to Slides again
 }
 
 async function goBackToV1() {

@@ -8,7 +8,7 @@ import { v1ToV2, v2ToV1, canon, roundTrips } from './convert.js';
 import { boardOf } from '../ops/ops.js';
 import { TOOL_STORES, VALIDATE_TOOL } from '../model/tools.js';
 import { stripSecrets } from '../model/secrets.js';
-import { slidesToDecks, V3_SCHEMA } from './v3.js';
+import { slidesToDecks, V3_SCHEMA, isSlide } from './v3.js';
 
 export const DB_NAME = 'ideaspace';
 export const DAY = 864e5, KEEP_OLD_DAYS = 14;
@@ -162,6 +162,8 @@ export class V2Store {
     return true;
   }
   async links() { return this.a.getAll('links'); }
+  /** Board cards as stored (v2 nodes), for slide items that refer to them. */
+  async nodes() { return this.a.getAll('nodes'); }
   async putLink(l) { const c = VALIDATE_TOOL.links(l); if (!c) return null; await this.a.write([{ store: 'links', put: c }]); return c; }
   async deleteLink(linkId) { await this.a.write([{ store: 'links', del: linkId }]); }
   /** Everything that uses this document (or one part of it): the backlinks. */
@@ -216,11 +218,14 @@ export class V2Store {
    */
   async migrateToV3() {
     const meta = await this.meta(), v = meta.schemaVersion || 0;
-    if (v >= V3_SCHEMA) return { already: true, report: [] };
+    // already v3: only run again when slides came back onto boards (an import, a restored backup or version)
+    const allNodes = await this.a.getAll('nodes'), anySlides = allNodes.some(isSlide);
+    if (v >= V3_SCHEMA && !anySlides) return { already: true, report: [] };
+    if (!v && !allNodes.length) return { already: true, fresh: true, report: [] }; // a new, empty storage: nothing to move
     if (v < SCHEMA_VERSION) throw new MigrationError('Your boards have to be upgraded to the v2 storage first.');
-    const ts = this.now(), backupKey = 'pre-v3-' + new Date(ts).toISOString(), doc = await this.readDoc();
-    const { assets, ...records } = doc;
-    await this.a.write([{ store: 'backups', put: { key: backupKey, ts, source: 'v2', json: JSON.stringify(stripSecrets(records)) } }, { store: 'meta', put: { key: 'migrationState', value: 'v3-backup-made' } }]);
+    if (!anySlides) { await this.setMeta({ schemaVersion: V3_SCHEMA, migrationState: 'v3-done', v3At: this.now() }); return { report: [] }; } // nothing to move, nothing to back up
+    const ts = this.now(), backupKey = (v >= V3_SCHEMA ? 'pre-slides-move-' : 'pre-v3-') + new Date(ts).toISOString(), doc = await this.readDoc();
+    await this.a.write([{ store: 'backups', put: { key: backupKey, ts, source: 'v2', json: JSON.stringify(stripSecrets(v2ToV1(doc))) } }, { store: 'meta', put: { key: 'migrationState', value: 'v3-backup-made' } }]);
     let r;
     try { r = slidesToDecks(doc, { now: ts }); } catch (e) { throw new MigrationError('Your slides could not be moved to Slides, so nothing was changed.', e); }
     const ops = [
@@ -236,7 +241,7 @@ export class V2Store {
     if (!ok) {
       const old = new Map(doc.nodes.map(n => [n.id, n]));
       await this.a.write([...r.changedNodes.map(n => ({ store: 'nodes', put: old.get(n.id) })), ...r.decks.map(d => ({ store: 'decks', del: d.id })), ...r.links.map(l => ({ store: 'links', del: l.id })),
-        { store: 'meta', put: { key: 'schemaVersion', value: SCHEMA_VERSION } }, { store: 'meta', put: { key: 'migrationState', value: 'v3-check-failed' } }]);
+        { store: 'meta', put: { key: 'schemaVersion', value: Math.min(v, V3_SCHEMA) } }, { store: 'meta', put: { key: 'migrationState', value: 'v3-check-failed' } }]);
       throw new MigrationError('The moved slides did not read back the same, so your boards were put back as they were.');
     }
     return { backupKey, report: r.report };

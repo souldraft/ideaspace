@@ -1,0 +1,402 @@
+// Ideaspace — the Slides tool (step 2.4): decks of slides, made from references to cards on boards (with a stored
+// snapshot) and from the deck's own text and pictures. Never updated by itself: an item whose card changed says
+// "Source changed" and waits for "Update from source". Detach makes an item the deck's own; Freeze deck stops all
+// checks. Loaded as a classic script after toolhost.js. Text from documents only goes into textContent / values.
+let SLIDES_TOOL = false;     // true once slides live in the Slides tool (browser storage v3); the Windows app keeps slides on boards
+let slidesMovedN = 0;        // slides moved at start-up (said once, after start)
+const DECK_PX = { '16:9': [960, 540], '4:3': [800, 600], '1:1': [700, 700], A4: [842, 595] };
+const FX = [['none', 'None'], ['fade', 'Fade'], ['slide', 'Slide'], ['zoom', 'Zoom']];
+
+/* ---------------- moving slides off boards (2.2's migrateToV3) ---------------- */
+/** Move any slides on boards into decks. reload: S is read again from storage when something moved. Returns how many slides moved. */
+async function moveSlides({ reload = false } = {}) {
+  const st = store.v2; if (store.desktop || !st || typeof st.migrateToV3 !== 'function') return 0;
+  let n = 0;
+  try {
+    const r = await st.migrateToV3();
+    n = (r.report || []).reduce((s, x) => s + x.slides, 0);
+    SLIDES_TOOL = true;
+  } catch (e) {
+    console.warn('Slides move:', e);
+    try { SLIDES_TOOL = ((await st.meta()).schemaVersion || 0) >= 3; } catch {}
+    if (started) toast(e.message || 'Your slides could not be moved to Slides, so they stay on their boards.');
+  }
+  document.body.classList.toggle('v3', SLIDES_TOOL);
+  if (n && reload) { S = migrate((await store.load()) || S); await startEngine(); resetUndo(); route(true); if (bc) bc.postMessage('changed'); }
+  return n;
+}
+/** After an import or a restore replaced the boards: slides that came back move to Slides again. */
+async function afterBoardsReplaced() {
+  if (!SLIDES_TOOL) return;
+  await saveNow(); await saveChain;
+  const n = await moveSlides({ reload: true });
+  if (n) toast(`${n} slide${n === 1 ? '' : 's'} moved to the Slides tool`, 'Open Slides', () => setTool('slides'), 8000);
+}
+function slidesStartNote() {
+  if (!slidesMovedN) return;
+  toast(`Your ${slidesMovedN} slide${slidesMovedN === 1 ? '' : 's'} moved to the new Slides tool — your boards look the same.`, 'Open Slides', () => setTool('slides'), 10000);
+  slidesMovedN = 0;
+}
+/** The deck made from this board (by the move, or by Send to Slides later), if there is one with slides. */
+async function deckForBoard(boardId) {
+  const st = store.v2; if (!SLIDES_TOOL || !st) return null;
+  const ids = new Set((await st.links()).filter(l => l.from.tool === 'board' && l.from.doc === boardId && l.to.tool === 'slides').map(l => l.to.doc));
+  const decks = (await st.toolDocs('decks')).filter(d => ids.has(d.id) && d.slides.length).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  return decks[0] || null;
+}
+/** ▶ Present on a board: its deck when it has one, otherwise the board itself (as before). */
+async function presentBoard() {
+  const d = await deckForBoard(cur);
+  if (d) return presentDeck(d, 0);
+  present();
+}
+
+/* ---------------- drawing a slide item (static: used by the editor, the strip and Present) ---------------- */
+let DK_ASSETS = new Map();
+const assetSrc = v => { if (typeof v !== 'string') return null; if (v.startsWith('data:image/')) return v; const a = DK_ASSETS.get(v) || DK_ASSETS.get(v.replace(/^asset:/, '')); return a && a.data || null; };
+const inkOn = bg => { const m = /^#?([0-9a-f]{6})$/i.exec(bg || ''); if (!m) return '#14110F'; const n = parseInt(m[1], 16), l = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; return l < 0.5 ? '#F7F1E5' : '#14110F'; };
+function snapshotBody(s) {
+  const c = s.content || {}, st = s.style || {}, el = h('div', { class: 'dkc dk-' + (s.type || 'note') });
+  const txt = (cls, v) => v ? h('div', { class: cls }, String(v)) : null;
+  if (s.type === 'note' || s.type === 'text') {
+    const bg = s.type === 'note' ? (NOTE_COLORS[st.color] || st.color || NOTE_COLORS.white) : 'transparent';
+    el.style.background = bg; el.style.color = st.textColor || (s.type === 'note' ? inkOn(bg) : 'inherit');
+    if (st.fontSize) el.style.fontSize = st.fontSize + 'px';
+    el.append(...[txt('dkh', c.heading), txt('dks', c.sub), txt('dkt', c.text)].filter(Boolean));
+  } else if (s.type === 'link') {
+    el.append(...[txt('dkh', c.heading || c.pageTitle || c.url), txt('dku', c.url), txt('dkt', c.desc), txt('dkt', c.note)].filter(Boolean));
+  } else if (s.type === 'todo') {
+    el.append(...[txt('dkh', c.title), h('ul', { class: 'dkl' }, ...(c.items || []).map(i => h('li', { class: i.done ? 'done' : '' }, (i.done ? '☑ ' : '☐ ') + (i.text || ''))))].filter(Boolean));
+  } else if (s.type === 'image') {
+    const src = assetSrc(c.image);
+    el.append(...[src ? h('img', { src, alt: c.caption || c.heading || '' }) : h('div', { class: 'dkmiss' }, 'Picture'), txt('dkh', c.heading), txt('dkt', c.caption)].filter(Boolean));
+  } else if (s.type === 'shape') {
+    el.style.background = st.fill && st.fill !== 'none' ? st.fill : 'transparent'; el.style.borderColor = st.stroke || '#5d5953';
+    if (c.kind === 'ellipse') el.style.borderRadius = '50%';
+    el.append(...[txt('dkt', c.text)].filter(Boolean));
+  } else if (s.type === 'draw' && Array.isArray(c.points)) {
+    const svg = sv('svg', { viewBox: `0 0 ${c.vw || 100} ${c.vh || 100}`, width: '100%', height: '100%', preserveAspectRatio: 'none' });
+    try { svg.append(sv('path', { d: smoothPath(c.points), stroke: st.color || '#14110F', 'stroke-width': st.size || 3, fill: 'none', 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' })); } catch {}
+    el.append(svg);
+  } else if (s.type === 'board') {
+    el.append(h('div', { class: 'dkh' }, '▦ Board'));
+  } else {
+    el.append(txt('dkh', c.title || c.heading || c.text || s.type) || h('span'));
+  }
+  return el;
+}
+function ownBody(o) {
+  const st = o.style || {}, el = h('div', { class: 'dkc dko dko-' + o.type });
+  if (st.color) el.style.color = st.color;
+  if (st.fill) el.style.background = st.fill;
+  if (st.size) el.style.fontSize = st.size + 'px';
+  if (st.align) el.style.textAlign = st.align;
+  if (o.type === 'image') { const src = assetSrc(o.src); el.append(src ? h('img', { src, alt: '' }) : h('div', { class: 'dkmiss' }, 'Picture')); }
+  else if (o.type === 'list') el.append(h('ul', { class: 'dkl' }, ...(o.items || []).map(t => h('li', {}, t))));
+  else el.textContent = o.text || '';
+  return el;
+}
+/** One item, positioned on the slide canvas. Ref items keep the source card's own width and are scaled to fit. */
+function itemEl(it) {
+  const el = h('div', { class: 'dki', 'data-id': it.id, style: `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px` });
+  if (it.ref) {
+    const s = it.ref.snapshot || { type: 'note', w: it.w, content: { text: '' } }, W = s.w || it.w, k = it.w / W;
+    const body = snapshotBody(s); body.style.width = W + 'px'; body.style.height = Math.round(it.h / k) + 'px'; body.style.transform = `scale(${k})`;
+    el.append(body);
+  } else if (it.own) el.append(ownBody(it.own));
+  return el;
+}
+function slideCanvas(deck, slide, { cls = '' } = {}) {
+  const [CW, CH] = DECK_PX[deck.size] || DECK_PX['16:9'];
+  const c = h('div', { class: 'dkcanvas ' + cls, style: `width:${CW}px;height:${CH}px` });
+  if (slide.background) { c.style.background = slide.background; c.style.color = inkOn(slide.background); }
+  for (const it of slide.items || []) c.append(itemEl(it));
+  return c;
+}
+
+/* ---------------- the deck editor ---------------- */
+const DK = { deck: null, slide: 0, sel: null, undo: [], redo: [], nodes: new Map(), boards: new Map(), saveT: 0, root: null, k: 1 };
+const deckSlide = () => DK.deck.slides[DK.slide];
+const srcOf = it => { if (!it.ref || it.ref.tool !== 'board') return null; const n = DK.nodes.get(it.ref.part); return n ? { rev: n.updatedAt || 0, deletedAt: n.deletedAt || (S.cards[n.id] && S.cards[n.id].trashed) } : null; };
+function statusOf(it) {
+  if (!it.ref) return 'own';
+  if (DK.deck.frozen) return 'frozen';
+  const s = srcOf(it); if (!s || s.deletedAt) return 'missing';
+  return s.rev > (it.ref.srcRev || 0) ? 'changed' : 'up-to-date';
+}
+const STATUS_TEXT = { 'up-to-date': 'Up to date', changed: 'Source changed', missing: 'Source missing', frozen: 'Frozen', own: 'Made here' };
+
+async function renderDeck(wrap, d) {
+  const st = store.v2; if (!st) return;
+  DK.deck = structuredClone(d); DK.slide = Math.min(DK.slide, Math.max(0, d.slides.length - 1)); if (DK.deckId !== d.id) { DK.slide = 0; DK.undo = []; DK.redo = []; DK.sel = null; DK.deckId = d.id; }
+  const [nodes, assets] = await Promise.all([st.nodes(), st.allAssets()]);
+  DK.nodes = new Map(nodes.map(n => [n.id, n])); DK_ASSETS = assets;
+  DK.boards = new Map(Object.values(S.cards).filter(c => c.type === 'board').map(c => [c.id, c.title || 'Untitled board']));
+  wrap.classList.add('dkwrap'); wrap.innerHTML = ''; DK.root = wrap;
+  drawDeck();
+}
+function drawDeck() {
+  const wrap = DK.root, deck = DK.deck; if (!wrap || !deck) return;
+  const keepStrip = wrap.querySelector('.dkstrip'), stripTop = keepStrip ? keepStrip.scrollTop : 0;
+  wrap.innerHTML = '';
+  const all = deck.slides.flatMap(s => s.items), changed = all.filter(i => statusOf(i) === 'changed').length, missing = all.filter(i => statusOf(i) === 'missing').length;
+  const title = h('input', { class: 'dktitle', value: deck.title || '', placeholder: 'Untitled deck', maxLength: 200, 'aria-label': 'Deck title' });
+  title.addEventListener('input', () => { deck.title = title.value; queueDeckSave(); });
+  title.addEventListener('keydown', e => { if (e.key === 'Enter') title.blur(); });
+  const head = h('div', { class: 'dkhead' },
+    h('button', { class: 'tvback', type: 'button', onclick: () => leaveDeck() }, '← All decks'),
+    title,
+    h('div', { class: 'dkhbtns' },
+      deck.frozen ? h('span', { class: 'dkpill frozen', title: 'Frozen: no source is checked and nothing can be updated' }, '❄ Frozen')
+        : changed ? h('button', { class: 'btn dkupall', type: 'button', onclick: () => updateItems(all.filter(i => statusOf(i) === 'changed')) }, `↻ Update ${changed} changed`) : null,
+      missing && !deck.frozen ? h('span', { class: 'dkpill missing' }, `${missing} source${missing === 1 ? '' : 's'} missing`) : null,
+      h('button', { class: 'btn dkfreeze', type: 'button', 'aria-pressed': String(!!deck.frozen), title: deck.frozen ? 'Check sources again' : 'Keep this deck exactly as it is: sources are no longer checked', onclick: () => commit(dd => { dd.frozen = !dd.frozen; }) }, deck.frozen ? 'Unfreeze' : '❄ Freeze deck'),
+      h('button', { class: 'btn pri dkplay', type: 'button', disabled: !deck.slides.length, onclick: () => presentDeck(deck, DK.slide) }, '▶ Present')));
+  wrap.append(head);
+  if (!deck.slides.length) {
+    wrap.append(h('div', { class: 'tvempty' }, h('b', {}, 'No slides yet'), h('p', {}, 'Add a slide, then put text and pictures on it. Cards from your boards arrive with Send to Slides (next step).'),
+      h('button', { class: 'btn pri', type: 'button', style: 'margin-top:16px', onclick: () => addSlide() }, '＋ New slide')));
+    return;
+  }
+  // strip of slides
+  const strip = h('div', { class: 'dkstrip', role: 'listbox', 'aria-label': 'Slides' }, ...deck.slides.map((s, i) => {
+    const thumb = h('div', { class: 'dkthumb' }, slideCanvas(deck, s));
+    const b = h('button', { class: 'dkslide' + (i === DK.slide ? ' on' : ''), type: 'button', role: 'option', 'aria-selected': String(i === DK.slide), title: s.title || `Slide ${i + 1}`, onclick: () => { DK.slide = i; DK.sel = null; drawDeck(); } },
+      h('span', { class: 'dkno' }, String(i + 1)), thumb, h('span', { class: 'dkst' }, s.title || `Slide ${i + 1}`),
+      s.items.some(x => statusOf(x) === 'changed') ? h('i', { class: 'dkdot changed', title: 'Something on this slide changed at its source' }) : s.items.some(x => statusOf(x) === 'missing') ? h('i', { class: 'dkdot missing', title: 'Something on this slide lost its source' }) : null);
+    return b;
+  }), h('button', { class: 'btn dkadd', type: 'button', onclick: () => addSlide() }, '＋ New slide'));
+  // the slide itself
+  const slide = deckSlide();
+  const canvas = slideCanvas(deck, slide, { cls: 'edit' });
+  canvas.querySelectorAll('.dki').forEach(el => {
+    const it = slide.items.find(x => x.id === el.dataset.id), stt = statusOf(it);
+    if (stt === 'changed' || stt === 'missing') el.append(h('span', { class: 'dkbadge ' + stt }, STATUS_TEXT[stt]));
+    if (it.id === DK.sel) { el.classList.add('sel'); el.append(h('span', { class: 'dkrz', title: 'Drag to resize' })); }
+    if (it.own && (it.own.type === 'text' || it.own.type === 'heading') && it.id === DK.sel) {
+      const ta = h('textarea', { class: 'dkedit', 'aria-label': 'Text', placeholder: 'Type here' }); ta.value = it.own.text || '';
+      const body = el.querySelector('.dkc'); ta.style.cssText = body.style.cssText; body.replaceWith(ta);
+      ta.addEventListener('input', () => { it.own.text = ta.value; queueDeckSave(); });
+      ta.addEventListener('focus', () => pushUndo());
+    }
+  });
+  canvas.addEventListener('pointerdown', e => stagePointer(e, canvas));
+  const tools = h('div', { class: 'dktools', role: 'toolbar', 'aria-label': 'Add to this slide' },
+    h('button', { class: 'btn', type: 'button', onclick: () => addOwn({ type: 'heading', text: '', style: { size: 48 } }, 80, 60, 800, 90) }, '＋ Heading'),
+    h('button', { class: 'btn', type: 'button', onclick: () => addOwn({ type: 'text', text: '', style: { size: 24 } }, 80, 180, 520, 160) }, '＋ Text'),
+    h('button', { class: 'btn', type: 'button', onclick: () => pickPicture() }, '＋ Picture'),
+    h('span', { class: 'dkcount' }, `Slide ${DK.slide + 1} of ${deck.slides.length}`));
+  const box = h('div', { class: 'dkstagebox' }, canvas);
+  const stage = h('div', { class: 'dkstage' }, tools, box);
+  wrap.append(h('div', { class: 'dkbody' }, strip, stage, sidePanel(slide)));
+  strip.scrollTop = stripTop;
+  fitStage();
+}
+function fitStage() {
+  const box = DK.root && DK.root.querySelector('.dkstagebox'), c = box && box.querySelector('.dkcanvas'); if (!c) return;
+  const [CW, CH] = DECK_PX[DK.deck.size] || DECK_PX['16:9'];
+  const k = Math.min((box.clientWidth || CW) / CW, 1.4); DK.k = k > 0 ? k : 1;
+  c.style.transform = `scale(${DK.k})`; box.style.height = Math.round(CH * DK.k) + 'px';
+  DK.root.querySelectorAll('.dkthumb').forEach(t => { const cc = t.firstChild; const kk = t.clientWidth / CW; cc.style.transform = `scale(${kk})`; t.style.height = Math.round(CH * kk) + 'px'; });
+}
+window.addEventListener('resize', () => { if (document.body.classList.contains('toolmode') && DK.root && DK.root.isConnected) fitStage(); });
+
+function sidePanel(slide) {
+  const it = DK.sel && slide.items.find(x => x.id === DK.sel);
+  const side = h('aside', { class: 'dkside', 'aria-label': it ? 'Selected item' : 'This slide' });
+  if (it) {
+    const stt = statusOf(it);
+    side.append(h('div', { class: 'mhead' }, it.ref ? 'From a board' : 'Made here'));
+    if (it.ref) {
+      const n = DK.nodes.get(it.ref.part), bname = (typeof boardTitle === 'function' && boardTitle(it.ref.doc)) || DK.boards.get(it.ref.doc) || 'a board';
+      side.append(h('p', { class: 'dksrc' }, `Card on “${bname}”`),
+        h('p', { class: 'dkstat ' + stt }, STATUS_TEXT[stt] + (stt === 'missing' ? ' — the card was deleted; the last copy is kept.' : stt === 'changed' ? ' — the card was edited on its board.' : '')),
+        h('div', { class: 'dkbtns' },
+          h('button', { class: 'btn' + (stt === 'changed' ? ' pri' : ''), type: 'button', disabled: stt !== 'changed', onclick: () => updateItems([it]) }, '↻ Update from source'),
+          h('button', { class: 'btn', type: 'button', title: 'Make it this deck’s own copy; it no longer follows the card', onclick: () => detachItem(it) }, 'Detach'),
+          n && !n.deletedAt && S.cards[n.id] ? h('button', { class: 'btn', type: 'button', onclick: () => openSource(it) }, 'Open on board') : null));
+    }
+    if (it.own && (it.own.type === 'text' || it.own.type === 'heading')) {
+      const size = h('input', { class: 'inp', type: 'number', min: 8, max: 200, value: (it.own.style && it.own.style.size) || 24, 'aria-label': 'Text size' });
+      size.addEventListener('change', () => commit(() => { it.own.style = { ...(it.own.style || {}), size: Math.max(8, Math.min(200, +size.value || 24)) }; }));
+      side.append(h('label', { class: 'dklab' }, 'Text size', size));
+    }
+    side.append(h('div', { class: 'dkbtns' },
+      h('button', { class: 'btn', type: 'button', onclick: () => commit(() => { const s = deckSlide(), i = s.items.indexOf(it); s.items.splice(i, 1); s.items.push(it); }) }, 'Bring to front'),
+      h('button', { class: 'btn', type: 'button', onclick: () => removeItem(it) }, '🗑 Remove from slide')));
+    return side;
+  }
+  const t = h('input', { class: 'inp', value: slide.title || '', maxLength: 200, 'aria-label': 'Slide title', placeholder: `Slide ${DK.slide + 1}` });
+  t.addEventListener('focus', () => pushUndo()); t.addEventListener('input', () => { slide.title = t.value; queueDeckSave(); });
+  t.addEventListener('change', () => drawDeck());
+  const notes = h('textarea', { class: 'inp dknotes', rows: 6, placeholder: 'What you want to say (only you see this while presenting)', 'aria-label': 'Speaker notes' }); notes.value = slide.notes || '';
+  notes.addEventListener('focus', () => pushUndo()); notes.addEventListener('input', () => { slide.notes = notes.value; queueDeckSave(); });
+  const fx = h('select', { class: 'inp', 'aria-label': 'Transition' }, ...FX.map(([v, l]) => h('option', { value: v, selected: (slide.transition || 'none') === v }, l)));
+  fx.addEventListener('change', () => commit(() => { slide.transition = fx.value; }));
+  const last = DK.deck.slides.length - 1;
+  side.append(h('div', { class: 'mhead' }, 'This slide'), h('label', { class: 'dklab' }, 'Title', t), h('label', { class: 'dklab' }, 'Speaker notes', notes), h('label', { class: 'dklab' }, 'Transition', fx),
+    h('div', { class: 'dkbtns' },
+      h('button', { class: 'btn', type: 'button', disabled: DK.slide === 0, onclick: () => moveSlide(-1) }, '↑ Earlier'),
+      h('button', { class: 'btn', type: 'button', disabled: DK.slide === last, onclick: () => moveSlide(1) }, '↓ Later'),
+      h('button', { class: 'btn', type: 'button', onclick: () => duplicateDeckSlide() }, '⧉ Duplicate'),
+      h('button', { class: 'btn', type: 'button', onclick: () => deleteDeckSlide() }, '🗑 Delete slide')));
+  return side;
+}
+
+/* --- changes: each is one undo step; saved a moment later (the deck's rev goes up) --- */
+function pushUndo() { DK.undo.push(JSON.stringify(DK.deck)); if (DK.undo.length > 80) DK.undo.shift(); DK.redo.length = 0; }
+function commit(fn) { pushUndo(); fn(DK.deck); queueDeckSave(); drawDeck(); }
+function queueDeckSave() { clearTimeout(DK.saveT); DK.saveT = setTimeout(saveDeck, 400); }
+async function saveDeck() {
+  clearTimeout(DK.saveT); DK.saveT = 0; const st = store.v2; if (!st || !DK.deck) return;
+  const n = await st.putToolDoc('decks', DK.deck);
+  if (!n) return toast('This deck could not be saved.');
+  DK.deck.rev = n.rev; DK.deck.updatedAt = n.updatedAt;
+}
+function deckHistory(which) {
+  const from = which === 'undo' ? DK.undo : DK.redo, to = which === 'undo' ? DK.redo : DK.undo, prev = from.pop(); if (!prev) return;
+  to.push(JSON.stringify(DK.deck)); DK.deck = JSON.parse(prev); DK.slide = Math.min(DK.slide, Math.max(0, DK.deck.slides.length - 1));
+  if (DK.sel && !deckSlide()?.items.some(i => i.id === DK.sel)) DK.sel = null;
+  queueDeckSave(); drawDeck();
+}
+async function leaveDeck() { if (DK.saveT) await saveDeck(); DK.root = null; toolDocOpen = null; renderTool(); }
+
+function addSlide() {
+  commit(d => { const s = { id: uid(), title: '', items: [] }; d.slides.splice(d.slides.length ? DK.slide + 1 : 0, 0, s); DK.slide = d.slides.length === 1 ? 0 : DK.slide + 1; DK.sel = null; });
+}
+function duplicateDeckSlide() {
+  commit(d => { const s = structuredClone(deckSlide()); s.id = uid(); s.items.forEach(i => { i.id = uid(); }); s.title = s.title ? s.title + ' (copy)' : ''; d.slides.splice(DK.slide + 1, 0, s); DK.slide++; DK.sel = null; });
+}
+function deleteDeckSlide() {
+  commit(d => { d.slides.splice(DK.slide, 1); DK.slide = Math.max(0, Math.min(DK.slide, d.slides.length - 1)); DK.sel = null; });
+  toast('Slide deleted', 'Undo', () => deckHistory('undo'), 8000);
+}
+function moveSlide(dir) {
+  const j = DK.slide + dir; if (j < 0 || j >= DK.deck.slides.length) return;
+  commit(d => { const [s] = d.slides.splice(DK.slide, 1); d.slides.splice(j, 0, s); DK.slide = j; });
+}
+function addOwn(own, x, y, w, hh) {
+  if (!DK.deck.slides.length) return;
+  const it = { id: uid(), x, y, w, h: hh, own };
+  commit(() => { deckSlide().items.push(it); DK.sel = it.id; });
+  const ta = DK.root.querySelector('.dkedit'); if (ta) ta.focus();
+}
+function pickPicture() {
+  const inp = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp' });
+  inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 8e6) return toast('That picture is too big (8 MB at most).');
+    const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { const [CW, CH] = DECK_PX[DK.deck.size]; const k = Math.min(1, (CW * 0.6) / img.width, (CH * 0.6) / img.height);
+      addOwn({ type: 'image', src: r.result }, Math.round((CW - img.width * k) / 2), Math.round((CH - img.height * k) / 2), Math.round(img.width * k), Math.round(img.height * k)); }; img.src = r.result; }; r.readAsDataURL(f); };
+  inp.click();
+}
+function removeItem(it) {
+  commit(() => { const s = deckSlide(); s.items = s.items.filter(x => x !== it); DK.sel = null; });
+  dropLinksFor([it]);
+}
+const snapOf = n => { const s = { type: n.type, w: n.w || 200, content: structuredClone(n.content || {}), style: structuredClone(n.style || {}) }; if (n.h) s.h = n.h; return s; };
+function updateItems(items) {
+  if (DK.deck.frozen) return;
+  const now = Date.now(); let n = 0;
+  commit(() => { for (const it of items) { const src = DK.nodes.get(it.ref && it.ref.part); if (!src || statusOf(it) !== 'changed') continue; it.ref.snapshot = snapOf(src); it.ref.srcRev = src.updatedAt || 0; it.ref.takenAt = now; n++; } });
+  toast(n === 1 ? 'Updated from its card' : `${n} items updated from their cards`);
+}
+function detachItem(it) {
+  const s = it.ref.snapshot || {}, c = s.content || {};
+  let own;
+  if (s.type === 'image' && assetSrc(c.image)) own = { type: 'image', src: assetSrc(c.image) };
+  else if (s.type === 'todo') own = { type: 'list', items: (c.items || []).map(i => (i.done ? '☑ ' : '☐ ') + (i.text || '')) };
+  else { const parts = [c.heading, c.title, c.pageTitle, c.sub, c.text, c.url, c.desc, c.note, c.caption].filter(v => typeof v === 'string' && v); own = { type: 'text', text: parts.join('\n') }; }
+  const k = it.w / (s.w || it.w);
+  if (own.type !== 'image') own.style = { size: Math.max(10, Math.round(16 * k)), ...(s.type === 'note' ? { fill: NOTE_COLORS[(s.style || {}).color] || NOTE_COLORS.white, color: '#14110F' } : {}) };
+  commit(() => { delete it.ref; it.own = own; });
+  dropLinksFor([it]);
+  toast('Detached — it is this deck’s own now', 'Undo', () => deckHistory('undo'), 8000);
+}
+async function dropLinksFor(items) {
+  const st = store.v2; if (!st) return; const ids = new Set(items.map(i => i.id));
+  for (const l of await st.links()) if (l.to.tool === 'slides' && l.to.doc === DK.deck.id && ids.has(l.to.part)) await st.deleteLink(l.id);
+}
+async function openSource(it) {
+  if (DK.saveT) await saveDeck();
+  await setTool('board'); const c = S.cards[it.ref.part]; if (!c) return; goToCard(c); setTimeout(() => select(c.id), 120);
+}
+
+/* --- pointer: select, move, resize (in slide pixels) --- */
+function stagePointer(e, canvas) {
+  if (e.button !== 0 || e.target.closest('textarea')) return;
+  const el = e.target.closest('.dki'), slide = deckSlide();
+  if (!el) { if (DK.sel) { DK.sel = null; drawDeck(); } return; }
+  const it = slide.items.find(x => x.id === el.dataset.id); if (!it) return;
+  const resize = e.target.classList.contains('dkrz');
+  if (DK.sel !== it.id) { DK.sel = it.id; drawDeck(); }
+  e.preventDefault();
+  const live = DK.root.querySelector(`.dkcanvas.edit .dki[data-id="${CSS.escape(it.id)}"]`) || el;
+  const sx = e.clientX, sy = e.clientY, o = { x: it.x, y: it.y, w: it.w, h: it.h }, [CW, CH] = DECK_PX[DK.deck.size];
+  let moved = false, snap = null;
+  const mv = ev => {
+    const dx = (ev.clientX - sx) / DK.k, dy = (ev.clientY - sy) / DK.k;
+    if (!moved && Math.abs(dx) + Math.abs(dy) < 3) return;
+    if (!moved) { moved = true; snap = JSON.stringify(DK.deck); }
+    if (resize) { const r = o.w / o.h; it.w = Math.max(20, Math.round(o.w + dx)); it.h = it.ref || (it.own && it.own.type === 'image') ? Math.round(it.w / r) : Math.max(20, Math.round(o.h + dy)); }
+    else { it.x = Math.round(Math.max(-it.w + 20, Math.min(CW - 20, o.x + dx))); it.y = Math.round(Math.max(-it.h + 20, Math.min(CH - 20, o.y + dy))); }
+    live.style.left = it.x + 'px'; live.style.top = it.y + 'px'; live.style.width = it.w + 'px'; live.style.height = it.h + 'px';
+  };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
+    if (moved) { DK.undo.push(snap); DK.redo.length = 0; queueDeckSave(); drawDeck(); } };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
+}
+/** Keys inside the deck editor (called by toolhost's key handler). Returns true when handled. */
+function deckKey(e) {
+  if (!DK.root || !DK.root.isConnected) return false;
+  const typing = e.target.closest && e.target.closest('input, textarea, select'), mod = e.ctrlKey || e.metaKey, k = (e.key || '').toLowerCase();
+  if (mod && !typing && (k === 'z' || k === 'y')) { e.preventDefault(); deckHistory(k === 'y' || e.shiftKey ? 'redo' : 'undo'); return true; }
+  if (typing) return false;
+  const slide = deckSlide(), it = DK.sel && slide && slide.items.find(x => x.id === DK.sel);
+  if (e.key === 'Escape' && DK.sel) { DK.sel = null; drawDeck(); return true; }
+  if (it && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); removeItem(it); return true; }
+  if (it && e.key.startsWith('Arrow')) { e.preventDefault(); const st = e.shiftKey ? 10 : 1; commit(() => { if (e.key === 'ArrowLeft') it.x -= st; if (e.key === 'ArrowRight') it.x += st; if (e.key === 'ArrowUp') it.y -= st; if (e.key === 'ArrowDown') it.y += st; }); return true; }
+  if (!it && slide && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp')) { e.preventDefault(); DK.slide = Math.max(0, Math.min(DK.deck.slides.length - 1, DK.slide + (e.key === 'ArrowDown' || e.key === 'PageDown' ? 1 : -1))); drawDeck(); return true; }
+  return false;
+}
+
+/* ---------------- presenting a deck ---------------- */
+async function presentDeck(deck, from = 0) {
+  if (!deck || !deck.slides.length) return toast('This deck has no slides yet.');
+  if (DK.saveT) await saveDeck();
+  if (!DK_ASSETS.size && store.v2) DK_ASSETS = await store.v2.allAssets();
+  document.querySelectorAll('#dkpresent').forEach(x => x.remove());
+  const [CW, CH] = DECK_PX[deck.size] || DECK_PX['16:9'], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let i = Math.max(0, Math.min(from, deck.slides.length - 1));
+  const stage = h('div', { class: 'dkpstage' }), count = h('span', { class: 'dkpcount', 'aria-live': 'polite' });
+  const notes = h('div', { class: 'dkpnotes', hidden: localStorage.getItem('ideaspace.presenter') !== '1', 'aria-label': 'Speaker notes' });
+  const back = document.activeElement;
+  const ov = h('div', { id: 'dkpresent', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Presenting ' + (deck.title || 'deck'), tabindex: '-1' }, stage, notes,
+    h('div', { class: 'dkpbar' },
+      h('button', { type: 'button', title: 'Previous (←)', 'aria-label': 'Previous slide', onclick: () => show(i - 1) }, '‹'), count,
+      h('button', { type: 'button', title: 'Next (→ or Space)', 'aria-label': 'Next slide', onclick: () => show(i + 1) }, '›'),
+      h('button', { type: 'button', title: 'Speaker notes (S)', onclick: () => toggleNotes() }, '🗒 Notes'),
+      h('button', { type: 'button', title: 'Stop presenting (Esc)', onclick: () => close() }, '✕ Exit')));
+  const fit = () => { const c = stage.querySelector('.dkcanvas'); if (!c) return; const k = Math.min(stage.clientWidth / CW, stage.clientHeight / CH); c.style.transform = `translate(-50%,-50%) scale(${k})`; };
+  function show(n, first) {
+    if (n < 0 || n >= deck.slides.length) return; const dir = n >= i ? 1 : -1; i = n;
+    const s = deck.slides[i], c = slideCanvas(deck, s, { cls: 'show' });
+    stage.querySelectorAll('.dkcanvas').forEach(x => x.remove()); stage.append(c); fit();
+    const fx = calm || first ? 'none' : (s.transition || 'none');
+    if (fx !== 'none') { c.classList.add('fx-' + fx); c.style.setProperty('--dir', dir); requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('in'))); }
+    count.textContent = `${i + 1} / ${deck.slides.length}`;
+    notes.innerHTML = ''; notes.append(h('b', {}, s.title || `Slide ${i + 1}`), h('p', {}, s.notes || 'No notes for this slide.'),
+      deck.slides[i + 1] ? h('p', { class: 'dkpnext' }, 'Next: ' + (deck.slides[i + 1].title || `Slide ${i + 2}`)) : h('p', { class: 'dkpnext' }, 'Last slide'));
+  }
+  function toggleNotes() { notes.hidden = !notes.hidden; try { localStorage.setItem('ideaspace.presenter', notes.hidden ? '0' : '1'); } catch {} fit(); }
+  const key = e => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0); else if (e.key === 'End') show(deck.slides.length - 1);
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if ((e.key || '').toLowerCase() === 's') toggleNotes();
+    e.stopPropagation();
+  };
+  function close() { removeEventListener('keydown', key, true); removeEventListener('resize', fit); ov.remove(); if (back && back.focus) back.focus(); }
+  stage.addEventListener('click', () => show(i + 1));
+  addEventListener('keydown', key, true); addEventListener('resize', fit);
+  document.body.append(ov); ov.focus(); show(i, true);
+}

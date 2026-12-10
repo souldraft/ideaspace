@@ -89,7 +89,7 @@ test('store: backup first, one write, schemaVersion 3, operation log restarts; t
   assert.match(r.backupKey, /^pre-v3-/);
   const meta = await st.meta(); assert.equal(meta.schemaVersion, 3); assert.equal(meta.migrationState, 'v3-done');
   const back = JSON.parse((await st.a.getAll('backups')).find(b => b.key === r.backupKey).json);
-  assert.equal(back.nodes.find(n => n.id === 'f2').content.role, 'slide', 'the backup is the board before the move');
+  assert.ok(back.cards.f2 && back.cards.f2.kind === undefined && back.cards.f2.title === 'Second', 'the backup is the boards before the move, in the form Restore reads');
   assert.equal((await st.a.getAll('ops')).length, 0);
   assert.equal((await st.toolDocs('decks')).length, 2); assert.equal((await st.links()).length, 4);
   assert.equal((await st.backlinks('board', 'b1', 'n9')).length, 1);
@@ -115,6 +115,7 @@ test('store: an interrupted upgrade changes nothing', async () => {
 
 test('store: refuses to run before the v2 upgrade', async () => {
   const st = new V2Store(memoryAdapter());
+  await st.a.write([{ store: 'nodes', put: { id: 'x', type: 'note', boardId: 'home', content: {}, style: {} } }]); // records, but no v2 upgrade recorded
   await assert.rejects(() => st.migrateToV3(), MigrationError);
 });
 
@@ -123,4 +124,20 @@ test('a board with no slides: the upgrade only sets the version', async () => {
   await st.migrate(S); const before = canon((await st.readDoc()).nodes);
   const r = await st.migrateToV3();
   assert.deepEqual(r.report, []); assert.equal(canon((await st.readDoc()).nodes), before); assert.equal((await st.meta()).schemaVersion, 3);
+});
+
+test('store.migrateToV3 runs again only when slides came back onto a board, and moves just those', async () => {
+  const { V2Store, memoryAdapter } = await import('../../app/js/store/store.js');
+  const st = new V2Store(memoryAdapter());
+  await st.migrate({ cards: { f1: { id: 'f1', type: 'frame', board: 'home', x: 0, y: 0, w: 960, h: 540, title: 'One' }, n1: { id: 'n1', type: 'note', board: 'home', x: 100, y: 100, w: 200, text: 'a' } }, conns: {}, spaces: [{ id: 'home', name: 'S' }] });
+  const a = await st.migrateToV3(); assert.equal(a.report.length, 1);
+  assert.deepEqual(await st.migrateToV3(), { already: true, report: [] });
+  const S2 = await st.load(); S2.cards.f2 = { id: 'f2', type: 'frame', board: 'home', x: 2000, y: 0, w: 960, h: 540, title: 'Two' }; await st.save(S2);
+  const b = await st.migrateToV3(); assert.equal(b.report.length, 1); assert.equal(b.report[0].slides, 1); assert.match(b.backupKey, /^pre-slides-move-/);
+  const decks = await st.toolDocs('decks'); assert.equal(decks.length, 2);
+  assert.ok((await st.nodes()).every(n => n.type !== 'frame' || n.content.role === 'group'));
+});
+test('store.migrateToV3 on a new, empty storage has nothing to move', async () => {
+  const { V2Store, memoryAdapter } = await import('../../app/js/store/store.js');
+  const r = await new V2Store(memoryAdapter()).migrateToV3(); assert.equal(r.already, true); assert.equal(r.fresh, true);
 });

@@ -98,7 +98,7 @@ function openHowTo() {
     h('ol', {},
       h('li', {}, 'Add Frames ', K('F'), ' — each frame is a slide. Put anything inside: shapes, notes, pictures, links.'),
       h('li', {}, 'Press ▶ Present. Use ', K('←'), ' ', K('→'), ' or click to move, ', K('Esc'), ' to stop. ⎙ PDF (or ⇩ Export) saves the slides as a PDF.'),
-      h('li', {}, h('b', {}, '▦ Slides panel'), ' (⋯ menu) shows every slide like Keynote: click to go there, drag to reorder, ⧉ duplicate, ＋ New slide, ⇶ Tidy lines them up. While presenting: G shows all slides, type a number + Enter to jump, B blanks the screen.'),
+      h('li', {}, h('b', {}, '▦ Slides'), ' (top bar) holds your decks: a strip of slides, text and pictures, speaker notes, transitions, ▶ Present. A slide that shows a card from a board says “Source changed” when the card is edited — ↻ Update from source, Detach, or ❄ Freeze deck. (In the Windows app, the board’s Slides panel in the ⋯ menu shows every slide like Keynote: click to go there, drag to reorder, ⧉ duplicate, ＋ New slide, ⇶ Tidy lines them up.) While presenting: G shows all slides, type a number + Enter to jump, B blanks the screen.'),
       h('li', {}, 'Select cards and press ', h('b', {}, '▣ Group'), ' (Ctrl+G) for a named, coloured group — Phase 1, Session 1, anything. Drag its title bar to move everything in it. ', h('b', {}, '🔓 Lock'), ' stops a card or group from moving or changing.'),
       h('li', {}, h('b', {}, '📄 Page view'), ' (⋯ menu) shows the board as a document you can write in — like Notion. Every block is still a card on the board.'),
       h('li', {}, K('Ctrl'), '+', K('K'), ' opens all commands and boards. ', K('Ctrl'), '+', K('F'), ' finds on this board. ', K('Ctrl'), '+', K('D'), ' duplicates.'),
@@ -347,7 +347,7 @@ async function importData(file) {
     if (Array.isArray(data.spaces)) data.spaces = data.spaces.filter(sp => sp && ID_RE.test(String(sp.id))).map(sp => ({ id: sp.id, name: String(sp.name || 'Space').slice(0, 80) }));
     if (Array.isArray(data.myTemplates)) data.myTemplates = data.myTemplates.filter(t => t && Array.isArray(t.cards)).map(t => Object.assign({}, t, { title: String(t.title || 'Template').slice(0, 120), cards: t.cards.map(c => sanitizeCard(c)).filter(Boolean), conns: (t.conns || []).map(sanitizeConn).filter(Boolean) }));
     if (!confirm('Replace everything in Ideaspace with this backup?')) return;
-    S = migrate(data); await saveNow(); document.querySelectorAll('.modal-bg').forEach(m => m.remove()); route(); toast('Backup imported');
+    S = migrate(data); await saveNow(); document.querySelectorAll('.modal-bg').forEach(m => m.remove()); route(); toast('Backup imported'); await afterBoardsReplaced();
   } catch { toast('That file is not a Ideaspace backup'); }
 }
 
@@ -423,13 +423,14 @@ function initApp() {
   $('#trashTool').onclick = openTrash;
   $('#penTool').onclick = () => setMode(mode === 'pen' ? null : 'pen');
   $('#tplTool').onclick = openTemplates;
-  $('#presentBtn').onclick = () => present();
+  $('#presentBtn').onclick = () => presentBoard();
   document.querySelectorAll('#moreMenu [data-view]').forEach(b => { b.onclick = () => { $('#moreMenu').hidden = true; setView(b.dataset.view); }; });
   $('#tagBtn').onclick = e => openTags(e.currentTarget);
   $('#bgBtn').onclick = e => openBgPicker(e.currentTarget);
   $('#mmBtn').onclick = () => toggleMinimap(); $('#mmBtn').classList.toggle('on', mmOn);
   $('#cmdBtn').onclick = () => openPalette();
   setTimeout(() => snapshot(), 2000);
+  if (SLIDES_TOOL) slidesOpen = false; // slides live in the Slides tool now
   document.body.classList.toggle('slidesopen', slidesOpen); $('#slidesBtn').classList.toggle('on', slidesOpen);
   $('#exportBtn').onclick = openExport;
   $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
