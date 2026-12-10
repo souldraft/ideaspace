@@ -1,0 +1,203 @@
+// v2 storage: versioned stores, the v1 -> v2 migration with its safety net, and saving only what changed.
+// Two adapters share one tiny interface — getAll(store), write(ops) (all-or-nothing):
+//   idbAdapter()    — the real IndexedDB database "ideaspace" (browser)
+//   memoryAdapter() — in memory, for tests; can simulate a crash part-way through a write
+// See docs/architecture.md §5 and §7.
+import { SCHEMA_VERSION } from '../model/types.js';
+import { v1ToV2, v2ToV1, canon, roundTrips } from './convert.js';
+
+export const DB_NAME = 'ideaspace';
+export const DAY = 864e5, KEEP_OLD_DAYS = 14;
+// store name -> [keyPath, autoIncrement, indexes]
+export const STORES = {
+  meta: ['key'], workspace: ['id'], spaces: ['id'], boards: ['id', false, ['spaceId', 'parentId']],
+  nodes: ['id', false, ['boardId', 'parentId', 'updatedAt', 'deletedAt']], edges: ['id', false, ['boardId', 'from', 'to']],
+  assets: ['hash'], templates: ['id'], settings: ['key'], viewState: ['boardId'],
+  ops: ['seq', true, ['ts', 'boardId', 'txId']], checkpoints: ['key', false, ['boardId', 'ts']], backups: ['key', false, ['ts']],
+};
+const CONTENT = ['workspace', 'spaces', 'boards', 'nodes', 'edges', 'assets', 'templates']; // replaced as a whole by a migration
+const KEY = { meta: 'key', workspace: 'id', spaces: 'id', boards: 'id', nodes: 'id', edges: 'id', assets: 'hash', templates: 'id', settings: 'key', viewState: 'boardId', checkpoints: 'key', backups: 'key' };
+
+export class MigrationError extends Error { constructor(msg, cause) { super(msg); this.name = 'MigrationError'; this.cause = cause; } }
+
+/* ---------- adapters ---------- */
+export function memoryAdapter() {
+  let data = Object.fromEntries(Object.keys(STORES).map(s => [s, new Map()]));
+  return {
+    kind: 'memory',
+    async getAll(store) { return [...data[store].values()].map(v => structuredClone(v)); },
+    async write(ops, failAfter) {
+      const next = Object.fromEntries(Object.entries(data).map(([k, m]) => [k, new Map(m)]));
+      ops.forEach((o, i) => {
+        if (failAfter != null && i >= failAfter) throw new Error('simulated crash during write');
+        const m = next[o.store];
+        if (o.clear) m.clear(); else if ('del' in o) m.delete(o.del); else m.set(o.put[KEY[o.store]], structuredClone(o.put));
+      });
+      data = next; // only now does anything change: all or nothing, like an IndexedDB transaction
+    },
+    _peek: () => data,
+  };
+}
+
+export function idbAdapter(name = DB_NAME) {
+  const db = new Promise((res, rej) => {
+    const r = indexedDB.open(name, 1);
+    r.onupgradeneeded = () => {
+      for (const [s, [keyPath, autoIncrement, idx]] of Object.entries(STORES)) {
+        if (r.result.objectStoreNames.contains(s)) continue;
+        const os = r.result.createObjectStore(s, { keyPath, autoIncrement: !!autoIncrement });
+        for (const i of idx || []) os.createIndex(i, i);
+      }
+    };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('database blocked by another tab'));
+  });
+  return {
+    kind: 'idb',
+    async getAll(store) { const d = await db; return new Promise((res, rej) => { const q = d.transaction(store).objectStore(store).getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+    async write(ops, failAfter) {
+      if (!ops.length) return;
+      const d = await db, stores = [...new Set(ops.map(o => o.store))];
+      return new Promise((res, rej) => {
+        const tx = d.transaction(stores, 'readwrite');
+        tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error || new Error('write failed')); tx.onabort = () => rej(tx.error || new Error('write aborted'));
+        try {
+          ops.forEach((o, i) => {
+            if (failAfter != null && i >= failAfter) throw new Error('simulated crash during write');
+            const os = tx.objectStore(o.store);
+            if (o.clear) os.clear(); else if ('del' in o) os.delete(o.del); else os.put(o.put);
+          });
+        } catch (e) { try { tx.abort(); } catch {} rej(e); }
+      });
+    },
+    async close() { (await db).close(); },
+  };
+}
+
+/* ---------- pictures: data URLs <-> blobs ---------- */
+const B64 = 'base64,';
+function b64ToBytes(b64) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+function bytesToB64(u) { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }
+/** An asset {hash, mime, size, data} -> a stored record with the picture as a Blob (exact bytes, or the raw text if it can't round-trip). */
+export async function encodeAsset(a) {
+  const i = a.data.indexOf(B64);
+  if (i > 0) {
+    try {
+      const prefix = a.data.slice(0, i + B64.length - 1), bytes = b64ToBytes(a.data.slice(i + B64.length));
+      if (prefix + ',' + bytesToB64(bytes) === a.data) return { hash: a.hash, mime: a.mime, size: bytes.length, prefix, blob: new Blob([bytes], { type: a.mime }) };
+    } catch {}
+  }
+  return { hash: a.hash, mime: a.mime, size: a.data.length, raw: true, blob: new Blob([a.data], { type: 'text/plain' }) };
+}
+export async function decodeAsset(r) {
+  const data = r.raw ? await r.blob.text() : r.prefix + ',' + bytesToB64(new Uint8Array(await r.blob.arrayBuffer()));
+  return { hash: r.hash, mime: r.mime, size: r.size, data };
+}
+
+/* ---------- the store ---------- */
+const stripVolatile = (store, rec) => {
+  if (store === 'nodes') { const { updatedAt, ...rest } = rec; return rest; }
+  if (store === 'workspace') { const { createdAt, actorId, ...rest } = rec; return rest; }
+  return rec;
+};
+
+export class V2Store {
+  constructor(adapter, { now = () => Date.now(), failAfter } = {}) {
+    this.a = adapter; this.now = now; this.failAfter = failAfter;
+    this.last = new Map();      // "store\0key" -> canon(record without volatile fields)  (what is on disk)
+    this.stamps = new Map();    // "store\0key" -> volatile fields to keep (updatedAt / createdAt, actorId)
+    this.hashCache = new Map(); // picture data URL -> hash
+  }
+  async meta() { return Object.fromEntries((await this.a.getAll('meta')).map(r => [r.key, r.value])); }
+  async isV2() { return ((await this.meta()).schemaVersion || 0) >= SCHEMA_VERSION; }
+  async setMeta(obj) { await this.a.write(Object.entries(obj).map(([key, value]) => ({ store: 'meta', put: { key, value } }))); }
+
+  /** A brand-new user: nothing to migrate. */
+  async initEmpty() { await this.setMeta({ schemaVersion: SCHEMA_VERSION, migrationState: 'fresh', createdAt: this.now() }); }
+
+  async readDoc() {
+    const doc = {};
+    for (const s of CONTENT) doc[s] = await this.a.getAll(s);
+    doc.workspace = doc.workspace[0] || null;
+    doc.assets = await Promise.all(doc.assets.map(decodeAsset));
+    return doc;
+  }
+
+  async records(doc) {
+    const out = [];
+    if (doc.workspace) out.push({ store: 'workspace', put: doc.workspace });
+    for (const s of ['spaces', 'boards', 'nodes', 'edges', 'templates']) for (const r of doc[s] || []) out.push({ store: s, put: r });
+    for (const a of doc.assets || []) out.push({ store: 'assets', put: await encodeAsset(a), asset: a });
+    return out;
+  }
+  remember(store, rec) {
+    const k = store + '\0' + rec[KEY[store]];
+    if (store === 'assets') { this.last.set(k, rec.hash); return; }
+    this.last.set(k, canon(stripVolatile(store, rec)));
+    if (store === 'nodes') this.stamps.set(k, { updatedAt: rec.updatedAt });
+    if (store === 'workspace') this.stamps.set(k, { createdAt: rec.createdAt, actorId: rec.actorId });
+  }
+
+  /**
+   * Today's state -> v2, safely. Order: (1) backup of the v1 state into `backups`; (2) convert and check the
+   * round trip is exact; (3) write every record + schemaVersion in ONE all-or-nothing write; (4) read back and
+   * compare. If any step fails nothing is switched over and a MigrationError is thrown; the v1 data is never touched.
+   */
+  async migrate(v1, { source = 'saveme', settings } = {}) {
+    const ts = this.now(), backupKey = 'pre-v2-' + new Date(ts).toISOString();
+    await this.a.write([{ store: 'backups', put: { key: backupKey, ts, source, json: JSON.stringify(v1) } }, { store: 'meta', put: { key: 'migrationState', value: 'backup-made' } }]);
+    let rt;
+    try { rt = await roundTrips(v1, { now: ts, hashCache: this.hashCache }); } catch (e) { throw new MigrationError('Your boards could not be converted.', e); }
+    if (!rt.ok) throw new MigrationError('The converted boards did not match the originals, so nothing was changed.');
+    const recs = await this.records(rt.doc);
+    const ops = [
+      ...CONTENT.map(store => ({ store, clear: true })),
+      ...recs.map(({ store, put }) => ({ store, put })),
+      ...(settings ? [{ store: 'settings', put: { key: 'app', value: settings } }] : []),
+      ...Object.entries({ migratedFrom: source, migratedAt: ts, oldDataKeepUntil: ts + KEEP_OLD_DAYS * DAY, latestBackup: backupKey, oldDataRemoved: false, migrationState: 'done', schemaVersion: SCHEMA_VERSION })
+        .map(([key, value]) => ({ store: 'meta', put: { key, value } })),
+    ];
+    try { await this.a.write(ops, this.failAfter); } catch (e) { throw new MigrationError('The upgrade was interrupted, so nothing was changed.', e); }
+    const back = await this.load();
+    if (canon(back) !== canon(v1)) { await this.setMeta({ schemaVersion: 0, migrationState: 'check-failed' }); throw new MigrationError('The saved boards did not read back the same, so the old storage stays in use.'); }
+    return { backupKey };
+  }
+
+  /** v2 -> the v1 state today's UI reads. */
+  async load() {
+    const doc = await this.readDoc();
+    this.last.clear(); this.stamps.clear();
+    if (doc.workspace) this.remember('workspace', doc.workspace);
+    for (const s of ['spaces', 'boards', 'nodes', 'edges', 'templates']) for (const r of doc[s]) this.remember(s, r);
+    for (const a of doc.assets) { this.remember('assets', a); this.hashCache.set(a.data, a.hash); }
+    if (!doc.workspace && !doc.nodes.length) return null;
+    return v2ToV1(doc);
+  }
+
+  /** Save today's state: convert, then write only records that changed (and delete removed ones), in one write. */
+  async save(S) {
+    const now = this.now();
+    const doc = await v1ToV2(S, { now, hashCache: this.hashCache });
+    const seen = new Set(), ops = [];
+    for (const { store, put, asset } of await this.records(doc)) {
+      const k = store + '\0' + put[KEY[store]]; seen.add(k);
+      const st = this.stamps.get(k);
+      if (st && store === 'workspace') Object.assign(put, st);
+      const sig = store === 'assets' ? asset.hash : canon(stripVolatile(store, put));
+      if (this.last.get(k) === sig) continue;
+      ops.push({ store, put });
+    }
+    for (const k of this.last.keys()) if (!seen.has(k)) { const [store, key] = k.split('\0'); ops.push({ store, del: key }); }
+    if (!ops.length) return 0;
+    await this.a.write(ops);
+    for (const o of ops) { if ('del' in o) { this.last.delete(o.store + '\0' + o.del); this.stamps.delete(o.store + '\0' + o.del); } else this.remember(o.store, o.store === 'assets' ? { hash: o.put.hash } : o.put); }
+    return ops.length;
+  }
+
+  async backups() { return (await this.a.getAll('backups')).sort((a, b) => b.ts - a.ts).map(({ key, ts, source, json }) => ({ key, ts, source, size: json.length })); }
+  async backupState(key) { const b = (await this.a.getAll('backups')).find(x => x.key === key); return b ? JSON.parse(b.json) : null; }
+  /** Keep a copy of `S` before a risky step (restore, import). */
+  async keepCopy(S, why) { const ts = this.now(); const key = why + '-' + new Date(ts).toISOString(); await this.a.write([{ store: 'backups', put: { key, ts, source: why, json: JSON.stringify(S) } }]); return key; }
+  /** Going back to the previous storage: stop treating v2 as current (the v1 data is written by the caller). */
+  async markWentBack() { await this.setMeta({ schemaVersion: 0, migrationState: 'went-back', wentBackAt: this.now() }); }
+  async markOldDataRemoved() { await this.setMeta({ oldDataRemoved: true }); }
+}
