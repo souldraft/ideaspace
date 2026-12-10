@@ -22,7 +22,7 @@
 
 ## What's new in 2.9
 
-📄 **Page view** like Notion · ⌘K **command palette** · **Ctrl+F** find on board · 🖌️ **style panel** · 🌳 **arrange** mind maps · ⌐ **elbow lines** · 🗺 **minimap** · #️⃣ **tags** · **Markdown** in notes · **smart paste** (lists, Excel tables, YouTube) · 🌙 **dark mode** and 🎨 **backgrounds** · 🕘 **version history** · 📤 **share a board as a link**. Before that: Keynote-style **slides**, **groups** and **lock**, bendable lines and **export** to PDF, PNG, SVG, Word, web page and Markdown. Full list in the [changelog](CHANGELOG.md).
+📄 **Pages** like Notion · ⌘K **command palette** · **Ctrl+F** find on board · 🖌️ **style panel** · 🌳 **arrange** mind maps · ⌐ **elbow lines** · 🗺 **minimap** · #️⃣ **tags** · **Markdown** in notes · **smart paste** (lists, Excel tables, YouTube) · 🌙 **dark mode** and 🎨 **backgrounds** · 🕘 **version history** · 📤 **share a board as a link**. Before that: Keynote-style **slides**, **groups** and **lock**, bendable lines and **export** to PDF, PNG, SVG, Word, web page and Markdown. Full list in the [changelog](CHANGELOG.md).
 
 ## Why
 
@@ -52,7 +52,6 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 ### Write, present and share
 | | |
 |---|---|
-| **📄 Page view** | Any board as a clean, Notion-style document you can write in — every block is still a card on the board |
 | **▦ Slides** | Frames are slides. A Keynote-style slide list with thumbnails: drag to reorder, duplicate, ＋ New slide, ⇶ Tidy |
 | **▶️ Present** | Full screen with transitions (Move, Dissolve, Push), <kbd>G</kbd> for all slides, type a number + <kbd>Enter</kbd> to jump, <kbd>B</kbd> to blank the screen, a timer |
 | **⇩ Export** | PDF (whole board or slides) · PNG (standard or 3×) · SVG · Word .docx with pictures and outlines · web page · Markdown · plain text |
@@ -83,9 +82,9 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 
 ### Screenshots
 
-| Mind maps | Page view |
+| Mind maps | Page (from an earlier version) |
 |---|---|
-| ![Mind map](docs/screenshot-mindmap.png) | ![Page view](docs/screenshot-page.png) |
+| ![Mind map](docs/screenshot-mindmap.png) | ![Page](docs/screenshot-page.png) |
 | **Slides panel** | **Present** |
 | ![Slides panel](docs/screenshot-slides.png) | ![Presenting](docs/screenshot-present.png) |
 | **Dark mode and minimap** | **Command palette (Ctrl+K)** |

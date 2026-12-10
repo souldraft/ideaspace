@@ -39,8 +39,6 @@ function render() {
     cur === 'unsorted' ? 'Things you save with the 📌 Ideaspace button (without choosing a board) land here.' : 'Drag a tool from the left, double-click anywhere to add a note, paste a link or image — or start from a Template.'));
   growAll(cv);
   applyCanvasBg(); sizeCanvas(); updUndo(); applyMsel(); refreshSlides(); applyTagFilter(); renderStyle();
-  if (pageMode) renderPage();
-  if (altMode) renderAlt();
   renderFileChip();
   $('#unsortedN').textContent = children('unsorted').length;
   document.title = (cur === curSpace && S.spaces.length < 2 ? '' : boardTitle(cur) + ' · ') + 'Ideaspace';

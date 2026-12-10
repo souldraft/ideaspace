@@ -85,8 +85,9 @@ const results = [];
   await check('5. Undo and redo', () => ev(async () => {
     checkpoint(); const n0 = children(cur).length;
     mk('note', 50, 50, { text: 'undo me' }); checkpoint(); const n1 = children(cur).length;
-    undo(); await new Promise(r => setTimeout(r, 100)); const n2 = children(cur).length;
-    redo(); await new Promise(r => setTimeout(r, 100)); const n3 = children(cur).length;
+    const settle = async want => { for (let i = 0; i < 40 && children(cur).length !== want; i++) await new Promise(r => setTimeout(r, 50)); return children(cur).length; }; // up to 2 s on a busy machine
+    undo(); const n2 = await settle(n0);
+    redo(); const n3 = await settle(n1);
     return n1 === n0 + 1 && n2 === n0 && n3 === n1;
   }));
 
@@ -130,9 +131,8 @@ const results = [];
     return ok1 && grid && await ev(() => !document.querySelector('#present'));
   });
 
-  await check('10. Page view, find, palette, tags, minimap, style, smart paste', async () => {
+  await check('10. Find, palette, tags, minimap, style, smart paste', async () => {
     await ev(() => { mk('note', 80, 80, { text: 'alpha #tagx' }); mk('note', 380, 80, { text: 'no tag here' }); });
-    await ev(() => togglePage(true)); await sleep(300); const page1 = await ev(() => document.querySelectorAll('#pageView .pblock').length > 0); await ev(() => togglePage(false));
     await page.keyboard.down('Control'); await page.keyboard.press('f'); await page.keyboard.up('Control'); await sleep(150); await page.keyboard.type('alpha'); await sleep(300);
     const find = await ev(() => /1 of/.test((document.querySelector('.fcnt') || {}).textContent || '')); await page.keyboard.press('Escape');
     await page.keyboard.down('Control'); await page.keyboard.press('k'); await page.keyboard.up('Control'); await sleep(200);
@@ -141,7 +141,7 @@ const results = [];
     const mm = await ev(() => { toggleMinimap(true); const on = !!document.querySelector('#minimap:not([hidden])'); toggleMinimap(false); return on; });
     const style = await ev(() => { select(children(cur).find(c => c.type === 'note').id); return !!document.querySelector('#stylePanel:not([hidden])'); });
     const paste = await ev(() => { const n = children(cur).length; addFromText('- one\n- two'); return children(cur).length > n && children(cur).some(c => c.type === 'todo'); });
-    const parts = { page1, find, pal, tags, mm, style, paste }; const bad = Object.keys(parts).filter(k => !parts[k]);
+    const parts = { find, pal, tags, mm, style, paste }; const bad = Object.keys(parts).filter(k => !parts[k]);
     if (bad.length) throw new Error('failed parts: ' + bad.join(', '));
     return true;
   });

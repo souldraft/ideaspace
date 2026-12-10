@@ -589,3 +589,7 @@ Afterwards the remaining phases (generate from text, CLI + MCP, mood modes, coll
 - Known limit: tools.json is written whole, so two windows editing tools at once can lose the earlier write. Board saves were already per window with a revision check.
 - The board views (views.js Map/Outline, extras.js Page view) are now reached only if tool storage fails to open; they can be deleted in a later slice.
 - Tests: `tests/unit/desktop.test.mjs`; `tools/test/desktop.js` runs the real server (`tools/test/desktop-server.py`, temporary data folder).
+
+## Board views removed
+- views.js now only holds the Board / Slides-panel switch (`currentView`, `markView`, `setView('board'|'slides')`) and the board readers the tools use: `sizeOnBoard`, `boardModel`, `outlineKey`. The Map/Outline views (`renderAlt`, `mapView`, `outlineView`, `altMode`, `#altView`), the Page view (`togglePage`, `renderPage`, `pageMode`, `#pageView`) and their CSS are gone. `docBlocks` stays (exports, Make a Page from this board).
+- If tool storage cannot open, Make a Map / Outline / Page say "not available here yet" instead of falling back to a board view.

@@ -58,12 +58,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await check('Board tab: back to the canvas with rail, Present and the cards', async () => {
     await tab('board');
     return p.evaluate(() => !document.body.classList.contains('toolmode') && $('#toolView').hidden && getComputedStyle($('#tools')).display !== 'none' && getComputedStyle($('#presentBtn')).display !== 'none' && document.querySelectorAll('.cv .card').length > 0); });
-  await check('From a board view (Outline), the Board tab returns to the canvas', async () => {
-    await p.evaluate(() => setView('outline')); await sleep(500); await tab('board');
-    return p.evaluate(() => currentView() === 'board' && !altMode); });
-  await check('Opening a tool from a board view closes the view first', async () => {
-    await p.evaluate(() => setView('page')); await sleep(400); await tab('page');
-    const r = await p.evaluate(() => !pageMode && document.body.classList.contains('toolmode')); await tab('board'); return r; });
   await check('Tool documents survive a reload', async () => { await p.reload({ waitUntil: 'load' }); await sleep(1500); await tab('outline');
     return p.evaluate(() => $('#toolView .tvopen b').textContent === 'Week plan'); });
   await check('Phone width: the five tabs fit; the list is one column', async () => {

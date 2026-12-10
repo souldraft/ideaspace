@@ -35,11 +35,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     return s;
   });
   await check('Exports use the heading as the title (Markdown, Word blocks)', () => p.evaluate(() => { const bl = docBlocks(cur, false).find(x => x.id === __b); const md = toMarkdown(docBlocks(cur, false)); return bl.head === 'Research' && bl.titled && /Research/.test(md) && /Read three papers/.test(md); }));
-  await check('Page view shows and edits the heading', async () => {
-    await p.evaluate(() => togglePage(true)); await sleep(300);
-    const ok = await p.evaluate(() => [...document.querySelectorAll('.pnhead')].some(i => i.value === 'Research'));
-    await shot('headings-page-view.png'); await p.evaluate(() => togglePage(false)); return ok;
-  });
+  await check('Make a Page from this board keeps the heading', async () => /Research/.test(await p.evaluate(() => (async () => { await pageFromBoard(); await new Promise(r => setTimeout(r, 700)); const t = JSON.stringify(PG.doc.blocks); await setTool('board'); return t; })())));
   await check('Slide thumbnails / pictures keep the heading text', () => p.evaluate(() => { const cl = liteClone(); const i = cl.querySelector(`.card[data-id="${__b}"] .nhead`); return i && i.textContent === 'Research'; }));
   await check('Share link and board file keep the heading', () => p.evaluate(() => sanitizeCard(S.cards[__b]).title === 'Research' && boardFilePayload(cur).cards.find(c => c.id === __b).title === 'Research'));
   await check('Dark mode: heading readable on the paper note', async () => { await p.evaluate(() => toggleTheme(true)); await sleep(150); await shot('headings-dark.png'); const col = await p.evaluate(() => getComputedStyle(document.querySelector(`.card[data-id="${__b}"] .nhead`)).color); await p.evaluate(() => toggleTheme(false)); return col === 'rgb(36, 34, 31)' || col === 'rgb(20, 17, 15)'; }); // old ink, or the skin's ink #14110F
@@ -55,13 +51,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   });
   await check('Link without a heading looks the same as before', () => p.evaluate(() => { const l = makeCard('link', cur, { x: 800, y: 520, w: 300, url: 'https://example.org/', title: 'Plain' }); save(); render(); return getComputedStyle(document.querySelector(`.card[data-id="${l.id}"] .nhead`)).display === 'none'; }));
   await check('Picture card: heading works too', () => p.evaluate(() => { const m = makeCard('image', cur, { x: 80, y: 520, w: 260, src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', heading: 'Moodboard' }); save(); render(); const h = document.querySelector(`.card[data-id="${m.id}"] .nhead`); return h.value === 'Moodboard' && getComputedStyle(h).display !== 'none'; }));
-  await check('Link and picture headings: search, Markdown, text, web page, page view', async () => {
+  await check('Link and picture headings: search, Markdown, text, web page, Make a Page', async () => {
     const r = await p.evaluate(async () => { const bl = docBlocks(cur, false); const md = toMarkdown(bl), tx = toText(bl), html = await toHtmlDoc(bl);
       $('#q').value = 'portfolio'; runSearch(); const sr = $('#results').innerText.toLowerCase().includes('portfolio'); $('#q').value = ''; $('#results').hidden = true;
       return { md: /Portfolio/.test(md) && /Moodboard/.test(md), tx: /Portfolio — Example site/.test(tx), html: /<b class="ttl">Portfolio<\/b>/.test(html), sr }; });
-    await p.evaluate(() => togglePage(true)); await sleep(300);
-    const pv = await p.evaluate(() => [...document.querySelectorAll('.pnhead')].some(i => i.value === 'Portfolio'));
-    await p.evaluate(() => togglePage(false));
+    const pv = /Portfolio/.test(await p.evaluate(() => (async () => { await pageFromBoard(); await new Promise(r => setTimeout(r, 700)); const t = JSON.stringify(PG.doc.blocks); await setTool('board'); return t; })()));
     if (!(r.md && r.tx && r.html && r.sr && pv)) throw new Error(JSON.stringify(Object.assign(r, { pv })));
     return true;
   });

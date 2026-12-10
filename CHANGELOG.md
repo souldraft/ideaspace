@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — the old board views are removed (branch feature/core-model)
+- The board's own **Map view**, **Outline view** and **Page view** are removed, in the browser and in the Windows app. The **Map**, **Outline** and **Page** tools replace them: on a board, ⋯ → **Make a Map / an Outline / a Page from this board** copies it into a new document (the board is not changed). Your boards and cards are untouched.
+- Tests: the undo check waits for the change instead of a fixed tenth of a second, so it no longer fails on a busy machine.
+
 ## Unreleased — the tools in the Windows app (branch feature/core-model)
 - The **Windows app** now has **Map**, **Outline**, **Page** and **Slides** too, with Send to Slides, embeds, backlinks, export and search, as in the browser. They are kept in `%APPDATA%\Ideaspace\tools.json` (with a backup copy, `tools.backup.json`), next to your boards in `boards.json`.
 - The first time the new version starts, slides you made on boards move to the Slides tool (one deck per board; your boards look the same, each slide stays as a group). Before anything moves, Ideaspace keeps dated copies of `boards.json` (and `tools.json`, if there is one) in the same folder.

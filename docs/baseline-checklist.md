@@ -22,7 +22,7 @@ plus `python desktop\Ideaspace.py --selftest`); the rest is checked by hand.
 - ✅ Pan, zoom, fit; minimap; Space-drag; box select; group move; drop onto a board; drag grip
 
 ## Views
-- ✅ Page view; ✅ slides panel and Present (transitions); ✅ tags filter; ✅ search and Find (Ctrl+F); command palette (Ctrl+K)
+- ✅ Make a Page from this board (the Page view was removed after step 2); ✅ slides panel and Present (transitions); ✅ tags filter; ✅ search and Find (Ctrl+F); command palette (Ctrl+K)
 
 ## History and data
 - ✅ Undo / redo; ✅ hourly history with restore

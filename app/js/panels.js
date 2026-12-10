@@ -384,7 +384,7 @@ function initApp() {
     if (document.body.classList.contains('toolmode')) return; // another tool is open: board keys don't apply (it has its own)
     const mod0 = e.ctrlKey || e.metaKey, k0 = (e.key || '').toLowerCase();
     if (mod0 && k0 === 'k' && !document.querySelector('.modal-bg')) { e.preventDefault(); return openPalette(); }
-    if (mod0 && k0 === 'f' && !document.querySelector('.modal-bg') && !pageMode) { e.preventDefault(); return openFind(); }
+    if (mod0 && k0 === 'f' && !document.querySelector('.modal-bg')) { e.preventDefault(); return openFind(); }
     const typing = e.target.closest && e.target.closest('textarea, input, select');
     if (e.key === 'Escape') { if (typing) e.target.blur(); setMsel([]); select(null); selectConn(null); setMode(null); $('#results').hidden = true; }
     if (typing || document.querySelector('.modal-bg')) return;

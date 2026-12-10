@@ -132,7 +132,7 @@ function styleCard(el, c) {
 }
 function renderStyle() {
   let p = $('#stylePanel'); const c = selected && S.cards[selected];
-  if (!c || styleOff || pageMode || msel.size) { if (p) p.remove(); return; }
+  if (!c || styleOff || msel.size) { if (p) p.remove(); return; }
   const upd = (k, v) => { c[k] = v; save(); rerender(c.id); renderStyle(); };
   const btn = (on, title, label, fn) => h('button', { class: 'pbtn' + (on ? ' on' : ''), title, onclick: fn }, label);
   const text = ['note', 'shape', 'todo', 'link'].includes(c.type);
@@ -208,65 +208,6 @@ function copyCardLink(c) {
   (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link copied — it opens this card in your Ideaspace on this device.'), () => ask('Copy this link', '', url));
 }
 
-/* --- Page view: the board as a document you can write in (every block is still a card) --- */
-let pageMode = false;
-function togglePage(on = !pageMode) {
-  pageMode = on; document.body.classList.toggle('pagemode', on); const pb = $('#pageBtn'); if (pb) pb.classList.toggle('on', on);
-  if (on) { select(null); setMsel([]); renderPage(); } else { $('#pageView').hidden = true; render(); }
-  renderStyle(); drawMinimap(); if (typeof markView === 'function') markView();
-}
-function renderPage() {
-  const pv = $('#pageView'); pv.hidden = false; const keep = pv.scrollTop; pv.innerHTML = '';
-  const blocks = docBlocks(cur, false), doc = h('div', { class: 'pdoc' });
-  const grow2 = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
-  const area = (c, key, ph, cls) => { const t = h('textarea', { class: cls || '', rows: 1, placeholder: ph, value: c[key] || '' }); t.addEventListener('input', () => { c[key] = t.value; grow2(t); save(); }); setTimeout(() => grow2(t)); if (c.locked) t.readOnly = true; return t; };
-  const isSpace = !!spaceById(cur);
-  const title = h('input', { class: 'ptitle', value: boardTitle(cur), placeholder: 'Untitled', readOnly: cur === 'unsorted' });
-  title.addEventListener('input', () => { if (isSpace) spaceById(cur).name = title.value; else if (S.cards[cur]) S.cards[cur].title = title.value; save(); renderCrumbs(); renderSpaces(); });
-  doc.append(title, h('div', { class: 'pmeta' }, `${plural(blocks.filter(b => b.card).length, 'block')} · Page view — every block is a card on the board. `, h('a', { href: '#', onclick: e => { e.preventDefault(); togglePage(false); } }, 'Back to the board')));
-  blocks.forEach(b => {
-    if (b.h === 1) return;
-    if (b.h) return doc.append(h('h' + Math.min(b.h, 4), { class: 'ph' }, b.text));
-    const c = S.cards[b.id]; if (!c) return;
-    let inner;
-    if (c.type === 'note') { const ph = h('input', { class: 'pnhead', value: c.title || '', placeholder: 'Heading', maxLength: 140, 'aria-label': 'Note heading' }); ph.addEventListener('input', () => { c.title = ph.value; save(); }); const ps = h('input', { class: 'pnsub', value: c.sub || '', placeholder: 'Sub-heading', maxLength: 300, 'aria-label': 'Sub-heading' }); ps.addEventListener('input', () => { c.sub = ps.value; save(); }); inner = h('div', {}, ph, ps, area(c, 'text', 'Write something…')); }
-    else if (c.type === 'shape') inner = area(c, 'text', 'Write something…');
-    else if (c.type === 'todo') {
-      const list = h('div', { class: 'ptodo' });
-      const tt = h('input', { class: 'pti', value: c.title || '', placeholder: 'To-do list' }); tt.addEventListener('input', () => { c.title = tt.value; save(); });
-      (c.items || []).forEach(it => { const cb = h('input', { type: 'checkbox', checked: !!it.d }), ti = h('input', { class: 'pit' + (it.d ? ' done' : ''), value: it.t || '' });
-        cb.addEventListener('change', () => { it.d = cb.checked; ti.classList.toggle('done', it.d); save(); }); ti.addEventListener('input', () => { it.t = ti.value; save(); });
-        list.append(h('label', { class: 'pitem' }, cb, ti)); });
-      const add = h('input', { class: 'pit add', placeholder: '+ Add a task' });
-      add.addEventListener('keydown', e => { if (e.key === 'Enter' && add.value.trim()) { (c.items = c.items || []).push({ id: uid(), t: add.value.trim(), d: false }); save(); renderPage(); setTimeout(() => { const a = $(`#pageView [data-id="${c.id}"] .pit.add`); a && a.focus(); }); } });
-      inner = h('div', {}, tt, list, add);
-    }
-    else if (c.type === 'link') inner = h('div', { class: 'plink' }, safeUrl(c.img) || /^data:image/.test(c.img || '') ? h('img', { src: c.img, alt: '', referrerPolicy: 'no-referrer', onerror() { this.remove(); } }) : null,
-      h('div', {}, h('div', { class: 'phost' }, hostOf(c.url)), h('a', { href: safeUrl(c.url) || '#', target: '_blank', rel: 'noopener' }, c.title || c.url), c.desc ? h('p', {}, c.desc) : null, area(c, 'text', 'Add a note…', 'small')));
-    else if (c.type === 'image') inner = h('figure', { class: 'pimg' }, h('img', { src: c.src, alt: '' }), area(c, 'text', 'Add a caption…', 'small'));
-    else if (c.type === 'board') inner = h('button', { class: 'pboard', onclick: () => openBoard(c.id) }, h('span', { class: 'pbi' }, c.icon || '📁'), h('b', {}, c.title || 'Untitled board'), h('span', {}, b.n ? plural(b.n, 'card') : 'empty'), h('span', { class: 'pgo' }, 'Open →'));
-    if (!inner) return;
-    if (c.type === 'link' || c.type === 'image') { const ph = h('input', { class: 'pnhead', value: c.heading || '', placeholder: 'Heading', maxLength: 140, 'aria-label': 'Card heading' }); ph.addEventListener('input', () => { c.heading = ph.value; save(); }); const ps = h('input', { class: 'pnsub', value: c.sub || '', placeholder: 'Sub-heading', maxLength: 300, 'aria-label': 'Sub-heading' }); ps.addEventListener('input', () => { c.sub = ps.value; save(); }); inner = h('div', {}, ph, ps, inner); }
-    const bg = c.type === 'note' && NOTE_COLORS[c.color] && c.color !== 'white' ? `background:${NOTE_COLORS[c.color]}` : '';
-    doc.append(h('div', { class: 'pblock t-' + c.type + (b.lvl ? ' branch' : ''), dataset: { id: c.id }, style: `--l:${b.lvl};${bg}` },
-      b.via ? h('span', { class: 'via' }, b.via) : null, inner,
-      h('button', { class: 'pshow', title: 'Show it on the board', onclick: () => { togglePage(false); setTimeout(() => { goToRect(rectOf(c.id), 260); select(c.id); }, 30); } }, '↗')));
-  });
-  const nb = h('input', { class: 'pnew', placeholder: 'Type and press Enter to add a note…   (start with [] for a to-do, or paste a link)' });
-  nb.addEventListener('keydown', e => {
-    if (e.key !== 'Enter' || !nb.value.trim()) return;
-    const v = nb.value.trim(), kids = children(cur).filter(k => k.type !== 'draw');
-    const y = kids.length ? Math.max(...kids.map(k => { const r = rectOf(k.id); return r ? r.y + r.h : (k.y || 0) + 100; })) + 40 : 80;
-    const x = kids.length ? Math.min(...kids.filter(k => k.type !== 'frame').map(k => k.x || 0).concat([80])) : 80;
-    if (/^\[\s?\]/.test(v)) makeCard('todo', cur, { x, y, title: v.replace(/^\[\s?\]\s*/, '') || 'To-do list', items: [] });
-    else if (/^https?:\/\/\S+$/i.test(v)) { const c = makeCard('link', cur, { x, y, url: v, title: hostOf(v) }); fillPreview && fillPreview(c); }
-    else makeCard('note', cur, { x, y, text: v });
-    save(); render(); renderPage(); setTimeout(() => { const n = $('#pageView .pnew'); n && n.focus(); $('#pageView').scrollTop = 1e9; });
-  });
-  doc.append(nb);
-  pv.append(doc); pv.scrollTop = keep;
-}
-
 /* --- Find on this board (Ctrl+F) --- */
 function openFind() {
   let bar = $('#findbar'); if (bar) return bar.querySelector('input').select();
@@ -298,8 +239,7 @@ function openPalette() {
     ...(SLIDES_TOOL ? [['🎞️', 'New deck (Slides)', () => setTool('slides').then(() => newToolDoc())], ['▶️', 'Present', () => presentBoard()]]
       : [['🎞️', 'New slide', () => newSlide()], ['▶️', 'Present', () => presentBoard()], ['▦', 'Slides panel', () => toggleSlides()]]),
     ['🧭', 'Go to Maps', () => setTool('map')], ['🧭', 'Go to Outlines', () => setTool('outline')], ['🧭', 'Go to Pages', () => setTool('page')], ['🧭', 'Go to Slides', () => setTool('slides')],
-    ...(SLIDES_TOOL ? [['📄', 'Make a Page from this board', () => pageFromBoard()], ['🧠', 'Make a Map from this board', () => mapFromBoard()], ['☰', 'Make an Outline from this board', () => outlineFromBoard()]]
-      : [['📄', 'This board as a page / back to the board', () => setView(pageMode ? 'board' : 'page')], ['🧠', 'This board as a map', () => setView('map')], ['☰', 'This board as an outline', () => setView('outline')]]), ['🔍', 'Find on this board', openFind, 'Ctrl+F'], ['#️⃣', 'Filter by tag', () => openTags($('#tagBtn'))],
+    ['📄', 'Make a Page from this board', () => pageFromBoard()], ['🧠', 'Make a Map from this board', () => mapFromBoard()], ['☰', 'Make an Outline from this board', () => outlineFromBoard()],
     ['⇩', 'Export (PDF, PNG, Word, Markdown…)', openExport], ['📤', 'Share this board as a link', shareBoard], ['🕘', 'Version history', openHistory],
     ['▣', 'Group the selection', groupSelection, 'Ctrl+G'], ['🌳', 'Arrange the mind map (both sides)', () => arrangeSelected('both')], ['➡️', 'Arrange as a tree →', () => arrangeSelected('right')], ['⬇️', 'Arrange as a tree ↓', () => arrangeSelected('down')],
     ['🌙', 'Dark mode on / off', () => toggleTheme()], ['🎨', 'Canvas background', () => openBgPicker($('#bgBtn'))], ['🗺', 'Minimap on / off', () => toggleMinimap()],
@@ -397,7 +337,7 @@ let mmOn = localStorage.getItem('ideaspace.minimap') !== '0', mmBound = false, m
 function toggleMinimap(on = !mmOn) { mmOn = on; try { localStorage.setItem('ideaspace.minimap', on ? '1' : '0'); } catch {} const b = $('#mmBtn'); b && b.classList.toggle('on', on); drawMinimap(); }
 function drawMinimap() {
   let m = $('#minimap');
-  if (!mmOn || pageMode || !S) { if (m) m.hidden = true; return; }
+  if (!mmOn || !S) { if (m) m.hidden = true; return; }
   const W = 200, H = 130, dpr = devicePixelRatio || 1, wrap = $('#wrap');
   if (!m) {
     m = h('canvas', { id: 'minimap', title: 'Click or drag to move around the board' }); m.width = W * dpr; m.height = H * dpr; $('main').append(m);

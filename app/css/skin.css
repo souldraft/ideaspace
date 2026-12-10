@@ -37,11 +37,8 @@ body.dark{
 
 /* ---------- base ---------- */
 html,body{font-family:var(--font-ui);font-size:var(--fs-m);color:var(--ink);background:var(--bg);font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
-.modal h3,.ptitle,.otitle,#startScreen h1,.mapbar b,.pdoc h1,.pdoc h2{font-family:var(--font-title);font-weight:400;letter-spacing:0}
+.modal h3,#startScreen h1{font-family:var(--font-title);font-weight:400;letter-spacing:0}
 .modal h3{font-size:26px;line-height:1.15}
-.ptitle{font-size:44px;font-weight:400}
-.otitle{font-size:var(--fs-xl);font-weight:400}
-.mapbar b{font-size:22px}
 ::selection{background:rgba(241,90,36,.28)}
 
 /* ---------- surfaces: bars, panels, dialogs ---------- */
@@ -54,7 +51,6 @@ aside{border-right:1px solid var(--line)}
 .modal-bg{background:rgba(10,8,7,.55);backdrop-filter:blur(2px)}
 .results,.palette{border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-hi)}
 #bottombar{border-top:1px solid var(--line)}
-#pageView,#altView{background:var(--bg)}
 
 /* ---------- controls ---------- */
 html:root body .btn,html:root body .inp,html:root body select,html:root body .pill,html:root body .search input,html:root body .btn:not(.pri),html:root body .pbtn,html:root body .tag{border-radius:var(--r-ctl);border:1px solid var(--line2);background:var(--raised2);color:var(--ink)}
@@ -193,8 +189,6 @@ body:has(.card.dragging) #tools #trashTool{display:flex;margin-top:4px;border:1p
 #minimap{right:16px;bottom:16px;width:208px;height:136px;border-radius:16px;border:1px solid var(--line);background:color-mix(in srgb,var(--raised) 88%,transparent)!important;backdrop-filter:blur(12px);box-shadow:var(--shadow)}
 #toast{bottom:72px}
 #toast:not(.show){opacity:0;pointer-events:none}
-body.pagemode #zoompill,body.altmode #zoompill,body.altmode #bottombar,body.pagemode #bottombar{display:none!important}
-body.altmode #tools,body.pagemode #tools{display:none}
 
 /* ======================= phone ======================= */
 @media (max-width:720px){
@@ -288,27 +282,9 @@ html:root body .menu>button:hover,html:root body .menu>button:focus-visible{back
 .menu svg{flex:none}
 .menu>button,.menu>.tool{justify-content:flex-start!important}
 
-/* ======================= slice 4 views in the skin ======================= */
-/* Map */
-.mapline{stroke:var(--c-brass);stroke-width:1.8;opacity:.9}
-body:not(.dark) .mapline{stroke:#8E6E33}
-.mapline.back{stroke-dasharray:2 6}
-.maparrowhead{fill:var(--c-brass)}
-body:not(.dark) .maparrowhead{fill:#8E6E33}
-.mapbar{gap:8px;flex-wrap:wrap}
-.mnode{border-radius:14px;border:1px solid rgba(20,17,15,.10);background:var(--paper);color:#14110F;box-shadow:0 1px 1px rgba(20,17,15,.1),0 6px 16px rgba(10,8,6,.18);font-family:var(--font-ui)}
-.mnode:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-/* Outline */
-.okeys{font-size:var(--fs-s)}
-.orow{border-radius:10px}
-.otext{font-family:var(--font-ui);color:var(--ink)}
-.oframe .otext{font-family:var(--font-title);font-size:20px}
+/* Outline tool: tags */
 .otag{flex:none;font-size:11px;font-weight:600;color:var(--c-sea);border:1px solid color-mix(in srgb,var(--c-sea) 45%,transparent);border-radius:var(--r-pill);padding:1px 8px;margin-left:4px}
 body:not(.dark) .otag{color:#2E6E64}
-.oitem{display:flex;align-items:center;gap:8px}
-.oitem input[type=checkbox]{accent-color:var(--c-ember);width:16px;height:16px;flex:none}
-.oitext{flex:1;border:none;background:none;outline:none;font:inherit;color:var(--ink);padding:4px 0}
-.oitem.done .oitext{text-decoration:line-through;color:var(--muted)}
 /* Slides panel: speaker notes */
 .snotes{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
 .snotes label{font:600 10.5px/1.2 var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
@@ -322,8 +298,6 @@ body:not(.dark) .otag{color:#2E6E64}
 .pnt{font:18px/1.55 var(--font-ui);white-space:pre-wrap;flex:1}
 .pnn{font:600 11px var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--c-brass)}
 .pnotes .sthumb{border-radius:10px;overflow:hidden;background:#000;box-shadow:inset 0 0 0 1px rgba(243,236,223,.12)}
-body.altmode #backupNag,body.pagemode #backupNag{display:none}
-#altView,#pageView{bottom:0}
 .maplines{overflow:visible}
 
 /* ======================= i. step 1 controls: rail order, Add menu, one "+" handle, floating bar, style popover, canvas backgrounds ======================= */
@@ -450,7 +424,7 @@ body:not(.dark) .bghint{color:#8A5A12}
 #toolView{position:absolute;inset:0;overflow:auto;z-index:21;background:var(--bg)}
 #toolView[hidden]{display:none}
 body.toolmode #tools,body.toolmode #zoompill,body.toolmode #bottombar,body.toolmode #minimap,body.toolmode #stylePanel,body.toolmode #rightbar,
-body.toolmode #slidesPanel,body.toolmode #mselbar,body.toolmode #findbar,body.toolmode #backupNag,body.toolmode #altView,body.toolmode #pageView,
+body.toolmode #slidesPanel,body.toolmode #mselbar,body.toolmode #findbar,body.toolmode #backupNag,
 body.toolmode #undoBtn,body.toolmode #redoBtn,body.toolmode #shareBtn,body.toolmode #presentBtn,body.toolmode .crumbs,body.toolmode #unsortedBtn,body.toolmode #fileChip{display:none!important}
 .tvwrap{max-width:1040px;margin:0 auto;padding:48px 32px 96px}
 .tvhead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
@@ -483,9 +457,6 @@ html:root body .btn.pri:hover{background:#FF6A35;border-color:#FF6A35}
 
 /* ======================= k. Slides tool (step 2.4): deck editor and presenting ======================= */
 html:root body.v3 #moreMenu #slidesBtn{display:none!important}
-/* the board views stay for the Windows app (no tool storage yet); the browser makes Map / Outline / Page documents instead */
-html:root body.v3 #moreMenu .oldview{display:none!important}
-html:root body:not(.v3) #moreMenu .mkfrom{display:none!important}
 .tvwrap.dkwrap{max-width:none;padding:20px 24px 48px}
 .dkhead{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
 .dktitle{flex:1;min-width:200px;border:none;background:none;color:var(--ink);font:400 34px/1.1 var(--font-title);padding:0}

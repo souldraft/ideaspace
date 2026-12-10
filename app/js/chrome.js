@@ -42,7 +42,7 @@
   });
   document.addEventListener('keydown', e => {
     if (document.body.classList.contains('toolmode')) return;
-    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || pageMode || altMode || document.querySelector('.modal-bg, .pop, #present')) return;
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.modal-bg, .pop, #present')) return;
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
     e.preventDefault();
     const r = wrap.getBoundingClientRect(), at = last && last.clientX > r.left && last.clientY > r.top ? last : { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
