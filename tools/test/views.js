@@ -25,7 +25,7 @@ const saveNowP = async p => { await p.evaluate(async () => { saveNow(); await sa
     await saveNow(); location.hash = 'b=mm'; await new Promise(r => setTimeout(r, 500));
   });
 
-  await check('The board views are in ⋯ → This board as: Page, Slides panel; plus Make an Outline / a Map from this board', async () => (await p.evaluate(() => [...document.querySelectorAll('#moreMenu [data-view]')].map(b => b.dataset.view).join(' · ') + (document.querySelector('#moreMenu #makeOutlineBtn') ? ' +outline' : '') + (document.querySelector('#moreMenu #makeMapBtn') ? ' +map' : ''))) === 'page · slides +outline +map');
+  await check('⋯ menu: Make an Outline / a Map / a Page from this board (the board views are gone from the menu)', async () => (await p.evaluate(() => [...document.querySelectorAll('#moreMenu [data-view]')].map(b => b.dataset.view).join(' · ') + ['makeOutlineBtn', 'makeMapBtn', 'makePageBtn'].map(id => document.querySelector('#moreMenu #' + id) ? ' +' + id.slice(4, -3).toLowerCase() : '').join(''))) === 'slides +outline +map +page');
   await check('Map shows the connected ideas as a tree, and leaves the board as it was', async () => {
     const before = await p.evaluate(() => JSON.stringify(Object.values(S.cards).map(c => [c.id, c.x, c.y])));
     await p.evaluate(() => setView('map')); await sleep(700); await shot('view-map.png');
@@ -76,9 +76,9 @@ const saveNowP = async p => { await p.evaluate(async () => { saveNow(); await sa
     await p.evaluate(() => document.querySelector('.orow[data-id="t21"] .oshow').click()); await sleep(700);
     return p.evaluate(() => currentView() === 'board' && selected === 't21');
   });
-  await check('Page view (⋯ menu) still works (the Slides panel is the Slides tool now); the Board tab goes back to the canvas', async () => {
+  await check('The old board Page view (code only, until it is removed) still works; the Board tab goes back to the canvas', async () => {
     const s = await p.evaluate(() => SLIDES_TOOL && getComputedStyle($('#slidesBtn')).display === 'none');
-    await p.evaluate(() => { $('#moreBtn').click(); }); await p.click('#moreMenu [data-view="page"]'); await sleep(500);
+    await p.evaluate(() => setView('page')); await sleep(500);
     const pg = await p.evaluate(() => pageMode && !slidesOpen && document.querySelectorAll('#pageView .pblock').length > 0 && currentView() === 'page');
     await p.click('#viewSwitch [data-tool-tab="board"]'); await sleep(400);
     const bd = await p.evaluate(() => !pageMode && !slidesOpen && !altMode && currentView() === 'board');
@@ -105,10 +105,10 @@ const saveNowP = async p => { await p.evaluate(async () => { saveNow(); await sa
     await p.setViewport({ width: 1300, height: 820 }); await p.evaluate(() => setView('board'));
     if (!(r.fits && r.rows > 5 && r.scroll)) throw new Error(JSON.stringify(r)); return true;
   });
-  await check('Keyboard: the board views can be reached in the ⋯ menu and pressed with Enter', async () => {
-    await p.evaluate(() => { $('#moreBtn').click(); }); await p.focus('#moreMenu [data-view="page"]'); await p.keyboard.press('Enter'); await sleep(600);
-    const ok = await p.evaluate(() => currentView() === 'page');
-    await p.evaluate(() => setView('board')); return ok;
+  await check('Keyboard: Make a Map from this board can be reached in the ⋯ menu and pressed with Enter', async () => {
+    await p.evaluate(() => { $('#moreBtn').click(); }); await p.focus('#moreMenu #makeMapBtn'); await p.keyboard.press('Enter'); await sleep(1200);
+    const ok = await p.evaluate(() => tool === 'map' && !!MP.doc);
+    await p.evaluate(() => setTool('board')); await sleep(400); return ok;
   });
   await check('Map: Flow layout shows every line, loops included, with arrows', async () => {
     await p.evaluate(async () => { checkpoint(); S.conns.loop = { id: 'loop', from: 't21', to: 'root', head: 'end', color: '#5d5953' }; save(); await saveNow(); localStorage.removeItem('ideaspace.map.mm'); await setView('map'); });

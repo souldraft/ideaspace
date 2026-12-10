@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — step 2.8: the Page tool (branch feature/core-model)
+- **Page** in the top bar now opens a real page editor: blocks in a column. A new page offers templates: **Blank**, **Portfolio**, **Presentation**, **Notes** and **SOP**. The SOP template adds **Version**, **Owner**, **Review date** (flagged once it has passed) and **Status** (Draft, In review, Approved, Retired). You can switch template later.
+- Blocks: text, Heading 1–3, bulleted and numbered lists, to-dos, quote, callout (Note, Tip, Warning), picture (with a caption and a description for screen readers), divider and table.
+- Write without the mouse: **Enter** starts the next block, **Backspace** at the start joins a block to the one above, and typing **# ** / **## ** / **### **, **- **, **1. **, **[ ] **, **> ** or **---** turns a line into that block. **/** opens the list of blocks. **Alt+Shift+↑/↓** moves a block; Ctrl+Z / Ctrl+Y undo and redo. Each block's **⋮⋮** menu turns it into another kind, adds a block below, duplicates, moves or deletes it (with Undo).
+- **Embed** an outline (or one point of it), a map (or one branch) or a card from a board: it shows live and read-only, with **Open** to edit it in its own tool. If the source is deleted, the page says so.
+- **🎞 Send to Slides** from a block; from a heading, the heading and everything under it go together. Edit them later and the slide says **Source changed**; **Update from source** takes the new version, **Open in Page** jumps back.
+- On a board, **⋯ → Make a Page from this board** makes a new page from the cards (headings, text, to-dos, pictures; connected ideas become a list). The board is not changed. (This replaces the board's Page view.)
+- Pictures added to a page are kept inside the page on this device (large ones are made smaller first).
+
 ## Unreleased — step 2.7: the Map tool (branch feature/core-model)
 - **Map** in the top bar now opens a real map editor. A new map starts with its central idea: type, then **Tab** for an idea that comes from it, **Enter** for the next idea beside it. **F2** (or just typing) edits an idea, **Delete** removes it with its branch (with Undo), the arrow keys move between ideas, **Space** folds a branch, **Alt+↑/↓** changes the order, Ctrl+Z / Ctrl+Y undo and redo. **Esc** leaves the map canvas.
 - **Mind map** or **Flow** (every line with an arrow, loops allowed), laid out **→ Right**, **↓ Down** or **◎ Radial**. Drag an idea to place it by hand; **⇶ Tidy** puts everything back in the layout. Zoom with − / + and the % button to fit.

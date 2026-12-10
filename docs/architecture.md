@@ -568,3 +568,10 @@ Afterwards the remaining phases (generate from text, CLI + MCP, mood modes, coll
 - Send to Slides stores a `{type:'map'}` snapshot of the branch laid out tidily: boxes (with pre-wrapped lines) and lines by index. Slides draws it with `mpSnapshotEl` (SVG lines + text boxes, all through textContent). `srcRev` is a hash of the snapshot (`mpRev`), compared exactly. Link: `map/<doc>/<idea> → slides/<deck>/<item>`, mode `send`.
 - Make a Map from this board uses `outlineTree` on the board model under a central idea named after the board, and records `board → map` links with mode `copy`.
 - The board's Map view code is still in views.js (reachable from code only); it goes with the other board views after Page lands.
+
+## Step 2.8 notes (Page tool, step A)
+- `app/js/page.js` edits page docs (`{template, props, blocks}`, validated by `validatePage`) through `putToolDoc('pages')`. Lists keep `items` as strings, to-dos as `{t, d}`, tables as `rows` of strings. Pictures are data: URLs inside the block (resized to 1600 px at most); web addresses are never loaded.
+- Embeds store only `ref {tool, doc, part?}` and are drawn on every open from the current outline / map / board node (`olSnapshot`, `mpSnapshot` + `mpSnapshotEl`, `snapOf` + `snapshotBody`), so they are live and read-only. A `source → page` link with mode `embed` records each one. An embed block that never got a source is not saved.
+- Send to Slides takes a block, or a heading with the blocks under it up to the next heading of the same level or higher (`pgSection`). The snapshot is `{type:'page', content:{title, blocks}}` (embeds become a note), drawn by `pgStaticEl`; `srcRev` = `pgRev`, compared exactly.
+- Make a Page from this board reuses `docBlocks` (the exporter's reading order) and records `board → page` links with mode `copy`.
+- With all four editors in, the board views (views.js Map/Outline and the Page view in extras.js) are only reachable from code. They are next to go.

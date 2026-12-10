@@ -211,7 +211,7 @@ function copyCardLink(c) {
 /* --- Page view: the board as a document you can write in (every block is still a card) --- */
 let pageMode = false;
 function togglePage(on = !pageMode) {
-  pageMode = on; document.body.classList.toggle('pagemode', on); $('#pageBtn').classList.toggle('on', on);
+  pageMode = on; document.body.classList.toggle('pagemode', on); const pb = $('#pageBtn'); if (pb) pb.classList.toggle('on', on);
   if (on) { select(null); setMsel([]); renderPage(); } else { $('#pageView').hidden = true; render(); }
   renderStyle(); drawMinimap(); if (typeof markView === 'function') markView();
 }
@@ -298,7 +298,7 @@ function openPalette() {
     ...(SLIDES_TOOL ? [['🎞️', 'New deck (Slides)', () => setTool('slides').then(() => newToolDoc())], ['▶️', 'Present', () => presentBoard()]]
       : [['🎞️', 'New slide', () => newSlide()], ['▶️', 'Present', () => presentBoard()], ['▦', 'Slides panel', () => toggleSlides()]]),
     ['🧭', 'Go to Maps', () => setTool('map')], ['🧭', 'Go to Outlines', () => setTool('outline')], ['🧭', 'Go to Pages', () => setTool('page')], ['🧭', 'Go to Slides', () => setTool('slides')],
-    ['📄', 'This board as a page / back to the board', () => setView(pageMode ? 'board' : 'page')], ['🧠', 'Make a Map from this board', () => mapFromBoard()], ['☰', 'Make an Outline from this board', () => outlineFromBoard()], ['🔍', 'Find on this board', openFind, 'Ctrl+F'], ['#️⃣', 'Filter by tag', () => openTags($('#tagBtn'))],
+    ['📄', 'Make a Page from this board', () => pageFromBoard()], ['🧠', 'Make a Map from this board', () => mapFromBoard()], ['☰', 'Make an Outline from this board', () => outlineFromBoard()], ['🔍', 'Find on this board', openFind, 'Ctrl+F'], ['#️⃣', 'Filter by tag', () => openTags($('#tagBtn'))],
     ['⇩', 'Export (PDF, PNG, Word, Markdown…)', openExport], ['📤', 'Share this board as a link', shareBoard], ['🕘', 'Version history', openHistory],
     ['▣', 'Group the selection', groupSelection, 'Ctrl+G'], ['🌳', 'Arrange the mind map (both sides)', () => arrangeSelected('both')], ['➡️', 'Arrange as a tree →', () => arrangeSelected('right')], ['⬇️', 'Arrange as a tree ↓', () => arrangeSelected('down')],
     ['🌙', 'Dark mode on / off', () => toggleTheme()], ['🎨', 'Canvas background', () => openBgPicker($('#bgBtn'))], ['🗺', 'Minimap on / off', () => toggleMinimap()],

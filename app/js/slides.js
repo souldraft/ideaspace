@@ -83,6 +83,8 @@ function snapshotBody(s) {
     el.append(h('ul', { class: 'dkol' }, ...(c.items || []).map((x, i) => h('li', { class: 'k-' + (x.kind || 'text') + (x.done ? ' done' : '') + (i === 0 ? ' top' : ''), style: `margin-left:${Math.min(x.depth || 0, 8) * 28}px` }, (x.kind === 'todo' ? (x.done ? '☑ ' : '☐ ') : x.kind === 'heading' || i === 0 ? '' : '• ') + (x.text || '')))));
   } else if (s.type === 'map' && typeof mpSnapshotEl === 'function') {
     el.classList.add('dk-mapwrap'); el.append(mpSnapshotEl(c, s.w || 600, s.h || 400));
+  } else if (s.type === 'page' && typeof pgStaticEl === 'function') {
+    el.classList.add('dk-page'); el.append(pgStaticEl(c.blocks));
   } else if (s.type === 'board') {
     el.append(h('div', { class: 'dkh' }, '▦ Board'));
   } else {
@@ -120,11 +122,12 @@ function slideCanvas(deck, slide, { cls = '' } = {}) {
 }
 
 /* ---------------- the deck editor ---------------- */
-const DK = { deck: null, slide: 0, sel: null, undo: [], redo: [], nodes: new Map(), outlines: new Map(), maps: new Map(), boards: new Map(), saveT: 0, root: null, k: 1 };
+const DK = { deck: null, slide: 0, sel: null, undo: [], redo: [], nodes: new Map(), outlines: new Map(), maps: new Map(), pages: new Map(), boards: new Map(), saveT: 0, root: null, k: 1 };
 const deckSlide = () => DK.deck.slides[DK.slide];
 const srcOf = it => {
   if (!it.ref) return null;
   if (it.ref.tool === 'outline') { const d = DK.outlines.get(it.ref.doc), snap = d && olSnapshot(d, it.ref.part); return snap ? { rev: olRev(snap), exact: true, snap } : null; }
+  if (it.ref.tool === 'page') { const d = DK.pages.get(it.ref.doc), snap = d && typeof pgSnapshot === 'function' && pgSnapshot(d, it.ref.part); return snap ? { rev: pgRev(snap), exact: true, snap } : null; }
   if (it.ref.tool === 'map') { const d = DK.maps.get(it.ref.doc), snap = d && typeof mpSnapshot === 'function' && mpSnapshot(d, it.ref.part); return snap ? { rev: mpRev(snap), exact: true, snap } : null; }
   if (it.ref.tool !== 'board') return null;
   const n = DK.nodes.get(it.ref.part); return n ? { rev: n.updatedAt || 0, deletedAt: n.deletedAt || (S.cards[n.id] && S.cards[n.id].trashed) } : null;
@@ -140,8 +143,8 @@ const STATUS_TEXT = { 'up-to-date': 'Up to date', changed: 'Source changed', mis
 async function renderDeck(wrap, d) {
   const st = store.v2; if (!st) return;
   DK.deck = structuredClone(d); DK.slide = Math.min(DK.slide, Math.max(0, d.slides.length - 1)); if (DK.deckId !== d.id) { DK.slide = 0; DK.undo = []; DK.redo = []; DK.sel = null; DK.deckId = d.id; }
-  const [nodes, assets, outlines, maps] = await Promise.all([st.nodes(), st.allAssets(), st.toolDocs('outlines'), st.toolDocs('maps')]);
-  DK.nodes = new Map(nodes.map(n => [n.id, n])); DK_ASSETS = assets; DK.outlines = new Map(outlines.map(o => [o.id, o])); DK.maps = new Map(maps.map(m => [m.id, m]));
+  const [nodes, assets, outlines, maps, pages] = await Promise.all([st.nodes(), st.allAssets(), st.toolDocs('outlines'), st.toolDocs('maps'), st.toolDocs('pages')]);
+  DK.nodes = new Map(nodes.map(n => [n.id, n])); DK_ASSETS = assets; DK.outlines = new Map(outlines.map(o => [o.id, o])); DK.maps = new Map(maps.map(m => [m.id, m])); DK.pages = new Map(pages.map(p => [p.id, p]));
   DK.boards = new Map(Object.values(S.cards).filter(c => c.type === 'board').map(c => [c.id, c.title || 'Untitled board']));
   wrap.classList.add('dkwrap'); wrap.innerHTML = ''; DK.root = wrap;
   drawDeck();
@@ -217,16 +220,16 @@ function sidePanel(slide) {
   const side = h('aside', { class: 'dkside', 'aria-label': it ? 'Selected item' : 'This slide' });
   if (it) {
     const stt = statusOf(it);
-    side.append(h('div', { class: 'mhead' }, it.ref ? ({ outline: 'From an outline', map: 'From a map' }[it.ref.tool] || 'From a board') : 'Made here'));
+    side.append(h('div', { class: 'mhead' }, it.ref ? ({ outline: 'From an outline', map: 'From a map', page: 'From a page' }[it.ref.tool] || 'From a board') : 'Made here'));
     if (it.ref) {
-      const isOl = it.ref.tool === 'outline', od = isOl && DK.outlines.get(it.ref.doc), isMp = it.ref.tool === 'map', md = isMp && DK.maps.get(it.ref.doc);
-      const n = isOl ? (od && od.items.find(x => x.id === it.ref.part)) : isMp ? (md && md.nodes[it.ref.part]) : DK.nodes.get(it.ref.part), bname = (typeof boardTitle === 'function' && boardTitle(it.ref.doc)) || DK.boards.get(it.ref.doc) || 'a board';
-      side.append(h('p', { class: 'dksrc' }, isOl ? `Point in the outline “${(od && od.title) || 'Untitled outline'}”` : isMp ? `Branch of the map “${(md && md.title) || 'Untitled map'}”` : `Card on “${bname}”`),
-        h('p', { class: 'dkstat ' + stt }, STATUS_TEXT[stt] + (stt === 'missing' ? (isMp ? ' — the idea was deleted; the last copy is kept.' : isOl ? ' — the point was deleted; the last copy is kept.' : ' — the card was deleted; the last copy is kept.') : stt === 'changed' ? (isMp ? ' — that branch was changed in the map.' : isOl ? ' — those lines were changed in the outline.' : ' — the card was edited on its board.') : '')),
+      const isOl = it.ref.tool === 'outline', od = isOl && DK.outlines.get(it.ref.doc), isMp = it.ref.tool === 'map', md = isMp && DK.maps.get(it.ref.doc), isPg = it.ref.tool === 'page', pd = isPg && DK.pages.get(it.ref.doc);
+      const n = isOl ? (od && od.items.find(x => x.id === it.ref.part)) : isMp ? (md && md.nodes[it.ref.part]) : isPg ? (pd && pd.blocks.find(x => x.id === it.ref.part)) : DK.nodes.get(it.ref.part), bname = (typeof boardTitle === 'function' && boardTitle(it.ref.doc)) || DK.boards.get(it.ref.doc) || 'a board';
+      side.append(h('p', { class: 'dksrc' }, isOl ? `Point in the outline “${(od && od.title) || 'Untitled outline'}”` : isMp ? `Branch of the map “${(md && md.title) || 'Untitled map'}”` : isPg ? `Part of the page “${(pd && pd.title) || 'Untitled page'}”` : `Card on “${bname}”`),
+        h('p', { class: 'dkstat ' + stt }, STATUS_TEXT[stt] + (stt === 'missing' ? (isPg ? ' — the block was deleted; the last copy is kept.' : isMp ? ' — the idea was deleted; the last copy is kept.' : isOl ? ' — the point was deleted; the last copy is kept.' : ' — the card was deleted; the last copy is kept.') : stt === 'changed' ? (isPg ? ' — that part was changed in the page.' : isMp ? ' — that branch was changed in the map.' : isOl ? ' — those lines were changed in the outline.' : ' — the card was edited on its board.') : '')),
         h('div', { class: 'dkbtns' },
           h('button', { class: 'btn' + (stt === 'changed' ? ' pri' : ''), type: 'button', disabled: stt !== 'changed', onclick: () => updateItems([it]) }, '↻ Update from source'),
           h('button', { class: 'btn', type: 'button', title: 'Make it this deck’s own copy; it no longer follows the card', onclick: () => detachItem(it) }, 'Detach'),
-          n && (isOl || isMp || (!n.deletedAt && S.cards[n.id])) ? h('button', { class: 'btn', type: 'button', onclick: () => openSource(it) }, isOl ? 'Open in Outline' : isMp ? 'Open in Map' : 'Open on board') : null));
+          n && (isOl || isMp || isPg || (!n.deletedAt && S.cards[n.id])) ? h('button', { class: 'btn', type: 'button', onclick: () => openSource(it) }, isOl ? 'Open in Outline' : isMp ? 'Open in Map' : isPg ? 'Open in Page' : 'Open on board') : null));
     }
     if (it.own && (it.own.type === 'text' || it.own.type === 'heading')) {
       const size = h('input', { class: 'inp', type: 'number', min: 8, max: 200, value: (it.own.style && it.own.style.size) || 24, 'aria-label': 'Text size' });
@@ -310,7 +313,7 @@ function updateItems(items) {
   const now = Date.now(); let n = 0;
   commit(() => { for (const it of items) {
     if (!it.ref || statusOf(it) !== 'changed') continue;
-    if (it.ref.tool === 'outline' || it.ref.tool === 'map') { const s = srcOf(it); if (!s) continue; it.ref.snapshot = s.snap; it.ref.srcRev = s.rev; it.ref.takenAt = now; n++; continue; }
+    if (it.ref.tool === 'outline' || it.ref.tool === 'map' || it.ref.tool === 'page') { const s = srcOf(it); if (!s) continue; it.ref.snapshot = s.snap; it.ref.srcRev = s.rev; it.ref.takenAt = now; n++; continue; }
     const src = DK.nodes.get(it.ref.part); if (!src) continue; it.ref.snapshot = snapOf(src); it.ref.srcRev = src.updatedAt || 0; it.ref.takenAt = now; n++; } });
   toast(n === 1 ? 'Updated from its source' : `${n} items updated from their sources`);
 }
@@ -319,6 +322,7 @@ function detachItem(it) {
   let own;
   if (s.type === 'image' && assetSrc(c.image)) own = { type: 'image', src: assetSrc(c.image) };
   else if (s.type === 'todo') own = { type: 'list', items: (c.items || []).map(i => (i.done ? '☑ ' : '☐ ') + (i.text || '')) };
+  else if (s.type === 'page') own = { type: 'text', text: (c.blocks || []).map(b => Array.isArray(b.items) ? b.items.map(i => typeof i === 'string' ? '• ' + i : (i.d ? '☑ ' : '☐ ') + (i.t || '')).join('\n') : Array.isArray(b.rows) ? b.rows.map(r => r.join(' | ')).join('\n') : (b.text || b.caption || '')).filter(Boolean).join('\n') };
   else if (s.type === 'map') own = { type: 'list', items: (c.nodes || []).map(x => (x.top ? '' : '• ') + (Array.isArray(x.lines) ? x.lines.join(' ') : '')) };
   else if (s.type === 'outline') own = { type: 'list', items: (c.items || []).map(x => '\u2003'.repeat(Math.min(x.depth || 0, 8)) + (x.kind === 'todo' ? (x.done ? '☑ ' : '☐ ') : '') + (x.text || '')) };
   else { const parts = [c.heading, c.title, c.pageTitle, c.sub, c.text, c.url, c.desc, c.note, c.caption].filter(v => typeof v === 'string' && v); own = { type: 'text', text: parts.join('\n') }; }
@@ -335,6 +339,7 @@ async function dropLinksFor(items) {
 async function openSource(it) {
   if (DK.saveT) await saveDeck();
   if (it.ref.tool === 'outline') { await setTool('outline'); OL.focusId = it.ref.part; toolDocOpen = it.ref.doc; return renderTool(); }
+  if (it.ref.tool === 'page') { await setTool('page'); PG.focusId = it.ref.part; toolDocOpen = it.ref.doc; return renderTool(); }
   if (it.ref.tool === 'map') { await setTool('map'); MP.sel = it.ref.part; toolDocOpen = it.ref.doc; return renderTool(); }
   await setTool('board'); const c = S.cards[it.ref.part]; if (!c) return; goToCard(c); setTimeout(() => select(c.id), 120);
 }
@@ -486,7 +491,7 @@ async function refreshBacklinks() {
   const [links, decks] = await Promise.all([st.links(), st.toolDocs('decks')]);
   const byId = new Map(decks.map(d => [d.id, d])), m = new Map();
   for (const l of links) {
-    if (!['board', 'outline', 'map'].includes(l.from.tool) || l.to.tool !== 'slides') continue;
+    if (!['board', 'outline', 'map', 'page'].includes(l.from.tool) || l.to.tool !== 'slides') continue;
     const d = byId.get(l.to.doc); if (!d) continue; // the deck is gone or in the Trash
     const si = d.slides.findIndex(s => s.id === l.to.part || s.items.some(x => x.id === l.to.part && x.ref)); if (si < 0) continue; // removed or detached
     const arr = m.get(l.from.part) || [];

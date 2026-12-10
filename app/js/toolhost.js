@@ -1,7 +1,7 @@
 // Ideaspace — the tool switcher (Board · Map · Outline · Page · Slides) and the shell the other four tools open in.
 // Board is today's board (canvas, rail, views in ⋯). Map, Outline, Page and Slides have their own documents in their
 // own stores (js/model/tools.js, V2Store.toolDocs/putToolDoc); this file lists them, makes new ones, renames them and
-// moves them to the Trash. Editors: slides.js (2.4), outline.js (2.6), map.js (2.7); Page arrives in 2.8.
+// moves them to the Trash. Editors: slides.js (2.4), outline.js (2.6), map.js (2.7), page.js (2.8).
 // Loaded as a classic script after views.js. Text from documents only ever goes into textContent / input values.
 const TOOL_INFO = {
   map: { store: 'maps', plural: 'Maps', one: 'map', blurb: 'Flows and mind maps.', step: '2.7',
@@ -73,6 +73,7 @@ async function renderTool() {
 function renderToolDoc(wrap, info, d) {
   if (tool === 'slides' && typeof renderDeck === 'function' && SLIDES_TOOL) return renderDeck(wrap, d);
   if (tool === 'outline' && typeof renderOutlineDoc === 'function') return renderOutlineDoc(wrap, d);
+  if (tool === 'page' && typeof renderPageDoc === 'function') return renderPageDoc(wrap, d);
   if (tool === 'map' && typeof renderMapDoc === 'function' && store.v2api && store.v2api.tree) return renderMapDoc(wrap, d);
   const title = h('input', { class: 'tvdoctitle', value: d.title || '', placeholder: 'Untitled', maxLength: 200, 'aria-label': 'Title' });
   let t = 0; title.addEventListener('input', () => { clearTimeout(t); t = setTimeout(async () => { const n = await toolStore().putToolDoc(info.store, { ...d, title: title.value }); if (n) Object.assign(d, n); }, 400); });
