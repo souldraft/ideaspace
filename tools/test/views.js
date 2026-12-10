@@ -2,6 +2,7 @@
 const path = require('path'), fs = require('fs'), puppeteer = require('puppeteer-core');
 const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.argv[3];
 const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
+const saveNowP = async p => { await p.evaluate(async () => { saveNow(); await saveChain; }); };
 
 (async () => {
   const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
@@ -109,6 +110,51 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await p.focus('#viewSwitch [data-view="outline"]'); await p.keyboard.press('Enter'); await sleep(600);
     const ok = await p.evaluate(() => currentView() === 'outline');
     await p.evaluate(() => setView('board')); return ok;
+  });
+  await check('Map: Flow layout shows every line, loops included, with arrows', async () => {
+    await p.evaluate(async () => { checkpoint(); S.conns.loop = { id: 'loop', from: 't21', to: 'root', head: 'end', color: '#5d5953' }; save(); await saveNow(); localStorage.removeItem('ideaspace.map.mm'); await setView('map'); });
+    await sleep(500);
+    await p.evaluate(() => [...document.querySelectorAll('.mapbar .vbtn')].find(b => b.textContent === 'Flow').click()); await sleep(600); await shot('view-flow.png');
+    const r = await p.evaluate(() => ({ nodes: document.querySelectorAll('.mnode').length, lines: document.querySelectorAll('.maplines path.mapline').length, back: document.querySelectorAll('.mapline.back').length, arrows: !!document.querySelector('#mapArrow'), pref: JSON.parse(localStorage.getItem('ideaspace.map.mm')).layout }));
+    if (!(r.nodes >= 7 && r.lines === r.nodes && r.back === 1 && r.arrows && r.pref === 'flow')) throw new Error(JSON.stringify(r)); return true;
+  });
+  await check('Map: Mind map radial puts the root in the middle of its ideas', async () => {
+    await p.evaluate(() => [...document.querySelectorAll('.mapbar .vbtn')].find(b => b.textContent === 'Mind map').click()); await sleep(400);
+    await p.evaluate(() => [...document.querySelectorAll('.mapbar .vbtn')].find(b => /Radial/.test(b.textContent)).click()); await sleep(600); await shot('view-radial.png');
+    const r = await p.evaluate(() => { const n = [...document.querySelectorAll('.mnode')], x = e => parseFloat(e.style.left) + e.offsetWidth / 2; const root = n.find(e => /Summer/.test(e.textContent)); const xs = n.filter(e => e !== root).map(x); return { left: Math.min(...xs) < x(root), right: Math.max(...xs) > x(root), n: n.length }; });
+    await p.evaluate(async () => { localStorage.removeItem('ideaspace.map.mm'); checkpoint(); delete S.conns.loop; save(); await saveNow(); });
+    if (!(r.left && r.right && r.n >= 7)) throw new Error(JSON.stringify(r)); return true;
+  });
+  await check('Outline: Tab nests a card under the one above, Shift+Tab lifts it back (one undo step each)', async () => {
+    await p.evaluate(() => setView('outline')); await sleep(600);
+    await p.click('.orow[data-id="t2"] .otext'); await p.keyboard.press('Tab'); await sleep(600);
+    const nested = await p.evaluate(() => ({ line: Object.values(S.conns).some(k => k.from === 't1' && k.to === 't2'), old: Object.values(S.conns).some(k => k.from === 'root' && k.to === 't2'), level: document.querySelector('.orow[data-id="t2"]').getAttribute('aria-level') }));
+    await p.keyboard.down('Shift'); await p.keyboard.press('Tab'); await p.keyboard.up('Shift'); await sleep(600);
+    const lifted = await p.evaluate(() => ({ line: Object.values(S.conns).some(k => k.from === 'root' && k.to === 't2'), gone: !Object.values(S.conns).some(k => k.from === 't1' && k.to === 't2'), level: document.querySelector('.orow[data-id="t2"]').getAttribute('aria-level') }));
+    if (!(nested.line && !nested.old && nested.level === '3' && lifted.line && lifted.gone && lifted.level === '2')) throw new Error(JSON.stringify({ nested, lifted })); return true;
+  });
+  await check('Outline: "[ ] " makes a to-do and #word shows a tag', async () => {
+    await p.click('.orow[data-id="t3"] .otext'); await p.keyboard.down('Control'); await p.keyboard.press('a'); await p.keyboard.up('Control');
+    await p.keyboard.type('[ ] Buy sun cream #beach'); await sleep(400);
+    await p.keyboard.press('Tab'); // leaves the item without nesting anything (items are not cards)
+    await p.evaluate(() => document.activeElement.blur()); await saveNowP(p); await p.evaluate(() => renderAlt()); await sleep(500); await shot('view-outline-todo.png');
+    const r = await p.evaluate(() => ({ type: S.cards.t3.type, items: S.cards.t3.items, tag: [...document.querySelectorAll('.orow[data-id="t3"] .otag')].map(e => e.textContent), box: !!document.querySelector('.oitem input[type=checkbox]') }));
+    if (!(r.type === 'todo' && r.items.length === 1 && r.items[0].t === 'Buy sun cream #beach' && !r.items[0].d && r.box && r.tag.includes('#beach'))) throw new Error(JSON.stringify(r)); return true;
+  });
+  await check('Slides: speaker notes and a per-slide transition are saved, and the presenter view shows them', async () => {
+    await p.evaluate(() => setView('slides')); await sleep(400); await p.evaluate(() => { select('sl'); renderSlides(); }); await sleep(300);
+    await p.click('.snote'); await p.keyboard.type('Welcome everyone'); await p.evaluate(() => { const s = document.querySelector('.snotes select'); s.value = 'dissolve'; s.dispatchEvent(new Event('change')); });
+    await p.evaluate(() => document.activeElement.blur()); await saveNowP(p); await shot('view-slide-notes.png');
+    const saved = await p.evaluate(() => { const n = ENGINE.model.nodes.get('sl'); return { notes: S.cards.sl.notes, fx: S.cards.sl.fx, v2notes: n && n.content.notes, v2fx: n && n.content.transition }; });
+    await p.evaluate(() => { localStorage.setItem('ideaspace.presenter', '1'); present(); }); await sleep(700); await shot('view-presenter.png');
+    const pres = await p.evaluate(() => { const t = document.querySelector('#present .pnotes .pnt'); return t ? t.textContent : null; });
+    await p.keyboard.press('Escape'); await sleep(300); await p.evaluate(() => { localStorage.removeItem('ideaspace.presenter'); setView('board'); });
+    if (!(saved.notes === 'Welcome everyone' && saved.fx === 'dissolve' && saved.v2notes === 'Welcome everyone' && saved.v2fx === 'dissolve' && pres === 'Welcome everyone')) throw new Error(JSON.stringify({ saved, pres })); return true;
+  });
+  await check('Speaker notes survive a reload', async () => {
+    await p.reload({ waitUntil: 'load' }); await sleep(1500);
+    const r = await p.evaluate(() => S.cards.sl && [S.cards.sl.notes, S.cards.sl.fx]);
+    if (!(r && r[0] === 'Welcome everyone' && r[1] === 'dissolve')) throw new Error(JSON.stringify(r)); return true;
   });
   if (p.errors.length) results.push([false, 'No script errors', p.errors.join(' | ')]);
   await b.close();

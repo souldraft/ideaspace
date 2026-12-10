@@ -20,7 +20,7 @@ export const CONTENT_FIELDS = {
   board: [],
   text: ['text'],
   shape: ['kind', 'text'],
-  frame: ['title', 'role', 'transition'],
+  frame: ['title', 'role', 'transition', 'notes'],
   draw: ['points', 'vw', 'vh'],
   model: ['image', 'title'],
 };

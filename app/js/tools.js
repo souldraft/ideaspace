@@ -228,10 +228,24 @@ function renderSlides() {
   box.append(h('div', { class: 'shead' }, h('b', {}, 'Slides'), h('span', { class: 'scount' }, frames.length || ''),
       h('button', { class: 'sx', title: 'Close', onclick: () => toggleSlides(false) }, '✕')),
     frames.length ? list : h('div', { class: 'sempty' }, 'No slides yet.', h('br'), 'A slide is a frame on your board — everything inside it is shown when you present.'),
+    slideNotesBox(frames),
     h('div', { class: 'sfoot' },
       h('button', { class: 'snew', onclick: () => newSlide() }, '＋ New slide'),
       frames.length > 1 ? h('button', { class: 'stidy', title: 'Line the slides up in order, with what is on them', onclick: tidySlides }, '⇶ Tidy') : null,
       frames.length ? h('button', { class: 'splay', title: 'Present from the first slide', onclick: () => present() }, '▶ Play') : null));
+}
+const SLIDE_FX = [['', 'Same as the show'], ['move', 'Move (zoom)'], ['dissolve', 'Dissolve'], ['push', 'Push'], ['none', 'None']];
+/** Speaker notes and transition for the selected slide (in the Slides panel). */
+function slideNotesBox(frames) {
+  const f = frames.find(x => x.id === selected);
+  if (!f) return frames.length ? h('div', { class: 'snotes muted' }, 'Select a slide to write its speaker notes.') : '';
+  const n = frames.indexOf(f) + 1;
+  const ta = h('textarea', { class: 'inp snote', rows: 4, placeholder: 'What you want to say on this slide (only you see this while presenting)', 'aria-label': `Speaker notes for slide ${n}`, value: f.notes || '' });
+  ta.addEventListener('input', () => { if (ta.value) f.notes = ta.value.slice(0, 50000); else delete f.notes; save(); });
+  ta.addEventListener('blur', () => checkpoint());
+  const sel = h('select', { class: 'inp', 'aria-label': `Transition into slide ${n}`, onchange: () => { checkpoint(); if (sel.value) f.fx = sel.value; else delete f.fx; save(); } },
+    ...SLIDE_FX.map(([v, t]) => h('option', { value: v, selected: (f.fx || '') === v }, t)));
+  return h('div', { class: 'snotes' }, h('label', {}, `Speaker notes · slide ${n}`), ta, h('label', {}, 'Transition into this slide'), sel);
 }
 function goToFrame(f) {
   const w = $('#wrap');
@@ -305,17 +319,18 @@ function present(startId) {
   let i = Math.max(0, slides.findIndex(s => s.id === startId)), idleT, busy = false, typed = '', typedT;
   let fx = localStorage.getItem('ideaspace.transition') || 'move';
   const t0 = Date.now(), tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 1000);
-  const fit = () => { const s = slides[i], vw = ov.clientWidth, vh = ov.clientHeight, k = Math.min(vw / s.w, vh / s.h) * 0.96; cl.style.transform = `translate(${vw / 2 - (s.x + s.w / 2) * k}px,${vh / 2 - (s.y + s.h / 2) * k}px) scale(${k})`; num.textContent = `${i + 1} / ${slides.length}`; prog.style.width = ((i + 1) / slides.length * 100) + '%'; };
+  const fit = () => { const s = slides[i], vw = stage.clientWidth || ov.clientWidth, vh = stage.clientHeight || ov.clientHeight, k = Math.min(vw / s.w, vh / s.h) * 0.96; cl.style.transform = `translate(${vw / 2 - (s.x + s.w / 2) * k}px,${vh / 2 - (s.y + s.h / 2) * k}px) scale(${k})`; num.textContent = `${i + 1} / ${slides.length}`; prog.style.width = ((i + 1) / slides.length * 100) + '%'; };
   const jump = () => { cl.style.transition = 'none'; fit(); void cl.offsetWidth; cl.style.transition = ''; };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const go = async n => {
     n = Math.max(0, Math.min(slides.length - 1, n)); if (n === i || busy) return;
-    const dir = n > i ? 1 : -1; i = n;
-    if (fx === 'move') return fit();
-    if (fx === 'none') return jump();
+    const dir = n > i ? 1 : -1; i = n; showNotes();
+    const own = S.cards[slides[i].id] && S.cards[slides[i].id].fx, fx_ = ['move', 'dissolve', 'push', 'none'].includes(own) ? own : fx;
+    if (fx_ === 'move') return fit();
+    if (fx_ === 'none') return jump();
     busy = true;
-    if (fx === 'dissolve') { stage.style.transition = 'opacity .28s'; stage.style.opacity = 0; await wait(280); jump(); stage.style.opacity = 1; await wait(320); }
-    else if (fx === 'push') {
+    if (fx_ === 'dissolve') { stage.style.transition = 'opacity .28s'; stage.style.opacity = 0; await wait(280); jump(); stage.style.opacity = 1; await wait(320); }
+    else if (fx_ === 'push') {
       stage.style.transition = 'transform .38s cubic-bezier(.5,0,.3,1)'; stage.style.transform = `translateX(${-dir * 100}%)`; await wait(380);
       stage.style.transition = 'none'; stage.style.transform = `translateX(${dir * 100}%)`; jump(); void stage.offsetWidth;
       stage.style.transition = 'transform .38s cubic-bezier(.2,0,.3,1)'; stage.style.transform = ''; await wait(400);
@@ -324,6 +339,19 @@ function present(startId) {
   };
   const fxSel = h('select', { class: 'pfx', title: 'Transition between slides', onchange: () => { fx = fxSel.value; try { localStorage.setItem('ideaspace.transition', fx); } catch {} } },
     ...[['move', 'Move (zoom)'], ['dissolve', 'Dissolve'], ['push', 'Push'], ['none', 'None']].map(([v, t]) => h('option', { value: v, selected: v === fx }, t)));
+  // presenter view: this slide's speaker notes and what comes next (S or the 🗒 button)
+  const notesPane = h('div', { class: 'pnotes', role: 'complementary', 'aria-label': 'Speaker notes', 'aria-live': 'polite', hidden: localStorage.getItem('ideaspace.presenter') !== '1' });
+  const showNotes = () => {
+    if (notesPane.hidden) return;
+    const c = S.cards[slides[i].id], next = slides[i + 1], nc = next && S.cards[next.id];
+    notesPane.replaceChildren(...[
+      h('div', { class: 'pnh' }, h('b', {}, `Slide ${i + 1} of ${slides.length}`), clock.cloneNode(true)),
+      h('div', { class: 'pnt' }, (c && c.notes) || 'No speaker notes for this slide. Add them in the Slides panel.'),
+      h('div', { class: 'pnn' }, next ? `Next: ${(nc && nc.title) || 'Slide ' + (i + 2)}` : 'Last slide'),
+      next ? slideThumb(next, 260, cl.cloneNode(true)) : null].filter(Boolean));
+  };
+  const toggleNotes = () => { notesPane.hidden = !notesPane.hidden; try { localStorage.setItem('ideaspace.presenter', notesPane.hidden ? '0' : '1'); } catch {} ov.classList.toggle('withnotes', !notesPane.hidden); showNotes(); jump(); };
+  const notesTick = setInterval(() => { const c = notesPane.querySelector('.pclock'); if (c) c.textContent = clock.textContent; }, 1000);
   let grid = null;
   const toggleGrid = () => {
     if (grid) { grid.remove(); grid = null; return; }
@@ -332,9 +360,9 @@ function present(startId) {
       slideThumb(s, 240, src), h('span', {}, `${n + 1}${S.cards[s.id] && S.cards[s.id].title ? ' · ' + S.cards[s.id].title : ''}`))));
     ov.append(grid);
   };
-  const ov = h('div', { id: 'present' }, stage, prog, h('div', { class: 'pbar' },
+  const ov = h('div', { id: 'present', class: notesPane.hidden ? '' : 'withnotes' }, stage, notesPane, prog, h('div', { class: 'pbar' },
     h('button', { title: 'Previous (←)', onclick: () => go(i - 1) }, '◀'), num, h('button', { title: 'Next (→ or Space)', onclick: () => go(i + 1) }, '▶'),
-    h('i', { class: 'psep' }), h('button', { title: 'All slides (G)', onclick: toggleGrid }, '▦'), fxSel, clock,
+    h('i', { class: 'psep' }), h('button', { title: 'All slides (G)', onclick: toggleGrid }, '▦'), h('button', { title: 'Speaker notes and next slide (S)', 'aria-label': 'Presenter view', onclick: toggleNotes }, '🗒'), fxSel, clock,
     h('i', { class: 'psep' }), h('button', { title: 'Save the slides as a PDF', onclick: () => printSlides(slides) }, '⎙ PDF'), h('button', { title: 'Stop presenting (Esc)', onclick: () => close() }, '✕')));
   const key = e => {
     if (e.target === fxSel) return;
@@ -345,6 +373,7 @@ function present(startId) {
     else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'p'].includes(e.key)) { e.preventDefault(); go(i - 1); }
     else if (e.key === 'Home') go(0); else if (e.key === 'End') go(slides.length - 1);
     else if (e.key === 'g' || e.key === 'G') toggleGrid();
+    else if (e.key === 's' || e.key === 'S') toggleNotes();
     else if (e.key === 'b' || e.key === 'B') ov.classList.toggle('blank');
     else if (e.key === 'Escape') { if (grid) toggleGrid(); else close(); }
   };
@@ -352,12 +381,12 @@ function present(startId) {
   const fsChange = () => { if (!document.fullscreenElement && document.body.contains(ov)) close(); else jump(); };
   function close() {
     document.removeEventListener('keydown', key, true); removeEventListener('resize', jump); document.removeEventListener('fullscreenchange', fsChange);
-    clearTimeout(idleT); clearInterval(tick); ov.remove(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    clearTimeout(idleT); clearInterval(tick); clearInterval(notesTick); ov.remove(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
   document.addEventListener('keydown', key, true); addEventListener('resize', jump); ov.addEventListener('pointermove', wake);
   ov.addEventListener('click', e => { if (e.target.closest('.pbar, a, .pgrid')) return; if (ov.classList.contains('blank')) return ov.classList.remove('blank'); go(e.clientX > ov.clientWidth / 3 ? i + 1 : i - 1); });
   document.body.append(ov);
-  jump(); wake();
+  jump(); wake(); showNotes();
   if (ov.requestFullscreen) ov.requestFullscreen().then(() => document.addEventListener('fullscreenchange', fsChange)).catch(() => {});
 }
 

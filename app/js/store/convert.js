@@ -40,7 +40,7 @@ const CONTENT_MAP = {
   board: {},                              // title / icon / colour live on the Board record
   text: { text: 'text' },                 // v1: shape with kind 'text'
   shape: { kind: 'kind', text: 'text' },
-  frame: { title: 'title' },              // kind -> role handled separately
+  frame: { title: 'title', notes: 'notes', fx: 'transition' }, // kind -> role handled separately
   draw: { pts: 'points', vw: 'vw', vh: 'vh' },
 };
 const BASE = ['id', 'type', 'board', 'x', 'y', 'w', 'h', 'created', 'trashed', 'locked', 'order'];

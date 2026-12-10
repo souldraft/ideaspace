@@ -59,3 +59,31 @@ test('reading order: rows first, then left to right', () => {
   const a = N('a', 500, 10), b = N('b', 10, 30), c = N('c', 10, 200);
   assert.deepEqual([c, a, b].sort(readingOrder).map(n => n.id), ['b', 'a', 'c']);
 });
+
+import { radialLayout, flowLayout } from '../../app/js/layout/tree.js';
+const boxSize = () => ({ w: 100, h: 40 });
+const overlap = pos => { const a = [...pos.values()]; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { const p = a[i], q = a[j]; if (p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h) return true; } return false; };
+
+test('radial layout: root in the middle of its ideas, nothing overlaps, starts at 0,0', () => {
+  const tree = { roots: ['r'], children: new Map([['r', ['a', 'b', 'c', 'd']], ['a', ['a1', 'a2']]]), parent: new Map() };
+  const pos = radialLayout(tree, boxSize);
+  assert.equal(pos.size, 7);
+  assert.equal(overlap(pos), false);
+  const xs = [...pos.values()].map(p => p.x), ys = [...pos.values()].map(p => p.y);
+  assert.equal(Math.min(...xs), 0); assert.equal(Math.min(...ys), 0);
+  const r = pos.get('r'), cx = r.x + 50, others = ['a', 'b', 'c', 'd'].map(id => pos.get(id).x + 50);
+  assert.ok(Math.min(...others) < cx && Math.max(...others) > cx, 'children on both sides of the root');
+});
+
+test('flow layout: follows the lines, keeps loops, reports the line that closes a loop', () => {
+  const nodes = ['a', 'b', 'c', 'd'].map((id, i) => ({ id, type: 'note', x: i * 10, y: 0 }));
+  const edges = [{ id: 'e1', from: 'a', to: 'b' }, { id: 'e2', from: 'b', to: 'c' }, { id: 'e3', from: 'c', to: 'a' }, { id: 'e4', from: 'b', to: 'd' }];
+  const { pos, back } = flowLayout(nodes, edges, boxSize, { direction: 'right' });
+  assert.equal(pos.size, 4);
+  assert.deepEqual([...back], ['e3']);
+  assert.ok(pos.get('a').x < pos.get('b').x && pos.get('b').x < pos.get('c').x, 'a → b → c left to right');
+  assert.equal(pos.get('c').x, pos.get('d').x, 'c and d are both one step after b');
+  assert.equal(overlap(pos), false);
+  const down = flowLayout(nodes, edges, boxSize, { direction: 'down' }).pos;
+  assert.ok(down.get('a').y < down.get('b').y);
+});

@@ -42,7 +42,7 @@ function content(type, c = {}) {
     case 'image': case 'model': set(o, 'image', safeImage(c.image)); short('heading'); short('sub'); short('caption'); short('title'); break;
     case 'text': text('text'); break;
     case 'shape': set(o, 'kind', ['rect', 'diamond', 'ellipse'].includes(c.kind) ? c.kind : 'rect'); text('text'); break;
-    case 'frame': short('title'); set(o, 'role', c.role === 'group' ? 'group' : 'slide'); set(o, 'transition', str(c.transition, 20)); break;
+    case 'frame': short('title'); set(o, 'role', c.role === 'group' ? 'group' : 'slide'); set(o, 'transition', ['move', 'dissolve', 'push', 'none'].includes(c.transition) ? c.transition : undefined); text('notes'); break;
     case 'draw': if (Array.isArray(c.points)) o.points = c.points.slice(0, LIMITS.points).filter(p => Array.isArray(p) && p.length >= 2).map(p => [num(p[0]) ?? 0, num(p[1]) ?? 0]); set(o, 'vw', num(c.vw)); set(o, 'vh', num(c.vh)); break;
   }
   return o;
