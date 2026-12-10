@@ -13,6 +13,7 @@ Test:  python Ideaspace.py --selftest
 """
 import ipaddress
 import json
+import re
 import os
 import socket
 import shutil
@@ -36,6 +37,11 @@ MAX_BODY = 200 * 1024 * 1024  # 200 MB of boards (images included)
 
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 APP_HTML = BASE_DIR / "app" / "index.html"
+APP_DIR = (BASE_DIR / "app").resolve()
+# The app's own files besides index.html: only these folders and file types are ever served, and only from inside app/.
+STATIC_RE = re.compile(r"^/(css|js|vendor|fonts)/[A-Za-z0-9_\-./]+\.(css|js|woff2|svg|png|txt)$")
+STATIC_TYPES = {"css": "text/css; charset=utf-8", "js": "text/javascript; charset=utf-8", "woff2": "font/woff2",
+                "svg": "image/svg+xml", "png": "image/png", "txt": "text/plain; charset=utf-8"}
 DATA_DIR = Path(os.environ.get("APPDATA", Path.home())) / APP_NAME
 DATA_FILE = DATA_DIR / "boards.json"
 BACKUP_FILE = DATA_DIR / "boards.backup.json"
@@ -306,6 +312,18 @@ def fetch_preview(url):
     }
 
 
+def static_file(path):
+    """The bytes of one of the app's own files (css/js/...), or None. Refuses anything outside app/."""
+    if ".." in path or not STATIC_RE.match(path):
+        return None
+    f = (APP_DIR / path.lstrip("/")).resolve()
+    try:
+        f.relative_to(APP_DIR)
+    except ValueError:
+        return None
+    return f.read_bytes() if f.is_file() else None
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "Ideaspace/" + VERSION
 
@@ -357,6 +375,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, data, "application/json", {"X-Rev": str(_rev)})
         if path in ("/", "/index.html"):
             return self._send(200, APP_HTML.read_bytes(), "text/html; charset=utf-8")
+        body = static_file(path)
+        if body is not None:
+            return self._send(200, body, STATIC_TYPES[path.rsplit(".", 1)[1]])
         return self._send(404, b"Not found")
 
     def do_POST(self):
@@ -546,6 +567,13 @@ def selftest():
 
     check("ping", call("GET", "/api/ping")[0] == 200)
     check("app page served", b"Ideaspace" in call("GET", "/")[1])
+    st, body, hd = call("GET", "/js/core.js")
+    check("app script served as JavaScript", st == 200 and b"store" in body and hd.get("Content-Type", "").startswith("text/javascript"))
+    st, _, hd = call("GET", "/css/app.css")
+    check("app stylesheet served as CSS", st == 200 and hd.get("Content-Type", "").startswith("text/css"))
+    check("every script index.html loads is served", all(call("GET", "/" + src)[0] == 200 for src in re.findall(r'src="(js/[^"]+)"', APP_HTML.read_text(encoding="utf-8"))))
+    check("refuses files outside app/", call("GET", "/js/../../desktop/Ideaspace.py")[0] == 404 and call("GET", "/js/%2e%2e/%2e%2e/desktop/Ideaspace.py")[0] == 404)
+    check("refuses other file types", call("GET", "/js/core.py")[0] == 404 and call("GET", "/manifest.webmanifest")[0] == 404)
     check("empty state = 204", call("GET", "/api/state", headers={"X-SaveMe": "1"})[0] == 204)
     st, _, h = call("PUT", "/api/state", b'{"cards":{"a":{"type":"note"}}}', {"X-SaveMe": "1", "Content-Type": "application/json"})
     check("save boards", st == 200 and h.get("X-Rev") == "1")
