@@ -141,7 +141,7 @@ Get-FileHash .\Ideaspace.exe -Algorithm SHA256
 ## Privacy
 
 - **No account, no tracking, no ads, no analytics.** Ideaspace has no server that holds your data.
-- **Your boards stay on your device:** in your browser's storage (IndexedDB), in a file on your PC with the Windows app, or in an `.ideaspace.json` file you picked. Ideaspace can only touch files you choose, and the browser asks again before writing to them in a new visit.
+- **Your boards stay on your device:** in your browser's storage (IndexedDB, with a backup kept on your device when the storage is upgraded), in a file on your PC with the Windows app, or in an `.ideaspace.json` file you picked. Ideaspace can only touch files you choose, and the browser asks again before writing to them in a new visit.
 - **Opened files and share links are checked** before anything is added: only http(s) links and real pictures are kept, and anything that could run code is removed.
 - **Share links** carry the board inside the link (after the `#`, which browsers never send to a server). **Version history** stays on your device.
 - **YouTube cards** show a thumbnail from YouTube; the video itself loads (from youtube-nocookie.com) only when you press play.

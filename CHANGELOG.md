@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — core model, slice 2 (branch feature/core-model)
+- **New storage in the browser.** Boards are now kept in a new database on your device (one record per card, line, board and picture, instead of one big block). Pictures are stored once as pictures, not as long text, so big boards load and save faster. Saving writes only what changed.
+- **Automatic, safe upgrade.** On the first start, your boards are copied over after **a full backup is made**. The upgrade is checked before it is used; if anything doesn't match, or the browser closes half-way, nothing changes and your boards stay where they were. A one-time notice offers **Download backup file**.
+- **Settings › Your data:** see the backups, download one, **restore** one (a copy of how things are now is kept first), **go back to the previous version** for 14 days, and **remove the old data** when you're sure. Nothing old is ever removed without your click.
+- **Old files and links still open:** old backups, old board files and old `#share=` links are read through the new format.
+- **Windows app:** unchanged in this step (still `boards.json`).
+- **Fix:** a board kept in a file could fail to pick up an outside change after a reload, when the storage gave cards back in another order.
+- **Tests:** 31 unit tests (every migration case: empty, small, nested, pictures, 5,000 cards, a crash half-way, restore, old exports and share links) and 15 browser checks with real browser storage.
+
 ## Unreleased — core model, slice 1 (branch feature/core-model)
 - **Under the hood:** the app is no longer one big file. Styles are in `app/css/app.css` and the code in 11 scripts in `app/js/`, moved as-is (no change in how anything works). The plan for the rest is in `docs/architecture.md`.
 - **Windows app** serves those files (only from its own `app` folder, only CSS/JS/fonts/pictures); `build.bat` bundles them.

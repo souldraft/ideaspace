@@ -318,6 +318,21 @@ Each is converted to v2 by the same function the migration uses, then validated.
      (lossless for everything v1 knew; v2-only fields are listed) and switches the app to read `saveme`
      again. This is the "reversible" part.
 
+**As built in slice 2** (differences from the plan above):
+* Files: `app/js/model/{types,validate}.js`, `app/js/store/{convert,store}.js`, `app/js/io/{format,legacy}.js`
+  (ES modules), `app/js/bridge.js` (hands them to the classic scripts), `app/js/storage-ui.js` (notices,
+  Settings › Your data). The old UI still works on the v1 state object; `core.js` `store` converts on
+  load/save (`V2Store.load()` / `save()`), and `save()` writes only records that changed.
+* The check after writing is a full round trip (`v2ToV1(v1ToV2(S))` equals S, keys sorted), then a read
+  back from the database compared again — stricter than counting.
+* Group `parentId` stays `null` for now; it is filled in slice 4 when views need it (needs card heights).
+* Templates are kept as their v1 objects inside Template records; settings are copied, but the app keeps
+  reading localStorage until slice 6.
+* The Windows app keeps `boards.json` until slice 6.
+* "Go back" writes the current state into `saveme` and sets localStorage `ideaspace.storage = 'v1'`;
+  "Use the new storage again" clears it and migrates again (with a new backup).
+* If the modules don't load within 5 s, the previous storage is used.
+
 ---
 
 ## 8. Code structure
