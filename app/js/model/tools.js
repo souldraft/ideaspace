@@ -37,7 +37,7 @@ const uniq = list => { const seen = new Set(); return list.filter(x => x && !see
 /** Fields every tool document has. */
 function base(d) {
   if (!d || typeof d !== 'object' || !id(d.id)) return null;
-  const o = { id: d.id, title: str(d.title, 200) ?? '', spaceId: id(d.spaceId) ?? null, tags: tags(d.tags), rev: int(d.rev, 0, 1e12) ?? 0 };
+  const o = { id: d.id, title: str(d.title, 200) ?? '', spaceId: id(d.spaceId) ?? null, tags: tags(d.tags), rev: int(d.rev, 0, 1e14) ?? 0 };
   set(o, 'createdAt', num(d.createdAt, 1e14)); set(o, 'updatedAt', num(d.updatedAt, 1e14)); set(o, 'deletedAt', num(d.deletedAt, 1e14));
   if (d.ext && typeof d.ext === 'object') { const e = plain(d.ext); if (Object.keys(e).length) o.ext = e; }
   return o;
@@ -134,7 +134,7 @@ function item(it) {
   const x = { id: it.id, x: num(it.x) ?? 0, y: num(it.y) ?? 0, w: num(it.w, 1e5) ?? 200, h: num(it.h, 1e5) ?? 100 };
   if (it.ref && typeof it.ref === 'object') {
     const r = ref(it.ref); if (!r) return null;
-    r.snapshot = snapshot(it.ref.snapshot) ?? null; r.srcRev = int(it.ref.srcRev, 0, 1e12) ?? 0; r.takenAt = num(it.ref.takenAt, 1e14) ?? 0;
+    r.snapshot = snapshot(it.ref.snapshot) ?? null; r.srcRev = int(it.ref.srcRev, 0, 1e14) ?? 0 /* a counter, or a source's updatedAt (ms) */; r.takenAt = num(it.ref.takenAt, 1e14) ?? 0;
     x.ref = r;
   } else if (it.own && typeof it.own === 'object') {
     const t = pick(it.own.type, ['text', 'heading', 'image', 'shape', 'list']); if (!t) return null;

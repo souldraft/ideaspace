@@ -526,3 +526,13 @@ Afterwards the remaining phases (generate from text, CLI + MCP, mood modes, coll
 - Upgrade safety: `onblocked` waits with a banner instead of falling back to the old storage; `onversionchange` closes this tab's connection and asks for a reload.
 - File format 3 (`io/format.js`): + maps, outlines, pages, decks, links; reads 2. `toFile` and `parseFile` pass through `stripSecrets`; so do backups and the operation log.
 - Tests: `tests/unit/tools.test.mjs` (13), `tools/test/storage-upgrade.js` (5).
+
+## Step 2.2 notes (slides -> decks)
+- `js/store/v3.js`: `slidesToDecks(doc, {now})` (pure; the input is not changed; a second run changes nothing), `deckSizeFor`, `snapshotOf`, `slideOrder`.
+  Membership is the same rule as the board (a card's centre inside the frame). Item positions are relative to the slide and scaled to the deck canvas (16:9 = 960 x 540, 4:3, 1:1, A4).
+  Board sources use the card's `updatedAt` as their rev, so `refStatus(item, { rev: card.updatedAt })` says "changed" after an edit.
+- `V2Store.migrateToV3()`: backup `pre-v3-<time>` (records without pictures, secrets stripped) -> one write (changed frames, decks, links, `schemaVersion: 3`, operation log cleared) -> read-back check, reverted if it fails. Call it before `load()`.
+- Not called by the app yet: slice 2.4 runs it at start-up (and on importing a file with slides) together with the Slides tool.
+- Known limits: connector lines between cards on a slide are not part of the item snapshots yet; restoring an old version from history can bring a frame back as a slide (2.4 re-runs the move after a restore).
+- Tests: `tests/unit/v3.test.mjs` (10), one more check in `tools/test/storage-upgrade.js` (6).
+

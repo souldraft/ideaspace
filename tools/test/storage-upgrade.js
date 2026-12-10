@@ -25,6 +25,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const r = indexedDB.open('ideaspace'); r.onsuccess = () => { const d = r.result; const ok = d.version === 2 && ['maps', 'outlines', 'pages', 'decks', 'links'].every(s => d.objectStoreNames.contains(s)); d.close(); res(ok); };
   })));
   await check('The app works after the upgrade (a card saves)', () => app.evaluate(async () => { const c = makeCard('note', cur, { x: 100, y: 100, text: 'after upgrade' }); save(); await new Promise(r => setTimeout(r, 1500)); return !!S.cards[c.id]; }));
+  await check('2.2: slides move to a deck in the real database; after a reload the board shows a group in its place', async () => {
+    await app.evaluate(async () => { const f = makeCard('frame', cur, { x: 40, y: 40, w: 960, h: 540, title: 'Pitch', notes: 'Smile' }); f.order = 1;
+      makeCard('note', cur, { x: 120, y: 120, w: 240, text: 'Inside the slide' }); save(); await new Promise(r => setTimeout(r, 300)); await store.flush?.(); saveNow && saveNow(); await new Promise(r => setTimeout(r, 1500)); window.__f = f.id; });
+    const fid = await app.evaluate(() => __f);
+    const r = await app.evaluate(async () => { const st = await __v2api.open(); const out = await st.migrateToV3(); return out.report; });
+    await app.reload({ waitUntil: 'load' }); await sleep(2000);
+    const after = await app.evaluate(async fid => { const st = await __v2api.open(); const decks = await st.toolDocs('decks'); const d = decks.find(x => x.slides.some(s => s.id === fid));
+      return { kind: S.cards[fid] && S.cards[fid].kind, title: S.cards[fid] && S.cards[fid].title, slides: framesOf(S.cards[fid].board).length, deck: d && d.slides[0].items.some(i => i.ref.snapshot.content.text === 'Inside the slide'), notes: d && d.slides[0].notes, v: (await st.meta()).schemaVersion }; }, fid);
+    if (!(r.length === 1 && after.kind === 'group' && after.title === 'Pitch' && after.slides === 0 && after.deck === true && after.notes === 'Smile' && after.v === 3)) throw new Error(JSON.stringify({ r, after }));
+    return true; });
   await check('A newer tab asking to upgrade makes this tab close its connection and ask for a reload', () => app.evaluate(() => new Promise(res => {
     const r = indexedDB.open('ideaspace', 3); r.onupgradeneeded = () => {}; r.onblocked = () => res('blocked');
     r.onsuccess = () => { r.result.close(); setTimeout(() => { const n = document.getElementById('dbNotice'); res(!!n && /Reload this tab/.test(n.textContent)); }, 100); };

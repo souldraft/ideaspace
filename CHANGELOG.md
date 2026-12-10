@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — step 2.2: moving slides into Slides decks (branch feature/core-model)
+- No visible change yet. The upgrade that moves slides off boards is written and tested, but the app **does not run it until the Slides tool exists** (slice 2.4), so nobody loses Present or the Slides panel in between.
+- What it will do: each board with slides gets one deck ("<board> — slides") in slide order. Cards inside a slide become slide items that refer to the card, with a stored copy and "source changed" when the card is edited later. Notes and transitions move with the slide. On the board, each slide becomes a group with the same title, so the board looks the same. Slides in the Trash are left alone.
+- Safety: a backup first, one all-or-nothing write, a read-back check that puts everything back if it fails, and it never runs twice.
+
 ## Unreleased — canvas colours (branch feature/core-model)
 - **Canvas picker: COLOUR row** above the textures. Five colours for dark boards (Ink, Walnut, Midnight, Forest, Plum) or five for light boards (Paper, Cream, Sand, Sage, Sky), plus **Custom** (colour wheel or hex; checked before saving; a "low contrast" hint when it fights the board's tone, but still allowed). The chosen colour gets an ember ring.
 - Texture tiles are unchanged; each one previews in the colour it would get. Picking a tile in the other tone switches to the matching colour (Sage ↔ Forest).

@@ -8,6 +8,7 @@ import { v1ToV2, v2ToV1, canon, roundTrips } from './convert.js';
 import { boardOf } from '../ops/ops.js';
 import { TOOL_STORES, VALIDATE_TOOL } from '../model/tools.js';
 import { stripSecrets } from '../model/secrets.js';
+import { slidesToDecks, V3_SCHEMA } from './v3.js';
 
 export const DB_NAME = 'ideaspace';
 export const DAY = 864e5, KEEP_OLD_DAYS = 14;
@@ -204,6 +205,41 @@ export class V2Store {
     const back = await this.load();
     if (canon(back) !== canon(v1)) { await this.setMeta({ schemaVersion: 0, migrationState: 'check-failed' }); throw new MigrationError('The saved boards did not read back the same, so the old storage stays in use.'); }
     return { backupKey };
+  }
+
+  /**
+   * v2 -> v3 (step 2.2): slides on boards move to Slides decks (see v3.js). Same safety net as migrate():
+   * (1) a backup of the v2 records (pictures are unchanged, so they are not copied); (2) convert; (3) ONE all-or-nothing
+   * write of the changed slide frames (now groups), the decks, the links and schemaVersion 3, with the operation log
+   * starting again (old steps refer to frames that are now groups); (4) read back and check, putting everything back
+   * if the check fails. Call it before load() — load() afterwards gives the state to show. Returns { backupKey, report }.
+   */
+  async migrateToV3() {
+    const meta = await this.meta(), v = meta.schemaVersion || 0;
+    if (v >= V3_SCHEMA) return { already: true, report: [] };
+    if (v < SCHEMA_VERSION) throw new MigrationError('Your boards have to be upgraded to the v2 storage first.');
+    const ts = this.now(), backupKey = 'pre-v3-' + new Date(ts).toISOString(), doc = await this.readDoc();
+    const { assets, ...records } = doc;
+    await this.a.write([{ store: 'backups', put: { key: backupKey, ts, source: 'v2', json: JSON.stringify(stripSecrets(records)) } }, { store: 'meta', put: { key: 'migrationState', value: 'v3-backup-made' } }]);
+    let r;
+    try { r = slidesToDecks(doc, { now: ts }); } catch (e) { throw new MigrationError('Your slides could not be moved to Slides, so nothing was changed.', e); }
+    const ops = [
+      { store: 'ops', clear: true },
+      ...r.changedNodes.map(n => ({ store: 'nodes', put: n })), ...r.decks.map(d => ({ store: 'decks', put: d })), ...r.links.map(l => ({ store: 'links', put: l })),
+      ...Object.entries({ schemaVersion: V3_SCHEMA, migrationState: 'v3-done', v3At: ts, latestBackup: backupKey }).map(([key, value]) => ({ store: 'meta', put: { key, value } })),
+    ];
+    try { await this.a.write(ops, this.failAfter); } catch (e) { throw new MigrationError('The upgrade was interrupted, so nothing was changed.', e); }
+    const back = await this.readDoc(), byId = new Map(back.nodes.map(n => [n.id, n]));
+    const ok = back.nodes.length === doc.nodes.length && back.edges.length === doc.edges.length && back.boards.length === doc.boards.length
+      && r.changedNodes.every(n => (byId.get(n.id) || {}).content?.role === 'group')
+      && r.decks.every(d => back.decks.some(x => x.id === d.id && x.slides.length === d.slides.length && canon(x) === canon(d)));
+    if (!ok) {
+      const old = new Map(doc.nodes.map(n => [n.id, n]));
+      await this.a.write([...r.changedNodes.map(n => ({ store: 'nodes', put: old.get(n.id) })), ...r.decks.map(d => ({ store: 'decks', del: d.id })), ...r.links.map(l => ({ store: 'links', del: l.id })),
+        { store: 'meta', put: { key: 'schemaVersion', value: SCHEMA_VERSION } }, { store: 'meta', put: { key: 'migrationState', value: 'v3-check-failed' } }]);
+      throw new MigrationError('The moved slides did not read back the same, so your boards were put back as they were.');
+    }
+    return { backupKey, report: r.report };
   }
 
   /** v2 -> the v1 state today's UI reads. */
