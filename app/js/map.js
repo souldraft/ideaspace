@@ -9,12 +9,22 @@ const MP_COLORS = [['', 'Plain'], ['#FDE68A', 'Yellow'], ['#BBF7D0', 'Green'], [
 const MP_PAD = 40, MP_CH = 7.4;
 
 /** Lines of text an idea shows, and its box (an estimate, the same on every screen and in slide copies). */
-function mpBox(n) {
-  const t = String((n && n.text) || '').trim() || 'New idea', raw = t.split('\n').slice(0, 8);
-  const longest = Math.max(...raw.map(l => l.length)), w = Math.round(Math.min(240, Math.max(90, longest * MP_CH + 30))), per = Math.max(4, Math.floor((w - 28) / MP_CH));
-  const lines = []; for (const l of raw) { if (!l) { lines.push(''); continue; } for (let i = 0; i < l.length; i += per) lines.push(l.slice(i, i + per)); }
-  const shown = lines.slice(0, 7); if (lines.length > 7) shown[6] = shown[6].slice(0, -1) + '…';
-  const hh = 20 * shown.length + 22, sh = n && n.shape;
+/** Width of a character at 14 px (an estimate that errs wide, so text is never cut): wide letters, capitals, narrow ones. */
+const mpCw = ch => /[MW@%mw]/.test(ch) ? 14.4 : /[A-HK-Z0-9#&]/.test(ch) ? 10.9 : /[ilj.,'|!:;\s()\[\]I]/.test(ch) ? 5.4 : /[ftr]/.test(ch) ? 6.4 : ch > '\u2E7F' ? 15 : 8.9; // measured on the app's font, rounded up
+function mpBox(n, root) {
+  const t = String((n && n.text) || '').trim() || (root ? 'Central idea' : 'New idea'), raw = t.split('\n').slice(0, 8);
+  const k = root ? 1.05 : 1, maxW = root ? 320 : 260, padX = 30 + (root ? 4 : 0); // the centre idea is bold with a thicker border
+  const wOf = s => [...s].reduce((a, ch) => a + mpCw(ch) * k, 0);
+  const w = Math.round(Math.min(maxW, Math.max(90, Math.max(...raw.map(wOf)) + padX))), room = w - padX;
+  const lines = [];
+  for (const l of raw) { // wrap by width, at a space when there is one
+    if (!l) { lines.push(''); continue; }
+    let cur = '';
+    for (const ch of l) { if (wOf(cur + ch) > room && cur) { const sp = cur.lastIndexOf(' '); if (sp > 0 && ch !== ' ') { lines.push(cur.slice(0, sp)); cur = cur.slice(sp + 1) + ch; } else { lines.push(cur); cur = ch === ' ' ? '' : ch; } } else cur += ch; }
+    lines.push(cur);
+  }
+  const maxL = root ? 9 : 7, shown = lines.slice(0, maxL); if (lines.length > maxL) shown[maxL - 1] = shown[maxL - 1].slice(0, -1) + '…';
+  const hh = 20 * shown.length + 22 + (root ? 2 : 0), sh = n && n.shape;
   if (sh === 'diamond') return { w: Math.round(w * 1.45), h: Math.round(hh * 1.7), lines: shown };
   if (sh === 'circle') { const d = Math.round(Math.max(w * 1.08, hh * 1.5)); return { w: d, h: d, lines: shown }; }
   return { w, h: hh, lines: shown };
@@ -42,7 +52,7 @@ function mpBranch(doc, id) {
 }
 /** Positions (layout px, offset so everything starts at 0,0) and the lines to draw. */
 function mpLayout(doc, { manual = true } = {}) {
-  const T = store.v2api.tree, size = id => mpBox(doc.nodes[id]), dir = doc.direction || 'right';
+  const T = store.v2api.tree, size = id => mpBox(doc.nodes[id], id === doc.rootId), dir = doc.direction || 'right';
   let pos = new Map(), lines = [], hidden = new Set();
   const ids = Object.keys(doc.nodes);
   if (doc.kind === 'flow') {
@@ -154,7 +164,7 @@ function drawMap() {
   for (const k of doc.ink || []) stage.append(mpInkEl(k, at(k.x, k.y)));
   const tree = doc.kind === 'flow' ? null : mpTree(doc), tabId = MP.sel && boxes.has(MP.sel) ? MP.sel : boxes.keys().next().value;
   for (const [id, b] of boxes) {
-    const node = doc.nodes[id], box = mpBox(node), kids = tree ? (tree.children.get(id) || []).length : 0;
+    const node = doc.nodes[id], box = mpBox(node, id === doc.rootId), kids = tree ? (tree.children.get(id) || []).length : 0;
     const el = h('div', { class: 'mpnode sh-' + (node.shape || 'rounded') + (id === MP.sel && !MP.pick ? ' sel' : '') + (id === doc.rootId ? ' root' : '') + (node.text ? '' : ' empty'), role: 'treeitem', tabindex: id === tabId ? '0' : '-1', 'data-id': id,
       'aria-selected': String(id === MP.sel), 'aria-label': (node.text || 'New idea') + (node.collapsed ? `, folded, ${plural(mpBranch(doc, id).size - 1, 'idea')} inside` : ''),
       style: `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;${node.color ? 'background:' + node.color : ''}` });
@@ -368,7 +378,7 @@ function mpSnapshot(doc, nodeId) {
   for (const id of ids) { const n = doc.nodes[id]; nodes[id] = { text: n.text || '' }; if (n.color) nodes[id].color = n.color; if (n.shape) nodes[id].shape = n.shape; }
   const sub = { kind: doc.kind, direction: doc.direction, nodes, edges: doc.edges.filter(e => set.has(e.from) && set.has(e.to) && e.to !== nodeId), rootId: nodeId };
   const L = mpLayout(sub, { manual: false }), idx = new Map(ids.map((id, i) => [id, i]));
-  const out = ids.filter(id => L.pos.has(id)).map(id => { const p = L.pos.get(id), b = mpBox(nodes[id]), o = { x: p.x + MP_PAD / 2, y: p.y + MP_PAD / 2, w: p.w, h: p.h, lines: b.lines }; if (nodes[id].color) o.color = nodes[id].color; if (nodes[id].shape) o.shape = nodes[id].shape; if (id === nodeId) o.top = true; return o; });
+  const out = ids.filter(id => L.pos.has(id)).map(id => { const p = L.pos.get(id), b = mpBox(nodes[id], id === nodeId), o = { x: p.x + MP_PAD / 2, y: p.y + MP_PAD / 2, w: p.w, h: p.h, lines: b.lines }; if (nodes[id].color) o.color = nodes[id].color; if (nodes[id].shape) o.shape = nodes[id].shape; if (id === nodeId) o.top = true; return o; });
   const lines = L.lines.filter(l => idx.has(l.from) && idx.has(l.to)).map(l => { const o = { from: idx.get(l.from), to: idx.get(l.to) }; if (l.back) o.back = true; if (l.cross) o.cross = true; if (l.arrow) o.arrow = true; if (l.label) o.label = l.label; return o; });
   const W = Math.round(L.W + MP_PAD), H = Math.round(L.H + MP_PAD);
   return { type: 'map', w: W, h: H, content: { title: doc.title || '', kind: doc.kind || 'mind', dir: L.dir, nodes: out, lines } };

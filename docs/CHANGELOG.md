@@ -3,6 +3,7 @@
 Newest first, plain English, with tracker row numbers (see docs/TRACKER.md). The detailed, user-facing list stays in the root CHANGELOG.md.
 
 ## 11 Dec 2026
+- **Map centre idea grows (#16)** so its text is never cut; all ideas are sized by real letter widths and wrap at spaces. Checked: browser test map-centre 5/5 (the old code failed 3 of them), map 20/20, map-radial 3/3, slides 17/17.
 - **A heading on a slide names the slide (#15)** in the strip as you type, in presenter notes and in Send to Slides; your own slide title still wins. Checked: browser test slide-title 5/5, slides 17/17.
 - **Tracker, this changelog and the decision log added (#1, #39, #40).** Decision 001: the Add menu will use design C (not built yet). Tag to go back to: `before-tracker`.
 - **Empty hubs explain themselves (#8).** Map, Outline, Page and Slides no longer say an editor “arrives in a later step”; each empty hub has a ＋ New button. Checked: browser test tools-shell 11/11, pagetools 21/21, slides 17/17. Commit 18a1aa5.

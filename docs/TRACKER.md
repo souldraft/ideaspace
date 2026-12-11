@@ -19,8 +19,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 12 | Hosted wss:// relay + TURN; PIN is only an admission code, key travels in the link fragment | Security | P0 | Todo |  |  |
 | 13 | "Not saved" warning if browser storage fails; prominent backup | Miss | P0 | Todo |  |  |
 | 14 | New Page: Enter in title should go to body; New Outline: focus the title | Bug | P1 | Done | 2.9.2 (sw step2-31) | 95080a2 |
-| 15 | Slide heading does not set the slide title | Bug | P1 | Done | 2.9.2 (sw step2-33) | see changelog |
-| 16 | Map centre node clips its text | Bug | P1 | Todo |  |  |
+| 15 | Slide heading does not set the slide title | Bug | P1 | Done | 2.9.2 (sw step2-33) | 088cff8 |
+| 16 | Map centre node clips its text | Bug | P1 | Done | 2.9.2 (sw step2-34) | see changelog |
 | 17 | Top tab bar changes position between Board and other screens; hub and editors lose Undo/Share/Present | UX | P1 | Todo |  |  |
 | 18 | Live banner draws on top of the Collaborate dialog; banner covers top of canvas | Bug | P1 | Todo |  |  |
 | 19 | Remove the "Test version, relay runs on this computer" note once the relay is hosted | UX | P1 | Todo |  |  |

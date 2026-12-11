@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Fixed: **the map's centre idea grows** so its bold text is never cut off, and every idea is sized by the real width of its letters (capitals and wide letters no longer clip); long text wraps at a space.
 - Fixed: **a heading on a slide names the slide** in the slide strip (as you type), in presenter notes and in Send to Slides; a slide title you type yourself still wins.
 - Fixed: **Map, Outline, Page and Slides** no longer say an editor “arrives in a later step” or mention a “next step”: an empty hub says what the tool is for and has its own **＋ New** button; Page's Shape, Line and Pen say why they're off on a page.
 - Fixed: **New Page** — Enter in the title goes to the body and starts a text block. **New Outline** opens with the title ready to type. **Empty things aren't kept:** a map, outline, page or deck you leave with no title and nothing in it, and a note you just added and leave empty, are removed (anything with a title or any content stays). “← All maps” works on the first click while you're typing an idea.
