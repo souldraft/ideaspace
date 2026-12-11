@@ -1057,3 +1057,17 @@ body.co-viewer #canvas textarea,body.co-viewer #canvas input{cursor:default}
 @media (prefers-reduced-motion:reduce){.co-cursor{transition:none}}
 .co-bydot{position:absolute;left:8px;top:8px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85);pointer-events:none;z-index:3}
 .cobody input[type=radio],.cobody input[type=checkbox]{accent-color:var(--accent)}
+
+/* ac. The live indicator: soft coral-red (not the orange accent) around the window, only on a shared space; never takes clicks */
+:root{--co-live:#FF4D6D}
+#coGlow{position:fixed;inset:0;z-index:2147483000;pointer-events:none;border-radius:0;box-shadow:inset 0 0 0 2px rgba(255,77,109,.75),inset 0 0 18px 2px rgba(255,77,109,.28);animation:coPulse 3.2s ease-in-out infinite}
+@keyframes coPulse{0%,100%{opacity:.55}50%{opacity:1}}
+body.co-joined #coGlow{animation:coJoinFlash 1.5s ease-out 1}
+@keyframes coJoinFlash{0%{opacity:1;box-shadow:inset 0 0 0 3px rgba(255,77,109,1),inset 0 0 40px 8px rgba(255,77,109,.55)}100%{opacity:.75}}
+#coChip{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:405;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px);padding:5px 14px 5px 10px;border-radius:999px;border:1px solid rgba(255,77,109,.55);background:color-mix(in srgb,var(--raised) 92%,transparent);color:var(--ink);font:500 12px/1.3 var(--font-ui);box-shadow:var(--shadow-hi,0 6px 18px rgba(0,0,0,.25));cursor:pointer;white-space:nowrap}
+#coChip b{font-weight:600}#coChip small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+#coChip:hover{border-color:var(--co-live)}#coChip:focus-visible{outline:2px solid var(--co-live);outline-offset:2px}
+.co-chipdot{width:8px;height:8px;border-radius:50%;background:var(--co-live);box-shadow:0 0 0 3px rgba(255,77,109,.22);flex:none}
+body.co-live .co-status{top:108px}
+@media (max-width:560px){#coChip small{display:none}#coChip{top:66px}}
+@media (prefers-reduced-motion:reduce){#coGlow{animation:none;opacity:.85}body.co-joined #coGlow{animation:none;opacity:1}}

@@ -94,6 +94,24 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const 
     await G.evaluate(b => openBoard(b), ids.board); await sleep(400);
     await shot(G, 'collab-5-guest-in.png');
     return /Space 1 · live/.test(g.spaces) && g.text === 'Second idea|Secret plan alpha' && g.conns === 1 && g.viewer === false; });
+  await check('Live indicator: a coral-red glow around the window (not the orange accent) and a chip — host “You’re sharing this space”, guest “You’re in a live board”', async () => {
+    const hs = await H.evaluate(() => { const g = document.querySelector('#coGlow'), c = document.querySelector('#coChip'); return g && c && { chip: c.textContent, pe: getComputedStyle(g).pointerEvents, shadow: getComputedStyle(g).boxShadow, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() }; });
+    const gs = await G.evaluate(() => { const c = document.querySelector('#coChip'); return !!document.querySelector('#coGlow') && c && c.textContent; });
+    await shot(H, 'collab-5b-live-indicator.png');
+    if (!hs || !/Live · 1 space · 2 people/.test(hs.chip) || !/You’re sharing this space/.test(hs.chip) || !/You’re in a live board/.test(gs || '')) throw new Error(JSON.stringify([hs, gs]));
+    return hs.pe === 'none' && /255, 77, 109/.test(hs.shadow) && !/241, 90, 36/.test(hs.shadow); });
+  await check('The glow never covers buttons: a click at a top-bar button reaches the button; under reduce motion the glow is steady', async () => {
+    const hit = await H.evaluate(() => { const b = document.querySelector('#collabBtn').getBoundingClientRect(); const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!(el && el.closest('#collabBtn')); });
+    const edge = await H.evaluate(() => { const el = document.elementFromPoint(3, 400); return !el || el.id !== 'coGlow'; });
+    await H.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    const anim = await H.evaluate(() => getComputedStyle(document.querySelector('#coGlow')).animationName);
+    await H.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
+    return hit && edge && anim === 'none'; });
+  await check('The glow shows only on a shared space: on the host’s private space it goes away, and comes back on the shared one', async () => {
+    await H.evaluate(p => openBoard(p), ids.priv); await sleep(700);
+    const off = await H.evaluate(() => !document.querySelector('#coGlow') && !document.querySelector('#coChip'));
+    await H.evaluate(b => openBoard(b), ids.board); await sleep(700);
+    return off && await H.evaluate(() => !!document.querySelector('#coGlow')); });
   await check('Only the shared scope travels: the host’s other space and its cards are not on the guest', async () => G.evaluate(o => !S.cards[o] && !S.spaces.some(x => /Private/.test(x.name)), ids.other));
   await check('Host edits a note: the guest sees the new text', async () => {
     await H.evaluate(a => { S.cards[a].text = 'Secret plan alpha — revised'; save(); }, ids.a);

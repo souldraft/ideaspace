@@ -755,3 +755,19 @@ function coDialogBody(body, error) {
   wait();
 })();
 addEventListener('pagehide', () => { if (CO.s) coEnd(); });
+
+/* ---------- the live indicator: a soft coral-red glow around the window and a small chip, only on a shared space ---------- */
+function coLiveUi() {
+  const s = CO.s, on = !!(s && coLive() && (coShared().has(cur) || coShared().has(curSpace)));
+  document.body.classList.toggle('co-live', on);
+  let glow = document.querySelector('#coGlow'), chip = document.querySelector('#coChip');
+  if (!on) { if (glow) glow.remove(); if (chip) chip.remove(); return; }
+  if (!glow) { glow = h('div', { id: 'coGlow', 'aria-hidden': 'true' }); document.body.append(glow); }
+  if (!chip) { chip = h('button', { id: 'coChip', type: 'button', onclick: () => openCollab() }, h('span', { class: 'co-chipdot', 'aria-hidden': 'true' }), h('b', {}), h('small', {})); document.body.append(chip); }
+  const spaces = coRoots().length, people = s.role === 'host' ? coGuests().length + 1 : (s.people || []).filter(x => !x.away).length || 1;
+  const main = `Live · ${coPl(spaces, 'space', 'spaces')} · ${coPl(people, 'person', 'people')}`;
+  const sub = s.role === 'host' ? (spaces > 1 ? 'You’re sharing these spaces' : 'You’re sharing this space') : 'You’re in a live board';
+  chip.children[1].textContent = main; chip.children[2].textContent = sub;
+  chip.setAttribute('aria-label', `${main}. ${sub}. Open Collaborate`);
+}
+setInterval(() => { if (CO.s || document.body.classList.contains('co-live')) coLiveUi(); }, 500); // follows you between boards and spaces
