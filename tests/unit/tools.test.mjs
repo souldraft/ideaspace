@@ -170,3 +170,15 @@ test('saving boards never touches the other tools', async () => {
   const doc = await st.readDoc();
   assert.equal(doc.maps.length, 1); assert.deepEqual(doc.outlines, []);
 });
+
+test('page toolbar: sticky notes, columns, background and width are checked', () => {
+  const p = validatePage({ id: 'pt', template: 'blank', background: '#F3ECDF', width: 'wide', blocks: [
+    { id: 's1', type: 'sticky', text: 'Remember', color: 'pink' }, { id: 's2', type: 'sticky', text: 'x', color: 'purple' },
+    { id: 'c1', type: 'columns', cols: ['a', 'b', 'c', 'd'] }, { id: 'c2', type: 'columns', cols: ['only'] }, { id: 'c3', type: 'columns', cols: [1, 'x'] }] });
+  assert.equal(p.background, '#F3ECDF'); assert.equal(p.width, 'wide');
+  assert.deepEqual(p.blocks.map(b => b.color || b.cols), ['pink', 'yellow', ['a', 'b', 'c'], ['only', ''], ['', 'x']]);
+  const l = validatePage({ id: 'pl', blocks: [{ id: 'l1', type: 'link', text: 'Model', kind: 'speckle', url: 'https://app.speckle.systems/projects/x' }, { id: 'l2', type: 'link', url: 'javascript:alert(1)', kind: 'zip' }, { id: 'a1', type: 'p', text: 'x', align: 'center' }, { id: 'a2', type: 'table', rows: [['']], align: 'right' }] }).blocks;
+  assert.deepEqual([l[0].kind, l[0].url, l[1].kind, l[1].url, l[2].align, l[3].align], ['speckle', 'https://app.speckle.systems/projects/x', 'web', undefined, 'center', undefined]);
+  const bad = validatePage({ id: 'pb', background: 'url(javascript:x)', width: 'huge', blocks: [] });
+  assert.equal(bad.background, undefined); assert.equal(bad.width, undefined);
+});

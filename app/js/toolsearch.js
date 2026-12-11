@@ -28,6 +28,7 @@ function* toolTexts() {
       for (const it of b.items || []) yield ['page', p, b.id, typeof it === 'string' ? it : s(it && it.t)];
       for (const r of b.rows || []) for (const c of r) yield ['page', p, b.id, s(c)];
       if (b.caption) yield ['page', p, b.id, s(b.caption)];
+      for (const c of b.cols || []) yield ['page', p, b.id, s(c)];
     }
     for (const v of Object.values(p.props || {})) yield ['page', p, null, s(v)];
   }

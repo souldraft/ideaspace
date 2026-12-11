@@ -83,7 +83,8 @@ function railPop(anchor, content, label, { below = false } = {}) {
   const pop = h('div', { class: 'pop float dkpop', role: 'dialog', 'aria-label': label }, content);
   document.body.append(pop);
   placePop(pop, anchor.getBoundingClientRect(), below ? 'below' : 'right');
-  const close = e => { if (e && e.type === 'keydown' && e.key !== 'Escape') return; if (e && e.type === 'pointerdown' && (pop.contains(e.target) || anchor.contains(e.target))) return; pop.remove(); removeEventListener('pointerdown', close, true); removeEventListener('keydown', close, true); if (e && e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); anchor.focus(); } };
+  const close = e => { if (!pop.isConnected) { removeEventListener('pointerdown', close, true); removeEventListener('keydown', close, true); return; } // closed by picking an option: let the key through
+    if (e && e.type === 'keydown' && e.key !== 'Escape') return; if (e && e.type === 'pointerdown' && (pop.contains(e.target) || anchor.contains(e.target))) return; pop.remove(); removeEventListener('pointerdown', close, true); removeEventListener('keydown', close, true); if (e && e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); anchor.focus(); } };
   setTimeout(() => { addEventListener('pointerdown', close, true); addEventListener('keydown', close, true); });
   const f = pop.querySelector('.dkopt.on, button, input'); if (f) f.focus();
   pop.addEventListener('keydown', e => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; const all = [...pop.querySelectorAll('button')], i = all.indexOf(document.activeElement); if (!all.length) return; e.preventDefault(); all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus(); });

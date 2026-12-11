@@ -17,7 +17,9 @@ export const MAP_SHAPES = ['rect', 'rounded', 'diamond', 'circle', 'terminal'];
 export const MAP_CURVES = ['curved', 'straight', 'elbow'];
 export const OUTLINE_KINDS = ['text', 'todo', 'heading'];
 export const PAGE_TEMPLATES = ['blank', 'portfolio', 'presentation', 'notes', 'sop'];
-export const PAGE_BLOCKS = ['h1', 'h2', 'h3', 'p', 'list', 'todo', 'quote', 'image', 'divider', 'callout', 'table', 'embed'];
+export const PAGE_BLOCKS = ['h1', 'h2', 'h3', 'p', 'list', 'todo', 'quote', 'image', 'divider', 'callout', 'table', 'embed', 'sticky', 'columns', 'link'];
+export const STICKY_COLORS = ['yellow', 'pink', 'green', 'blue'];
+export const PAGE_WIDTHS = ['normal', 'wide'];
 export const DECK_SIZES = ['16:9', '4:3', '1:1', 'A4'];
 export const TRANSITIONS = ['none', 'fade', 'slide', 'zoom'];
 export const TOOL_LIMITS = { mapNodes: 5000, outlineItems: 10000, depth: 12, blocks: 5000, slides: 500, items: 300, rows: 200, cols: 30 };
@@ -111,7 +113,8 @@ function block(b) {
   const type = pick(b.type, PAGE_BLOCKS); if (!type) return null;
   const x = { id: b.id, type };
   switch (type) {
-    case 'h1': case 'h2': case 'h3': case 'p': case 'quote': case 'callout': x.text = text(b.text) ?? ''; break;
+    case 'h1': case 'h2': case 'h3': case 'p': case 'quote': case 'callout': case 'sticky': x.text = text(b.text) ?? ''; break;
+    case 'columns': { const c = arr(b.cols, 3).map(s => (typeof s === 'string' ? s : '').slice(0, LIMITS.text)); while (c.length < 2) c.push(''); x.cols = c; break; } // 2 or 3 columns of text
     case 'list': x.ordered = b.ordered === true; x.items = arr(b.items, LIMITS.items).filter(s => typeof s === 'string').map(s => s.slice(0, LIMITS.short)); break;
     case 'todo': x.items = arr(b.items, LIMITS.items).filter(i => i && typeof i === 'object').map(i => ({ t: str(i.t) ?? '', d: i.d === true })); break;
     case 'image': set(x, 'src', safeImage(b.src)); set(x, 'caption', str(b.caption)); set(x, 'alt', str(b.alt, 400)); break;
@@ -120,6 +123,9 @@ function block(b) {
     case 'embed': { const r = ref(b.ref); if (!r) return null; x.ref = r; break; } // live, read-only: no snapshot
   }
   if (type === 'callout') set(x, 'tone', pick(b.tone, ['note', 'tip', 'warn']));
+  if (type === 'sticky') x.color = pick(b.color, STICKY_COLORS) ?? 'yellow';
+  if (type === 'link') { x.text = str(b.text) ?? ''; x.kind = pick(b.kind, ['web', 'speckle']) ?? 'web'; } // a link card; it opens in a new tab, nothing is loaded into the page
+  if (['h1', 'h2', 'h3', 'p', 'quote', 'callout', 'sticky'].includes(type)) set(x, 'align', pick(b.align, ['center', 'right']));
   set(x, 'url', safeUrl(b.url));
   return x;
 }
@@ -131,6 +137,7 @@ export function validatePage(d) {
   set(props, 'status', pick(p.status, ['draft', 'in review', 'approved', 'retired']));
   o.props = props;
   o.blocks = uniq(arr(d.blocks, TOOL_LIMITS.blocks).map(block));
+  set(o, 'background', safeColor(d.background)); set(o, 'width', pick(d.width, PAGE_WIDTHS)); // the page's colour and width (Page toolbar)
   if (d.layout && typeof d.layout === 'object') o.layout = plain(d.layout); // step B; kept as plain data until then
   return o;
 }

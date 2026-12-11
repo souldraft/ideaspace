@@ -6,9 +6,9 @@
 // Loaded as a classic script after map.js. Text only ever goes into textContent / values. Pictures are kept in the
 // page as data: URLs; nothing is fetched from the network.
 const PG = { doc: null, undo: [], redo: [], saveT: 0, root: null, typingT: 0, focusId: null, focusAt: null, src: { outlines: new Map(), maps: new Map(), nodes: new Map() } };
-const PG_TEXT = ['h1', 'h2', 'h3', 'p', 'quote', 'callout'];
+const PG_TEXT = ['h1', 'h2', 'h3', 'p', 'quote', 'callout', 'sticky'];
 const PG_TYPES = [['p', '¶', 'Text'], ['h1', 'H1', 'Heading 1'], ['h2', 'H2', 'Heading 2'], ['h3', 'H3', 'Heading 3'], ['list', '•', 'Bulleted list'], ['olist', '1.', 'Numbered list'], ['todo', '☐', 'To-do list'],
-  ['quote', '❝', 'Quote'], ['callout', '💡', 'Callout'], ['divider', '—', 'Divider'], ['image', '🖼', 'Picture'], ['table', '▦', 'Table'], ['embed', '⧉', 'Embed from another tool…']];
+  ['quote', '❝', 'Quote'], ['callout', '💡', 'Callout'], ['divider', '—', 'Divider'], ['image', '🖼', 'Picture'], ['table', '▦', 'Table'], ['sticky', '🗒', 'Sticky note'], ['columns', '▥', 'Columns'], ['link', '🔗', 'Link'], ['embed', '⧉', 'Embed from another tool…']];
 const PG_TONES = [['note', 'ℹ️', 'Note'], ['tip', '💡', 'Tip'], ['warn', '⚠️', 'Warning']];
 const PG_STATUS = ['draft', 'in review', 'approved', 'retired'];
 const PG_TEMPLATE_INFO = { blank: ['Blank', 'An empty page.'], portfolio: ['Portfolio', 'Who you are, selected work, contact.'], presentation: ['Presentation', 'A talk or pitch, section by section.'], notes: ['Notes', 'Meeting or study notes with actions.'], sop: ['SOP', 'A standard procedure with version, owner, review date and status.'] };
@@ -21,6 +21,9 @@ function pgBlock(type, extra = {}) {
   if (b.type === 'list') { b.ordered = type === 'olist'; b.items = ['']; }
   if (b.type === 'todo') b.items = [{ t: '', d: false }];
   if (b.type === 'table') b.rows = [['', ''], ['', '']];
+  if (b.type === 'sticky') b.color = 'yellow';
+  if (b.type === 'columns') b.cols = ['', ''];
+  if (b.type === 'link') { b.text = ''; b.kind = 'web'; }
   return Object.assign(b, extra);
 }
 /** Starter blocks for each template (neutral examples you write over). */
@@ -39,7 +42,7 @@ function pgTemplate(t) {
   }
 }
 const pgImgSrc = v => typeof v === 'string' && v.startsWith('data:image/') ? v : (typeof assetSrc === 'function' ? assetSrc(v) : null); // never a web address: no network
-const pgPlain = b => PG_TEXT.includes(b.type) ? (b.text || '') : b.type === 'list' ? (b.items || []).join(' · ') : b.type === 'todo' ? (b.items || []).map(i => i.t).join(' · ') : b.type === 'image' ? (b.caption || 'Picture') : b.type === 'table' ? 'Table' : b.type === 'embed' ? 'Embed' : '';
+const pgPlain = b => b.type === 'columns' ? (b.cols || []).filter(Boolean).join(' · ') : b.type === 'link' ? (b.text || b.url || 'Link') : (PG_TEXT.includes(b.type) ? (b.text || '') : b.type === 'list' ? (b.items || []).join(' · ') : b.type === 'todo' ? (b.items || []).map(i => i.t).join(' · ') : b.type === 'image' ? (b.caption || 'Picture') : b.type === 'table' ? 'Table' : b.type === 'embed' ? 'Embed' : '');
 
 async function renderPageDoc(wrap, d) {
   if (!PG.doc || PG.doc.id !== d.id) { PG.undo = []; PG.redo = []; }
@@ -59,15 +62,17 @@ function drawPage() {
   const title = h('input', { class: 'tvdoctitle pgdoctitle', value: doc.title || '', placeholder: 'Untitled page', maxLength: 200, 'aria-label': 'Page title' });
   title.addEventListener('focus', () => pgPush()); title.addEventListener('input', () => { doc.title = title.value; pgQueue(); });
   title.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 'ArrowDown') && doc.blocks.length) { e.preventDefault(); pgFocusBlock(0, 'start'); } });
-  const tpl = h('select', { class: 'inp pgtpl', 'aria-label': 'Template' }, ...Object.entries(PG_TEMPLATE_INFO).map(([k, [n]]) => h('option', { value: k, selected: doc.template === k }, n)));
-  tpl.addEventListener('change', () => pgChange(() => { doc.template = tpl.value; if (tpl.value === 'sop' && !doc.props.version) { doc.props.version = '1.0'; doc.props.status = 'draft'; } }));
-  wrap.append(h('button', { class: 'tvback', type: 'button', onclick: () => pgLeave() }, '← All pages'), title,
-    h('div', { class: 'pgmeta' }, h('span', { class: 'tvblurb' }, `${plural(doc.blocks.length, 'block')} · Enter new block · “/” for block types · “# ” heading · “- ” list · “[ ] ” to-do · Alt+Shift+↑↓ move`), h('label', { class: 'pgtplab' }, 'Template ', tpl)));
-  if (doc.template === 'sop') wrap.append(pgProps());
-  if (!doc.blocks.length) { wrap.append(pgChooser()); $('#toolView').scrollTop = keep; return; }
+  wrap.classList.toggle('pgwide', doc.width === 'wide');
+  PG.chromeId = PG.focusId;
+  wrap.append(pgRail(), h('button', { class: 'tvback', type: 'button', onclick: () => pgLeave() }, '← All pages'), title,
+    h('div', { class: 'pgmeta' }, h('span', { class: 'tvblurb' }, `${plural(doc.blocks.length, 'block')} · Enter new block · “/” for block types · “# ” heading · “- ” list · “[ ] ” to-do · Alt+Shift+↑↓ move`)),
+    pgBar(), pgPanel());
+  const paper = h('div', { class: 'pgpaper' }); pgPaint(paper, doc.background); wrap.append(paper);
+  if (doc.template === 'sop') paper.append(pgProps());
+  if (!doc.blocks.length) { paper.append(pgChooser()); $('#toolView').scrollTop = keep; return; }
   const list = h('div', { class: 'pglist', role: 'list', 'aria-label': doc.title || 'Page' });
   doc.blocks.forEach((b, i) => list.append(pgRow(b, i)));
-  wrap.append(list, h('div', { class: 'pgadd' }, h('button', { class: 'btn', type: 'button', onclick: e => pgTypeMenu(e.currentTarget, t => pgAddAt(doc.blocks.length, t)) }, '＋ Add a block')));
+  paper.append(list, h('div', { class: 'pgadd' }, h('button', { class: 'btn', type: 'button', onclick: e => pgTypeMenu(e.currentTarget, t => pgAddAt(doc.blocks.length, t)) }, '＋ Add a block')));
   $('#toolView').scrollTop = keep;
 }
 /** SOP fields: version, owner, review date, status. */
@@ -91,9 +96,10 @@ function pgChooser() {
 }
 function pgRow(b, i) {
   const uses = SLIDES_TOOL ? backlinkChip(b.id) : null;
-  const row = h('div', { class: 'pgrow pg-' + b.type + (b.type === 'callout' ? ' tone-' + (b.tone || 'note') : ''), role: 'listitem', 'data-id': b.id },
+  const row = h('div', { class: 'pgrow pg-' + b.type + (b.type === 'callout' ? ' tone-' + (b.tone || 'note') : '') + (b.id === PG.focusId ? ' cur' : ''), role: 'listitem', 'data-id': b.id },
     h('button', { class: 'pgmore', type: 'button', title: 'Block menu', 'aria-label': `Menu for ${PG_TYPES.find(t => t[0] === b.type)?.[2] || b.type} block`, onclick: e => pgMenu(b, e.currentTarget) }, '⋮⋮'),
     h('div', { class: 'pgbody' }, pgEditor(b)), uses);
+  row.addEventListener('focusin', () => { PG.focusId = b.id; if (PG.chromeId !== b.id) pgChrome(); }); // the toolbar and the panel follow the block you are in
   row.addEventListener('keydown', e => { if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); pgMove(b, e.key === 'ArrowUp' ? -1 : 1); } });
   return row;
 }
@@ -101,14 +107,15 @@ const pgGrow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeig
 function pgEditor(b) {
   const doc = PG.doc;
   if (PG_TEXT.includes(b.type)) {
-    const ph = { h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading 3', quote: 'Quote', callout: 'Something to notice', p: doc.blocks.length === 1 ? 'Start writing, or type “/” for blocks…' : '' }[b.type];
+    const ph = { h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading 3', quote: 'Quote', callout: 'Something to notice', sticky: 'A note to yourself or a reader', p: doc.blocks.length === 1 ? 'Start writing, or type “/” for blocks…' : '' }[b.type];
     const ta = h('textarea', { class: 'pgtext', rows: 1, placeholder: ph, 'aria-label': PG_TYPES.find(t => t[0] === b.type)[2] });
-    ta.value = b.text || ''; requestAnimationFrame(() => pgGrow(ta));
+    ta.value = b.text || ''; requestAnimationFrame(() => pgGrow(ta)); if (b.align) ta.style.textAlign = b.align;
     ta.addEventListener('input', () => pgTextInput(b, ta));
     ta.addEventListener('keydown', e => pgTextKey(e, b, ta));
     ta.addEventListener('focus', () => { PG.focusId = b.id; });
-    if (b.type === 'callout') return h('div', { class: 'pgcallout' }, h('span', { class: 'pgtone', 'aria-hidden': 'true' }, (PG_TONES.find(t => t[0] === (b.tone || 'note')) || PG_TONES[0])[1]), ta);
-    return ta;
+    if (b.type === 'callout') return h('div', { class: 'pgcallout' }, h('span', { class: 'pgtone', 'aria-hidden': 'true' }, (PG_TONES.find(t => t[0] === (b.tone || 'note')) || PG_TONES[0])[1]), ta, pgUrlChip(b));
+    if (b.type === 'sticky') return h('div', { class: 'pgsticky c-' + (b.color || 'yellow') }, ta, pgUrlChip(b));
+    const chip = pgUrlChip(b); return chip ? h('div', {}, ta, chip) : ta;
   }
   if (b.type === 'list' || b.type === 'todo') return pgItems(b);
   if (b.type === 'divider') return h('hr', { class: 'pghr' });
@@ -131,6 +138,19 @@ function pgEditor(b) {
     return h('div', { class: 'pgtablewrap' }, t);
   }
   if (b.type === 'embed') return pgEmbedEl(b);
+  if (b.type === 'columns') {
+    const cols = b.cols && b.cols.length >= 2 ? b.cols : (b.cols = ['', '']);
+    return h('div', { class: 'pgcols n' + cols.length }, ...cols.map((c, ci) => {
+      const ta = h('textarea', { class: 'pgtext pgcoltext', rows: 2, placeholder: `Column ${ci + 1}`, maxLength: 20000, 'aria-label': `Column ${ci + 1} of ${cols.length}` });
+      ta.value = c || ''; requestAnimationFrame(() => pgGrow(ta));
+      ta.addEventListener('input', () => { pgTyping(); cols[ci] = ta.value; pgGrow(ta); pgQueue(); });
+      ta.addEventListener('focus', () => { PG.focusId = b.id; });
+      ta.addEventListener('keydown', e => { const mod = e.ctrlKey || e.metaKey, k = (e.key || '').toLowerCase();
+        if (mod && (k === 'z' || k === 'y')) { e.preventDefault(); return pgHistory(k === 'y' || e.shiftKey ? 'redo' : 'undo'); }
+        if (e.key === 'Escape') { e.preventDefault(); pgSelectBlock(b.id); } });
+      return ta; }));
+  }
+  if (b.type === 'link') return pgLinkEl(b);
   return h('div', {}, b.type);
 }
 
@@ -166,7 +186,7 @@ function pgTextKey(e, b, ta) {
   const blocks = PG.doc.blocks, i = pgIdx(b), mod = e.ctrlKey || e.metaKey, k = (e.key || '').toLowerCase();
   if (mod && (k === 'z' || k === 'y')) { e.preventDefault(); return pgHistory(k === 'y' || e.shiftKey ? 'redo' : 'undo'); }
   if (e.isComposing) return;
-  if (e.key === 'Enter' && !e.shiftKey) {
+  if (e.key === 'Enter' && !e.shiftKey && b.type !== 'sticky') { // in a sticky note Enter is a new line
     e.preventDefault();
     const at = ta.selectionStart, before = ta.value.slice(0, at), after = ta.value.slice(ta.selectionEnd);
     pgPush(); b.text = before;
@@ -175,14 +195,14 @@ function pgTextKey(e, b, ta) {
     blocks.splice(i + 1, 0, nb); pgQueue(); drawPage(); return pgFocus(nb.id, 0);
   }
   if (e.key === 'Backspace' && ta.selectionStart === 0 && ta.selectionEnd === 0) {
-    if (b.type !== 'p') { e.preventDefault(); return pgChange(() => { b.type = 'p'; delete b.tone; }, b.id, 0); }
+    if (b.type !== 'p') { e.preventDefault(); return pgChange(() => { b.type = 'p'; delete b.tone; delete b.color; }, b.id, 0); }
     const prev = blocks[i - 1];
     if (prev && PG_TEXT.includes(prev.type)) { e.preventDefault(); const at = (prev.text || '').length; return pgChange(() => { prev.text = (prev.text || '') + ta.value; blocks.splice(i, 1); }, prev.id, at); }
     if (!ta.value && blocks.length > 1) { e.preventDefault(); pgChange(() => { blocks.splice(i, 1); }); return pgFocusBlock(Math.max(0, i - 1), 'end'); }
   }
   if (e.key === 'ArrowUp' && ta.selectionStart === 0) { if (i > 0) { e.preventDefault(); pgFocusBlock(i - 1, 'end'); } else { e.preventDefault(); PG.root.querySelector('.pgdoctitle').focus(); } }
   if (e.key === 'ArrowDown' && ta.selectionEnd === ta.value.length && i < blocks.length - 1) { e.preventDefault(); pgFocusBlock(i + 1, 'start'); }
-  if (e.key === 'Escape') { e.preventDefault(); ta.blur(); }
+  if (e.key === 'Escape') { e.preventDefault(); pgSelectBlock(b.id); } // Esc leaves the text and keeps the block selected (Del deletes it)
 }
 
 /* --- lists and to-dos: one input per item --- */
@@ -235,7 +255,7 @@ function pgItemKey(e, b, j, inp) {
 /* --- focus --- */
 function pgFocus(id, at, item) {
   const row = PG.root && PG.root.querySelector(`.pgrow[data-id="${CSS.escape(id)}"]`); if (!row) return;
-  let el = item != null ? row.querySelector(`.pgitem[data-i="${item}"]`) : row.querySelector('.pgtext, .pgitem, .pgcell, .pgcap');
+  let el = item != null ? row.querySelector(`.pgitem[data-i="${item}"]`) : (row.querySelector('.pglinkurl:placeholder-shown') || row.querySelector('.pgtext, .pgitem, .pgcell, .pgcap, .pglinkurl'));
   if (!el) el = row.querySelector('.pgmore');
   el.focus();
   if (el.setSelectionRange && 'value' in el) { const p = at == null ? el.value.length : Math.min(at, el.value.length); try { el.setSelectionRange(p, p); } catch {} }
@@ -261,8 +281,8 @@ function pgTypeMenu(anchor, pick, onCancel) {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); pop.remove(); if (!chosen && onCancel) onCancel(); anchor.focus && anchor.focus(); } });
   return pop;
 }
-function pgAddAt(pos, type) {
-  const nb = pgBlock(type);
+function pgAddAt(pos, type, extra) {
+  const nb = pgBlock(type, extra); PG.focusId = nb.id;
   pgChange(() => { PG.doc.blocks.splice(pos, 0, nb); });
   if (nb.type === 'image') return pgPickPicture(nb);
   if (nb.type === 'embed') return pgEmbedPicker(nb);
@@ -287,8 +307,13 @@ function pgMenu(b, anchor) {
     i > 0 ? item('↑ Move up', () => pgMove(b, -1)) : null, i < blocks.length - 1 ? item('↓ Move down', () => pgMove(b, 1)) : null,
     item('⧉ Duplicate', () => { const c = structuredClone(b); c.id = uid(); pgChange(() => { blocks.splice(pgIdx(b) + 1, 0, c); }, c.id); }),
     SLIDES_TOOL && b.type !== 'divider' ? item(/^h[123]$/.test(b.type) ? '🎞 Send to Slides (with its section)' : '🎞 Send to Slides', () => pgOpenSend(b)) : null,
-    item('🗑 Delete', () => { pgChange(() => { blocks.splice(pgIdx(b), 1); }); toast('Block deleted', 'Undo', () => pgHistory('undo'), 8000); pgFocusBlock(Math.max(0, i - 1), 'end'); })));
+    item('🗑 Delete', () => pgDeleteBlock(b))));
   const f = pop.querySelector('.mitem'); f && f.focus();
+}
+function pgDeleteBlock(b) {
+  const blocks = PG.doc.blocks, i = pgIdx(b); if (i < 0) return;
+  pgChange(() => { blocks.splice(i, 1); }); toast('Block deleted', 'Undo', () => pgHistory('undo'), 8000);
+  if (blocks.length) pgFocusBlock(Math.max(0, i - 1), 'end'); else { PG.focusId = null; pgChrome(); }
 }
 function pgTurn(b, t) {
   const txt = pgPlain(b);
@@ -400,8 +425,9 @@ function pgStaticEl(blocks) {
   for (const b of Array.isArray(blocks) ? blocks : []) {
     if (!b || typeof b !== 'object') continue;
     const t = typeof b.text === 'string' ? b.text : '';
-    if (['h1', 'h2', 'h3'].includes(b.type)) el.append(h(b.type, {}, t));
-    else if (b.type === 'p') el.append(h('p', {}, t));
+    const al = b.align === 'center' || b.align === 'right' ? { style: 'text-align:' + b.align } : {};
+    if (['h1', 'h2', 'h3'].includes(b.type)) el.append(h(b.type, al, t));
+    else if (b.type === 'p') el.append(h('p', al, t));
     else if (b.type === 'quote') el.append(h('blockquote', {}, t));
     else if (b.type === 'callout') el.append(h('div', { class: 'pgscall tone-' + (['note', 'tip', 'warn'].includes(b.tone) ? b.tone : 'note') }, (PG_TONES.find(x => x[0] === b.tone) || PG_TONES[0])[1] + ' ' + t));
     else if (b.type === 'list') el.append(h(b.ordered ? 'ol' : 'ul', {}, ...(Array.isArray(b.items) ? b.items : []).filter(s => typeof s === 'string').map(s => h('li', {}, s))));
@@ -410,6 +436,9 @@ function pgStaticEl(blocks) {
     else if (b.type === 'image') { const src = pgImgSrc(b.src); el.append(h('figure', {}, src ? h('img', { src, alt: typeof b.alt === 'string' ? b.alt : '' }) : h('div', { class: 'dkmiss' }, 'Picture'), typeof b.caption === 'string' && b.caption ? h('figcaption', {}, b.caption) : null)); }
     else if (b.type === 'table') el.append(h('table', {}, ...(Array.isArray(b.rows) ? b.rows : []).filter(Array.isArray).map((r, ri) => h('tr', {}, ...r.map(c => h(ri === 0 ? 'th' : 'td', {}, typeof c === 'string' ? c : ''))))));
     else if (b.type === 'note') el.append(h('p', { class: 'pgsnote' }, t));
+    else if (b.type === 'sticky') el.append(h('div', { class: 'pgssticky c-' + (STICKY_UI.some(x => x[0] === b.color) ? b.color : 'yellow') }, t));
+    else if (b.type === 'columns') el.append(h('div', { class: 'pgscols' }, ...(Array.isArray(b.cols) ? b.cols : []).slice(0, 3).map(c => h('p', {}, typeof c === 'string' ? c : ''))));
+    else if (b.type === 'link') el.append(h('p', { class: 'pgslink' }, '🔗 ' + (t || (typeof b.url === 'string' ? b.url : 'Link'))));
   }
   return el;
 }
