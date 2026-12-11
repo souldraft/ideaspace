@@ -255,8 +255,8 @@ async function coStart() {
   s.state = 'in'; s.last = coSnapshot(); coUi();
 }
 function coRelayProblem(e) {
-  const msg = e && e.message === 'taken' ? 'That session already exists. Start a new one.' : `Couldn’t reach the relay at ${coRelayUrl()}. For this test version, start it on this computer with: node relay/local.mjs`;
-  toast(msg, null, null, 9000); coUi(msg);
+  const msg = e && e.message === 'taken' ? 'That session already exists. Start a new one.' : `Couldn’t reach the relay at ${coRelayUrl()}. For this test version, start it first: in a terminal, go to the Ideaspace folder and run  node relay/local.mjs  — then press Start again.`;
+  if (CO.dlg && CO.dlg.body.isConnected) coUi(msg); else toast(msg, null, null, 9000); // once, in the dialog when it is open
 }
 async function coJoin(secretB64, pin, name) {
   if (CO.s) return;
@@ -265,7 +265,7 @@ async function coJoin(secretB64, pin, name) {
   if (!/^\d{6}$/.test(pin)) return coUi('The PIN is 6 digits.');
   const s = CO.s = coNew('guest'); s.name = name.slice(0, 40).trim() || 'Guest'; localStorage.setItem('ideaspace.collab.name', s.name);
   Object.assign(s, await coKeys(secret, pin)); s.roomId = s.room; s.state = 'knocking'; coUi();
-  try { await coConnect('join'); } catch (e) { CO.s = null; return coUi(e.message === 'no-room' ? 'That session isn’t running any more. Ask the host for a new link.' : e.message === 'full' ? 'The session is full.' : `Couldn’t reach the relay at ${coRelayUrl()}. Is node relay/local.mjs running on this computer?`); }
+  try { await coConnect('join'); } catch (e) { CO.s = null; return coUi(e.message === 'no-room' ? 'That session isn’t running any more. Ask the host for a new link.' : e.message === 'full' ? 'The session is full.' : `Couldn’t reach the relay at ${coRelayUrl()}. Start it first: in a terminal, go to the Ideaspace folder and run  node relay/local.mjs`); }
   s.peers.set(s.hostId, { id: s.hostId, state: 'in', name: 'Host', direct: false });
   await coSend(s.hostId, { k: 'knock', name: s.name });
   s.waitT = setTimeout(() => { if (CO.s === s && s.state === 'knocking') coUi(); }, 30000);

@@ -189,6 +189,7 @@ body:has(.card.dragging) #tools #trashTool{display:flex;margin-top:4px;border:1p
 #minimap{right:16px;bottom:16px;width:208px;height:136px;border-radius:16px;border:1px solid var(--line);background:color-mix(in srgb,var(--raised) 88%,transparent)!important;backdrop-filter:blur(12px);box-shadow:var(--shadow)}
 #toast{bottom:72px}
 #toast:not(.show){opacity:0;pointer-events:none}
+#toast{box-sizing:border-box;width:max-content;max-width:min(560px,calc(100vw - 32px))}#toast>span{min-width:0;overflow-wrap:anywhere}
 
 /* ======================= phone ======================= */
 @media (max-width:720px){

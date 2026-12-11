@@ -117,7 +117,14 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const 
     const kept = await G.evaluate(a => !!S.cards[a], ids.a);
     if (!g || !kept) throw new Error(JSON.stringify(await G.evaluate(() => [!!CO.s, document.querySelector('#toast').textContent])));
     return until(() => H.evaluate(() => !CO.s && !document.querySelector('#collabBtn').classList.contains('live'))); });
-  await check('No internet: no fetch, script or connection outside this computer from either window (link-card pictures already on the board aside)', async () => { const o = outside.filter(u => !/microlink|api\.github\.com/.test(u)); if (o.length || !relayHits.every(u => u === RELAY)) throw new Error(o.concat(relayHits).join(' ')); return true; });
+  await check('Relay not running: one clear message in the dialog (no copy on top), telling you how to start it', async () => {
+    await H.evaluate(() => localStorage.setItem('ideaspace.relay', 'ws://localhost:8799/ws'));
+    await H.click('#collabBtn'); await sleep(200); await H.evaluate(() => document.querySelector('.costart').click());
+    const r = await until(() => H.evaluate(() => { const e = document.querySelector('.coerr'); return e && { err: e.textContent, toast: document.querySelector('#toast').classList.contains('show') && /relay/.test(document.querySelector('#toast').textContent) }; }));
+    await H.evaluate(() => CO.dlg.close());
+    await H.evaluate(u => localStorage.setItem('ideaspace.relay', u), RELAY);
+    if (!r || r.toast) throw new Error(JSON.stringify(r)); return /node relay\/local\.mjs/.test(r.err) && /Ideaspace folder/.test(r.err) && !r.toast; });
+  await check('No internet: no fetch, script or connection outside this computer from either window (link-card pictures already on the board aside)', async () => { const o = outside.filter(u => !/microlink|api\.github\.com/.test(u)); if (o.length || !relayHits.every(u => u === RELAY || u === 'ws://localhost:8799/ws')) throw new Error(o.concat(relayHits).join(' ')); return true; });
 
   await b.close(); relay.kill();
   try { fs.unlinkSync(TAP); } catch {}
