@@ -1,12 +1,12 @@
 # Handoff
 
-Last updated 11 Dec 2026. Branch in use: `feature/editing-collab` (pushed to GitHub, and `feature/core-model` moved up to match). Read docs/TRACKER.md first; row numbers are permanent.
+Last updated 11 Dec 2026. Branch in use: `feature/editing-collab` (pushed to GitHub, and `feature/core-model` moved up to match). Rows 43–54 added: earlier work and the paused Batch 4/5 items. Read docs/TRACKER.md first; row numbers are permanent.
 
 ## Done (checked with browser tests)
 #2 new cards in free space · #3 Map Radial · #4 typing vs shortcuts · #5 add-link box · #6 link cards, Preview, Rename · #7 empty items not kept · #8 hub empty states · #14 New Page / New Outline · #15 slide heading names the slide · #16 map centre idea grows · #21 live collaboration (seen working) · #1 tracker, changelog, decision log, this file, ROADMAP.md.
 
 ## In progress
-Nothing half-done.
+#17 stopped on request after looking into it; no code changed. The cause and the planned fix are in the tracker notes.
 
 ## Left (see ROADMAP.md)
 Bugs #17, #18, #23, #26; safety #9–#11, #13; Add menu #39/#41 (decision 001, design C); older Batch 4 (connector toolbar, alignment guides, polish) and Batch 5 (minimap, zoom shortcuts).

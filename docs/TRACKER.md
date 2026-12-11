@@ -20,8 +20,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 13 | "Not saved" warning if browser storage fails; prominent backup | Miss | P0 | Todo |  |  |
 | 14 | New Page: Enter in title should go to body; New Outline: focus the title | Bug | P1 | Done | 2.9.2 (sw step2-31) | 95080a2 |
 | 15 | Slide heading does not set the slide title | Bug | P1 | Done | 2.9.2 (sw step2-33) | 088cff8 |
-| 16 | Map centre node clips its text | Bug | P1 | Done | 2.9.2 (sw step2-34) | see changelog |
-| 17 | Top tab bar changes position between Board and other screens; hub and editors lose Undo/Share/Present | UX | P1 | Todo |  |  |
+| 16 | Map centre node clips its text | Bug | P1 | Done | 2.9.2 (sw step2-34) | c32ce3c |
+| 17 | Top tab bar changes position between Board and other screens; hub and editors lose Undo/Share/Present | UX | P1 | Todo (looked into, no code yet) |  |  |
 | 18 | Live banner draws on top of the Collaborate dialog; banner covers top of canvas | Bug | P1 | Todo |  |  |
 | 19 | Remove the "Test version, relay runs on this computer" note once the relay is hosted | UX | P1 | Todo |  |  |
 | 20 | Collaborate icon: add a visible "Live" label | UX | P2 | Todo |  |  |
@@ -47,3 +47,26 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 40 | Usage plan: Sonnet for fixes, one small batch per chat, stop at about 94% after commit, push, HANDOFF.md | Miss | P0 | Todo |  |  |
 | 41 | Add menu pins: always visible (smaller, lighter) on touch; hover-only on desktop | UX | P2 | Todo |  |  |
 | 42 | Doc housekeeping: remove the accidental empty table in the Claude Doc; one master tracker | Miss | P2 | Todo |  |  |
+| 43 | Collaborate, local: live sessions through a relay on this computer | Idea | P0 | Done | 2.9.2 | d171e64 |
+| 44 | Relay-not-running message shows once, in the dialog, says where to run it | Bug | P1 | Done | 2.9.2 | bc9d131 |
+| 45 | Card editing: one click selects, double-click / double-tap / Enter types; touched card to front; right-click card menu | UX | P0 | Done | 2.9.2 | b12c975 |
+| 46 | Live indicator: coral glow around the window and a Live chip, only on a shared space; flash on join; steady under reduced motion | UX | P1 | Done | 2.9.2 (sw step2-26) | 6163d8f |
+| 47 | Connector toolbar at the line midpoint: colour, style, thickness, arrows, curve/straight/elbow, delete, label, presets, “+” to insert a card (old Batch 4, item 13) | UX | P1 | Todo (approved, paused for the bug list) |  |  |
+| 48 | Smart alignment guides and snapping while dragging (old Batch 4, item 14) | UX | P1 | Todo |  |  |
+| 49 | Polish: soft shadows, spacing, hover and press states (old Batch 4, item 15) | UX | P2 | Todo |  |  |
+| 50 | Resizable minimap (old Batch 5, item 16) | UX | P2 | Todo |  |  |
+| 51 | Minimap look and behaviour, plus a setting to hide it (old Batch 5, item 17) | UX | P2 | Todo |  |  |
+| 52 | Zoom shortcuts Z then E/S/R/1, zoom menu, ~300 ms glide; zoom and pan never synced in a live session (old Batch 5, item 18) | UX | P2 | Todo |  |  |
+| 53 | The relay running on the owner's computer is an old copy: restart it to get the 60-second host grace and the new messages | Miss | P1 | Todo (owner's action) |  |  |
+| 54 | Orange offset outlines seen on cards: not reproduced, needs a screenshot | Bug | P2 | Waiting for screenshot |  |  |
+
+## Notes per row
+
+- **#1:** every batch is pushed to `feature/editing-collab`, and `feature/core-model` is moved up to the same commit (fast-forward, nothing lost). Tag `before-tracker` = state before the tracker was added.
+- **#2–#8, #14–#16:** each has its own browser test in tools/test (placement, map-radial, typing, links, empties, tools-shell, slide-title, map-centre). Results are listed in docs/CHANGELOG.md.
+- **#6:** “fails silently” fixed by a clear message with Try again. Previews still need the internet; with previews off, ↻ Preview says so.
+- **#7:** only *just-added* empty notes are removed; an old empty note is never removed. Maps, outlines, pages and decks with no title and no content are removed when you leave them (for good: nothing in them to bring back).
+- **#17 (looked into, no code yet):** the header is a 3-column grid (left 1fr, tabs auto, right 1fr). On Map/Outline/Page/Slides, Undo, Redo, Share and Present are hidden, so the right side gets narrower and the tabs move (x = 307 px on Board vs 484 px elsewhere at 1300 px wide; 98 vs 284 at 900 px). Planned fix: give the left and right sides fixed matching widths, or keep those buttons in place (greyed out or working inside the tools), so the tabs never move. That second part also answers “editors lose Undo/Share/Present”.
+- **#18:** the Live glow and chip came in #46. Whether the chip covers the Collaborate dialog or the top of the canvas has not been checked yet.
+- **#22:** the collab browser test (32/32) covers viewer cannot edit, 6-box PIN, reconnect and own-only undo with two browser pages. Still marked Todo because you asked for a test video.
+- **#40:** this session runs on Opus, not Sonnet. Batches are small, and each one is committed and pushed.
