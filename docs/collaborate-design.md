@@ -130,6 +130,13 @@ What that means for us:
 
 ## 7. Building it, in small steps
 
+**Status (December 2026): steps 1–4 are built for a relay on this computer** (the user chose "Collaborate, local"):
+`relay/room.mjs` (rooms, limits; `tests/unit/relay.test.mjs`), `relay/local.mjs` (Node, no dependencies, local pages
+only), `app/js/collab.js` (keys, sealing, direct data channel with relay fallback, knock / let in, per-field
+last-writer-wins sync of one board, presence, people, lock / remove / end) and `tools/test/collab.js` (two browser
+profiles against the local relay, 17 checks, no internet). Not yet: the hosted relay (needs the owner's Cloudflare
+account and a go), STUN for other networks, pictures stored as assets, a CSP.
+
 1. **Relay** (separate folder `relay/`, its own tests; deployed only after review): rooms, knock / let in,
    forwarding, expiry, size and rate limits.
 2. **Session core** (`app/js/collab/`): keys, sealing, WebRTC set-up, host hub; unit tests for the crypto and

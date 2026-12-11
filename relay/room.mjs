@@ -1,0 +1,57 @@
+// Ideaspace Collaborate — the relay's rooms (platform-neutral: the local server uses it now, a hosted relay later).
+// The relay only matches people by a random room id and forwards opaque, already-encrypted strings between them.
+// It never stores messages and cannot read them. Rules: one host per room; guests may only write to the host;
+// at most 8 connections per room (people knocking included); 64 KB per message; a rate limit per connection;
+// rooms close when the host leaves or after 2 hours without traffic.
+export const LIMITS = { peers: 8, bytes: 65536, burst: 200, windowMs: 5000, idleMs: 2 * 3600 * 1000 };
+const ROOM_RE = /^[0-9a-f]{64}$/;
+
+export class Relay {
+  constructor({ now = () => Date.now(), tap = null } = {}) {
+    this.now = now; this.tap = tap; // tap(direction, text): tests only, to prove nothing readable passes through
+    this.rooms = new Map();          // room id -> { host, peers: Map(id -> conn), last }
+    this.n = 0;
+  }
+  /** A new connection. send(text) delivers to it; close() ends it. Returns the connection id. */
+  connect(send, close) { const id = 'c' + (++this.n).toString(36) + Math.random().toString(36).slice(2, 8); return { id, send, close, room: null, hits: [], role: null }; }
+  /** One incoming text message from a connection. */
+  message(conn, text) {
+    if (this.tap) this.tap('in', text);
+    if (typeof text !== 'string' || text.length > LIMITS.bytes) return this.err(conn, 'size');
+    const t = this.now(); conn.hits = conn.hits.filter(x => t - x < LIMITS.windowMs); conn.hits.push(t);
+    if (conn.hits.length > LIMITS.burst) return this.err(conn, 'rate');
+    let m; try { m = JSON.parse(text); } catch { return this.err(conn, 'bad'); }
+    if (!m || typeof m !== 'object') return this.err(conn, 'bad');
+    if (m.t === 'host' || m.t === 'join') {
+      if (conn.room || !ROOM_RE.test(String(m.room))) return this.err(conn, 'bad');
+      let r = this.rooms.get(m.room);
+      if (m.t === 'host') { if (r) return this.err(conn, 'taken'); r = { host: conn.id, peers: new Map(), last: t }; this.rooms.set(m.room, r); }
+      else { if (!r) return this.err(conn, 'no-room'); if (r.peers.size >= LIMITS.peers) return this.err(conn, 'full'); }
+      conn.room = m.room; conn.role = m.t; r.peers.set(conn.id, conn); r.last = t;
+      this.out(conn, { t: 'hi', id: conn.id, host: r.host });
+      if (m.t === 'join') { const h = r.peers.get(r.host); if (h) this.out(h, { t: 'peer', id: conn.id }); }
+      return;
+    }
+    const r = conn.room && this.rooms.get(conn.room); if (!r) return this.err(conn, 'no-room');
+    r.last = t;
+    if (m.t === 'to') {
+      if (typeof m.d !== 'string') return this.err(conn, 'bad');
+      if (conn.id !== r.host && m.to !== r.host) return this.err(conn, 'not-allowed'); // guests talk only to the host
+      const dest = r.peers.get(m.to); if (!dest) return this.err(conn, 'gone');
+      return this.out(dest, { t: 'from', from: conn.id, d: m.d });
+    }
+    if (m.t === 'kick') { if (conn.id !== r.host) return this.err(conn, 'not-allowed'); const p = r.peers.get(m.to); if (p && p.id !== r.host) { this.drop(p); try { p.close(); } catch {} } return; }
+    return this.err(conn, 'bad');
+  }
+  /** A connection closed. If it was the host, the room ends for everyone. */
+  drop(conn) {
+    const r = conn.room && this.rooms.get(conn.room); if (!r || !r.peers.has(conn.id)) return;
+    r.peers.delete(conn.id);
+    if (conn.id === r.host) { for (const p of r.peers.values()) { this.out(p, { t: 'gone', id: conn.id, host: true }); try { p.close(); } catch {} } this.rooms.delete(conn.room); }
+    else { const h = r.peers.get(r.host); if (h) this.out(h, { t: 'gone', id: conn.id }); }
+  }
+  /** Close rooms with no traffic for the idle limit. Call now and then. */
+  sweep() { const t = this.now(); for (const [k, r] of this.rooms) if (t - r.last > LIMITS.idleMs) { for (const p of r.peers.values()) { this.out(p, { t: 'gone', id: r.host, host: true }); try { p.close(); } catch {} } this.rooms.delete(k); } }
+  out(conn, m) { const s = JSON.stringify(m); if (this.tap) this.tap('out', s); try { conn.send(s); } catch {} }
+  err(conn, e) { this.out(conn, { t: 'err', e }); }
+}

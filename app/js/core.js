@@ -223,6 +223,7 @@ function saveNow(origin = 'edit') {
     try {
       const rec = ENGINE ? await ENGINE.record(S, { origin }) : {};
       await store.save(S, rec);
+      if (origin !== 'remote' && typeof collabAfterSave === 'function') collabAfterSave(); // a live session sends what changed
       if (bc && (rec.tx || !ENGINE)) bc.postMessage(rec.tx ? { tx: rec.tx, from: TAB_ID } : 'changed');
       snapshot(); if (typeof scheduleFileWrites === 'function' && !SAVE_MODE) scheduleFileWrites();
     } catch (e) { console.error(e); toast('Could not save — storage may be full. Export a backup in Settings.'); }
