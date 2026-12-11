@@ -30,6 +30,7 @@ function drawOutline() {
   const done = doc.items.filter(i => i.kind === 'todo'), nDone = done.filter(i => i.done).length;
   wrap.append(h('button', { class: 'tvback', type: 'button', onclick: () => olLeave() }, '← All outlines'), title,
     h('p', { class: 'tvblurb olkeys' }, `${plural(doc.items.length, 'line')}${done.length ? ` · ${nDone} of ${done.length} done` : ''} · Enter new line · Tab / Shift+Tab indent · “[ ] ” to-do · “# ” heading · #word tag · Alt+Shift+↑↓ move`));
+  wrap.append(olBar());
   const closed = olClosed(), list = h('div', { class: 'ollist', role: 'tree', 'aria-label': doc.title || 'Outline' });
   let hideBelow = Infinity;
   doc.items.forEach((it, i) => {
@@ -61,7 +62,7 @@ function olRow(it, i, kids, isClosed) {
     ? h('input', { type: 'checkbox', class: 'olcheck', checked: !!it.done, 'aria-label': 'Done', onchange: e => olChange(() => { it.done = e.target.checked; }) })
     : h('span', { class: 'olbullet', 'aria-hidden': 'true' }, it.kind === 'heading' ? '' : '•');
   const uses = SLIDES_TOOL ? backlinkChip(it.id) : null;
-  const row = h('div', { class: 'olrow ol-' + it.kind + (it.done ? ' done' : ''), role: 'treeitem', 'aria-level': it.depth + 1, 'data-id': it.id, style: `--d:${it.depth}` },
+  const row = h('div', { class: 'olrow ol-' + it.kind + (it.done ? ' done' : '') + (it.id === OL.focusId ? ' cur' : ''), role: 'treeitem', 'aria-level': it.depth + 1, 'data-id': it.id, style: `--d:${it.depth}` },
     kids ? h('button', { class: 'oltog', type: 'button', 'aria-expanded': String(!isClosed), title: isClosed ? 'Show the lines under it' : 'Hide the lines under it', onclick: () => { const s = olClosed(); isClosed ? s.delete(it.id) : s.add(it.id); olSetClosed(s); drawOutline(); } }, isClosed ? '▸' : '▾') : h('span', { class: 'oltog' }),
     marker, ta,
     it.due ? h('span', { class: 'oldue', title: 'Due' }, new Date(it.due + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })) : null,
@@ -69,6 +70,7 @@ function olRow(it, i, kids, isClosed) {
     isClosed ? h('span', { class: 'ocount' }, String(olSubtree(doc.items, i)[1] - i - 1)) : null,
     uses,
     h('button', { class: 'olmore', type: 'button', title: 'More', 'aria-label': 'More for this line', onclick: e => olMenu(it, e.currentTarget) }, '⋯'));
+  row.addEventListener('focusin', () => { OL.focusId = it.id; if (OL.barId !== it.id) olBarRefresh(); }); // the toolbar follows the line you are in
   return row;
 }
 function olFocus(id, at) {
@@ -131,8 +133,66 @@ function olMenu(it, anchor) {
     ...kinds.map(([k, l]) => h('button', { class: 'mitem' + (it.kind === k ? ' on' : ''), role: 'menuitemradio', 'aria-checked': String(it.kind === k), onclick: () => { pop.remove(); olChange(() => { it.kind = k; if (k === 'todo') it.done = !!it.done; else delete it.done; }, it.id); } }, l)),
     h('label', { class: 'dklab', style: 'padding:6px 12px' }, 'Due', due),
     SLIDES_TOOL ? h('button', { class: 'mitem', role: 'menuitem', onclick: () => { pop.remove(); olOpenSend(it); } }, il('slides', 'Send to Slides')) : null,
-    h('button', { class: 'mitem', role: 'menuitem', onclick: () => { pop.remove(); const items = OL.doc.items, [a, b] = olSubtree(items, olIdx(it)); olChange(() => { items.splice(a, b - a); olFix(); }); toast(b - a > 1 ? `${b - a} lines deleted` : 'Line deleted', 'Undo', () => olHistory('undo'), 8000); } }, il('trash', 'Delete (with the lines under it)'))));
+    h('button', { class: 'mitem', role: 'menuitem', onclick: () => { pop.remove(); olDelete(it); } }, il('trash', 'Delete (with the lines under it)'))));
   const f = pop.querySelector('.mitem'); f && f.focus();
+}
+
+function olDelete(it) {
+  const items = OL.doc.items, i = olIdx(it); if (i < 0) return; const [a, b] = olSubtree(items, i);
+  olChange(() => { items.splice(a, b - a); olFix(); }); toast(b - a > 1 ? `${b - a} lines deleted` : 'Line deleted', 'Undo', () => olHistory('undo'), 8000);
+  const next = items[Math.min(a, items.length - 1)]; if (next) olFocus(next.id); else { OL.focusId = null; olBarRefresh(); }
+}
+
+/* --- the toolbar along the top: kind, indent, move, done, due date, collapse / expand all, Send to Slides, delete, undo --- */
+const OL_ICONS = { outdent: 'M4 6h16|M11 12h9|M11 18h9|M8 9.5L4.5 12 8 14.5', indent: 'M4 6h16|M11 12h9|M11 18h9|M4.5 9.5L8 12l-3.5 2.5', done: 'M4 12.5l5 5L20 6.5',
+  due: 'M4 6h16v14H4z|M4 10h16|M8 3v4|M16 3v4', collapse: 'M7 4l5 5 5-5|M7 20l5-5 5 5', expand: 'M7 9l5-5 5 5|M7 15l5 5 5-5', slides: 'M3 5h18v12H3z|M8 21h8|M12 17v4' };
+const olCur = () => (OL.doc && OL.focusId && OL.doc.items.find(x => x.id === OL.focusId)) || null;
+/** Can this line move up / down among the lines at its depth? (the same rules as Alt+Shift+↑↓) */
+function olCanMove(it, dir) {
+  const items = OL.doc.items, i = olIdx(it), [a, b] = olSubtree(items, i);
+  if (dir < 0) { let p = a - 1; while (p >= 0 && items[p].depth > it.depth) p--; return p >= 0 && items[p].depth === it.depth; }
+  return b < items.length && items[b].depth === it.depth;
+}
+function olBar() {
+  const it = olCur(), items = OL.doc.items, i = it ? olIdx(it) : -1, anyKids = items.some((x, k) => olHasKids(items, k)), closed = olClosed();
+  OL.barId = OL.focusId;
+  const B = (id, label, fn, { off = false, on = null } = {}) => {
+    const el = h('button', { class: 'pgbb olb-' + id + (on ? ' on' : ''), type: 'button', 'aria-label': label, title: label, disabled: off, 'aria-pressed': on == null ? null : String(!!on) },
+      ic(OL_ICONS[id] || PG_BAR_ICONS[id] || RAIL_ICONS[id]));
+    el.addEventListener('pointerdown', e => e.preventDefault()); // the cursor stays in the line
+    el.addEventListener('click', () => fn(el)); return el;
+  };
+  const sep = () => h('span', { class: 'pgbsep', role: 'separator' });
+  const kind = h('select', { class: 'inp pgbtype olbkind', 'aria-label': 'Kind of line', disabled: !it },
+    ...(it ? [] : [h('option', { value: '' }, 'No line selected')]), ...[['text', 'Line'], ['todo', 'To-do'], ['heading', 'Heading']].map(([k, l]) => h('option', { value: k, selected: !!it && it.kind === k }, l)));
+  kind.addEventListener('change', () => { if (it && kind.value) olChange(() => { it.kind = kind.value; if (it.kind === 'todo') it.done = !!it.done; else delete it.done; }, it.id); });
+  return h('div', { class: 'pgbar olbar', role: 'toolbar', 'aria-label': 'Outline toolbar' }, kind, sep(),
+    B('outdent', 'Outdent (Shift+Tab)', () => olIndent(it, -1), { off: !it || it.depth === 0 }),
+    B('indent', 'Indent (Tab)', () => olIndent(it, 1), { off: !it || i === 0 || items[i - 1].depth < it.depth }), sep(),
+    B('up', 'Move up (Alt+Shift+↑)', () => olMove(it, -1), { off: !it || !olCanMove(it, -1) }),
+    B('down', 'Move down (Alt+Shift+↓)', () => olMove(it, 1), { off: !it || !olCanMove(it, 1) }), sep(),
+    B('done', it && it.kind === 'todo' ? (it.done ? 'Mark as not done (Ctrl+Enter)' : 'Mark as done (Ctrl+Enter)') : 'Mark as done — for to-dos', () => olChange(() => { it.done = !it.done; }, it.id), { off: !it || it.kind !== 'todo', on: it && it.kind === 'todo' ? !!it.done : null }),
+    B('due', it && it.due ? 'Change the due date' : 'Add a due date', el => olDuePop(it, el), { off: !it, on: it ? !!it.due : null }), sep(),
+    B('collapse', 'Collapse all — show only the top lines', () => { olSetClosed(new Set(items.filter((x, k) => olHasKids(items, k)).map(x => x.id))); const top = it && items.slice(0, i + 1).reverse().find(x => x.depth === 0); drawOutline(); if (top) olFocus(top.id); }, { off: !anyKids }),
+    B('expand', 'Expand all', () => { olSetClosed(new Set()); drawOutline(); if (it) olFocus(it.id); }, { off: !anyKids || !closed.size }),
+    SLIDES_TOOL ? B('slides', 'Send to Slides (with the lines under it)', () => olOpenSend(it), { off: !it }) : null,
+    B('trash', 'Delete the line (with the lines under it)', () => olDelete(it), { off: !it }), sep(),
+    B('undo', 'Undo (Ctrl+Z)', () => olHistory('undo')), B('redo', 'Redo (Ctrl+Y)', () => olHistory('redo')));
+}
+function olBarRefresh() {
+  const w = OL.root; if (!w || !OL.doc) return;
+  w.querySelectorAll('.olrow.cur').forEach(r => r.classList.remove('cur'));
+  const row = OL.focusId && w.querySelector(`.olrow[data-id="${CSS.escape(OL.focusId)}"]`); if (row) row.classList.add('cur');
+  const old = w.querySelector('.olbar'); if (old) old.replaceWith(olBar());
+}
+function olDuePop(it, anchor) {
+  const due = h('input', { type: 'date', class: 'inp', value: it.due || '', 'aria-label': 'Due date' });
+  const set = v => { pop.remove(); olChange(() => { if (v) it.due = v; else delete it.due; }, it.id); };
+  due.addEventListener('change', () => set(due.value));
+  due.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); pop.remove(); olFocus(it.id); } });
+  const pop = popover(anchor, h('div', { class: 'pglinkpop', role: 'dialog', 'aria-label': 'Due date' }, h('b', {}, 'Due date'), due,
+    it.due ? h('div', { class: 'pgprow' }, h('button', { class: 'btn', type: 'button', onclick: () => set('') }, 'Remove the date')) : null));
+  setTimeout(() => due.focus(), 0);
 }
 
 /* --- undo, saving --- */

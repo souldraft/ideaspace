@@ -97,6 +97,52 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await check('Phone width: an outline fits, no sideways scroll', async () => {
     await p.setViewport({ width: 390, height: 820 }); await p.click('#viewSwitch [data-tool-tab="outline"]'); await sleep(300); await p.click('#toolView .tvopen'); await sleep(600); await shot('outline-phone.png');
     const r = await ev(() => document.querySelector('#toolView').scrollWidth <= innerWidth + 2); await p.setViewport({ width: 1300, height: 860 }); return r; });
+  /* --- the toolbar along the top --- */
+  await p.setViewport({ width: 1300, height: 860 }); await sleep(200);
+  await ev(async () => { const I = (id, text, depth, kind = 'text') => Object.assign({ id, text, depth, kind }, kind === 'todo' ? { done: false } : {});
+    const d = await store.tools.putToolDoc('outlines', { id: 'oltb', title: 'Bar', spaceId: null, tags: [], items: [I('a', 'One', 0), I('b', 'Two', 0), I('c', 'Under two', 1), I('d', 'Three', 0, 'todo')] });
+    await setTool('outline'); toolDocOpen = d.id; await renderTool(); });
+  await sleep(500);
+  const tb = () => ev(() => OL.doc.items.map(i => '  '.repeat(i.depth) + i.id + (i.kind === 'todo' ? (i.done ? '[x]' : '[ ]') : i.kind === 'heading' ? '#' : '') + (i.due ? '@' + i.due : '')).join(' '));
+  const fo = id => ev(id => document.querySelector(`.olrow[data-id="${id}"] .oltext`).focus(), id);
+  const click = c => ev(c => document.querySelector('.olbar .olb-' + c).click(), c);
+  await check('Toolbar: kind, outdent, indent, up, down, done, due, collapse all, expand all, Send to Slides, delete, undo, redo', async () => {
+    const r = await ev(() => [...document.querySelector('.olbar').children].map(x => x.classList.contains('pgbsep') ? '|' : x.tagName === 'SELECT' ? 'kind' : [...x.classList].find(c => c.startsWith('olb-')).slice(4)).join(' '));
+    if (r !== 'kind | outdent indent | up down | done due | collapse expand slides trash | undo redo') throw new Error(r); return true; });
+  await check('It follows the line you are in; buttons that can\u2019t work there are off', async () => {
+    await fo('a'); await sleep(100);
+    const a = await ev(() => ['outdent', 'indent', 'up', 'done'].map(c => document.querySelector('.olbar .olb-' + c).disabled));
+    await fo('d'); await sleep(100);
+    const d = await ev(() => [document.querySelector('.olbar .olbkind').value, document.querySelector('.olbar .olb-done').disabled, document.querySelector('.olbar .olb-down').disabled, !!document.querySelector('.olrow.cur[data-id="d"]')]);
+    return a.every(Boolean) && d[0] === 'todo' && d[1] === false && d[2] === true && d[3]; });
+  await check('Indent and outdent move the line with the lines under it; the cursor stays in the line', async () => {
+    await fo('b'); await click('indent'); await sleep(150); const x = await tb(); const act = await ev(() => document.activeElement.closest('.olrow').dataset.id);
+    await click('outdent'); await sleep(150);
+    return x === 'a   b     c d[ ]' && act === 'b' && (await tb()) === 'a b   c d[ ]'; });
+  await check('Move down / up swap a line (with its lines) with the next one at its level', async () => {
+    await fo('b'); await click('down'); await sleep(150); const x = await tb(); await click('up'); await sleep(150);
+    return x === 'a d[ ] b   c' && (await tb()) === 'a b   c d[ ]'; });
+  await check('Mark as done, the kind menu, and a due date are saved', async () => {
+    await fo('d'); await click('done'); await sleep(150);
+    await fo('a'); await p.select('.olbar .olbkind', 'heading'); await sleep(150);
+    await fo('a'); await click('due'); await sleep(200);
+    await ev(() => { const i = document.querySelector('.pop input[type=date]'); i.value = '2026-12-31'; i.dispatchEvent(new Event('change')); }); await sleep(150);
+    await ev(() => olSave()); await sleep(150); const s = await ev(async () => store.tools.toolDoc('outlines', 'oltb'));
+    return (await tb()) === 'a#@2026-12-31 b   c d[x]' && s.items[3].done === true && s.items[0].due === '2026-12-31' && s.items[0].kind === 'heading'; });
+  await check('Collapse all hides the lines under every point; Expand all shows them again', async () => {
+    await fo('c'); await click('collapse'); await sleep(150);
+    const a = await ev(() => [document.querySelectorAll('.olrow').length, !document.querySelector('.olrow[data-id="c"]'), document.activeElement.closest('.olrow').dataset.id]);
+    await click('expand'); await sleep(150);
+    return a[0] === 3 && a[1] && a[2] === 'b' && (await ev(() => document.querySelectorAll('.olrow').length)) === 4; });
+  await check('Delete removes the line and the lines under it (Undo brings them back); Send to Slides opens its dialog', async () => {
+    await fo('b'); await click('trash'); await sleep(150); const x = await tb(); await click('undo'); await sleep(150);
+    await fo('a'); await click('slides'); await sleep(300); const dlg = await ev(() => !!document.querySelector('.modal') && /Send to Slides/.test(document.querySelector('.modal').textContent)); await p.keyboard.press('Escape'); await sleep(150);
+    return x === 'a#@2026-12-31 d[x]' && (await tb()) === 'a#@2026-12-31 b   c d[x]' && dlg; });
+  await check('Phone width: the toolbar wraps and nothing runs off the side', async () => {
+    await p.setViewport({ width: 390, height: 820 }); await sleep(300);
+    const r = await ev(() => [document.documentElement.scrollWidth - innerWidth, $('#toolView').scrollWidth - $('#toolView').clientWidth, document.querySelector('.olbar').getBoundingClientRect().right <= innerWidth]);
+    await p.setViewport({ width: 1300, height: 860 }); await sleep(200);
+    return r[0] <= 0 && r[1] <= 0 && r[2]; });
   await b.close();
   results.forEach(([ok, n, w]) => console.log((ok ? 'PASS  ' : 'FAIL  ') + n + (w && !ok ? '  →  ' + w : '')));
   const f = results.filter(r => !r[0]).length; console.log(`\n${results.length - f} passed, ${f} failed.`); process.exit(f ? 1 : 0);

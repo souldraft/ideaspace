@@ -982,3 +982,7 @@ html:root body .pgpopcol .btn.dkopt{justify-content:flex-start;text-align:left;h
 .pgslink{text-decoration:underline}
 @media (max-width:720px){.pgbar{top:52px}.pgbtype{min-width:120px}.pgpaper.painted{padding:16px;margin:0}}
 @media (prefers-reduced-motion:reduce){.pgbar,.pgpanel{transition:none}}
+
+/* y. Outline toolbar (shares the Page block toolbar's look: .pgbar / .pgbb) */
+.olbar{margin:12px 0 4px}
+.olrow.cur{background:rgba(241,90,36,.06);box-shadow:inset 3px 0 0 var(--c-ember)}
