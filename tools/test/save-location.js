@@ -68,7 +68,7 @@ const results = [];
     await sleep(1200);
     const f = JSON.parse(await readFile(page, 'File board.ideaspace.json'));
     const st = await page.evaluate(() => [boardTitle(cur), FILES.status.get(cur), $('#fileChip').textContent]);
-    return f.format === 'ideaspace-board' && f.version === 1 && f.title === 'File board' && st[0] === 'File board' && st[1] === 'saved' && st[2].includes('Saved to file');
+    return f.format === 'ideaspace-board' && f.version === 1 && f.title === 'File board' && st[0] === 'File board' && st[1] === 'saved' && st[2].includes('File board.ideaspace.json'); // autosaving: the chip shows the file's name
   });
 
   await check('Changes autosave to the file (debounced)', async () => {
@@ -139,8 +139,10 @@ const results = [];
   await check('Open file: a valid board file is added and linked', async () => {
     const f = { format: 'ideaspace-board', version: 1, title: 'From disk', root: 'r00t', cards: [{ id: 'c1', type: 'note', board: 'r00t', x: 10, y: 10, w: 200, text: 'hello' }, { id: 'c2', type: 'note', board: 'r00t', x: 300, y: 10, w: 200, text: 'world' }], conns: [{ id: 'k1', from: 'c1', to: 'c2' }] };
     await writeRaw(page, 'disk.ideaspace.json', JSON.stringify(f));
-    await page.evaluate(() => { window.__openName = 'disk.ideaspace.json'; openBoardFile(); }); await sleep(1200);
-    return page.evaluate(() => boardTitle(cur) === 'From disk' && children(cur).length === 2 && Object.values(S.conns).some(k => k.from === 'c1' && k.to === 'c2') && FILES.status.get(cur) === 'saved');
+    await page.evaluate(() => { window.__openName = 'disk.ideaspace.json'; openBoardFile(); }); await sleep(700);
+    const asked = await page.evaluate(() => /where should it go/i.test((document.querySelector('.modal') || {}).innerText || ''));
+    await page.click('.modal .btn.pri'); await sleep(1800);
+    return asked && await page.evaluate(() => boardTitle(cur) === 'From disk' && children(cur).length === 2 && Object.values(S.conns).some(k => k.from === 'c1' && k.to === 'c2') && FILES.status.get(cur) === 'saved');
   });
 
   const errFor = async (name, text) => {
@@ -219,7 +221,8 @@ const results = [];
   await check('Browser without file saving: Open file adds a copy from the file input', async () => {
     const tmp = path.join(require('os').tmpdir(), 'ideaspace-fallback.ideaspace.json');
     fs.writeFileSync(tmp, JSON.stringify({ format: 'ideaspace-board', version: 1, title: 'Fallback copy', root: 'rr', cards: [{ id: 'n1', type: 'note', board: 'rr', x: 0, y: 0, w: 200, text: 'copied' }], conns: [] }));
-    const input = await page.$('#boardFileIn'); await input.uploadFile(tmp); await sleep(900);
+    const input = await page.$('#boardFileIn'); await input.uploadFile(tmp); await sleep(600);
+    await page.click('.modal .btn.pri'); await sleep(700);
     fs.rmSync(tmp, { force: true });
     return page.evaluate(() => boardTitle(cur) === 'Fallback copy' && !fileRootOf(cur));
   });

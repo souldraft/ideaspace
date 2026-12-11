@@ -857,3 +857,27 @@ html:root body .cbend{transform:scale(var(--iz))}
 #canvas.zlow :is(.ctb,.cplus,.grip,.rz,.cnh,.cbend){display:none!important}
 #stylePanel.offview{visibility:hidden}
 html:root body .card .cnh.r{transition:opacity var(--t) var(--ease)}
+
+/* ======================= u. Save to a file / Open file dialogs ======================= */
+.svdlg fieldset{display:flex;flex-direction:column;gap:8px}
+.svspace{margin:-2px 0 2px 32px;display:flex;flex-direction:column;gap:6px;transition:opacity var(--t) var(--ease)}
+.svspace.off{opacity:.5}
+.svspace select{width:100%}
+.svboards{display:flex;flex-direction:column;max-height:176px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 6px;overscroll-behavior:contain}
+.svboards .muted{margin:6px 4px;font-size:12.5px}
+.svb{display:flex;align-items:center;gap:9px;font-size:13px;padding:5px 4px;border-radius:7px;cursor:pointer;min-height:28px}
+.svb:hover{background:var(--hover)}
+.svb input{accent-color:var(--c-ember);width:15px;height:15px;margin:0;flex:none}
+.svb.svall{border-bottom:1px solid var(--line);border-radius:7px 7px 0 0;margin-bottom:2px}
+.svb.svall b{font-weight:600}
+.nbopt.off{opacity:.5;cursor:not-allowed}
+.svnote{margin:6px 0 0;font-size:12.5px}
+html:root body .fchip .fname{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce){.svspace{transition:none}}
+/* while a dialog is open, messages show at the top, never over the dialog's buttons */
+body:has(.modal-bg) #toast{bottom:auto;top:14px;transform:translateX(-50%) translateY(-120px)}
+body:has(.modal-bg) #toast.show{transform:translateX(-50%) translateY(0)}
+/* dialogs: never wider than their box on a phone; in a tall dialog the buttons stay in view at the bottom */
+.nbdlg{min-width:min(420px,100%)}
+html:root body .modal>.mact{position:sticky;bottom:-24px;margin:18px -24px -24px;padding:12px 24px 24px;background:inherit;border-radius:0 0 20px 20px;z-index:1}
+@media (max-height:760px){.svboards{max-height:128px}}

@@ -28,6 +28,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await shot('zoom-20.png'); return a.barH === 0 && a.plusW === 0 && outline; });
   await check('Ctrl+wheel (trackpad pinch) and the wheel buttons: the bar stays attached and the same size', async () => {
     await ev(() => setZoom(1)); await sleep(100);
+    await ev(id => { const r = document.querySelector(`.card[data-id="${id}"]`).getBoundingClientRect(), w = $('#wrap'), v = w.getBoundingClientRect(); w.scrollLeft += r.x + r.width / 2 - (v.x + v.width / 2); w.scrollTop += r.y + r.height / 2 - (v.y + v.height / 2); }, id); await sleep(150);
     const c = await ev(id => { const r = document.querySelector(`.card[data-id="${id}"]`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, id);
     await p.mouse.move(c.x, c.y); await p.keyboard.down('Control'); for (let i = 0; i < 5; i++) { await p.mouse.wheel({ deltaY: -120 }); await sleep(30); } await p.keyboard.up('Control'); await sleep(150);
     const a = await m();
