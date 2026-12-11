@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Fixed: **the Add link box** is empty every time it opens, accepts only web addresses (http:// or https://; “example.com” gets https:// added) and says clearly what's wrong otherwise, without closing.
+- Fixed: **link cards without a preview** show the site's domain and a readable title made from the address (for example “My first trip to norway”) instead of a grey “Heading” line; the empty heading line on link and picture cards shows only when you add one (＋ → Heading). **↻ Preview** shows “Getting…”, and if no preview is found says so with **Try again**; **Rename** changes the title on the card. The starter link card no longer overlaps the Welcome note.
 - Fixed: **typing never fires a tool shortcut.** One click on a card's text (or a to-do title, or a text box on a slide) now puts the caret where you clicked and you type straight away; before, the first letter could make a new card (N) or pick a tool, and the rest went elsewhere. A click on the card's edge still only selects it, and dragging still moves it; double-click still works too.
 - Fixed: **Map › Radial** put every idea in one column once an idea had been dragged. Choosing Right, Down or Radial now arranges every idea in that layout (Undo brings back where they were), so Radial is a real circle around the centre idea.
 - Fixed: **new cards no longer land on top of other cards.** A note, to-do, link or board added from the rail, a key or a command goes to the free space nearest the middle of the view; one added from the right-click Add menu goes where you right-clicked (or the nearest free spot); a connected idea (Tab or ＋) goes beside its card, in free space.

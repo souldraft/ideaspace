@@ -1071,3 +1071,8 @@ body.co-joined #coGlow{animation:coJoinFlash 1.5s ease-out 1}
 body.co-live .co-status{top:108px}
 @media (max-width:560px){#coChip small{display:none}#coChip{top:66px}}
 @media (prefers-reduced-motion:reduce){#coGlow{animation:none;opacity:.85}body.co-joined #coGlow{animation:none;opacity:1}}
+
+/* ad. Link and picture cards: no grey "Heading" line unless it has text or you added one (＋ → Heading) */
+html:root body .card:is(.link,.image):not(.wanthead) .nhead:placeholder-shown:not(:focus){display:none}
+html:root body .card:is(.link,.image):not(.wantsub) .nsub:placeholder-shown:not(:focus){display:none}
+.askerr{margin:8px 0 0}

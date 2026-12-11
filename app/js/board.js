@@ -402,10 +402,9 @@ function addAtPoint(pt, kind) {
   checkpoint();
   if (kind === 'paste') return pasteAt({ x, y });
   if (kind === 'video') {
-    return ask('Add a video', 'Paste a YouTube or video address (https://…)').then(u => {
-      u = (u || '').trim(); if (!u) return; if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
-      if (!safeUrl(u)) return toast('That address doesn’t look right.');
-      const n = makeCard('link', cur, { x, y, w: 360, url: u, title: hostOf(u) }); save(); selected = n.id; render(); if (!n.img) fillPreview(n);
+    return askUrl('Add a video', 'Paste a YouTube or video address (https://…)').then(u => {
+      if (!u) return;
+      const n = makeCard('link', cur, Object.assign({ w: 360, url: u, title: readableTitle(u) }, freeNear(cur, x, y, 360, 260))); save(); selected = n.id; render(); if (!n.img) fillPreview(n);
     });
   }
   addCard(kind, x, y, kind === 'board' ? { title: '' } : {});
@@ -471,6 +470,7 @@ function insertFrom(id, kind) {
     select(id); const el = canvas().querySelector(`.card[data-id="${id}"]`); if (!el) return;
     const t = el.querySelector(kind === 'sub' ? '.nsub' : '.nhead');
     if (kind === 'sub' && !(c.sub || (c[c.type === 'note' ? 'title' : 'heading'] || '').trim())) el.classList.add('wantsub');
+    if (kind === 'heading') el.classList.add('wanthead'); // a link or picture shows its empty heading line only when you ask for it
     if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); }
     return;
   }
@@ -480,10 +480,9 @@ function insertFrom(id, kind) {
   const done = n => { if (!spot.inside) addConn(id, n.id, connStyleFrom(id)); save(); selected = n.id; render(); focusCard(n.id); };
   if (kind === 'image') { pendingImagePos = { x: spot.x, y: spot.y }; pendingImageFrom = spot.inside ? null : id; $('#fileIn').click(); return; }
   if (kind === 'link' || kind === 'video') {
-    ask(kind === 'video' ? 'Add a video' : 'Add a link', kind === 'video' ? 'Paste a YouTube or video address (https://…)' : 'Paste a web address (https://…)').then(u => {
-      u = (u || '').trim(); if (!u) return; if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
-      if (!safeUrl(u)) return toast('That address doesn’t look right.');
-      const n = makeCard('link', cur, { x: spot.x, y: spot.y, w: kind === 'video' ? 360 : 300, url: u, title: hostOf(u) });
+    askUrl(kind === 'video' ? 'Add a video' : 'Add a link', kind === 'video' ? 'Paste a YouTube or video address (https://…)' : 'Paste a web address (https://…)').then(u => {
+      if (!u) return;
+      const n = makeCard('link', cur, { x: spot.x, y: spot.y, w: kind === 'video' ? 360 : 300, url: u, title: readableTitle(u) });
       done(n); if (!n.img) fillPreview(n);
     });
     return;
@@ -516,7 +515,7 @@ function cardEl(c) {
     else if (safeUrl(c.img) || /^data:image\//.test(c.img || '')) el.append(h('img', { class: 'lk-img', src: c.img, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload: sizeCanvas, onerror() { this.remove(); sizeCanvas(); } }));
     else if (PV_BUSY.has(c.id)) el.append(h('div', { class: 'lk-wait' }, 'Getting a preview…'));
     el.append(h('div', { class: 'lk' },
-      h('div', { class: 'lk-top' }, url ? h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.style.visibility = 'hidden'; } }) : null, h('span', {}, c.url || host || '')),
+      h('div', { class: 'lk-top', title: c.url || '' }, url ? h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.style.visibility = 'hidden'; } }) : null, h('span', {}, host || c.url || '')), // the domain; the full address on hover
       h('a', { class: 'lk-title', href: url || '#', target: '_blank', rel: 'noopener noreferrer', title: 'Click to view inside Ideaspace · Ctrl+click opens a browser tab', onclick(e) { if (!url || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openViewer(url, c.title); } }, c.title || c.url || 'Link'),
       c.desc ? h('div', { class: 'lk-desc' }, c.desc) : null,
       ta('text', 'Add a note…')));
@@ -634,8 +633,8 @@ function toolbar(c) {
     if (safeUrl(c.url)) tb.append(
       h('button', { title: 'View the page inside Ideaspace', onclick: () => openViewer(c.url, c.title) }, '👁 View'),
       h('button', { title: 'Open in your browser', onclick: () => window.open(c.url, '_blank', 'noopener') }, 'Open ↗'),
-      h('button', { title: 'Get the picture and description again', onclick: () => { delete c.img; delete c.desc; fillPreview(c, true); } }, '↻ Preview'));
-    tb.append(h('button', { onclick: async () => { const t = await ask('Rename link', 'Title', c.title || ''); if (t != null) { c.title = t; save(); rerender(c.id); } } }, 'Rename'));
+      h('button', { title: 'Get the picture and description again', disabled: PV_BUSY.has(c.id), onclick: () => { if (PV_BUSY.has(c.id)) return; delete c.img; delete c.desc; fillPreview(c, true); } }, PV_BUSY.has(c.id) ? 'Getting…' : '↻ Preview'));
+    tb.append(h('button', { title: 'Change the title shown on this card', onclick: async () => { const t = await ask('Rename link', 'Title', c.title || readableTitle(c.url)); if (t != null) { c.title = t.trim().slice(0, 200) || readableTitle(c.url); save(); rerender(c.id); } } }, 'Rename'));
   }
   if (!['frame', 'draw'].includes(c.type) && Object.values(S.conns).some(k => k.from === c.id || k.to === c.id)) {
     const ar = h('select', { title: 'Tidy the connected ideas', onchange: () => { if (ar.value) arrangeMap(c.id, ar.value); } }, h('option', { value: '' }, '🌳 Arrange…'), h('option', { value: 'both' }, 'Mind map (both sides)'), h('option', { value: 'right' }, 'Tree →'), h('option', { value: 'down' }, 'Tree ↓'));
@@ -827,9 +826,9 @@ function addCard(type, x, y, props = {}, opts = {}) {
   if (SHAPE_KINDS.includes(type)) { props = Object.assign({ kind: type }, props); type = 'shape'; }
   if (type === 'image' && !props.src) { pendingImagePos = opts.centre ? null : { x, y }; $('#fileIn').click(); return; }
   if (type === 'link' && !props.url) {
-    ask('Add a link', 'Paste a web address (https://…)').then(u => {
-      if (!u) return; if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
-      addCard('link', x, y, { url: u, title: hostOf(u) }, opts);
+    askUrl('Add a link', 'Paste a web address (https://…)').then(u => {
+      if (!u) return;
+      addCard('link', x, y, { url: u, title: readableTitle(u) }, opts);
     });
     return;
   }
@@ -891,8 +890,9 @@ async function fillPreview(c, manual) {
   if (p) {
     if (p.img && (safeUrl(p.img) || /^data:image\//.test(p.img))) c.img = p.img;
     if (p.desc && !c.desc) c.desc = clean(p.desc).slice(0, 400);
-    if (p.title && (!c.title || c.title === hostOf(c.url) || c.title === c.url)) c.title = clean(p.title).slice(0, 200);
-  } else if (manual) toast(previewsOn() ? 'No preview found for this page' : 'Link previews are off (⚙ Settings)');
+    if (p.title && (!c.title || c.title === hostOf(c.url) || c.title === c.url || c.title === readableTitle(c.url))) c.title = clean(p.title).slice(0, 200);
+  } else if (manual) toast(previewsOn() ? 'No preview found for this page. It shows its address and a title made from it.' : 'Link previews are off (⚙ Settings)', previewsOn() ? 'Try again' : null, () => { const k = S.cards[id]; if (k) fillPreview(k, true); });
+  if (!c.title || c.title === hostOf(c.url) || c.title === c.url) c.title = readableTitle(c.url) || c.title; // never just the bare domain or the address
   save(); rerender(id);
 }
 // Links saved before previews existed (or by hand in an older version) get one the first time they're shown.
@@ -947,7 +947,7 @@ function addFromText(text, pos) {
   if (lines.length > 1 && lines.every(l => bullet.test(l))) { addCard('todo', x, y, { title: 'List', items: lines.map(l => ({ id: uid(), t: l.replace(bullet, '').trim(), d: /^\s*(?:[-*•–]\s+)?\[[xX]\]/.test(l) })) }); return toast('Pasted list → to-do list'); }
   if (/^https?:\/\/\S+$/i.test(text)) {
     if (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(text)) addCard('image', x, y, { src: text });
-    else addCard('link', x, y, { url: text, title: hostOf(text) });
+    else addCard('link', x, y, { url: text, title: readableTitle(text) });
   } else addCard('note', x, y, { text });
 }
 

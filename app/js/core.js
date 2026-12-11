@@ -40,6 +40,27 @@ function h(tag, props = {}, ...kids) {
   return el;
 }
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : null;
+/** A typed or pasted web address, checked: { url } (https:// added when missing) or { error } in plain words. */
+function normUrl(s) {
+  s = String(s || '').trim();
+  if (!s) return { error: 'Paste or type a web address first.' };
+  if (/\s/.test(s)) return { error: 'A web address has no spaces. Check what you pasted.' };
+  const scheme = /^([a-z][a-z0-9+.-]*):(?!\d)/i.exec(s);
+  if (scheme && !/^https?$/i.test(scheme[1])) return { error: `Only web addresses that start with http:// or https:// can be added (not “${scheme[1]}:”).` };
+  if (!scheme) s = 'https://' + s.replace(/^\/+/, '');
+  let u; try { u = new URL(s); } catch { return { error: 'That doesn’t look like a web address. Example: https://example.com' }; }
+  if (!/^https?:$/.test(u.protocol) || !(u.hostname === 'localhost' || /^[^.]+(\.[^.]+)+$/.test(u.hostname))) return { error: 'That doesn’t look like a web address. Example: https://example.com' };
+  return { url: u.href };
+}
+/** A readable title made from the address itself, for when the page gives none: “my-first-trip.html” → “My first trip”. */
+function readableTitle(url) {
+  let u; try { u = new URL(url); } catch { return ''; }
+  const host = u.hostname.replace(/^www\./, '');
+  const seg = u.pathname.split('/').filter(Boolean).map(x => { try { return decodeURIComponent(x); } catch { return x; } }).filter(x => !/^(index|default)\.\w+$/i.test(x)).pop();
+  let t = (seg || '').replace(/\.(html?|php|aspx?|jsp)$/i, '').replace(/[-_+]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t || /^\d+$/.test(t) || t.length < 2) { const name = host.split('.').slice(0, -1).filter(x => !['co', 'com', 'org', 'net', 'ac', 'gov'].includes(x)).pop() || host; t = name.replace(/[-_]+/g, ' '); }
+  return (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 120);
+}
 const NS = 'http://www.w3.org/2000/svg';
 /** The line-icon set used on controls (no emoji): lic('trash') is an icon, il('trash', 'Delete') an icon and its words. */
 const LIC = {
@@ -271,7 +292,7 @@ function seed() {
     { id: uid(), t: 'Try a template (right toolbar)', d: false },
     { id: uid(), t: 'Save a web page into a board', d: false },
     { id: uid(), t: 'Drag a card onto a board to move it', d: false }] });
-  add({ type: 'link', board: 'home', x: 70, y: 330, w: 300, url: 'https://developer.mozilla.org/', title: 'MDN Web Docs', text: 'Example link card' });
+  add({ type: 'link', board: 'home', x: 70, y: 400, w: 300, url: 'https://developer.mozilla.org/', title: 'MDN Web Docs', text: 'Example link card' });
   return s;
 }
 
@@ -358,6 +379,20 @@ function modal(title, body, actions = []) {
   bg.append(h('div', { class: 'modal' }, h('h3', {}, title), body, actions.length ? h('div', { class: 'mact' }, actions) : null));
   document.body.append(bg); document.addEventListener('keydown', esc);
   return close;
+}
+/** Ask for a web address: an empty box every time, checked as you confirm; a wrong address says why and stays open. */
+function askUrl(title, placeholder) {
+  return new Promise(res => {
+    const inp = h('input', { class: 'inp', type: 'url', value: '', placeholder, autocomplete: 'off', spellcheck: false, 'aria-label': 'Web address', maxLength: 2000 });
+    const msg = h('p', { class: 'coerr askerr', role: 'alert', hidden: true });
+    let close;
+    const done = v => { close(); res(v); };
+    const ok = () => { const r = normUrl(inp.value); if (r.error) { msg.textContent = r.error; msg.hidden = false; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; } done(r.url); };
+    inp.addEventListener('input', () => { if (!msg.hidden) { msg.hidden = true; inp.removeAttribute('aria-invalid'); } });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+    close = modal(title, h('div', {}, inp, msg), [h('button', { class: 'btn', onclick: () => done(null) }, 'Cancel'), h('button', { class: 'btn pri', onclick: ok }, 'Add')]);
+    setTimeout(() => { inp.value = ''; inp.focus(); }, 30);
+  });
 }
 function ask(title, placeholder, value = '') {
   return new Promise(res => {

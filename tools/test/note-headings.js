@@ -39,15 +39,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await check('Slide thumbnails / pictures keep the heading text', () => p.evaluate(() => { const cl = liteClone(); const i = cl.querySelector(`.card[data-id="${__b}"] .nhead`); return i && i.textContent === 'Research'; }));
   await check('Share link and board file keep the heading', () => p.evaluate(() => sanitizeCard(S.cards[__b]).title === 'Research' && boardFilePayload(cur).cards.find(c => c.id === __b).title === 'Research'));
   await check('Dark mode: heading readable on the paper note', async () => { await p.evaluate(() => toggleTheme(true)); await sleep(150); await shot('headings-dark.png'); const col = await p.evaluate(() => getComputedStyle(document.querySelector(`.card[data-id="${__b}"] .nhead`)).color); await p.evaluate(() => toggleTheme(false)); return col === 'rgb(36, 34, 31)' || col === 'rgb(20, 17, 15)'; }); // old ink, or the skin's ink #14110F
-  await check('Link card: heading line appears when selected, typing saves it', async () => {
+  await check('Link card: no grey heading line when selected; ＋ → Heading shows it and typing saves it', async () => {
     const id = await p.evaluate(() => { const l = makeCard('link', cur, { x: 420, y: 520, w: 300, url: 'https://example.com/', title: 'Example site' }); save(); render(); select(l.id); window.__l = l.id; return l.id; });
     await sleep(150);
-    const shown = await p.evaluate(() => getComputedStyle(document.querySelector(`.card[data-id="${__l}"] .nhead`)).display !== 'none');
-    await sleep(1500); await p.evaluate(() => { select(__l); const t = document.querySelector(`.card[data-id="${__l}"] .nhead`); t.focus(); }); await p.keyboard.type('Portfolio'); await p.keyboard.press('Enter'); await sleep(150);
+    const hidden = await p.evaluate(() => getComputedStyle(document.querySelector(`.card[data-id="${__l}"] .nhead`)).display === 'none');
+    await sleep(1500); await p.evaluate(() => { select(__l); insertFrom(__l, 'heading'); }); await p.keyboard.type('Portfolio'); await p.keyboard.press('Enter'); await sleep(150);
     await p.evaluate(() => select(null)); await sleep(100);
     const kept = await p.evaluate(() => { const h = document.querySelector(`.card[data-id="${__l}"] .nhead`); return S.cards[__l].heading === 'Portfolio' && S.cards[__l].title === 'Example site' && getComputedStyle(h).display !== 'none'; });
     await shot('headings-link.png');
-    return shown && kept;
+    return hidden && kept;
   });
   await check('Link without a heading looks the same as before', () => p.evaluate(() => { const l = makeCard('link', cur, { x: 800, y: 520, w: 300, url: 'https://example.org/', title: 'Plain' }); save(); render(); return getComputedStyle(document.querySelector(`.card[data-id="${l.id}"] .nhead`)).display === 'none'; }));
   await check('Picture card: heading works too', () => p.evaluate(() => { const m = makeCard('image', cur, { x: 80, y: 520, w: 260, src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', heading: 'Moodboard' }); save(); render(); const h = document.querySelector(`.card[data-id="${m.id}"] .nhead`); return h.value === 'Moodboard' && getComputedStyle(h).display !== 'none'; }));
@@ -110,7 +110,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   });
   await check('＋ → Note adds a joined note to the right; ＋ → Video adds a video link', async () => {
     const r = await p.evaluate(async () => { const n0 = Object.keys(S.conns).length; insertFrom(__w, 'note'); const nid = selected;
-      window.ask = async () => 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'; insertFrom(__w, 'video'); await new Promise(r => setTimeout(r, 200)); const vid = selected;
+      window.askUrl = async () => 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'; insertFrom(__w, 'video'); await new Promise(r => setTimeout(r, 200)); const vid = selected;
       return { joined: Object.keys(S.conns).length === n0 + 2, below: S.cards[nid].x > S.cards[__w].x + S.cards[__w].w, video: S.cards[vid].type === 'link' && /youtube/.test(S.cards[vid].url) }; });
     await sleep(300); await shot('insert-added.png');
     if (!(r.joined && r.below && r.video)) throw new Error(JSON.stringify(r)); return true;
