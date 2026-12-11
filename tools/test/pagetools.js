@@ -26,8 +26,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
       tips: kids.filter(k => k.dataset.tool).map(k => k.getAttribute('aria-label')) }; });
     if (r.order !== 'select text heading picture table shape line divider embed pen sticky columns background | trash') throw new Error(r.order);
     if (!r.tips.every(t => /\(([A-Z]|Del)\)$/.test(t) || / — /.test(t))) throw new Error(r.tips.join(' / ')); return true; });
-  await check('Shape, Line and Pen stay visible but off until free layout, and say so', async () => {
-    const r = await ev(() => ['shape', 'line', 'pen'].map(t => { const b = document.querySelector(`.pgrail [data-tool=${t}]`); return [b.getAttribute('aria-disabled'), /free layout/.test(b.getAttribute('aria-label')), getComputedStyle(b).display !== 'none']; }));
+  await check('Shape, Line and Pen stay visible but off on a page, and say why', async () => {
+    const r = await ev(() => ['shape', 'line', 'pen'].map(t => { const b = document.querySelector(`.pgrail [data-tool=${t}]`); return [b.getAttribute('aria-disabled'), /free placement/.test(b.getAttribute('aria-label')), getComputedStyle(b).display !== 'none']; }));
     const n0 = await types(); await ev(() => document.querySelector('.pgrail [data-tool=shape]').click()); await sleep(100);
     return r.every(x => x[0] === 'true' && x[1] && x[2]) && (await types()) === n0; });
   await check('Text (T button) adds a text block after the one you are in and puts the cursor in it', async () => {

@@ -23,7 +23,7 @@ const PAGE_BGS = [['', 'None (follows the theme)'], ['#FFFFFF', 'White'], ['#F7F
   ['#14110F', 'Ink'], ['#1F3B36', 'Pine'], ['#23314F', 'Navy']];
 const PG_TURN = [['p', 'Text'], ['h1', 'Heading 1'], ['h2', 'Heading 2'], ['h3', 'Heading 3'], ['list', 'Bulleted list'], ['olist', 'Numbered list'], ['todo', 'To-do list'], ['quote', 'Quote'], ['callout', 'Callout'], ['sticky', 'Sticky note']];
 const PG_ALIGNABLE = ['h1', 'h2', 'h3', 'p', 'quote', 'callout', 'sticky'];
-const PG_FREE = 'comes with free layout, the next Page step';
+const PG_FREE = 'aren’t on pages: a page is one column of blocks. Use a Board or a slide for free placement';
 
 /* ---------- helpers ---------- */
 const pgCur = () => (PG.doc && PG.focusId && PG.doc.blocks.find(b => b.id === PG.focusId)) || null;
@@ -71,11 +71,11 @@ function pgRail() {
     btn('heading', 'Heading — 1, 2 or 3', 'H', (e, b) => pgHeadingMenu(b), { popup: true }),
     btn('picture', 'Picture', 'I', () => pgInsert('image')),
     btn('table', 'Table', 'G', () => pgInsert('table')),
-    btn('shape', 'Shape', 'S', null, { off: 'shapes ' + PG_FREE }),
-    btn('line', 'Line', 'L', null, { off: 'free lines ' + PG_FREE + ' (a Divider draws a line across the page now)' }),
+    btn('shape', 'Shape', 'S', null, { off: 'free shapes ' + PG_FREE }),
+    btn('line', 'Line', 'L', null, { off: 'free lines ' + PG_FREE + ' (a Divider draws a line across the page)' }),
     btn('divider', 'Divider — a line across the page', 'D', () => pgInsert('divider')),
     btn('embed', 'Embed — a link, a 3D model link (Speckle), or part of an outline, map or card', 'E', (e, b) => pgEmbedMenu(b), { popup: true }),
-    btn('pen', 'Pen', 'P', null, { off: 'drawing ' + PG_FREE }),
+    btn('pen', 'Pen', 'P', null, { off: 'drawings ' + PG_FREE }),
     btn('sticky', 'Sticky note', 'N', () => pgInsert('sticky')),
     btn('columns', 'Columns — text side by side', 'K', () => pgInsert('columns')),
     btn('background', 'Page background and width', 'B', (e, b) => pgBgMenu(b), { popup: true }),

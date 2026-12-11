@@ -170,7 +170,7 @@ function drawDeck() {
   wrap.append(head, deckRail());
   if (!deck.slides.length) {
     wrap.append(deckStrip());
-    wrap.append(h('div', { class: 'tvempty' }, h('b', {}, 'No slides yet'), h('p', {}, 'Add a slide, then put text and pictures on it. Cards from your boards arrive with Send to Slides (next step).'),
+    wrap.append(h('div', { class: 'tvempty' }, h('b', {}, 'No slides yet'), h('p', {}, 'Add a slide, then put text, pictures and shapes on it. To bring cards from a board, select them there and use Send to Slides.'),
       h('button', { class: 'btn pri', type: 'button', style: 'margin-top:16px', onclick: () => addSlide() }, '＋ New slide')));
     return;
   }

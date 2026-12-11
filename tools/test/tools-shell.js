@@ -41,7 +41,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await tab('outline'); const empty = await p.evaluate(() => !!$('#toolView .tvempty') && $('#toolView .tvtitle').textContent === 'Outlines');
     await p.click('#toolView .tvnew'); await sleep(300); await p.keyboard.type('Week plan'); await sleep(700);
     await tab('page'); const pg = await p.evaluate(() => $('#toolView .tvtitle').textContent === 'Pages' && !!$('#toolView .tvempty'));
-    await tab('slides'); const sl = await p.evaluate(() => /Make a deck|still on that board/.test($('#toolView .tvempty').textContent));
+    await tab('slides'); const sl = await p.evaluate(() => /Make one here|on that board/.test($('#toolView .tvempty').textContent));
     await shot('tool-slides-empty.png');
     const counts = await p.evaluate(async () => [(await store.v2.toolDocs('maps')).length, (await store.v2.toolDocs('outlines')).length, (await store.v2.toolDocs('pages')).length]);
     if (!(empty && pg && sl && counts.join() === '1,1,0')) throw new Error(JSON.stringify({ empty, pg, sl, counts })); return true; });
@@ -65,6 +65,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const r = await p.evaluate(() => { const s = $('#viewSwitch').getBoundingClientRect(); return { fits: s.left >= -1 && s.right <= innerWidth + 1, cols: getComputedStyle($('#toolView .tvgrid')).gridTemplateColumns.split(' ').length }; });
     await p.setViewport({ width: 1300, height: 820 }); await tab('board');
     if (!(r.fits && r.cols === 1)) throw new Error(JSON.stringify(r)); return true; });
+  await check('Empty hubs explain themselves (no "later step" / "next step") and their own ＋ New button makes one', async () => {
+    const out = [];
+    for (const [t, st] of [['map', 'maps'], ['outline', 'outlines'], ['page', 'pages'], ['slides', 'decks']]) {
+      await p.evaluate(async st => { for (const d of await store.tools.toolDocs(st)) await store.tools.deleteToolDoc(st, d.id, { forever: true }); }, st);
+      await tab(t); await new Promise(r => setTimeout(r, 400));
+      const r = await p.evaluate(() => { const e = $('#toolView .tvempty'); return e && { text: e.innerText, btn: !!e.querySelector('.tvemptynew') }; });
+      if (!r || /later step|next step|arrives/i.test(r.text) || !r.btn || r.text.length < 60) throw new Error(t + ': ' + JSON.stringify(r));
+      await p.click('#toolView .tvemptynew'); await new Promise(r => setTimeout(r, 600));
+      const opened = await p.evaluate(() => !!$('#toolView .tvback')); const n = await p.evaluate(st => store.tools.toolDocs(st).then(d => d.length), st);
+      if (!opened || n !== 1) throw new Error(t + ' new: ' + JSON.stringify({ opened, n }));
+      out.push(t);
+    }
+    await tab('board'); return out.length === 4; });
   await b.close();
   results.forEach(([ok, n, w]) => console.log((ok ? 'PASS  ' : 'FAIL  ') + n + (w && !ok ? '  →  ' + w : '')));
   const f = results.filter(r => !r[0]).length; console.log(`\n${results.length - f} passed, ${f} failed.`); process.exit(f ? 1 : 0);

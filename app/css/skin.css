@@ -1076,3 +1076,4 @@ body.co-live .co-status{top:108px}
 html:root body .card:is(.link,.image):not(.wanthead) .nhead:placeholder-shown:not(:focus){display:none}
 html:root body .card:is(.link,.image):not(.wantsub) .nsub:placeholder-shown:not(:focus){display:none}
 .askerr{margin:8px 0 0}
+.tvempty .tvemptynew{margin-top:16px}

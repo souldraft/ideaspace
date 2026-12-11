@@ -13,6 +13,13 @@ const TOOL_INFO = {
   slides: { store: 'decks', plural: 'Slides', one: 'deck', blurb: 'Decks made from your boards, maps, outlines and pages.', step: '2.4',
     fresh: () => ({ size: '16:9', frozen: false, slides: [{ id: uid(), title: '', items: [] }] }), count: d => plural((d.slides || []).length, 'slide') },
 };
+/** What each hub says when it has nothing in it yet. */
+const TOOL_EMPTY = {
+  map: ['No maps yet', 'A map starts from one central idea. Add ideas around it with Tab and Enter, drag them where you like, and pick Right, Down or Radial to arrange them.'],
+  outline: ['No outlines yet', 'An outline is a list of lines you can indent: a draft, a schedule, a to-do list or notes. Tab indents, Shift+Tab brings a line back.'],
+  page: ['No pages yet', 'A page is a document: headings, text, lists, pictures and tables in one column. Start blank or from a template like Portfolio or Presentation.'],
+  slides: ['No decks yet', 'A deck is a set of slides. Make one here, or select cards on a board and use Send to Slides to turn them into a slide.'],
+};
 let tool = 'board', toolDocOpen = null;
 const toolStore = () => (typeof store !== 'undefined' && store.tools && typeof store.tools.toolDocs === 'function') ? store.tools : null;
 
@@ -60,9 +67,9 @@ async function renderTool() {
     h('div', {}, h('h1', { class: 'tvtitle' }, info.plural), h('p', { class: 'tvblurb' }, info.blurb)),
     h('button', { class: 'btn pri tvnew', type: 'button', onclick: () => newToolDoc() }, '＋ New ' + info.one)));
   if (!docs.length) {
-    wrap.append(h('div', { class: 'tvempty' }, h('b', {}, `No ${info.plural.toLowerCase()} yet`),
-      tool === 'slides' ? h('p', {}, SLIDES_TOOL ? 'Make a deck, or use Send to Slides on a board (next step). Slides you made on boards appear here as decks.' : 'Slides you made on a board are still on that board here — open them from Board → ⋯ → Slides panel.')
-        : h('p', {}, `Make your first ${info.one}. Its editor arrives in a later step; what you make now is kept and will open there.`)));
+    const E = TOOL_EMPTY[tool];
+    wrap.append(h('div', { class: 'tvempty' }, h('b', {}, E[0]), h('p', {}, tool === 'slides' && !SLIDES_TOOL ? 'Slides you made on a board are on that board: open them from Board → ⋯ → Slides.' : E[1]),
+      h('button', { class: 'btn pri tvemptynew', type: 'button', onclick: () => newToolDoc() }, '＋ New ' + info.one)));
   } else {
     wrap.append(h('div', { class: 'tvgrid', role: 'list' }, ...docs.map(d => h('div', { class: 'tvcard', role: 'listitem' },
       h('button', { class: 'tvopen', type: 'button', onclick: () => { toolDocOpen = d.id; renderTool(); } },
@@ -84,8 +91,8 @@ function renderToolDoc(wrap, info, d) {
     h('button', { class: 'tvback', type: 'button', onclick: () => { toolDocOpen = null; renderTool(); } }, '← All ' + info.plural.toLowerCase()),
     title,
     h('p', { class: 'tvblurb' }, info.count(d) + ' · edited ' + fmtWhen(d.updatedAt)),
-    h('div', { class: 'tvsoon' }, h('b', {}, `The ${info.plural === 'Slides' ? 'Slides' : info.one[0].toUpperCase() + info.one.slice(1)} editor arrives in step ${info.step}.`),
-      h('p', {}, `This ${info.one} is saved on this device and will open there.`)),
+    h('div', { class: 'tvsoon' }, h('b', {}, `This ${info.one} can’t be opened here`),
+      h('p', {}, `It is saved on this device. Open Ideaspace in a browser that allows its storage (Chrome, Edge or Firefox) to edit it.`)),
     h('div', { class: 'tvactions' }, h('button', { class: 'btn', type: 'button', onclick: () => trashToolDoc(d) }, il('trash', 'Move to Trash'))));
   title.focus();
 }

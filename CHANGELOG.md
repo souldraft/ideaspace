@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Fixed: **Map, Outline, Page and Slides** no longer say an editor “arrives in a later step” or mention a “next step”: an empty hub says what the tool is for and has its own **＋ New** button; Page's Shape, Line and Pen say why they're off on a page.
 - Fixed: **New Page** — Enter in the title goes to the body and starts a text block. **New Outline** opens with the title ready to type. **Empty things aren't kept:** a map, outline, page or deck you leave with no title and nothing in it, and a note you just added and leave empty, are removed (anything with a title or any content stays). “← All maps” works on the first click while you're typing an idea.
 - Fixed: **the Add link box** is empty every time it opens, accepts only web addresses (http:// or https://; “example.com” gets https:// added) and says clearly what's wrong otherwise, without closing.
 - Fixed: **link cards without a preview** show the site's domain and a readable title made from the address (for example “My first trip to norway”) instead of a grey “Heading” line; the empty heading line on link and picture cards shows only when you add one (＋ → Heading). **↻ Preview** shows “Getting…”, and if no preview is found says so with **Try again**; **Rename** changes the title on the card. The starter link card no longer overlaps the Welcome note.
