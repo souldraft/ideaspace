@@ -1,11 +1,20 @@
 // Ideaspace — page view, find, commands, tags, arrange, minimap, style, themes, history, sharing. Loaded as a classic script, in order, by index.html (all files share one global scope).
 /* ======================= 2.9.0: page view, find, commands, tags, arrange, minimap, style, themes, history, sharing ======================= */
-function goToRect(r, pad = 120, maxZoom = 1.2) {
-  if (!r) return; const w = $('#wrap');
-  zoom = Math.min(maxZoom, Math.max(0.2, Math.min(w.clientWidth / (r.w + pad * 2), (w.clientHeight - 40) / (r.h + pad * 2))));
-  sizeCanvas();
-  w.scrollLeft = Math.max(0, (r.x + r.w / 2) * zoom - w.clientWidth / 2); w.scrollTop = Math.max(0, (r.y + r.h / 2) * zoom - w.clientHeight / 2);
+/*
+ * Brings a part of the board into view WITHOUT changing the zoom (zoom only changes when you zoom: wheel, pinch,
+ * + / −, Fit). Centred when it fits at this zoom, otherwise its top-left corner is shown.
+ */
+function showRect(r, margin = 40) {
+  if (!r) return; const w = $('#wrap'); sizeCanvas();
+  const vw = w.clientWidth, vh = w.clientHeight;
+  const left = r.w * zoom + margin * 2 <= vw ? (r.x + r.w / 2) * zoom - vw / 2 : r.x * zoom - margin;
+  const top = r.h * zoom + margin * 2 <= vh ? (r.y + r.h / 2) * zoom - vh / 2 : r.y * zoom - margin;
+  w.scrollLeft = Math.max(0, Math.round(left)); w.scrollTop = Math.max(0, Math.round(top));
 }
+const goToRect = r => showRect(r); // older name: card links, search hits and Arrange now only pan
+// the rectangle around some cards (on the open board), or null
+function rectOfIds(ids) { const rs = ids.map(rectOf).filter(Boolean); if (!rs.length) return null; const x = Math.min(...rs.map(r => r.x)), y = Math.min(...rs.map(r => r.y)); return { x, y, w: Math.max(...rs.map(r => r.x + r.w)) - x, h: Math.max(...rs.map(r => r.y + r.h)) - y }; }
+const showContent = () => showRect(contentBounds());
 const cardText = c => [c.heading, c.sub, c.title, c.text, c.url, c.desc, ...(c.items || []).map(i => i.t)].filter(Boolean).join(' ');
 
 /* --- Theme and canvas background --- */
@@ -261,7 +270,7 @@ function openFind() {
 /* --- Command palette (Ctrl+K) --- */
 function openPalette() {
   if ($('#palette')) return;
-  const tool = t => () => { const p = viewCenter(); addCard(t, p.x, p.y); };
+  const tool = t => () => { const p = viewCenter(); addCard(t, p.x, p.y, {}, { centre: true }); };
   const cmds = [
     ['📝', 'New note', tool('note'), 'N'], ['☑️', 'New to-do list', tool('todo')], ['🔗', 'New link', tool('link')], ['🗂', 'New board', tool('board')], ['🖼️', 'Add an image', tool('image')],
     ['🏠', 'Start screen', () => openStart()], ['🗂', 'New board… (choose where to save it)', () => newBoardDialog()], ['📂', 'Open file… (.ideaspace.json)', () => openBoardFile()], ['💾', 'Save this board to a file…', () => saveBoardAs()], ['⬇️', 'Download this board (.ideaspace.json)', () => downloadBoardFile()],
@@ -539,7 +548,7 @@ async function receiveShare(code) {
       d.cards.forEach(c => map[c.id] = uid());
       d.cards.forEach(c => { const n = Object.assign({}, c, { id: map[c.id], board: map[c.board] || b.id, created: Date.now() }); S.cards[n.id] = n; maxZ = Math.max(maxZ, n.z || 0); });
       (d.conns || []).forEach(k => { if (map[k.from] && map[k.to]) { const id = uid(); S.conns[id] = Object.assign({}, k, { id, from: map[k.from], to: map[k.to] }); } });
-      save(); close(); openBoard(b.id); setTimeout(() => { zoomFit(); toast(`“${d.title}” added to your Ideaspace`); }, 120);
+      save(); close(); openBoard(b.id); setTimeout(() => { showContent(); toast(`“${d.title}” added to your Ideaspace`); }, 120);
     };
     const close = modal('📨 A board was shared with you', h('p', {}, `“${d.title || 'Shared board'}” — ${plural(d.cards.length, 'card')}. Add a copy to your Ideaspace? It stays on this device.`),
       [h('button', { class: 'btn', onclick: () => close() }, 'No thanks'), h('button', { class: 'btn pri', onclick: add }, 'Add to my Ideaspace')]);

@@ -95,7 +95,7 @@ function startStroke(e) {
 }
 
 /* --- mind maps: drag the ⊕ handle, Tab / Enter to grow ideas --- */
-function focusCard(id) { const el = ensureCardEl(id); const f = el && el.querySelector('textarea:not(.nhead):not(.nsub), .ftitle input, input.tt, input.bt'); if (f) { f.focus(); if (f.select && !f.value) f.select(); } }
+function focusCard(id) { const el = ensureCardEl(id); const f = el && el.querySelector('textarea:not(.nhead):not(.nsub), .ftitle input, input.tt, input.bt'); if (f) { f.focus({ preventScroll: true }); if (f.select && !f.value) f.select(); } }
 function makeNodeLike(pid, x, y) {
   const p = S.cards[pid]; x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
   if (p.type === 'shape') return makeCard('shape', cur, { kind: p.kind === 'text' ? 'rect' : p.kind, x, y, w: Math.min(p.w, 220), h: p.kind === 'text' ? 70 : Math.min(p.h, 90), stroke: p.stroke, fill: p.fill, sketch: p.sketch, fs: Math.max(14, Math.min(p.fs || 16, 20) - 2), text: '' });
@@ -206,7 +206,7 @@ function renderSlides() {
   let dragId = null;
   frames.forEach((f, i) => {
     const item = h('div', { class: 'sitem' + (selected === f.id ? ' on' : ''), draggable: true, dataset: { id: f.id }, title: 'Click to go to this slide · drag to reorder',
-      onclick: e => { if (!e.target.closest('button')) goToFrame(f); } },
+      onclick: e => { if (!e.target.closest('button')) goToFrame(f, { fit: true }); } },
       h('div', { class: 'sno' }, i + 1),
       h('div', { class: 'sbody' }, slideThumb(f, 150, src), h('div', { class: 'sttl' }, f.title || 'Slide ' + (i + 1)),
         h('div', { class: 'sact' },
@@ -248,11 +248,12 @@ function slideNotesBox(frames) {
     ...SLIDE_FX.map(([v, t]) => h('option', { value: v, selected: (f.fx || '') === v }, t)));
   return h('div', { class: 'snotes' }, h('label', {}, `Speaker notes · slide ${n}`), ta, h('label', {}, 'Transition into this slide'), sel);
 }
-function goToFrame(f) {
+// Shows a slide. Only when you pick a slide yourself (fit: true, from the slide list) and it doesn't fit the view
+// does the zoom go down to fit it; it never zooms in. Making, copying or lining up slides only pans.
+function goToFrame(f, { fit = false } = {}) {
   const w = $('#wrap');
-  zoom = Math.min(1.5, Math.max(0.2, Math.min(w.clientWidth / (f.w + 160), (w.clientHeight - 40) / (f.h + 160))));
-  sizeCanvas();
-  w.scrollLeft = Math.max(0, (f.x + f.w / 2) * zoom - w.clientWidth / 2); w.scrollTop = Math.max(0, (f.y + f.h / 2) * zoom - w.clientHeight / 2);
+  if (fit && (f.w * zoom > w.clientWidth - 80 || f.h * zoom > w.clientHeight - 80)) setZoom(Math.max(0.2, Math.min(w.clientWidth / (f.w + 160), (w.clientHeight - 40) / (f.h + 160))));
+  showRect(f);
   select(f.id); refreshSlides();
 }
 function newSlide() {
@@ -292,7 +293,7 @@ function tidySlides() {
   const loose = children(cur).filter(k => k.type !== 'frame' && !onSlide.has(k.id));
   const lx = Math.min(...loose.map(k => k.x)), ly = Math.min(...loose.map(k => k.y));
   if (loose.length) loose.forEach(k => { k.x += x0 - lx; k.y += bottom - ly; });
-  save(); render(); zoomFit();
+  save(); render(); showRect(rectOfIds(framesOf(cur).map(f => f.id)));
   toast('Slides lined up in order', 'Undo', () => undo());
 }
 function duplicateSlide(f) {

@@ -325,7 +325,7 @@ function headFields(c, body) {
   };
   const hd = field('nhead', key, 'Heading', 'Heading'), sb = field('nsub', 'sub', 'Sub-heading', 'Sub-heading');
   [hd, sb].forEach(t => t.addEventListener('focus', () => grow(t)));
-  const to = (t, end) => { t.focus(); const n = end ? t.value.length : 0; t.setSelectionRange(n, n); };
+  const to = (t, end) => { t.focus({ preventScroll: true }); const n = end ? t.value.length : 0; t.setSelectionRange(n, n); };
   const subShown = () => !!(c.sub || (c[key] || '').trim());
   const atEnd = t => t.selectionStart === t.value.length && t.selectionEnd === t.value.length;
   const atStart = t => t.selectionStart === 0 && t.selectionEnd === 0;
@@ -471,7 +471,7 @@ function insertFrom(id, kind) {
     select(id); const el = canvas().querySelector(`.card[data-id="${id}"]`); if (!el) return;
     const t = el.querySelector(kind === 'sub' ? '.nsub' : '.nhead');
     if (kind === 'sub' && !(c.sub || (c[c.type === 'note' ? 'title' : 'heading'] || '').trim())) el.classList.add('wantsub');
-    if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+    if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); }
     return;
   }
   if (kind === 'paste') return pasteFrom(id);
@@ -584,8 +584,8 @@ function cardEl(c) {
 function rerender(id, focus) {
   const old = canvas().querySelector(`.card[data-id="${id}"]`); if (!old) return;
   const n = cardEl(S.cards[id]); old.replaceWith(n); n.querySelectorAll('textarea').forEach(grow);
-  if (focus === 'add') n.querySelector('.add').focus();
-  else if (typeof focus === 'number') { const r = n.querySelectorAll('.td-item input.plain')[focus]; r && r.focus(); }
+  if (focus === 'add') n.querySelector('.add').focus({ preventScroll: true });
+  else if (typeof focus === 'number') { const r = n.querySelectorAll('.td-item input.plain')[focus]; r && r.focus({ preventScroll: true }); }
   sizeCanvas();
 }
 
@@ -734,7 +734,7 @@ function groupSelection() { // Dynamo-style group: a named, coloured box; everyt
   const n = children(cur).filter(c => c.kind === 'group').length;
   const g = makeCard('frame', cur, { kind: 'group', title: 'Phase ' + (n + 1), color: GROUP_COLORS[n % GROUP_COLORS.length], x: Math.max(0, Math.round(x1 - 30)), y: Math.max(0, Math.round(y1 - 62)), w: Math.round(x2 - x1 + 60), h: Math.round(y2 - y1 + 92) });
   msel = new Set(); save(); render(); select(g.id);
-  setTimeout(() => { const i = canvas().querySelector(`.card[data-id="${g.id}"] .ftitle input`); if (i) { i.focus(); i.select(); } }, 60);
+  setTimeout(() => { const i = canvas().querySelector(`.card[data-id="${g.id}"] .ftitle input`); if (i) { i.focus({ preventScroll: true }); i.select(); } }, 60);
   toast('Grouped — type a name (Phase 1, Session 1, anything). Drag the title bar to move the whole group.');
 }
 function ungroup(g) { delete S.cards[g.id]; selected = null; save(); render(); toast('Group removed — the cards are still here', 'Undo', () => undo()); }
@@ -802,13 +802,13 @@ function trashCard(id) {
   const c = S.cards[id]; if (c.locked) return toast('Locked — unlock it first to delete.'); c.trashed = Date.now(); selected = null; save(); render();
   toast(`Card deleted — “${label(c).slice(0, 30)}”`, 'Undo', () => { delete c.trashed; save(); render(); }, 8000);
 }
-function addCard(type, x, y, props = {}) {
+function addCard(type, x, y, props = {}, opts = {}) {
   if (SHAPE_KINDS.includes(type)) { props = Object.assign({ kind: type }, props); type = 'shape'; }
-  if (type === 'image' && !props.src) { pendingImagePos = { x, y }; $('#fileIn').click(); return; }
+  if (type === 'image' && !props.src) { pendingImagePos = opts.centre ? null : { x, y }; $('#fileIn').click(); return; }
   if (type === 'link' && !props.url) {
     ask('Add a link', 'Paste a web address (https://…)').then(u => {
       if (!u) return; if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
-      addCard('link', x, y, { url: u, title: hostOf(u) });
+      addCard('link', x, y, { url: u, title: hostOf(u) }, opts);
     });
     return;
   }
@@ -816,9 +816,15 @@ function addCard(type, x, y, props = {}) {
   save(); selected = c.id; render();
   if (type === 'link' && !c.img) fillPreview(c);
   if (type === 'board' && FS_OK && isRoot(cur) && cur !== 'unsorted') setTimeout(() => toast('New board added (kept ' + (store.desktop ? 'in the app' : 'in this browser') + ').', 'Save it to a file…', () => saveBoardAs(c.id)), 50);
-  const el = canvas().querySelector(`.card[data-id="${c.id}"]`);
+  let el = canvas().querySelector(`.card[data-id="${c.id}"]`);
+  if (opts.centre && el) { // from the rail, a key or a command: exactly in the middle of the view, never on top of another new card
+    const w = $('#wrap'), cx = (w.scrollLeft + w.clientWidth / 2) / zoom, cy = (w.scrollTop + w.clientHeight / 2) / zoom;
+    let nx = Math.max(0, Math.round(cx - el.offsetWidth / 2)), ny = Math.max(0, Math.round(cy - el.offsetHeight / 2)), g = 0;
+    while (g++ < 20 && children(cur).some(k => k.id !== c.id && Math.abs((k.x || 0) - nx) < 12 && Math.abs((k.y || 0) - ny) < 12)) { nx += 24; ny += 24; }
+    c.x = nx; c.y = ny; el.style.left = nx + 'px'; el.style.top = ny + 'px'; save(); sizeCanvas(); queueOverlays();
+  }
   const f = el && el.querySelector(type === 'todo' ? 'input.tt' : type === 'board' ? 'input.bt' : type === 'note' || type === 'shape' ? 'textarea' : type === 'frame' ? '.ftitle input' : null);
-  f && f.focus();
+  f && f.focus({ preventScroll: true }); // a text cursor, and the board doesn't move
 }
 /* Link previews (picture, title, description). The 📌 button reads them from the page itself. For links you add
    by hand, the Windows app fetches them itself; otherwise Ideaspace asks microlink.io (a browser alone isn't
@@ -898,7 +904,7 @@ function openViewer(url, title) {
 }
 function viewerKey(e) { if (e.key === 'Escape' && $('#viewer')) { e.stopPropagation(); closeViewer(); } }
 function closeViewer() { const v = $('#viewer'); if (v) v.remove(); document.removeEventListener('keydown', viewerKey, true); }
-function viewCenter() { const w = $('#wrap'); return { x: (w.scrollLeft + w.clientWidth / 2) / zoom - 140 + (Math.random() * 60 - 30), y: (w.scrollTop + w.clientHeight / 2) / zoom - 80 + (Math.random() * 60 - 30) }; }
+function viewCenter() { const w = $('#wrap'); return { x: (w.scrollLeft + w.clientWidth / 2) / zoom - 140, y: (w.scrollTop + w.clientHeight / 2) / zoom - 80 }; } // where a ~280×160 card is centred
 let pendingImagePos = null, pendingImageFrom = null;
 async function addImages(files, pos) {
   let { x, y } = pos || viewCenter();
@@ -1005,7 +1011,7 @@ function onCanvasPointerDown(e) {
       else if (target && target !== c.board) moveCard(id, target);
       else { save(); sizeCanvas(); }
     } else if (c.type === 'board' && e.target.closest('.tile')) openBoard(id);
-    else { select(id); if (editable) { e.target.focus(); } }
+    else { select(id); if (editable) { e.target.focus({ preventScroll: true }); } }
   };
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
 }

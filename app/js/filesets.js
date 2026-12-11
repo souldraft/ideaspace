@@ -207,6 +207,7 @@ function askOpenWhere(data, name, done) {
 }
 async function placeOpened(data, where, space, name, link) {
   closeStart(); checkpoint();
+  const had = new Set(Object.keys(S.cards));
   let go, linked = false;
   if (!data.set) {
     const id = addBoardFromData(data, where === 'new' ? addSpaceNamed(data.title) : space); save(); go = id;
@@ -222,7 +223,7 @@ async function placeOpened(data, where, space, name, link) {
   }
   openBoard(go); renderFileChip();
   const skipped = data.skipped ? ` (${data.skipped} damaged card${data.skipped === 1 ? ' was' : 's were'} skipped)` : '';
-  setTimeout(() => { zoomFit(); toast(linked ? `Opened ${name}${skipped}. Changes save to the file.`
+  setTimeout(() => { showRect(rectOfIds(children(cur).filter(c => !had.has(c.id)).map(c => c.id)) || contentBounds()); toast(linked ? `Opened ${name}${skipped}. Changes save to the file.`
     : link ? `Added a copy of ${name}${skipped}. To keep saving to a file, use Save to a file.`
     : `Added a copy of ${name}${skipped}. This browser can’t save back to files — use Save to a file to download a copy.`); }, 120);
 }

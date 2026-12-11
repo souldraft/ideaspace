@@ -115,14 +115,14 @@ function useMyTemplate(t) {
   t.cards.forEach(c => { const n = JSON.parse(JSON.stringify(c)); n.id = map[c.id]; n.board = map[c.board] || b.id; n.created = now; S.cards[n.id] = n; maxZ = Math.max(maxZ, n.z || 0); });
   t.conns.forEach(k => { const id = uid(); S.conns[id] = Object.assign(JSON.parse(JSON.stringify(k)), { id, from: map[k.from], to: map[k.to] }); });
   save(); openBoard(b.id);
-  setTimeout(() => { zoomFit(); toast(`“${t.title}” is ready — a fresh copy you can change freely.`); }, 80);
+  setTimeout(() => { showContent(); toast(`“${t.title}” is ready — a fresh copy you can change freely.`); }, 80);
 }
 function useTemplate(t) {
   if (cur === 'unsorted') { openBoard(curSpace); return setTimeout(() => useTemplate(t), 50); }
   const b = makeCard('board', cur, Object.assign({ title: t.title, icon: t.boardIcon, color: t.color }, freeSpot(cur)));
   t.build(builder(b.id));
   save(); openBoard(b.id);
-  setTimeout(() => { zoomFit(); toast(`“${t.title}” is ready. It’s a new board, so you can rename it.`); }, 80);
+  setTimeout(() => { showContent(); toast(`“${t.title}” is ready. It’s a new board, so you can rename it.`); }, 80);
 }
 
 /* --- growth: how much you have built --- */

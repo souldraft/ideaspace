@@ -1,5 +1,6 @@
-// Polish pass, group B: the style popover opens only from the palette button and closes on Esc / another selection;
+// Polish pass, groups B and C. B: the style popover opens only from the palette button and closes on Esc / another selection;
 // a minimal text bar while typing; Layers and Actions icons have words and labels; spellcheck is off unless switched on.
+// C: the view never zooms or jumps by itself; a new card appears in the middle of the view, selected, ready to type.
 // Usage: node test/polish.js [appUrl] [shotDir]
 const path = require('path'), fs = require('fs'), puppeteer = require('puppeteer-core');
 const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.argv[3];
@@ -72,6 +73,49 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await check('Command palette: "Style the selected card" opens the popover', async () => {
     await ev(id => select(id), todo); await sleep(100);
     return ev(() => { openStyle(selected); const ok = !!$('#stylePanel'); closeStyle(); return ok; });
+  });
+  // ---- group C: the view never moves or zooms by itself; new cards appear in the middle of the view ----
+  const view = () => ev(() => [zoom, $('#wrap').scrollLeft, $('#wrap').scrollTop].join());
+  for (const z of [0.84, 1.43]) await check(`At ${Math.round(z * 100)} %: a new note from the rail is in the middle of the view, selected, with a text cursor; nothing moves`, async () => {
+    await ev(z => { select(null); setZoom(z); const w = $('#wrap'); w.scrollLeft = 120; w.scrollTop = 60; }, z); await sleep(200);
+    const v0 = await view(); await p.click('#tools .tool[data-tool=note]'); await sleep(400);
+    const r = await ev(() => { const el = document.querySelector('.card.sel'), a = el.getBoundingClientRect(), w = $('#wrap').getBoundingClientRect();
+      return [Math.round(a.x + a.width / 2 - (w.x + w.width / 2)), Math.round(a.y + a.height / 2 - (w.y + w.height / 2)), document.activeElement.tagName, el.contains(document.activeElement), !!selected]; });
+    const v1 = await view(); if (z === 0.84) await shot('polish-new-note.png');
+    if (!(Math.abs(r[0]) <= 2 && Math.abs(r[1]) <= 2 && r[2] === 'TEXTAREA' && r[3] && r[4] && v0 === v1)) throw new Error(JSON.stringify({ r, v0, v1 })); return true;
+  });
+  await check('A second new note is not placed exactly on top of the first', async () => {
+    await p.keyboard.press('Escape'); await ev(() => select(null));
+    const a = await ev(() => { const c = S.cards[Object.keys(S.cards).pop()]; return [c.x, c.y]; });
+    await p.click('#tools .tool[data-tool=note]'); await sleep(300);
+    const b2 = await ev(() => [S.cards[selected].x, S.cards[selected].y]);
+    return b2[0] - a[0] === 24 && b2[1] - a[1] === 24;
+  });
+  await check('Making, copying and lining up slides never change the zoom', async () => {
+    await p.keyboard.press('Escape'); await ev(() => { select(null); setZoom(0.84); }); await sleep(100);
+    await ev(() => { newSlide(); [0, 1].forEach(i => makeCard('frame', cur, { kind: 'slide', x: 1400 + i * 1100, y: 80, w: 960, h: 540 })); save(); render(); goToFrame(framesOf(cur)[1]); }); await sleep(200); const z1 = await ev(() => zoom);
+    await ev(() => duplicateSlide(framesOf(cur)[0])); await sleep(200); const z2 = await ev(() => zoom);
+    await ev(() => tidySlides()); await sleep(200); const z3 = await ev(() => zoom);
+    return z1 === 0.84 && z2 === 0.84 && z3 === 0.84;
+  });
+  await check('Going to a search hit or a card link pans only; the zoom stays', async () => {
+    await ev(() => { setZoom(1.43); goToRect(rectOf(Object.values(S.cards).find(c => c.type === 'todo' && c.board === cur).id), 260, 1); }); await sleep(150);
+    return ev(() => zoom === 1.43);
+  });
+  await check('Picking a slide in the list zooms out only when the slide does not fit; never in', async () => {
+    const f = await ev(() => framesOf(cur)[0].id);
+    await ev(id => { setZoom(0.5); goToFrame(S.cards[id], { fit: true }); }, f); await sleep(100); const a = await ev(() => zoom);
+    await ev(id => { setZoom(2); goToFrame(S.cards[id], { fit: true }); }, f); await sleep(100); const b2 = await ev(() => zoom);
+    return a === 0.5 && b2 < 2 && b2 >= 0.2;
+  });
+  await check('Clicking into a card\u2019s text that is partly off screen does not scroll the board', async () => {
+    await ev(() => setZoom(1)); await sleep(100);
+    const nid = await ev(() => { const c = Object.values(S.cards).find(k => k.type === 'note' && k.board === cur && !k.trashed); const el = document.querySelector(`.card[data-id="${c.id}"]`), w = $('#wrap');
+      w.scrollTop = Math.max(0, el.offsetTop + el.offsetHeight - 60); return c.id; }); await sleep(150);
+    const v0 = await view();
+    const pt = await ev(id => { const t = document.querySelector(`.card[data-id="${id}"] textarea:not(.nhead):not(.nsub)`) || document.querySelector(`.card[data-id="${id}"] textarea`); const r = t.getBoundingClientRect(), w = $('#wrap').getBoundingClientRect(); return { x: r.x + 20, y: Math.max(w.y + 4, r.bottom - 10) }; }, nid);
+    await p.mouse.click(pt.x, pt.y); await sleep(250);
+    const v1 = await view(); if (v0 !== v1) throw new Error(v0 + ' → ' + v1); return true;
   });
   await b.close();
   results.forEach(([ok, n, w]) => console.log((ok ? 'PASS  ' : 'FAIL  ') + n + (w && !ok ? '  →  ' + w : '')));

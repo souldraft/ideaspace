@@ -374,7 +374,7 @@ function initApp() {
   cv.addEventListener('dblclick', e => { if (e.target === cv || e.target.classList.contains('hint')) { const p = canvasPos(e); addCard('note', p.x - 20, p.y - 20); } });
   // tools: click = add in the middle of the view, drag = drop where you want
   document.querySelectorAll('[data-tool]').forEach(t => {
-    t.addEventListener('click', () => { const p = viewCenter(); addCard(t.dataset.tool, p.x, p.y); });
+    t.addEventListener('click', () => { const p = viewCenter(); addCard(t.dataset.tool, p.x, p.y, {}, { centre: true }); });
     t.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-saveme-tool', t.dataset.tool); e.dataTransfer.effectAllowed = 'copy'; });
   });
   wrap.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
@@ -419,7 +419,7 @@ function initApp() {
     if (e.key === 'Enter' && selected && S.cards[selected]) { e.preventDefault(); return Object.values(S.conns).some(c => c.to === selected) ? addSibling(selected) : focusCard(selected); }
     if (mod || e.altKey) return;
     const keyTool = { n: 'note', r: 'rect', d: 'diamond', o: 'ellipse', t: 'text', f: 'frame' }[k];
-    if (keyTool) { e.preventDefault(); const p = viewCenter(); addCard(keyTool, p.x, p.y); }
+    if (keyTool) { e.preventDefault(); const p = viewCenter(); addCard(keyTool, p.x, p.y, {}, { centre: true }); }
     if (k === 'p') { e.preventDefault(); setMode(mode === 'pen' ? null : 'pen'); }
   });
   $('#fileIn').addEventListener('change', e => { addImages([...e.target.files], pendingImagePos); e.target.value = ''; });
