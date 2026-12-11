@@ -137,7 +137,7 @@ function drawMap() {
   const dirs = doc.kind === 'flow' ? [['right', '→ Right'], ['down', '↓ Down']] : [['right', '→ Right'], ['down', '↓ Down'], ['radial', '◎ Radial']];
   const bar = h('div', { class: 'mpbar' },
     h('span', { class: 'mpkind' }, doc.kind === 'flow' ? 'Flow' : 'Mind map'),
-    h('div', { class: 'seg', role: 'group', 'aria-label': 'Direction' }, ...dirs.map(([d2, t]) => seg(L.dir === d2, t, '', () => mpChange(() => { doc.direction = d2; })))),
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'Direction' }, ...dirs.map(([d2, t]) => seg(L.dir === d2, t, d2 === 'radial' ? 'Radial: the ideas around the centre idea' : '', () => mpChange(() => { doc.direction = d2; for (const x of Object.values(doc.nodes)) { delete x.x; delete x.y; } })))), // choosing a layout arranges every idea in it (Undo brings back where they were)
     h('span', { style: 'flex:1' }),
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Zoom' },
       h('button', { class: 'vbtn', type: 'button', 'aria-label': 'Zoom out', onclick: () => mpZoom(MP.k / 1.2) }, '−'),
