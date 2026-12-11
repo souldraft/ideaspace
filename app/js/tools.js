@@ -117,7 +117,8 @@ function addChild(pid, dir) {
     y = dir === 'b' ? r.y + r.h + 80 : r.y - 80 - hh;
     x = same.length ? Math.max(...same.map(k => k.x + k.w)) + 24 : r.x + r.w / 2 - w / 2;
   }
-  const n = makeNodeLike(pid, x, y);
+  const at = freeNear(cur, x, y, w, hh, null, false); // the next free place on that side, never on top of another card
+  const n = makeNodeLike(pid, at.x, at.y);
   addConn(pid, n.id, connStyleFrom(pid));
   save(); selected = n.id; render(); focusCard(n.id);
 }
@@ -125,7 +126,8 @@ function addSibling(id) {
   const inc = Object.values(S.conns).find(k => k.to === id);
   if (inc && rectOf(inc.from)) return addChild(inc.from);
   const r = rectOf(id); if (!r) return;
-  const n = makeNodeLike(id, r.x, r.y + r.h + 30); save(); selected = n.id; render(); focusCard(n.id);
+  const at = freeNear(cur, r.x, r.y + r.h + 30, r.w, Math.min(r.h, 90), null, false);
+  const n = makeNodeLike(id, at.x, at.y); save(); selected = n.id; render(); focusCard(n.id);
 }
 function connTargetAt(px, py, self) {
   for (const el of document.elementsFromPoint(px, py)) { const card = el.closest && el.closest('.card'); if (card && card.dataset.id !== self && card.dataset.type !== 'frame') return card.dataset.id; }

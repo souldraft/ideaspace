@@ -476,6 +476,7 @@ function insertFrom(id, kind) {
   }
   if (kind === 'paste') return pasteFrom(id);
   const spot = insertSpot(id);
+  if (!spot.inside) Object.assign(spot, freeNear(cur, spot.x, spot.y, { board: 180, link: 300, video: 360, image: 280 }[kind] || 240, 120, null, false)); // never on top of another card
   const done = n => { if (!spot.inside) addConn(id, n.id, connStyleFrom(id)); save(); selected = n.id; render(); focusCard(n.id); };
   if (kind === 'image') { pendingImagePos = { x: spot.x, y: spot.y }; pendingImageFrom = spot.inside ? null : id; $('#fileIn').click(); return; }
   if (kind === 'link' || kind === 'video') {
@@ -802,6 +803,26 @@ function trashCard(id) {
   const c = S.cards[id]; if (c.locked) return toast('Locked — unlock it first to delete.'); c.trashed = Date.now(); selected = null; save(); render();
   toast(`Card deleted — “${label(c).slice(0, 30)}”`, 'Undo', () => { delete c.trashed; save(); render(); }, 8000);
 }
+/** The free spot nearest to (x, y) for a w×h card on this board: never on top of another card (16 px apart).
+ *  Searches outward in rings, so the card stays as close as it can to where you asked. Slide frames and groups only
+ *  avoid each other; cards may sit inside them. */
+function freeNear(board, x, y, w, h, skip, isFrame) {
+  const gap = 16, rs = children(board).filter(k => k.id !== skip && !k.trashed && k.type !== 'draw' && (isFrame ? k.type === 'frame' : k.type !== 'frame'))
+    .map(k => (board === cur && rectOf(k.id)) || { x: k.x || 0, y: k.y || 0, w: k.w || 280, h: k.h || 120 });
+  const free = (px, py) => px >= 0 && py >= 0 && !rs.some(r => px < r.x + r.w + gap && r.x < px + w + gap && py < r.y + r.h + gap && r.y < py + h + gap);
+  x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
+  if (free(x, y)) return { x, y };
+  const step = 24;
+  for (let ring = 1; ring < 120; ring++) {
+    let best = null, bd = Infinity;
+    for (let i = -ring; i <= ring; i++) for (const [dx, dy] of [[i, -ring], [i, ring], [-ring, i], [ring, i]]) {
+      const px = x + dx * step, py = y + dy * step, d = dx * dx + dy * dy;
+      if (d < bd && free(px, py)) { best = { x: px, y: py }; bd = d; }
+    }
+    if (best) return best;
+  }
+  return { x, y };
+}
 function addCard(type, x, y, props = {}, opts = {}) {
   if (SHAPE_KINDS.includes(type)) { props = Object.assign({ kind: type }, props); type = 'shape'; }
   if (type === 'image' && !props.src) { pendingImagePos = opts.centre ? null : { x, y }; $('#fileIn').click(); return; }
@@ -817,11 +838,11 @@ function addCard(type, x, y, props = {}, opts = {}) {
   if (type === 'link' && !c.img) fillPreview(c);
   if (type === 'board' && FS_OK && isRoot(cur) && cur !== 'unsorted') setTimeout(() => toast('New board added (kept ' + (store.desktop ? 'in the app' : 'in this browser') + ').', 'Save it to a file…', () => saveBoardAs(c.id)), 50);
   let el = canvas().querySelector(`.card[data-id="${c.id}"]`);
-  if (opts.centre && el) { // from the rail, a key or a command: exactly in the middle of the view, never on top of another new card
-    const w = $('#wrap'), cx = (w.scrollLeft + w.clientWidth / 2) / zoom, cy = (w.scrollTop + w.clientHeight / 2) / zoom;
-    let nx = Math.max(0, Math.round(cx - el.offsetWidth / 2)), ny = Math.max(0, Math.round(cy - el.offsetHeight / 2)), g = 0;
-    while (g++ < 20 && children(cur).some(k => k.id !== c.id && Math.abs((k.x || 0) - nx) < 12 && Math.abs((k.y || 0) - ny) < 12)) { nx += 24; ny += 24; }
-    c.x = nx; c.y = ny; el.style.left = nx + 'px'; el.style.top = ny + 'px'; save(); sizeCanvas(); queueOverlays();
+  if (el && !opts.exact) { // from the rail, a key or a command: the middle of the view; from a click or the Add menu: that spot.
+    // Either way, the nearest free space: never on top of another card.
+    const w = $('#wrap'), want = opts.centre ? { x: (w.scrollLeft + w.clientWidth / 2) / zoom - el.offsetWidth / 2, y: (w.scrollTop + w.clientHeight / 2) / zoom - el.offsetHeight / 2 } : { x: c.x, y: c.y };
+    const at = freeNear(cur, want.x, want.y, el.offsetWidth, el.offsetHeight, c.id, c.type === 'frame');
+    if (at.x !== c.x || at.y !== c.y) { c.x = at.x; c.y = at.y; el.style.left = at.x + 'px'; el.style.top = at.y + 'px'; save(); sizeCanvas(); queueOverlays(); }
   }
   const f = el && el.querySelector(type === 'todo' ? 'input.tt' : type === 'board' ? 'input.bt' : type === 'note' || type === 'shape' ? 'textarea' : type === 'frame' ? '.ftitle input' : null);
   f && f.focus({ preventScroll: true }); // a text cursor, and the board doesn't move
