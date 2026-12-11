@@ -118,7 +118,7 @@ function addChild(pid, dir) {
     x = same.length ? Math.max(...same.map(k => k.x + k.w)) + 24 : r.x + r.w / 2 - w / 2;
   }
   const at = freeNear(cur, x, y, w, hh, null, false); // the next free place on that side, never on top of another card
-  const n = makeNodeLike(pid, at.x, at.y);
+  const n = makeNodeLike(pid, at.x, at.y); if (noteEmpty(n)) freshNotes.add(n.id);
   addConn(pid, n.id, connStyleFrom(pid));
   save(); selected = n.id; render(); focusCard(n.id);
 }

@@ -61,7 +61,10 @@ function drawPage() {
   wrap.innerHTML = '';
   const title = h('input', { class: 'tvdoctitle pgdoctitle', value: doc.title || '', placeholder: 'Untitled page', maxLength: 200, 'aria-label': 'Page title' });
   title.addEventListener('focus', () => pgPush()); title.addEventListener('input', () => { doc.title = title.value; pgQueue(); });
-  title.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 'ArrowDown') && doc.blocks.length) { e.preventDefault(); pgFocusBlock(0, 'start'); } });
+  title.addEventListener('keydown', e => { // Enter (or ↓) goes to the body: the first block, or a new text block on a blank page
+    if (e.key !== 'Enter' && e.key !== 'ArrowDown') return;
+    if (doc.blocks.length) { e.preventDefault(); return pgFocusBlock(0, 'start'); }
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); pgAddAt(0, 'p'); } });
   wrap.classList.toggle('pgwide', doc.width === 'wide');
   PG.chromeId = PG.focusId;
   wrap.append(pgRail(), h('button', { class: 'tvback', type: 'button', onclick: () => pgLeave() }, '← All pages'), title,

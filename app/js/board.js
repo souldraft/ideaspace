@@ -488,7 +488,7 @@ function insertFrom(id, kind) {
     return;
   }
   const props = { x: Math.round(spot.x), y: Math.round(spot.y) };
-  if (kind === 'note') Object.assign(props, { w: 240, text: '' });
+  if (kind === 'note') Object.assign(props, { w: 240, text: '' }), setTimeout(() => { if (noteEmpty(S.cards[selected])) freshNotes.add(selected); }, 0);
   if (kind === 'todo') Object.assign(props, { w: 240 });
   if (kind === 'board') Object.assign(props, { title: '' });
   done(makeCard(kind, cur, props));
@@ -590,10 +590,22 @@ function rerender(id, focus) {
 }
 
 /* --- selection & toolbar --- */
+/** Notes you just added (and haven't typed in yet). One you leave empty — click away, or pick another card — isn't kept. */
+const freshNotes = new Set();
+const noteEmpty = c => c && c.type === 'note' && !['text', 'title', 'sub'].some(k => String(c[k] || '').trim());
+function dropIfEmptyNote(id) {
+  if (!freshNotes.has(id)) return false;
+  const c = S.cards[id]; if (c && !noteEmpty(c)) { freshNotes.delete(id); return false; }
+  freshNotes.delete(id); if (!c) return false;
+  const a = document.activeElement; if (a && a.closest && a.closest(`.card[data-id="${CSS.escape(id)}"]`)) return false; // still typing in it
+  purge([id]); save(); setTimeout(() => { if (!S.cards[id]) { const el = canvas().querySelector(`.card[data-id="${CSS.escape(id)}"]`); if (el) el.remove(); drawConns(); queueOverlays(); } }, 0);
+  return true;
+}
 function select(id) {
   if (id && selConn) { selConn = null; drawConns(); }
   if (selected === id) return;
-  const prev = selected; selected = id; if (styleFor && styleFor !== id) styleFor = null; // the style popover belongs to one card
+  const prev = selected; selected = id;
+  if (prev && prev !== id && freshNotes.has(prev)) setTimeout(() => { if (selected !== prev) dropIfEmptyNote(prev); }, 0); if (styleFor && styleFor !== id) styleFor = null; // the style popover belongs to one card
   if (id) ensureCardEl(id);
   [prev, id].forEach(x => { if (!x) return; const el = canvas().querySelector(`.card[data-id="${x}"]`); if (!el) return; el.classList.toggle('sel', x === id); const tb = el.querySelector('.ctb'); tb && tb.remove(); if (x === id) el.append(toolbar(S.cards[x])); });
   renderStyle(); queueOverlays();
@@ -833,6 +845,7 @@ function addCard(type, x, y, props = {}, opts = {}) {
     return;
   }
   const c = makeCard(type, cur, Object.assign({ x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)) }, props));
+  if (noteEmpty(c)) freshNotes.add(c.id);
   save(); selected = c.id; render();
   if (type === 'link' && !c.img) fillPreview(c);
   if (type === 'board' && FS_OK && isRoot(cur) && cur !== 'unsorted') setTimeout(() => toast('New board added (kept ' + (store.desktop ? 'in the app' : 'in this browser') + ').', 'Save it to a file…', () => saveBoardAs(c.id)), 50);

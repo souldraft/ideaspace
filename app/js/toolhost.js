@@ -23,6 +23,7 @@ function markTool() {
 async function setTool(t) {
   if (t !== 'board' && !TOOL_INFO[t]) return;
   const tv = $('#toolView');
+  if (lastToolDoc) { await flushEditor(lastToolDoc.tool); await dropIfEmpty(); } // leaving a document for another tool
   if (t === 'board') {
     const was = tool; tool = 'board'; toolDocOpen = null;
     document.body.classList.remove('toolmode'); tv.hidden = true; tv.innerHTML = '';
@@ -51,8 +52,9 @@ async function renderTool() {
       h('div', { class: 'tvempty' }, h('b', {}, 'Not available here yet'), h('p', {}, 'This tool keeps its documents in the browser’s storage, which isn’t in use here (the Windows app, or a browser that blocks it). It comes to the Windows app in a later update.')));
     return;
   }
+  if (!toolDocOpen && lastToolDoc) await dropIfEmpty(); // back to the list: an empty document you just left goes
   const docs = await st.toolDocs(info.store);
-  if (toolDocOpen) { const d = docs.find(x => x.id === toolDocOpen); if (d) return renderToolDoc(wrap, info, d); toolDocOpen = null; }
+  if (toolDocOpen) { const d = docs.find(x => x.id === toolDocOpen); if (d) { lastToolDoc = { tool, store: info.store, id: d.id }; return renderToolDoc(wrap, info, d); } toolDocOpen = null; }
   docs.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   wrap.append(h('div', { class: 'tvhead' },
     h('div', {}, h('h1', { class: 'tvtitle' }, info.plural), h('p', { class: 'tvblurb' }, info.blurb)),
@@ -88,6 +90,38 @@ function renderToolDoc(wrap, info, d) {
   title.focus();
 }
 
+/* Empty documents aren't kept: a map, outline, page or deck you leave with no title and nothing in it is removed
+   (for good: there is nothing to bring back). Checked on the copy the editor has, after its last save. */
+let lastToolDoc = null; // { tool, store, id } of the document open in an editor
+const txt = s => !!String(s == null ? '' : s).trim();
+function toolDocEmpty(t, d) {
+  if (!d || txt(d.title)) return false;
+  if (t === 'map') return !Object.values(d.nodes || {}).some(n => txt(n.text) || txt(n.note)) && !(d.labels || []).some(l => txt(l.text)) && !(d.ink || []).length;
+  if (t === 'outline') return !(d.items || []).some(i => txt(i.text));
+  if (t === 'page') return !(d.blocks || []).some(b => {
+    if (['h1', 'h2', 'h3', 'p', 'quote', 'callout', 'sticky'].includes(b.type)) return txt(b.text);
+    if (b.type === 'list') return (b.items || []).some(txt);
+    if (b.type === 'todo') return (b.items || []).some(i => txt(i.t));
+    if (b.type === 'columns') return (b.cols || []).some(txt);
+    return true; }); // a picture, table, divider, link or embed is something
+  if (t === 'slides') return !(d.slides || []).some(s => txt(s.title) || txt(s.notes) || (s.items || []).length);
+  return false;
+}
+const editorDoc = t => ({ map: () => typeof MP !== 'undefined' && MP.doc, outline: () => typeof OL !== 'undefined' && OL.doc, page: () => typeof PG !== 'undefined' && PG.doc, slides: () => typeof DK !== 'undefined' && DK.deck }[t] || (() => null))();
+async function flushEditor(t) { // the editor's pending save, now
+  try {
+    if (t === 'map' && MP.saveT) { if (MP.editing) mpCommit(false); await mpSave(); }
+    if (t === 'outline' && OL.saveT) await olSave();
+    if (t === 'page' && PG.saveT) await pgSave();
+    if (t === 'slides' && DK.saveT) await saveDeck();
+  } catch {}
+}
+async function dropIfEmpty() {
+  const L = lastToolDoc; lastToolDoc = null; const st = toolStore(); if (!L || !st) return false;
+  const mem = editorDoc(L.tool), d = mem && mem.id === L.id ? mem : await st.toolDoc(L.store, L.id);
+  if (!d || d.deletedAt || !toolDocEmpty(L.tool, d)) return false;
+  await st.deleteToolDoc(L.store, L.id, { forever: true }); return true;
+}
 async function newToolDoc() {
   const info = TOOL_INFO[tool], st = toolStore(); if (!info || !st) return;
   const d = await st.putToolDoc(info.store, { id: uid(), title: '', spaceId: null, tags: [], ...info.fresh() });
