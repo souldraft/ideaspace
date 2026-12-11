@@ -124,6 +124,12 @@ function slideCanvas(deck, slide, { cls = '' } = {}) {
 }
 
 /* ---------------- the deck editor ---------------- */
+/** A slide's name: its own title, else the first heading on it (top-most), else "Slide n". */
+function slideName(s, i) {
+  if (s && String(s.title || '').trim()) return s.title.trim();
+  const hd = s && (s.items || []).filter(x => x.own && x.own.type === 'heading' && String(x.own.text || '').trim()).sort((a, b) => (a.y || 0) - (b.y || 0))[0];
+  return hd ? hd.own.text.trim().split('\n')[0].slice(0, 120) : `Slide ${i + 1}`;
+}
 const DK = { deck: null, slide: 0, sel: null, undo: [], redo: [], nodes: new Map(), outlines: new Map(), maps: new Map(), pages: new Map(), boards: new Map(), saveT: 0, root: null, k: 1 };
 const deckSlide = () => DK.deck.slides[DK.slide];
 const srcOf = it => {
@@ -177,8 +183,8 @@ function drawDeck() {
   // strip of slides
   const strip = h('div', { class: 'dkstrip', role: 'listbox', 'aria-label': 'Slides' }, ...deck.slides.map((s, i) => {
     const thumb = h('div', { class: 'dkthumb' }, slideCanvas(deck, s));
-    const b = h('button', { class: 'dkslide' + (i === DK.slide ? ' on' : ''), type: 'button', role: 'option', 'aria-selected': String(i === DK.slide), title: s.title || `Slide ${i + 1}`, onclick: () => { DK.slide = i; DK.sel = null; drawDeck(); } },
-      h('span', { class: 'dkno' }, String(i + 1)), thumb, h('span', { class: 'dkst' }, s.title || `Slide ${i + 1}`),
+    const b = h('button', { class: 'dkslide' + (i === DK.slide ? ' on' : ''), type: 'button', role: 'option', 'aria-selected': String(i === DK.slide), title: slideName(s, i), onclick: () => { DK.slide = i; DK.sel = null; drawDeck(); } },
+      h('span', { class: 'dkno' }, String(i + 1)), thumb, h('span', { class: 'dkst' }, slideName(s, i)),
       s.items.some(x => statusOf(x) === 'changed') ? h('i', { class: 'dkdot changed', title: 'Something on this slide changed at its source' }) : s.items.some(x => statusOf(x) === 'missing') ? h('i', { class: 'dkdot missing', title: 'Something on this slide lost its source' }) : null);
     return b;
   }), h('button', { class: 'btn dkadd', type: 'button', onclick: () => addSlide() }, '＋ New slide'));
@@ -192,7 +198,8 @@ function drawDeck() {
     if (it.own && (it.own.type === 'text' || it.own.type === 'heading' || it.own.type === 'sticky') && it.id === DK.sel && !deck.frozen) {
       const ta = h('textarea', { class: 'dkedit', 'aria-label': 'Text', placeholder: 'Type here' }); ta.value = it.own.text || '';
       const body = el.querySelector('.dkc'); ta.style.cssText = body.style.cssText; body.replaceWith(ta);
-      ta.addEventListener('input', () => { it.own.text = ta.value; queueDeckSave(); });
+      ta.addEventListener('input', () => { it.own.text = ta.value; queueDeckSave();
+        if (it.own.type === 'heading') { const sb = DK.root && DK.root.querySelector('.dkslide.on'), nm = slideName(slide, DK.slide); if (sb) { sb.title = nm; const st = sb.querySelector('.dkst'); if (st) st.textContent = nm; } const ti = DK.root && DK.root.querySelector('input[aria-label="Slide title"]'); if (ti) ti.placeholder = nm; } }); // the slide's name in the strip follows its heading
       ta.addEventListener('focus', () => pushUndo());
     }
   });
@@ -242,7 +249,7 @@ function sidePanel(slide) {
       h('button', { class: 'btn', type: 'button', onclick: () => removeItem(it) }, il('trash', 'Remove from slide'))));
     return side;
   }
-  const t = h('input', { class: 'inp', value: slide.title || '', maxLength: 200, 'aria-label': 'Slide title', placeholder: `Slide ${DK.slide + 1}` });
+  const t = h('input', { class: 'inp', value: slide.title || '', maxLength: 200, 'aria-label': 'Slide title', placeholder: slideName({ items: slide.items }, DK.slide) });
   t.addEventListener('focus', () => pushUndo()); t.addEventListener('input', () => { slide.title = t.value; queueDeckSave(); });
   t.addEventListener('change', () => drawDeck());
   const notes = h('textarea', { class: 'inp dknotes', rows: 6, placeholder: 'What you want to say (only you see this while presenting)', 'aria-label': 'Speaker notes' }); notes.value = slide.notes || '';
@@ -414,8 +421,8 @@ async function presentDeck(deck, from = 0) {
     const fx = calm || first ? 'none' : (s.transition || 'none');
     if (fx !== 'none') { c.classList.add('fx-' + fx); c.style.setProperty('--dir', dir); requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('in'))); }
     count.textContent = `${i + 1} / ${deck.slides.length}`;
-    notes.innerHTML = ''; notes.append(h('b', {}, s.title || `Slide ${i + 1}`), h('p', {}, s.notes || 'No notes for this slide.'),
-      deck.slides[i + 1] ? h('p', { class: 'dkpnext' }, 'Next: ' + (deck.slides[i + 1].title || `Slide ${i + 2}`)) : h('p', { class: 'dkpnext' }, 'Last slide'));
+    notes.innerHTML = ''; notes.append(h('b', {}, slideName(s, i)), h('p', {}, s.notes || 'No notes for this slide.'),
+      deck.slides[i + 1] ? h('p', { class: 'dkpnext' }, 'Next: ' + slideName(deck.slides[i + 1], i + 1)) : h('p', { class: 'dkpnext' }, 'Last slide'));
   }
   function toggleNotes() { notes.hidden = !notes.hidden; try { localStorage.setItem('ideaspace.presenter', notes.hidden ? '0' : '1'); } catch {} fit(); }
   const key = e => {
@@ -502,7 +509,7 @@ async function refreshBacklinks() {
     const d = byId.get(l.to.doc); if (!d) continue; // the deck is gone or in the Trash
     const si = d.slides.findIndex(s => s.id === l.to.part || s.items.some(x => x.id === l.to.part && x.ref)); if (si < 0) continue; // removed or detached
     const arr = m.get(l.from.part) || [];
-    if (!arr.some(x => x.deckId === d.id && x.slide === si)) arr.push({ deckId: d.id, deckTitle: d.title || 'Untitled deck', slide: si, slideTitle: d.slides[si].title || `Slide ${si + 1}` });
+    if (!arr.some(x => x.deckId === d.id && x.slide === si)) arr.push({ deckId: d.id, deckTitle: d.title || 'Untitled deck', slide: si, slideTitle: slideName(d.slides[si], si) });
     m.set(l.from.part, arr);
   }
   BACKLINKS = m;

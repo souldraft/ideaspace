@@ -3,6 +3,7 @@
 Newest first, plain English, with tracker row numbers (see docs/TRACKER.md). The detailed, user-facing list stays in the root CHANGELOG.md.
 
 ## 11 Dec 2026
+- **A heading on a slide names the slide (#15)** in the strip as you type, in presenter notes and in Send to Slides; your own slide title still wins. Checked: browser test slide-title 5/5, slides 17/17.
 - **Tracker, this changelog and the decision log added (#1, #39, #40).** Decision 001: the Add menu will use design C (not built yet). Tag to go back to: `before-tracker`.
 - **Empty hubs explain themselves (#8).** Map, Outline, Page and Slides no longer say an editor “arrives in a later step”; each empty hub has a ＋ New button. Checked: browser test tools-shell 11/11, pagetools 21/21, slides 17/17. Commit 18a1aa5.
 - **New Page / New Outline (#14) and empty items (#7).** Enter in a new page's title goes to the body; a new outline opens with the title focused; an empty map, outline, page or deck you leave is removed, and so is a just-added note you leave empty. Checked: browser test empties 9/9, plus page, outline, map, slides, editing, operations suites. Commit 95080a2.
