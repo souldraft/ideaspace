@@ -881,3 +881,24 @@ body:has(.modal-bg) #toast.show{transform:translateX(-50%) translateY(0)}
 .nbdlg{min-width:min(420px,100%)}
 html:root body .modal>.mact{position:sticky;bottom:-24px;margin:18px -24px -24px;padding:12px 24px 24px;background:inherit;border-radius:0 0 20px 20px;z-index:1}
 @media (max-height:760px){.svboards{max-height:128px}}
+
+/* ======================= v. Polish B: style popover, typing bar, labelled icons ======================= */
+/* the style popover: compact, beside its card, only when asked for */
+html:root body #stylePanel{width:224px}
+html:root body #stylePanel .stbody{padding:2px 10px 10px}
+html:root body #stylePanel .sts{margin-top:8px}
+html:root body #stylePanel .shead{padding:10px 10px 4px 12px}
+html:root body #stylePanel .shead b{font-size:18px}
+/* Layers and Actions: an icon with its word underneath */
+#stylePanel .pbtn.capd{height:auto;min-height:46px;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px}
+#stylePanel .pcap{font:600 10.5px/1.1 var(--font-ui);color:var(--muted);white-space:nowrap}
+#stylePanel .pbtn.capd:hover .pcap,#stylePanel .pbtn.capd.on .pcap{color:inherit}
+#stylePanel .strow:has(.capd){flex-wrap:nowrap;gap:4px}
+/* the palette button on the card's bar shows when the popover is open */
+html:root body .ctb .tbstyle.on{background:var(--c-ember);color:#14110F}
+/* typing: only the text controls stay on the bar */
+html:root body .ctb>.tb-text{display:none}
+html:root body .card.typing>.ctb>:not(.tb-text):not(.tb-keep){display:none}
+html:root body .card.typing>.ctb>.tb-text{display:inline-flex;align-items:center;gap:5px}
+.ctb .tbv{font:700 11px/1 var(--font-ui);padding:3px 5px;border-radius:6px;background:rgba(243,236,223,.10)}
+.ctb .tbdone{font-weight:600}

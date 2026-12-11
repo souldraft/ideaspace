@@ -121,7 +121,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     return !kinds.includes('heading') && t.type === 'todo' && t.x > f.x && t.y > f.y && t.y < f.y + f.h && Object.keys(S.conns).length === n0; }));
   await check('＋ and grip never show in pictures of the board', () => p.evaluate(() => !liteClone().querySelector('.cplus, .grip')));
   await check('Text colour row in the Style panel, light and dark; colour applies to heading and text', async () => {
-    const r = await p.evaluate(async () => { toggleTheme(true); styleOff = false; select(__l); await new Promise(r => setTimeout(r, 150));
+    const r = await p.evaluate(async () => { toggleTheme(true); select(__l); openStyle(__l); await new Promise(r => setTimeout(r, 150));
       const sw = [...document.querySelectorAll('#stylePanel .tcsw')]; const blue = sw.find(b => /Blue/.test(b.title)); blue.click(); await new Promise(r => setTimeout(r, 150));
       const el = document.querySelector(`.card[data-id="${__l}"]`); const col = getComputedStyle(el.querySelector('.nhead')).color, dc = getComputedStyle(el.querySelector('.lk-desc') || el.querySelector('textarea')).color;
       return { n: sw.length, col, dc, saved: S.cards[__l].tcolor }; });

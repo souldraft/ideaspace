@@ -137,7 +137,17 @@ function popover(anchor, content) {
 
 /* --- Style panel (font, size, alignment, opacity, layers, actions) --- */
 const FONTS = { hand: 'var(--hand)', sans: 'inherit', mono: "ui-monospace,'Cascadia Code',Consolas,monospace", serif: "Georgia,'Times New Roman',serif" };
-let styleOff = localStorage.getItem('ideaspace.stylePanel') === 'off';
+// The style popover opens only from the palette button on the card's bar, for that card; it closes when the
+// selection changes, on Esc or with its ✕.
+let styleFor = null;
+function syncPaletteBtn() { document.querySelectorAll('.ctb .tbstyle').forEach(b => { const card = b.closest('.card'), on = !!styleFor && !!card && card.dataset.id === styleFor; b.classList.toggle('on', on); b.setAttribute('aria-expanded', String(on)); }); }
+function openStyle(id) { styleFor = id || selected; renderStyle(); syncPaletteBtn(); const f = $('#stylePanel .stbody button'); f && f.focus({ preventScroll: true }); }
+function closeStyle(backToButton) {
+  if (!styleFor) return; const id = styleFor; styleFor = null; renderStyle(); syncPaletteBtn();
+  if (backToButton) { const b = canvas().querySelector(`.card[data-id="${CSS.escape(id)}"] > .ctb .tbstyle`); b && b.focus({ preventScroll: true }); }
+}
+function toggleStyle() { if (styleFor && styleFor === selected) closeStyle(); else if (selected) openStyle(selected); }
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#stylePanel') && !document.querySelector('.modal-bg, .pop')) { e.preventDefault(); e.stopImmediatePropagation(); closeStyle(true); } }, true);
 const TEXT_COLORS = [['', 'Automatic (follows light / dark)'], ['#1f1d1a', 'Black'], ['#ffffff', 'White'], ['#6b6560', 'Grey'], ['#d93a2b', 'Red'], ['#e8661c', 'Orange'], ['#2f8a4c', 'Green'], ['#2563c9', 'Blue'], ['#7b4bc4', 'Purple']];
 function styleCard(el, c) {
   if (c.op != null && c.op < 1) el.style.opacity = c.op;
@@ -151,9 +161,9 @@ function styleCard(el, c) {
 }
 function renderStyle() {
   let p = $('#stylePanel'); const c = selected && S.cards[selected];
-  if (!c || styleOff || msel.size) { if (p) p.remove(); return; }
+  if (!c || styleFor !== c.id || msel.size) { if (p) p.remove(); return; }
   const upd = (k, v) => { c[k] = v; save(); rerender(c.id); renderStyle(); };
-  const btn = (on, title, label, fn) => h('button', { class: 'pbtn' + (on ? ' on' : ''), title, onclick: fn }, label);
+  const btn = (on, title, label, fn, cap) => h('button', { class: 'pbtn' + (on ? ' on' : '') + (cap ? ' capd' : ''), title, 'aria-label': title, 'aria-pressed': on ? 'true' : undefined, onclick: fn }, label, cap ? h('span', { class: 'pcap' }, cap) : null);
   const text = ['note', 'shape', 'todo', 'link'].includes(c.type);
   const sizes = c.type === 'shape' ? [['S', 14], ['M', 16], ['L', 24], ['XL', 36]] : [['S', 13], ['M', 15], ['L', 20], ['XL', 28]];
   const curSize = c.type === 'shape' ? (c.fs || 16) : (c.tsize || 15);
@@ -174,15 +184,15 @@ function renderStyle() {
     h('div', { class: 'sts' }, h('label', {}, 'Opacity ', h('span', { class: 'opv' }, Math.round((c.op ?? 1) * 100) + '%')),
       h('input', { type: 'range', min: 10, max: 100, value: Math.round((c.op ?? 1) * 100), oninput(e) { c.op = e.target.value / 100; const el = canvas().querySelector(`.card[data-id="${c.id}"]`); if (el) el.style.opacity = c.op; e.target.previousElementSibling.querySelector('.opv').textContent = e.target.value + '%'; save(); } })),
     c.type !== 'frame' ? h('div', { class: 'sts' }, h('label', {}, 'Layers'), h('div', { class: 'strow' },
-      btn(false, 'Send to back', '⤓', () => layer('back')), btn(false, 'Send backward', '↓', () => layer('down')), btn(false, 'Bring forward', '↑', () => layer('up')), btn(false, 'Bring to front', '⤒', () => layer('front')))) : null,
+      btn(false, 'Send to back', '⤓', () => layer('back'), 'Back'), btn(false, 'Send backward (one step)', '↓', () => layer('down'), 'Down'), btn(false, 'Bring forward (one step)', '↑', () => layer('up'), 'Up'), btn(false, 'Bring to front', '⤒', () => layer('front'), 'Front'))) : null,
     h('div', { class: 'sts' }, h('label', {}, 'Actions'), h('div', { class: 'strow' },
-      !['board', 'frame'].includes(c.type) ? btn(false, 'Duplicate (Ctrl+D)', lic('duplicate'), () => duplicateCard(c.id)) : null,
-      btn(false, 'Copy a link to this card', lic('link'), () => copyCardLink(c)),
-      btn(c.locked, c.locked ? 'Unlock' : 'Lock', c.locked ? lic('lockOn') : lic('lock'), () => upd('locked', !c.locked))),
+      !['board', 'frame'].includes(c.type) ? btn(false, 'Duplicate (Ctrl+D)', lic('duplicate'), () => duplicateCard(c.id), 'Duplicate') : null,
+      btn(false, 'Copy a link to this card', lic('link'), () => copyCardLink(c), 'Copy link'),
+      btn(c.locked, c.locked ? 'Unlock — let it move and change again' : 'Lock — stop it moving or changing', c.locked ? lic('lockOn') : lic('lock'), () => upd('locked', !c.locked), c.locked ? 'Unlock' : 'Lock')),
       h('div', { class: 'stdiv' }),
       h('button', { class: 'pbtn sdel', title: 'Delete (Delete key) — you can undo it', onclick: () => trashCard(c.id) }, il('trash', 'Delete'))));
-  const fresh = h('div', { id: 'stylePanel', class: 'float' }, h('div', { class: 'shead' }, h('b', {}, 'Style'), h('span', { class: 'scount' }, label(c).slice(0, 22)),
-    h('button', { class: 'sx', title: 'Hide the style panel (bring it back with the palette button on the card toolbar)', onclick: () => { styleOff = true; localStorage.setItem('ideaspace.stylePanel', 'off'); renderStyle(); if (selected) rerender(selected); } }, '✕')), body);
+  const fresh = h('div', { id: 'stylePanel', class: 'float', role: 'dialog', 'aria-label': 'Style: ' + label(c).slice(0, 40) }, h('div', { class: 'shead' }, h('b', {}, 'Style'), h('span', { class: 'scount' }, label(c).slice(0, 22)),
+    h('button', { class: 'sx', title: 'Close (Esc)', 'aria-label': 'Close the style panel', onclick: () => closeStyle(true) }, '✕')), body);
   fresh.addEventListener('pointerdown', e => e.stopPropagation());
   p ? p.replaceWith(fresh) : $('main').append(fresh);
   placeStylePanel();
@@ -262,7 +272,7 @@ function openPalette() {
     ['⇩', 'Export (PDF, PNG, Word, Markdown…)', openExport], ['📤', 'Share this board as a link', shareBoard], ['🕘', 'Version history', openHistory],
     ['▣', 'Group the selection', groupSelection, 'Ctrl+G'], ['🌳', 'Arrange the mind map (both sides)', () => arrangeSelected('both')], ['➡️', 'Arrange as a tree →', () => arrangeSelected('right')], ['⬇️', 'Arrange as a tree ↓', () => arrangeSelected('down')],
     ['🌙', 'Dark mode on / off', () => toggleTheme()], ['🎨', 'Canvas background', () => openBgPicker($('#bgBtn'))], ['🗺', 'Minimap on / off', () => toggleMinimap()],
-    ['🖌️', 'Style panel on / off', () => { styleOff = !styleOff; localStorage.setItem('ideaspace.stylePanel', styleOff ? 'off' : 'on'); renderStyle(); }],
+    ['🖌️', 'Style the selected card', () => { if (selected) openStyle(selected); else toast('Select a card first, then press its palette button.'); }],
     ['⤢', 'Zoom to fit', zoomFit], ['↶', 'Undo', undo, 'Ctrl+Z'], ['✨', 'Templates', () => $('#tplTool').click()], ['⚙️', 'Settings', openSettings], ['❓', 'How to use', openHowTo],
     ...S.spaces.flatMap(sp => [['🗂', 'Go to ' + sp.name, () => openBoard(sp.id)], ...boardTree(null, sp.id).map(b => ['📁', 'Go to ' + b.title + '  ·  ' + sp.name, () => openBoard(b.id)])]),
   ];

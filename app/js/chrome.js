@@ -49,6 +49,13 @@
     openAddMenu(canvasPos(at), at);
   });
 })();
+// Spellcheck: off unless switched on in Settings. Set once on <body>; every text field inherits it.
+const spellOn = () => { try { return localStorage.getItem('ideaspace.spellcheck') === 'on'; } catch { return false; } };
+function setSpellcheck(on) { try { localStorage.setItem('ideaspace.spellcheck', on ? 'on' : 'off'); } catch {} document.body.spellcheck = !!on; }
+document.body.spellcheck = spellOn();
+// typing in a card: its bar shrinks to the text controls (.card.typing)
+document.addEventListener('focusin', e => { const t = e.target, card = t.closest && t.closest('#canvas .card'); if (card && t.matches('textarea, input.plain, [contenteditable="true"]')) { card.classList.add('typing'); queueOverlays(); } });
+document.addEventListener('focusout', e => { const card = e.target.closest && e.target.closest('#canvas .card'); if (card) { card.classList.remove('typing'); queueOverlays(); } });
 // keep the style popover beside its card while the board scrolls, zooms or the window changes size
 // (and the card's bar, "+" and popovers): one pass per animation frame, on pan, zoom, resize, drag and pointer up
 (function () { const later = () => queueOverlays();

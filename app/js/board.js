@@ -318,7 +318,7 @@ function connToolbar(k, mid) {
 function headFields(c, body) {
   const key = c.type === 'note' ? 'title' : 'heading';
   const field = (cls, k, ph, label) => {
-    const t = h('textarea', { class: cls, rows: 1, placeholder: ph, maxLength: 300, 'aria-label': label, spellcheck: true });
+    const t = h('textarea', { class: cls, rows: 1, placeholder: ph, maxLength: 300, 'aria-label': label }); // spellcheck follows Settings → Spellcheck (set on <body>)
     t.value = c[k] || '';
     t.addEventListener('input', () => { const v = t.value.replace(/\n/g, ' '); if (v !== t.value) t.value = v; c[k] = v; grow(t); save(); queueDraw(); });
     return t;
@@ -593,7 +593,7 @@ function rerender(id, focus) {
 function select(id) {
   if (id && selConn) { selConn = null; drawConns(); }
   if (selected === id) return;
-  const prev = selected; selected = id;
+  const prev = selected; selected = id; if (styleFor && styleFor !== id) styleFor = null; // the style popover belongs to one card
   if (id) ensureCardEl(id);
   [prev, id].forEach(x => { if (!x) return; const el = canvas().querySelector(`.card[data-id="${x}"]`); if (!el) return; el.classList.toggle('sel', x === id); const tb = el.querySelector('.ctb'); tb && tb.remove(); if (x === id) el.append(toolbar(S.cards[x])); });
   renderStyle(); queueOverlays();
@@ -645,7 +645,23 @@ function toolbar(c) {
     if (c.kind === 'group') tb.append(h('button', { class: 'sendsl', title: 'Make a slide from this group (in Slides)', onclick: () => openSendToSlides([c.id], { groupId: c.id }) }, il('slides', 'Send to Slides')));
     const bl = backlinkChip(c.id); if (bl) tb.append(bl);
   }
-  if (styleOff) tb.append(h('button', { title: 'Show the style panel', onclick: () => { styleOff = false; localStorage.setItem('ideaspace.stylePanel', 'on'); renderStyle(); rerender(c.id); } }, lic('palette')));
+  // while you type in a card, its bar shrinks to these (CSS: .card.typing); they keep the focus in the text
+  if (['note', 'todo', 'link'].includes(c.type)) {
+    const sizes = [13, 15, 20, 28], names = ['S', 'M', 'L', 'XL'], at = () => Math.max(0, sizes.indexOf(c.tsize || 15));
+    const restyle = () => { const el = canvas().querySelector(`.card[data-id="${CSS.escape(c.id)}"]`); if (el) { styleCard(el, c); el.querySelectorAll('textarea').forEach(grow); } save(); queueOverlays(); };
+    const keep = { onpointerdown: e => e.preventDefault() };
+    const size = h('button', Object.assign({ class: 'tb-text', title: 'Text size (S, M, L, XL)', 'aria-label': 'Text size' }, keep), 'Aa', h('span', { class: 'tbv' }, names[at()]));
+    size.onclick = () => { c.tsize = sizes[(at() + 1) % sizes.length]; restyle(); size.querySelector('.tbv').textContent = names[at()]; };
+    tb.append(size);
+    if (c.type === 'note') {
+      const AL = [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']], ai = () => Math.max(0, AL.findIndex(a => a[0] === (c.align || 'left')));
+      const al = h('button', Object.assign({ class: 'tb-text', title: 'Align: ' + AL[ai()][1], 'aria-label': 'Align text' }, keep), h('span', { class: 'tbal' }, AL[ai()][1]));
+      al.onclick = () => { c.align = AL[(ai() + 1) % 3][0]; restyle(); al.title = 'Align: ' + AL[ai()][1]; al.firstChild.textContent = AL[ai()][1]; };
+      tb.append(al);
+    }
+  }
+  tb.append(h('button', { class: 'tbstyle tb-keep' + (styleFor === c.id ? ' on' : ''), title: 'Style: font, size, colour, layers…', 'aria-label': 'Style', 'aria-haspopup': 'dialog', 'aria-expanded': String(styleFor === c.id), onpointerdown: e => { if (c.type !== 'board') e.preventDefault(); }, onclick: () => { if (selected !== c.id) select(c.id); toggleStyle(); } }, lic('palette')));
+  if (['note', 'todo', 'link'].includes(c.type)) tb.append(h('button', { class: 'tb-text tbdone', title: 'Done typing (Esc)', onpointerdown: e => e.preventDefault(), onclick: () => { const a = document.activeElement; if (a && a.closest('.card')) a.blur(); } }, 'Done'));
   const sel = moveSelect([c.id]);
   tb.append(sel);
   tb.append(h('button', { class: c.locked ? 'on' : '', title: c.locked ? 'Unlock — let it move and change again' : 'Lock — stop it moving or changing', onclick: () => { c.locked = !c.locked; save(); rerender(c.id); toast(c.locked ? 'Locked — it won’t move or change' : 'Unlocked'); } }, c.locked ? il('lockOn', 'Locked') : il('lock', 'Lock')));

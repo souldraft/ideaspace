@@ -63,7 +63,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | | |
 |---|---|
 | **⌘K Commands** | <kbd>Ctrl</kbd>+<kbd>K</kbd> runs any action or jumps to any board. <kbd>Ctrl</kbd>+<kbd>F</kbd> finds on the board and flies to each match |
-| **🖌️ Style panel** | Font (hand-drawn, normal, code, serif), size, alignment, opacity, layers, duplicate, copy link, lock |
+| **🖌️ Style panel** | Opens from the palette button on a card's bar (never by itself), beside the card; Esc closes it. Font (hand-drawn, normal, code, serif), size, alignment, opacity, layers, duplicate, copy link, lock. While you type, the bar shrinks to text size, align, style and Done. Spellcheck is off unless you switch it on in ⚙ Settings |
 | **🎨 Canvas · 🗺 minimap** | Light or dark theme, background colours and patterns (dots, grid, lines, plain) per board, and a minimap to jump around |
 | **🎨 Look** | Dark by default (ink canvas, warm paper cards, serif titles), light “warm paper” theme in ⚙ Settings; slim tool rail, centred view switcher, zoom pill and minimap; canvas colour (five dark, five light, or custom) and texture (dots, grid, lines, plain, paper, grain) per board or for all boards |
 | **➕ Add & edit** | Add menu with search (Paste · Ctrl V on top) from a card's "+", a right-click or **/**; style popover beside the card; Delete with 8-second Undo; Ctrl/Cmd+D and Ctrl/Option+drag to duplicate |

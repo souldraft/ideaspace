@@ -63,7 +63,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await p.evaluate(() => $('#toast button').click()); await sleep(100);
     return shown && still && await p.evaluate(id => !S.cards[id].trashed, id); });
   await check('Style popover sits beside the selected card, inside the view', async () => {
-    await p.evaluate(() => { select(__a); }); await sleep(150);
+    await p.evaluate(() => { select(__a); openStyle(__a); }); await sleep(150);
     return p.evaluate(() => { const s = $('#stylePanel'), c = document.querySelector(`.card[data-id="${__a}"]`); if (!s) return 'no panel';
       const a = s.getBoundingClientRect(), r = c.getBoundingClientRect(); const beside = a.left >= r.right || a.right <= r.left; const inView = a.top >= 0 && a.bottom <= innerHeight;
       return beside && inView && !!s.querySelector('.sdel') || JSON.stringify([a, r]); }).then(r => { if (r !== true) throw new Error(r); return true; }); });

@@ -139,7 +139,7 @@ const results = [];
     const pal = await ev(() => document.querySelectorAll('.pitem2').length > 10); await page.keyboard.press('Escape');
     const tags = await ev(() => { tagFilter = 'tagx'; applyTagFilter(); const n = document.querySelectorAll('.card.dim').length; tagFilter = null; applyTagFilter(); return n > 0; });
     const mm = await ev(() => { toggleMinimap(true); const on = !!document.querySelector('#minimap:not([hidden])'); toggleMinimap(false); return on; });
-    const style = await ev(() => { select(children(cur).find(c => c.type === 'note').id); return !!document.querySelector('#stylePanel:not([hidden])'); });
+    const style = await ev(() => { const id = children(cur).find(c => c.type === 'note').id; select(id); const none = !document.querySelector('#stylePanel'); openStyle(id); return none && !!document.querySelector('#stylePanel:not([hidden])'); });
     const paste = await ev(() => { const n = children(cur).length; addFromText('- one\n- two'); return children(cur).length > n && children(cur).some(c => c.type === 'todo'); });
     const parts = { find, pal, tags, mm, style, paste }; const bad = Object.keys(parts).filter(k => !parts[k]);
     if (bad.length) throw new Error('failed parts: ' + bad.join(', '));
