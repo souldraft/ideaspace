@@ -40,12 +40,22 @@ test('relay: size, rate and room-size limits', () => {
   const gs = Array.from({ length: LIMITS.peers }, () => mk(r)); gs.forEach(g => r.message(g.c, JSON.stringify({ t: 'join', room: ROOM })));
   assert.equal(gs.at(-1).got[0].e, 'full'); assert.equal(gs[0].got[0].t, 'hi');
 });
-test('relay: when the host leaves, the room ends for everyone; when a guest leaves, the host is told', () => {
-  const r = new Relay(), h = mk(r), g1 = mk(r), g2 = mk(r);
+test('relay: when a guest leaves, the host is told; when the host drops, guests wait; if the host does not return in time, the room ends', () => {
+  let t = 0; const r = new Relay({ now: () => t }), h = mk(r), g1 = mk(r), g2 = mk(r);
   r.message(h.c, JSON.stringify({ t: 'host', room: ROOM }));
   r.message(g1.c, JSON.stringify({ t: 'join', room: ROOM })); r.message(g2.c, JSON.stringify({ t: 'join', room: ROOM }));
   r.drop(g1.c); assert.deepEqual(h.got.at(-1), { t: 'gone', id: g1.c.id });
-  r.drop(h.c); assert.equal(g2.got.at(-1).host, true); assert.ok(g2.closed()); assert.equal(r.rooms.size, 0);
+  r.drop(h.c); assert.deepEqual(g2.got.at(-1), { t: 'away' }); assert.ok(!g2.closed()); assert.equal(r.rooms.size, 1);
+  t += LIMITS.hostGraceMs + 1; r.sweep(); assert.equal(g2.got.at(-1).host, true); assert.ok(g2.closed()); assert.equal(r.rooms.size, 0);
+});
+test('relay: a host whose connection dropped can take the room back; guests are told and can write to the new connection', () => {
+  const r = new Relay(), h = mk(r), g = mk(r), h2 = mk(r);
+  r.message(h.c, JSON.stringify({ t: 'host', room: ROOM })); r.message(g.c, JSON.stringify({ t: 'join', room: ROOM }));
+  r.drop(h.c);
+  r.message(h2.c, JSON.stringify({ t: 'host', room: ROOM }));
+  assert.equal(h2.got[0].t, 'hi'); assert.deepEqual(g.got.at(-1), { t: 'back', host: h2.c.id });
+  r.message(g.c, JSON.stringify({ t: 'to', to: h2.c.id, d: 'sealed' })); assert.deepEqual(h2.got.at(-1), { t: 'from', from: g.c.id, d: 'sealed' });
+  const h3 = mk(r); r.message(h3.c, JSON.stringify({ t: 'host', room: ROOM })); assert.equal(h3.got[0].e, 'taken');
 });
 test('relay: only the host can remove someone; idle rooms close', () => {
   let t = 0; const r = new Relay({ now: () => t }), h = mk(r), g = mk(r), g2 = mk(r);

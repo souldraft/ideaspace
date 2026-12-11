@@ -2,8 +2,9 @@
 // The relay only matches people by a random room id and forwards opaque, already-encrypted strings between them.
 // It never stores messages and cannot read them. Rules: one host per room; guests may only write to the host;
 // at most 8 connections per room (people knocking included); 64 KB per message; a rate limit per connection;
-// rooms close when the host leaves or after 2 hours without traffic.
-export const LIMITS = { peers: 8, bytes: 65536, burst: 200, windowMs: 5000, idleMs: 2 * 3600 * 1000 };
+// if the host's connection drops, the room waits 60 seconds for them to come back (guests are told 'away', then
+// 'back'); rooms close after that, or after 2 hours without traffic.
+export const LIMITS = { peers: 8, bytes: 65536, burst: 200, windowMs: 5000, idleMs: 2 * 3600 * 1000, hostGraceMs: 60000 };
 const ROOM_RE = /^[0-9a-f]{64}$/;
 
 export class Relay {
@@ -25,11 +26,16 @@ export class Relay {
     if (m.t === 'host' || m.t === 'join') {
       if (conn.room || !ROOM_RE.test(String(m.room))) return this.err(conn, 'bad');
       let r = this.rooms.get(m.room);
-      if (m.t === 'host') { if (r) return this.err(conn, 'taken'); r = { host: conn.id, peers: new Map(), last: t }; this.rooms.set(m.room, r); }
-      else { if (!r) return this.err(conn, 'no-room'); if (r.peers.size >= LIMITS.peers) return this.err(conn, 'full'); }
+      let back = false;
+      if (m.t === 'host') {
+        if (r && r.host) return this.err(conn, 'taken');
+        if (r) { r.host = conn.id; r.awayAt = 0; back = true; } // the host is back after their connection dropped
+        else { r = { host: conn.id, peers: new Map(), last: t, awayAt: 0 }; this.rooms.set(m.room, r); }
+      } else { if (!r) return this.err(conn, 'no-room'); if (r.peers.size >= LIMITS.peers) return this.err(conn, 'full'); }
       conn.room = m.room; conn.role = m.t; r.peers.set(conn.id, conn); r.last = t;
       this.out(conn, { t: 'hi', id: conn.id, host: r.host });
-      if (m.t === 'join') { const h = r.peers.get(r.host); if (h) this.out(h, { t: 'peer', id: conn.id }); }
+      if (back) for (const p of r.peers.values()) if (p.id !== conn.id) this.out(p, { t: 'back', host: conn.id });
+      if (m.t === 'join') { const h = r.host && r.peers.get(r.host); if (h) this.out(h, { t: 'peer', id: conn.id }); }
       return;
     }
     const r = conn.room && this.rooms.get(conn.room); if (!r) return this.err(conn, 'no-room');
@@ -47,11 +53,15 @@ export class Relay {
   drop(conn) {
     const r = conn.room && this.rooms.get(conn.room); if (!r || !r.peers.has(conn.id)) return;
     r.peers.delete(conn.id);
-    if (conn.id === r.host) { for (const p of r.peers.values()) { this.out(p, { t: 'gone', id: conn.id, host: true }); try { p.close(); } catch {} } this.rooms.delete(conn.room); }
-    else { const h = r.peers.get(r.host); if (h) this.out(h, { t: 'gone', id: conn.id }); }
+    if (conn.id === r.host) { // wait a little for the host to come back
+      if (!r.peers.size) { this.rooms.delete(conn.room); return; }
+      r.host = null; r.awayAt = this.now(); for (const p of r.peers.values()) this.out(p, { t: 'away' });
+    } else { const h = r.host && r.peers.get(r.host); if (h) this.out(h, { t: 'gone', id: conn.id }); else if (!r.host && !r.peers.size) this.rooms.delete(conn.room); }
   }
-  /** Close rooms with no traffic for the idle limit. Call now and then. */
-  sweep() { const t = this.now(); for (const [k, r] of this.rooms) if (t - r.last > LIMITS.idleMs) { for (const p of r.peers.values()) { this.out(p, { t: 'gone', id: r.host, host: true }); try { p.close(); } catch {} } this.rooms.delete(k); } }
+  /** Close a host's room for good: everyone is told, and disconnected. */
+  close(key, r) { for (const p of r.peers.values()) { this.out(p, { t: 'gone', id: r.host, host: true }); try { p.close(); } catch {} } this.rooms.delete(key); }
+  /** Close rooms with no traffic for the idle limit, and rooms whose host didn't come back in time. Call now and then. */
+  sweep() { const t = this.now(); for (const [k, r] of this.rooms) if (!r.host && t - r.awayAt > LIMITS.hostGraceMs) this.close(k, r); else if (t - r.last > LIMITS.idleMs) { for (const p of r.peers.values()) { this.out(p, { t: 'gone', id: r.host, host: true }); try { p.close(); } catch {} } this.rooms.delete(k); } }
   out(conn, m) { const s = JSON.stringify(m); if (this.tap) this.tap('out', s); try { conn.send(s); } catch {} }
   err(conn, e) { this.out(conn, { t: 'err', e }); }
 }

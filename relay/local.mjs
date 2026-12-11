@@ -52,5 +52,5 @@ function frameHead(op, len) {
   if (len < 65536) { const b = Buffer.alloc(4); b[0] = 0x80 | op; b[1] = 126; b.writeUInt16BE(len, 2); return b; }
   const b = Buffer.alloc(10); b[0] = 0x80 | op; b[1] = 127; b.writeBigUInt64BE(BigInt(len), 2); return b;
 }
-setInterval(() => relay.sweep(), 60000).unref();
+setInterval(() => relay.sweep(), 5000).unref();
 server.listen(PORT, '127.0.0.1', () => console.log(`Ideaspace relay (local) on ws://localhost:${PORT}/ws — only pages on this computer can connect.`));

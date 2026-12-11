@@ -211,7 +211,8 @@ async function history_(which) {
   }
   if (burst || saveTimer) saveNow();
   await saveChain;                    // the model must include every change before undoing
-  const next = which === 'undo' ? ENGINE.undo() : ENGINE.redo(); if (!next) return;
+  let next = which === 'undo' ? ENGINE.undo() : ENGINE.redo(); if (!next) return;
+  if (typeof collabGuardUndo === 'function') next = collabGuardUndo(S, next); // in a live session, only your own changes are undone
   S = next; return afterHistory(which);
 }
 function afterHistory(origin) { burst = false; selected = null; selConn = null; const p = saveNow(origin); updUndo(); route(true); return p; }

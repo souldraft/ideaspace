@@ -133,8 +133,15 @@ What that means for us:
 **Status (December 2026): steps 1–4 are built for a relay on this computer** (the user chose "Collaborate, local"):
 `relay/room.mjs` (rooms, limits; `tests/unit/relay.test.mjs`), `relay/local.mjs` (Node, no dependencies, local pages
 only), `app/js/collab.js` (keys, sealing, direct data channel with relay fallback, knock / let in, per-field
-last-writer-wins sync of one board, presence, people, lock / remove / end) and `tools/test/collab.js` (two browser
-profiles against the local relay, 17 checks, no internet). Not yet: the hosted relay (needs the owner's Cloudflare
+last-writer-wins sync, presence, people, lock / remove / end) and `tools/test/collab.js` (browser profiles against
+the local relay, 29 checks, no internet). Second round (branch feature/editing-collab): a scope of spaces (this space /
+selected / whole workspace with a confirmation; new spaces are not shared until the host says so; the scope can
+change during a session through a full `state` message), editor and viewer roles (the host drops viewers' patches),
+a colour per person (names, pointers, a dot on cards they add: `byColor`), live pointers, 6-box PIN entry, join
+states (wrong PIN with tries left, turned away with Ask again, ended, full, locked), a lock after 5 wrong PINs,
+reconnecting (the relay keeps a room 60 s after the host drops; guests rejoin with a token and their offline
+changes merge per field), undo that only undoes your own changes (`collabGuardUndo`), and the host's
+“Guests may keep a copy” setting. Not yet: the hosted relay (needs the owner's Cloudflare
 account and a go), STUN for other networks, pictures stored as assets, a CSP.
 
 1. **Relay** (separate folder `relay/`, its own tests; deployed only after review): rooms, knock / let in,

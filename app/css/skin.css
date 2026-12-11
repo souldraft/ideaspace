@@ -1021,3 +1021,39 @@ html:root body #canvas .card.typing{z-index:2147480000!important}
 .cardmenu .cmi svg{flex:none;width:16px;height:16px;opacity:.8}
 html:root body .cardmenu .cmi.danger{color:#B3392F}html:root body.dark .cardmenu .cmi.danger{color:#E58A7B}
 #canvas{isolation:isolate} /* card layers (z-index, even below 0 after Send to back) stay inside the board, never behind its background */
+
+/* ab. Collaborate, part 2: PIN boxes, join states, scope picker, knock prompt, people, viewers, pointers, status */
+.copinbox{display:flex;gap:8px;margin-top:6px}
+.copind{width:44px;height:52px;box-sizing:border-box;text-align:center;font:600 24px/1 ui-monospace,Consolas,monospace;color:var(--ink);background:var(--raised2);border:1.5px solid var(--line2);border-radius:12px;padding:0;caret-color:var(--accent);transition:border-color var(--t) var(--ease),box-shadow var(--t) var(--ease)}
+.copind:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(242,92,30,.22)}
+@media (max-width:420px){.copinbox{gap:6px}.copind{width:40px;height:48px}}
+.copinbox.shake{animation:coShake .42s cubic-bezier(.36,.07,.19,.97)}
+@keyframes coShake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.copinbox.shake{animation:none;outline:2px solid #B3392F;outline-offset:4px;border-radius:12px}}
+.cojoinstate{padding:14px 16px;border-radius:14px;background:var(--raised2);border:1px solid var(--line2)}
+.cojoinstate b{display:block;font:600 var(--fs-l,17px)/1.3 var(--font-ui);margin-bottom:4px}
+.cojoinstate p{margin:0;color:var(--ink)}
+.cojoinstate.turned,.cojoinstate.locked,.cojoinstate.same{border-color:rgba(179,57,47,.45)}
+.coscope{display:flex;flex-direction:column;gap:6px}
+.coopt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:12px;border:1px solid var(--line2);cursor:pointer}
+.coopt:has(input:checked){border-color:var(--accent);background:rgba(242,92,30,.07)}
+.coopt input{margin-top:3px}.coopt span{display:flex;flex-direction:column;gap:2px}.coopt small{color:var(--muted);font-size:12px}
+.cospaces{display:flex;flex-direction:column;gap:4px;padding:2px 0 4px 32px}
+.coscopeline{justify-content:space-between;font-size:var(--fs-s)}
+.coknock{width:min(400px,calc(100vw - 32px))}
+.coknock .mact{flex-wrap:wrap}
+.cotag{font-size:12px;color:var(--muted)}
+.corole{font:inherit;font-size:12px;padding:3px 6px;border-radius:8px;background:var(--raised2);color:var(--ink);border:1px solid var(--line2)}
+.copeople .coname{font-weight:600}
+body.dark .copeople .coname{filter:brightness(1.35)}
+.co-status{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:410;padding:6px 14px;border-radius:999px;background:#14110F;color:#F3ECDF;font:600 12px/1.4 var(--font-ui);box-shadow:var(--shadow-hi);max-width:calc(100vw - 32px);text-align:center;pointer-events:none}
+.co-status::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#E8A23A;vertical-align:1px;animation:coBlink 1.4s ease-in-out infinite}
+@keyframes coBlink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.co-status::before{animation:none}}
+body.co-viewer #tools,body.co-viewer .ctb,body.co-viewer .cnh,body.co-viewer .rz,body.co-viewer .cplus,body.co-viewer .grip{display:none!important}
+body.co-viewer #canvas textarea,body.co-viewer #canvas input{cursor:default}
+.co-cursor{position:absolute;left:0;top:0;z-index:2147480100;pointer-events:none;transition:transform .09s linear}
+.co-cursor span{position:absolute;left:14px;top:16px;padding:1px 7px;border-radius:6px;background:var(--co);color:#fff;font:600 11px/17px var(--font-ui);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.co-cursor{transition:none}}
+.co-bydot{position:absolute;left:8px;top:8px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85);pointer-events:none;z-index:3}
+.cobody input[type=radio],.cobody input[type=checkbox]{accent-color:var(--accent)}
