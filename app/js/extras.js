@@ -179,7 +179,8 @@ function renderStyle() {
   const curSize = c.type === 'shape' ? (c.fs || 16) : (c.tsize || 15);
   const sib = () => children(cur).filter(k => k.type !== 'frame').sort((a, b) => (a.z || 0) - (b.z || 0));
   const layer = how => { const l = sib(), i = l.indexOf(c);
-    if (how === 'front') c.z = ++maxZ; else if (how === 'back') c.z = Math.min(0, ...l.map(k => k.z || 0)) - 1;
+    if (how === 'back') return cardToBack(c.id);
+    if (how === 'front') c.z = ++maxZ;
     else { const j = i + (how === 'up' ? 1 : -1); if (j < 0 || j >= l.length) return; const o = l[j]; [c.z, o.z] = [o.z || 0, c.z || 0]; if (c.z === o.z) c.z += how === 'up' ? 1 : -1; }
     save(); render(); select(c.id); };
   const body = h('div', { class: 'stbody' },

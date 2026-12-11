@@ -956,6 +956,7 @@ function onCanvasPointerDown(e) {
     selectConn(null); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     return startBoxSelect(e);
   }
+  if (e.button === 2 && onCard && e.target.matches('textarea, input') && e.target !== document.activeElement) e.preventDefault(); // right-click opens the card menu, it doesn't start typing
   if (e.button > 0 || e.target.closest('.ctb')) return;
   const connEl = e.target.closest('.conn, .clabel');
   if (connEl) { e.preventDefault(); return selectConn(connEl.getAttribute('data-id')); }
@@ -965,9 +966,11 @@ function onCanvasPointerDown(e) {
   if (e.target.closest('.cnh')) return startConnect(e, id, e.target.closest('.cnh').dataset.dir);
   if (c.locked && !e.target.closest('button, a, .ctb')) { e.preventDefault(); if (e.shiftKey) { const ids = new Set(msel.size ? msel : selected ? [selected] : []); ids.has(id) ? ids.delete(id) : ids.add(id); return setMsel([...ids]); } return select(id); }
   if (e.target.closest('.rz')) return startResize(e, cardEl_, c);
+  raiseCard(c, cardEl_); // whatever you press on comes to the top, and stays there
   if (e.target.closest('button, a, input[type=checkbox], select')) return;
-  const editable = e.target.matches('textarea, input');
-  if (editable && selected === id) return; // let the user edit / select text
+  const editable = e.target.matches('textarea, input'), a0 = document.activeElement;
+  if (editable && cardEl_.contains(a0) && a0.matches('textarea, input')) return; // already typing in this card: place the caret / select text
+  if (a0 && a0 !== document.body && a0.closest && a0.closest('#canvas .card') && a0.blur) a0.blur(); // typing in another card ends
   e.preventDefault();
   if (e.shiftKey) { const ids = new Set(msel.size ? msel : selected ? [selected] : []); ids.has(id) ? ids.delete(id) : ids.add(id); return setMsel([...ids]); }
   const group = msel.size > 1 && msel.has(id);
@@ -1011,9 +1014,58 @@ function onCanvasPointerDown(e) {
       else if (target && target !== c.board) moveCard(id, target);
       else { save(); sizeCanvas(); }
     } else if (c.type === 'board' && e.target.closest('.tile')) openBoard(id);
-    else { select(id); if (editable) { e.target.focus({ preventScroll: true }); } }
+    else { // a click selects; a second click on the same card soon after (double-click / double-tap) starts typing
+      select(id);
+      const now = Date.now(), dbl = lastTap.id === id && now - lastTap.t < 450 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24;
+      lastTap = dbl ? { id: null, t: 0, x: 0, y: 0 } : { id, t: now, x: e.clientX, y: e.clientY };
+      if (dbl) editCard(id, editable ? e.target : null);
+    }
   };
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+}
+let lastTap = { id: null, t: 0, x: 0, y: 0 };
+/** Start typing in a card: the field you double-clicked, or its main text; the caret goes to the end. */
+function editCard(id, field) {
+  const c = S.cards[id]; if (!c || c.locked) return false;
+  const el = ensureCardEl(id); if (!el) return false;
+  if (selected !== id) select(id);
+  raiseCard(c, el);
+  const f = field && el.contains(field) && field.matches('textarea, input:not([type=checkbox])') ? field : el.querySelector('textarea:not(.nhead):not(.nsub), .ftitle input, input.tt, input.bt, textarea');
+  if (!f) return false;
+  f.focus({ preventScroll: true }); try { const n = f.value.length; f.setSelectionRange(n, n); } catch {}
+  return true;
+}
+/** Put a card on top of the others (the last one you touched stays on top). Saved, and shared in a live session, but not an undo step. */
+function raiseCard(c, el) {
+  if (!c || c.type === 'frame' || (c.z || 0) >= maxZ) { return; }
+  c.z = ++maxZ; if (el) el.style.zIndex = c.z;
+  if (!saveTimer && !burst) saveNow('arrange'); // otherwise it goes with the change already waiting to be saved
+}
+/** Card layers from the card menu or the Style panel. */
+function cardToFront(id) { const c = S.cards[id]; if (!c) return; c.z = ++maxZ; save(); const el = canvas().querySelector(`.card[data-id="${CSS.escape(id)}"]`); if (el) el.style.zIndex = c.z; }
+function cardToBack(id) { // lowest of the cards, but still above slide frames and group boxes (z 0)
+  const c = S.cards[id]; if (!c) return;
+  const others = children(c.board).filter(k => k.type !== 'frame' && k.id !== c.id), low = Math.min(...others.map(k => k.z || 1), Infinity);
+  if (low > 1) c.z = low - 1; else { c.z = 1; others.forEach(k => { k.z = (k.z || 1) + 2 - low; maxZ = Math.max(maxZ, k.z); }); }
+  save(); render(); select(id);
+}
+/** Right-click on a card: a small menu. */
+function openCardMenu(id, at) {
+  const c = S.cards[id]; if (!c) return;
+  if (selected !== id) select(id);
+  const a = h('div', { style: `position:fixed;left:${at.clientX}px;top:${at.clientY}px;width:1px;height:1px;pointer-events:none` }); document.body.append(a);
+  const item = (icon, label, fn, cls) => h('button', { class: 'cmi' + (cls ? ' ' + cls : ''), role: 'menuitem', type: 'button', onclick: () => { pop.remove(); fn(); } }, lic(icon), h('span', {}, label));
+  const hasText = ['note', 'todo', 'link', 'shape', 'board', 'frame'].includes(c.type);
+  const menu = h('div', { class: 'menu cardmenu', role: 'menu', 'aria-label': 'Card' },
+    hasText && !c.locked ? item('edit', 'Edit text', () => editCard(id)) : null,
+    c.type !== 'frame' ? item('front', 'Bring to front', () => cardToFront(id)) : null,
+    c.type !== 'frame' ? item('back', 'Send to back', () => cardToBack(id)) : null,
+    !['board', 'frame'].includes(c.type) ? item('duplicate', 'Duplicate', () => duplicateCard(id)) : null,
+    item('trash', 'Delete', () => trashCard(id), 'danger'));
+  const pop = popover(a, menu); a.remove();
+  pop.addEventListener('keydown', e => { const list = [...pop.querySelectorAll('.cmi')], i = list.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); list[(i + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length].focus(); } });
+  setTimeout(() => { const f = pop.querySelector('.cmi'); f && f.focus(); }, 0);
 }
 function frameMembers(f) {
   return children(cur).filter(k => (k.type !== 'frame' || (f.kind !== 'group' && k.kind === 'group')) && k.id !== f.id && !k.locked).map(k => {

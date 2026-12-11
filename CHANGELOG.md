@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased — toolbars, step 1: Slides, and the top bar (branch feature/core-model)
+## Unreleased — card editing (branch feature/editing-collab)
+- **One click selects a card; a double-click types in it.** A single click (or tap) selects a card so you can move, resize or connect it, without starting to type. Double-click, double-tap or press Enter to type; the text bar (Aa, Align, Colour, Done) shows then. Esc stops typing and keeps the card selected (Esc again deselects); a click outside also stops it. A new empty card still starts in typing.
+- **The card you touch comes to the front** and stays there, so a card that was under another is never covered while you type in it. This is saved (and shared in a live session) but isn't an undo step.
+- **Right-click a card** for a small menu: Edit text, Bring to front, Send to back, Duplicate, Delete.
+- Fixed: **Send to back** made a card disappear behind the board's background; it now goes under the other cards and stays visible (above slide frames and group boxes).
+
 - **Collaborate (test version, on this computer only):** start a live session for a board from the Collaborate button; send the join link and say the 6-digit PIN. The person opens the link, types the PIN and their name, and you choose **Let in** or **Turn away**. They get the board as a board of their own (“… · live”) and every change shows for both of you as it's made: text, moving, colour, new and deleted cards, lines. You see which card each person has selected (outlined with their name). The host can lock the session, remove someone or end it; guests keep their copy. Up to 5 people.
 - Everything is **encrypted in the browser** with a key made from the link's secret and the PIN; the link's secret is after the `#`, so it never reaches a server. Browsers connect **directly** when they can; the small relay that introduces them only passes sealed messages along. A wrong PIN is refused. Everything received is checked like an opened file.
 - In this version the relay runs on your own computer (`node relay/local.mjs`), so both windows must be on this computer (use a private window or a second browser for the guest). Nothing is contacted until you start or join a session. Pictures stored as files of their own are not shared yet.

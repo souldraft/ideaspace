@@ -71,6 +71,9 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const 
     const ok = await until(() => G.evaluate(a => S.cards[a] && S.cards[a].text === 'Secret plan alpha — revised' && (c => c && [...c.querySelectorAll('textarea')].some(t => t.value.includes('revised')))(document.querySelector(`.card[data-id="${a}"]`)), ids.a));
     if (!ok) throw new Error(JSON.stringify(await G.evaluate(a => [S.cards[a] && S.cards[a].text, (document.querySelector(`.card[data-id="${a}"]`) || {}).textContent, CO.s && CO.s.inbox.length], ids.a)));
     return ok; });
+  await check('Stacking order syncs: the card the host brings to the top is on top for the guest too', async () => {
+    await H.evaluate(c => raiseCard(S.cards[c], document.querySelector(`.card[data-id="${c}"]`)), ids.c);
+    return until(() => G.evaluate((a, c) => S.cards[c].z > S.cards[a].z && +document.querySelector(`.card[data-id="${c}"]`).style.zIndex > +document.querySelector(`.card[data-id="${a}"]`).style.zIndex, ids.a, ids.c)); });
   await check('Guest adds a card and moves another: the host sees both, on the shared board', async () => {
     const nid = await G.evaluate(c => { const n = makeCard('note', CO.s.board, { x: 300, y: 320, text: 'From Ben' }); S.cards[c].x = 640; save(); return n.id; }, ids.c);
     return until(() => H.evaluate((n, c, bd) => S.cards[n] && S.cards[n].board === bd && S.cards[n].text === 'From Ben' && S.cards[c].x === 640 && !!document.querySelector(`.card[data-id="${n}"]`), nid, ids.c, ids.board)); });

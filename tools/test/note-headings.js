@@ -22,7 +22,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await check('A note with a heading shows it in bold above the text', () => p.evaluate(() => { const h = document.querySelector(`.card[data-id="${__b}"] .nhead`); return h.value === 'Research' && getComputedStyle(h).display !== 'none' && (+getComputedStyle(h).fontWeight >= 700 || /Instrument Serif/.test(getComputedStyle(h).fontFamily)); })); // bold, or the serif title face (slice 4A skin)
   await shot('headings-board.png');
   await check('Typing a heading saves it; Enter moves to the text', async () => {
-    await p.evaluate(() => select(__a)); await p.click(`.card[data-id="${await p.evaluate(() => __a)}"] .nhead`);
+    await p.evaluate(() => select(__a)); { const hs = `.card[data-id="${await p.evaluate(() => __a)}"] .nhead`; await p.click(hs); await p.click(hs, { count: 2 }); } // double-click starts typing
     await p.keyboard.type('Idea'); await p.keyboard.press('Enter'); await sleep(150);
     return p.evaluate(() => S.cards[__a].title === 'Idea' && document.activeElement.tagName === 'TEXTAREA' && document.activeElement.closest('.card').dataset.id === __a);
   });
@@ -62,7 +62,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await check('Word export with link and picture headings builds', () => p.evaluate(async () => { const blob = await toDocx(docBlocks(cur, false)); return blob.size > 1000; }));
   await check('A long heading wraps onto the next line (no sideways scrolling)', async () => {
     const id = await p.evaluate(() => { const n = makeCard('note', cur, { x: 640, y: 110, w: 240, text: 'body' }); save(); render(); select(n.id); window.__w = n.id; return n.id; });
-    await p.click(`.card[data-id="${id}"] .nhead`); await p.keyboard.type('where its a long heading that keeps going past the edge of the card');
+    await p.click(`.card[data-id="${id}"] .nhead`); await p.click(`.card[data-id="${id}"] .nhead`, { count: 2 }); await p.keyboard.type('where its a long heading that keeps going past the edge of the card');
     await sleep(120);
     await shot('headings-wrap.png');
     return p.evaluate(() => { const t = document.querySelector(`.card[data-id="${__w}"] .nhead`); return t.scrollWidth <= t.clientWidth + 1 && t.offsetHeight > 40 && t.scrollHeight <= t.offsetHeight + 2; });

@@ -1013,3 +1013,11 @@ html:root body .btn.danger{color:#B3392F}body.dark .btn.danger{color:#E58A7B}
 .card.co-sel{outline:2.5px solid var(--co);outline-offset:3px}
 .card.co-sel::after{content:attr(data-co);position:absolute;left:-3px;top:-24px;padding:1px 8px;border-radius:6px 6px 6px 0;background:var(--co);color:#fff;font:600 11px/18px var(--font-ui);white-space:nowrap;pointer-events:none;z-index:5}
 @media (prefers-reduced-motion:reduce){.coknock{transition:none}}
+
+/* aa. Card editing: the card you are typing in (and its bar) sits above everything; the right-click card menu */
+html:root body #canvas .card.typing{z-index:2147480000!important}
+.cardmenu{min-width:190px}
+.cardmenu .cmi{display:flex;align-items:center;gap:10px;width:100%;text-align:left}
+.cardmenu .cmi svg{flex:none;width:16px;height:16px;opacity:.8}
+html:root body .cardmenu .cmi.danger{color:#B3392F}html:root body.dark .cardmenu .cmi.danger{color:#E58A7B}
+#canvas{isolation:isolate} /* card layers (z-index, even below 0 after Send to back) stay inside the board, never behind its background */

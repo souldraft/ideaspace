@@ -86,6 +86,7 @@ function openHowTo() {
     h('ol', {},
       h('li', {}, 'The tabs along the bottom (like sheets in Excel) are spaces — separate workspaces (for example Work, Study, Home). Press + for a new one, double-click a tab to rename it.'),
       h('li', {}, 'Click a tool on the left (Note, Link, To-do, Board, Image) or drag it onto the canvas. Double-click empty space for a quick note.'),
+      h('li', {}, 'Click a card to select it (move, resize, connect). Double-click it, double-tap on a touch screen, or press Enter to type in it; Esc or a click outside stops typing. Right-click a card for Bring to front and Send to back.'),
       h('li', {}, 'Boards can hold boards. Click a board’s icon to open it; use the path at the top to go back. Drop a card on a board, a tab or the path to move it.')),
     h('h4', {}, '2. Mind maps'),
     h('ol', {},
@@ -390,6 +391,7 @@ function initApp() {
     if (mod0 && k0 === 'k' && !document.querySelector('.modal-bg')) { e.preventDefault(); return openPalette(); }
     if (mod0 && k0 === 'f' && !document.querySelector('.modal-bg')) { e.preventDefault(); return openFind(); }
     const typing = e.target.closest && e.target.closest('textarea, input, select');
+    if (e.key === 'Escape' && typing && e.target.closest('#canvas .card')) { e.target.blur(); return; } // Esc ends typing; the card stays selected
     if (e.key === 'Escape') { if (typing) e.target.blur(); setMsel([]); select(null); selectConn(null); setMode(null); $('#results').hidden = true; }
     if (typing || document.querySelector('.modal-bg')) return;
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
@@ -402,6 +404,7 @@ function initApp() {
     if ((e.key === 'Delete' || e.key === 'Backspace') && selConn) { e.preventDefault(); return deleteConn(selConn); }
     if ((e.key === 'Delete' || e.key === 'Backspace') && msel.size) { e.preventDefault(); return trashMany([...msel]); }
     if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { e.preventDefault(); trashCard(selected); }
+    if (e.key === 'Enter' && !mod && selected && !msel.size && S.cards[selected] && S.cards[selected].type !== 'board') { if (editCard(selected)) { e.preventDefault(); return; } }
     if (mod && k === 'g') { e.preventDefault(); return groupSelection(); }
     if (mod && k === 'd' && (msel.size || selected)) { e.preventDefault(); return duplicateCards(msel.size ? [...msel] : [selected]); }
     if (mod && k === 'a') { e.preventDefault(); return setMsel(children(cur).filter(c => c.type !== 'frame').map(c => c.id)); }

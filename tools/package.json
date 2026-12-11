@@ -11,7 +11,7 @@
     "baseline": "node test/baseline.js",
     "test:unit": "node --test ../tests/unit",
     "test:sw": "node check-sw.mjs",
-    "test:browser": "node test/baseline.js && node test/save-location.js && node test/note-headings.js && node test/migration.js && node test/operations.js && node test/bigboard.js && node test/views.js && node test/controls.js && node test/storage-upgrade.js && node test/tools-shell.js && node test/slides.js && node test/send.js && node test/outline.js && node test/map.js && node test/page.js && node test/export.js && node test/desktop.js && node test/toolbars.js && node test/zoom.js && node test/savefile.js && node test/polish.js && node test/pagetools.js && node test/collab.js",
+    "test:browser": "node test/baseline.js && node test/save-location.js && node test/note-headings.js && node test/migration.js && node test/operations.js && node test/bigboard.js && node test/views.js && node test/controls.js && node test/storage-upgrade.js && node test/tools-shell.js && node test/slides.js && node test/send.js && node test/outline.js && node test/map.js && node test/page.js && node test/export.js && node test/desktop.js && node test/toolbars.js && node test/zoom.js && node test/savefile.js && node test/polish.js && node test/pagetools.js && node test/collab.js && node test/editing.js",
     "test": "npm run test:unit && npm run test:sw && npm run test:browser",
     "perf": "node test/perf.js"
   },

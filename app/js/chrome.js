@@ -37,6 +37,8 @@
   const wrap = $('#wrap'); let last = null;
   wrap.addEventListener('pointermove', e => { last = { clientX: e.clientX, clientY: e.clientY }; }, { passive: true });
   wrap.addEventListener('contextmenu', e => {
+    const onCard = mode !== 'pen' && e.target.closest('#canvas .card');
+    if (onCard && !e.target.closest('.ctb') && !(e.target.matches('input, textarea') && e.target === document.activeElement)) { e.preventDefault(); return openCardMenu(onCard.dataset.id, e); }
     if (mode === 'pen' || e.target.closest('.card, .conn, .clabel, .ctb, input, textarea')) return;
     e.preventDefault(); openAddMenu(canvasPos(e), e);
   });
