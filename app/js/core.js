@@ -59,6 +59,8 @@ function lic(name) {
   return s;
 }
 const il = (name, text) => [lic(name), text];
+/** True while the key goes into a text field, title, note box or rich text: then no tool shortcut may fire. */
+const isTypingTarget = t => !!(t && (t.isContentEditable || (t.closest && t.closest('textarea, select, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]), [contenteditable]:not([contenteditable=false])'))));
 function sv(tag, attrs = {}) { const e = document.createElementNS(NS, tag); for (const k in attrs) if (attrs[k] != null && attrs[k] !== '') e.setAttribute(k, attrs[k]); return e; }
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 

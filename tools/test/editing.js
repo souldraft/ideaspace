@@ -23,8 +23,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   const typingIn = id => ev(id => { const a = document.activeElement, el = document.querySelector(`.card[data-id="${id}"]`); return !!(el && el.contains(a) && a.matches('textarea, input') && el.classList.contains('typing')); }, id);
   const a = await box(ids.A), ptA = { x: a.x + 40, y: a.y + 20 }; // a part of A that B does not cover
 
-  await check('One click on a card selects it: no typing, no text bar', async () => {
-    await p.mouse.click(ptA.x, ptA.y); await sleep(250);
+  const edgeOf = id => ev(id => { const el = document.querySelector(`.card[data-id="${id}"]`), r = el.getBoundingClientRect(); for (let y = r.bottom - 2; y > r.top; y -= 2) for (let x = r.left + 1; x < r.right; x += 2) if (document.elementFromPoint(x, y) === el) return { x, y }; return null; }, id); // a bare spot (near the bottom: the top grows a heading line once selected) on the card, not a field
+  await check('One click on a card’s edge selects it: no typing, no text bar', async () => {
+    const eA = await edgeOf(ids.A); await p.mouse.click(eA.x, eA.y); await sleep(250);
     const r = await ev(id => ({ sel: selected === id, textBar: [...document.querySelectorAll(`.card[data-id="${id}"] .ctb .tb-text`)].some(x => x.offsetParent) }), ids.A);
     return r.sel && !r.textBar && !(await typingIn(ids.A)); });
   await check('The card you press on comes to the top, and stays there', async () => ev(ids => S.cards[ids.A].z > S.cards[ids.B].z && +document.querySelector(`.card[data-id="${ids.A}"]`).style.zIndex > +document.querySelector(`.card[data-id="${ids.B}"]`).style.zIndex, ids));
@@ -54,9 +55,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     return typingIn(ids.A); });
   await check('A click outside stops typing', async () => {
     await p.mouse.click(900, 650); await sleep(200); return !(await typingIn(ids.A)); });
-  await check('Clicking another card while typing stops typing and selects that card (without typing in it)', async () => {
+  await check('One click on a card’s text types there (so the first letters are never taken as shortcuts)', async () => {
+    await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+    const t = await ev(id => { const f = document.querySelector(`.card[data-id="${id}"] textarea:not(.nhead):not(.nsub)`); const r = f.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, ids.A);
+    await p.mouse.click(t.x, t.y); await sleep(250); return typingIn(ids.A); });
+  await check('Clicking another card’s edge while typing stops typing and selects that card (without typing in it)', async () => {
     await ev(id => editCard(id), ids.A); await sleep(150);
-    const bb = await box(ids.B); await p.mouse.click(bb.x + bb.w - 30, bb.y + bb.h - 12); await sleep(250);
+    const eB = await edgeOf(ids.B); await p.mouse.click(eB.x, eB.y); await sleep(250);
     return ev(id => selected === id, ids.B) && !(await typingIn(ids.A)) && !(await typingIn(ids.B)); });
   await check('A brand-new empty card goes straight into typing', async () => {
     const id = await ev(() => { const before = new Set(Object.keys(S.cards)); addAtPoint({ x: 700, y: 400 }, 'note'); return Object.keys(S.cards).find(k => !before.has(k)); });
@@ -77,14 +82,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const bb = await box(ids.B); await p.mouse.click(bb.x + bb.w - 30, bb.y + bb.h - 12, { button: 'right' }); await sleep(200);
     await ev(() => [...document.querySelectorAll('.cardmenu .cmi')].find(x => x.textContent === 'Bring to front').click()); await sleep(200);
     return back && await ev(ids => S.cards[ids.B].z > S.cards[ids.A].z, ids); });
-  await check('Touch: one tap selects, a double-tap starts typing', async () => {
-    await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  await check('Touch: one tap on a card’s text starts typing there; dragging the card still moves it', async () => {
+    await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await ev(() => { document.activeElement.blur(); select(null); });
     await p.setViewport({ width: 1280, height: 820, hasTouch: true }); await sleep(300);
-    const aa = await box(ids.A), pt = { x: aa.x + 40, y: aa.y + 20 };
-    await p.touchscreen.tap(pt.x, pt.y); await sleep(500);
-    const one = await ev(id => selected === id, ids.A) && !(await typingIn(ids.A));
-    await p.touchscreen.tap(pt.x, pt.y); await sleep(60); await p.touchscreen.tap(pt.x, pt.y); await sleep(300);
-    return one && typingIn(ids.A); });
+    const t = await ev(id => { const f = document.querySelector(`.card[data-id="${id}"] textarea:not(.nhead):not(.nsub)`); const r = f.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, ids.A);
+    await p.touchscreen.tap(t.x, t.y); await sleep(400);
+    const typed = await typingIn(ids.A);
+    await ev(() => { document.activeElement.blur(); });
+    const x0 = await ev(id => S.cards[id].x, ids.A);
+    await p.touchscreen.touchStart(t.x, t.y); await p.touchscreen.touchMove(t.x + 40, t.y + 10); await p.touchscreen.touchMove(t.x + 80, t.y + 20); await p.touchscreen.touchEnd(); await sleep(400);
+    const moved = await ev((id, x0) => S.cards[id].x > x0 + 30, ids.A, x0);
+    if (!typed || !moved) throw new Error(JSON.stringify({ typed, moved })); return true; });
 
   await b.close();
   results.forEach(([ok, n, w]) => console.log((ok ? 'PASS  ' : 'FAIL  ') + n + (w && !ok ? '  →  ' + w : '')));

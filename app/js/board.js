@@ -1035,25 +1035,42 @@ function onCanvasPointerDown(e) {
       else if (target && target !== c.board) moveCard(id, target);
       else { save(); sizeCanvas(); }
     } else if (c.type === 'board' && e.target.closest('.tile')) openBoard(id);
-    else { // a click selects; a second click on the same card soon after (double-click / double-tap) starts typing
-      select(id);
+    else { // a click on the card's text (or a title) types there, the caret where you clicked; a click elsewhere on the card
+      // selects it; a double-click / double-tap anywhere on it types in its main text
+      const FIELDS = 'textarea, input:not([type=checkbox])', fi = editable ? [...cardEl_.querySelectorAll(FIELDS)].indexOf(e.target) : -1;
+      const off = editable ? caretAt(e.target, e.clientX, e.clientY) : null; // before selecting: the card may grow a heading line and move its text
+      select(id); // may draw the card again: find the same field in it
       const now = Date.now(), dbl = lastTap.id === id && now - lastTap.t < 450 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24;
       lastTap = dbl ? { id: null, t: 0, x: 0, y: 0 } : { id, t: now, x: e.clientX, y: e.clientY };
-      if (dbl) editCard(id, editable ? e.target : null);
+      const live = fi >= 0 ? (ensureCardEl(id) || cardEl_).querySelectorAll(FIELDS)[fi] : null;
+      if (editable || dbl) editCard(id, live, live && off != null ? { offset: off } : null);
     }
   };
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
 }
 let lastTap = { id: null, t: 0, x: 0, y: 0 };
-/** Start typing in a card: the field you double-clicked, or its main text; the caret goes to the end. */
-function editCard(id, field) {
+/** Where in a text field's value the point (clientX, clientY) is: a hidden copy of the field, laid out the same way,
+ *  answers it (browsers can't hit-test inside a textarea). null if it can't tell. */
+function caretAt(f, x, y) {
+  const host = f.offsetParent; if (!host || !document.caretRangeFromPoint) return null;
+  const cs = getComputedStyle(f), m = document.createElement('div');
+  for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'boxSizing', 'textAlign', 'textIndent', 'textTransform', 'wordSpacing', 'tabSize']) m.style[k] = cs[k];
+  Object.assign(m.style, { position: 'absolute', left: f.offsetLeft + 'px', top: f.offsetTop - f.scrollTop + 'px', width: f.offsetWidth + 'px', borderStyle: 'solid', borderColor: 'transparent', whiteSpace: f.tagName === 'TEXTAREA' ? 'pre-wrap' : 'pre', overflowWrap: 'break-word', opacity: '0', zIndex: '2147483646', pointerEvents: 'auto', margin: '0' });
+  m.textContent = f.value + '\u200b'; host.append(m);
+  let off = null;
+  try { const r = document.caretRangeFromPoint(x, y); if (r && m.contains(r.startContainer)) off = Math.min(r.startOffset, f.value.length); } finally { m.remove(); }
+  return off;
+}
+/** Start typing in a card: the field you clicked (the caret where you clicked, else at the end), or its main text. */
+function editCard(id, field, at) {
   const c = S.cards[id]; if (!c || c.locked) return false;
   const el = ensureCardEl(id); if (!el) return false;
   if (selected !== id) select(id);
   raiseCard(c, el);
   const f = field && el.contains(field) && field.matches('textarea, input:not([type=checkbox])') ? field : el.querySelector('textarea:not(.nhead):not(.nsub), .ftitle input, input.tt, input.bt, textarea');
   if (!f) return false;
-  f.focus({ preventScroll: true }); try { const n = f.value.length; f.setSelectionRange(n, n); } catch {}
+  const n = !at || f !== field ? null : at.offset != null ? at.offset : caretAt(f, at.x, at.y);
+  f.focus({ preventScroll: true }); try { const i = n == null ? f.value.length : n; f.setSelectionRange(i, i); } catch {}
   return true;
 }
 /** Put a card on top of the others (the last one you touched stays on top). Saved, and shared in a live session, but not an undo step. */

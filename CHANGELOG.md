@@ -1,9 +1,10 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Fixed: **typing never fires a tool shortcut.** One click on a card's text (or a to-do title, or a text box on a slide) now puts the caret where you clicked and you type straight away; before, the first letter could make a new card (N) or pick a tool, and the rest went elsewhere. A click on the card's edge still only selects it, and dragging still moves it; double-click still works too.
 - Fixed: **Map › Radial** put every idea in one column once an idea had been dragged. Choosing Right, Down or Radial now arranges every idea in that layout (Undo brings back where they were), so Radial is a real circle around the centre idea.
 - Fixed: **new cards no longer land on top of other cards.** A note, to-do, link or board added from the rail, a key or a command goes to the free space nearest the middle of the view; one added from the right-click Add menu goes where you right-clicked (or the nearest free spot); a connected idea (Tab or ＋) goes beside its card, in free space.
-- **One click selects a card; a double-click types in it.** A single click (or tap) selects a card so you can move, resize or connect it, without starting to type. Double-click, double-tap or press Enter to type; the text bar (Aa, Align, Colour, Done) shows then. Esc stops typing and keeps the card selected (Esc again deselects); a click outside also stops it. A new empty card still starts in typing.
+- **Selecting and typing on cards.** A click on a card's edge selects it so you can move, resize or connect it; a click on its text types there. Double-click, double-tap or press Enter to type; the text bar (Aa, Align, Colour, Done) shows then. Esc stops typing and keeps the card selected (Esc again deselects); a click outside also stops it. A new empty card still starts in typing.
 - **The card you touch comes to the front** and stays there, so a card that was under another is never covered while you type in it. This is saved (and shared in a live session) but isn't an undo step.
 - **Right-click a card** for a small menu: Edit text, Bring to front, Send to back, Duplicate, Delete.
 - Fixed: **Send to back** made a card disappear behind the board's background; it now goes under the other cards and stays visible (above slide frames and group boxes).

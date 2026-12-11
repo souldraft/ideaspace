@@ -390,7 +390,7 @@ function initApp() {
     const mod0 = e.ctrlKey || e.metaKey, k0 = (e.key || '').toLowerCase();
     if (mod0 && k0 === 'k' && !document.querySelector('.modal-bg')) { e.preventDefault(); return openPalette(); }
     if (mod0 && k0 === 'f' && !document.querySelector('.modal-bg')) { e.preventDefault(); return openFind(); }
-    const typing = e.target.closest && e.target.closest('textarea, input, select');
+    const typing = isTypingTarget(e.target);
     if (e.key === 'Escape' && typing && e.target.closest('#canvas .card')) { e.target.blur(); return; } // Esc ends typing; the card stays selected
     if (e.key === 'Escape') { if (typing) e.target.blur(); setMsel([]); select(null); selectConn(null); setMode(null); $('#results').hidden = true; }
     if (typing || document.querySelector('.modal-bg')) return;

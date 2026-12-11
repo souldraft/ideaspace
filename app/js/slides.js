@@ -364,13 +364,15 @@ function stagePointer(e, canvas) {
     live.style.left = it.x + 'px'; live.style.top = it.y + 'px'; live.style.width = it.w + 'px'; live.style.height = it.h + 'px';
   };
   const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
-    if (moved) { DK.undo.push(snap); DK.redo.length = 0; queueDeckSave(); drawDeck(); } };
+    if (moved) { DK.undo.push(snap); DK.redo.length = 0; queueDeckSave(); drawDeck(); return; }
+    // a click (no drag) on a text, heading or sticky types in it, so the next keys are text, not tool shortcuts
+    if (!resize && it.own && ['text', 'heading', 'sticky'].includes(it.own.type) && !DK.deck.frozen) { const ta = DK.root.querySelector('.dkedit'); if (ta) { ta.focus({ preventScroll: true }); const n = ta.value.length; ta.setSelectionRange(n, n); } } };
   addEventListener('pointermove', mv); addEventListener('pointerup', up);
 }
 /** Keys inside the deck editor (called by toolhost's key handler). Returns true when handled. */
 function deckKey(e) {
   if (!DK.root || !DK.root.isConnected) return false;
-  const typing = e.target.closest && e.target.closest('input, textarea, select'), mod = e.ctrlKey || e.metaKey, k = (e.key || '').toLowerCase();
+  const typing = isTypingTarget(e.target), mod = e.ctrlKey || e.metaKey, k = (e.key || '').toLowerCase();
   if (mod && !typing && (k === 'z' || k === 'y')) { e.preventDefault(); deckHistory(k === 'y' || e.shiftKey ? 'redo' : 'undo'); return true; }
   if (typing && e.key === 'Escape' && e.target.classList.contains('dkedit')) { e.preventDefault(); e.target.blur(); DK.sel = null; drawDeck(); return true; } // done typing on the slide
   if (typing) return false;
