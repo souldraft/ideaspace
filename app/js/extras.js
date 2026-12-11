@@ -133,13 +133,14 @@ function placePop(pop, r, side = 'below', { alignRight = false } = {}) {
     x = alignRight ? r.right - w : r.left; x = Math.max(M, Math.min(innerWidth - w - M, x));
   }
   pop.style.left = Math.round(x) + 'px'; pop.style.top = Math.round(y) + 'px';
+  const m = pop.firstElementChild; if (m && m.classList.contains('menu')) m.style.maxHeight = pop.style.maxHeight; // a menu scrolls inside its own box
 }
 function popover(anchor, content) {
   document.querySelectorAll('.pop').forEach(p => p.remove());
   const pop = h('div', { class: 'pop float' }, content); document.body.append(pop);
   const r = anchor ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2 };
   pop._anchor = anchor || null; pop._side = anchor && anchor.closest && anchor.closest('#tools, .trail') ? 'right' : 'below';
-  placePop(pop, r, pop._side, { alignRight: true });
+  placePop(pop, r, pop._side, { alignRight: (r.right - r.left) < 320 && r.left > innerWidth / 2 }); // grows towards the middle of the screen; a wide anchor (a line of text) lines up with its left edge
   setTimeout(() => { const off = e => { if (!pop.contains(e.target) && !(anchor && anchor.contains(e.target))) { pop.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); });
   return pop;
 }

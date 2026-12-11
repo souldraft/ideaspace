@@ -327,7 +327,8 @@ function pgEmbedEl(b) {
       if (snap) { const inner = mpSnapshotEl(snap.content, snap.w, snap.h); inner.style.width = snap.w + 'px'; inner.style.height = snap.h + 'px'; body = h('div', { class: 'pgembedmap', style: `height:${snap.h}px` }, inner);
         requestAnimationFrame(() => { const k = Math.min(1, (body.clientWidth || snap.w) / snap.w); inner.style.transform = `scale(${k})`; inner.style.transformOrigin = '0 0'; body.style.height = Math.round(snap.h * k) + 'px'; }); } } }
   else if (r.tool === 'board') { const n = PG.src.nodes.get(r.part);
-    if (n && !n.deletedAt) { label = `Card on “${(typeof boardTitle === 'function' && boardTitle(r.doc)) || 'a board'}”`; body = snapshotBody(snapOf(n)); body.classList.add('pgembedcard'); } }
+    if (n && !n.deletedAt) { label = `Card on “${(typeof boardTitle === 'function' && boardTitle(r.doc)) || 'a board'}”`; body = snapshotBody(snapOf(n)); body.classList.add('pgembedcard');
+      if (!body.textContent.trim() && !body.querySelector('img, svg, video')) body.append(h('p', { class: 'pgembedempty' }, 'This card is empty — write in it on the board and it shows here.')); } }
   if (!body) { box.classList.add('missing'); box.append(h('p', { class: 'pgembedhead' }, '⧉ Source missing — it was deleted or moved to the Trash.')); return box; }
   box.append(h('div', { class: 'pgembedhead' }, h('span', {}, '⧉ Live from ' + label + ' · read-only'), h('button', { class: 'btn pgembedopen', type: 'button', onclick: () => pgOpenEmbed(b) }, 'Open')), body);
   return box;

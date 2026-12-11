@@ -902,3 +902,11 @@ html:root body .card.typing>.ctb>:not(.tb-text):not(.tb-keep){display:none}
 html:root body .card.typing>.ctb>.tb-text{display:inline-flex;align-items:center;gap:5px}
 .ctb .tbv{font:700 11px/1 var(--font-ui);padding:3px 5px;border-radius:6px;background:rgba(243,236,223,.10)}
 .ctb .tbdone{font-weight:600}
+
+/* w. a menu inside a popover: the menu is the box (no empty frame above it), and it scrolls when the screen is short */
+html:root body .pop:has(>.menu){padding:0;background:none;border:none;box-shadow:none;backdrop-filter:none;min-width:0;max-width:calc(100vw - 16px);overflow:visible}
+html:root body .pop>.menu{position:static;top:auto;right:auto;max-height:min(320px,calc(100vh - 16px));overflow-y:auto;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;min-width:220px}
+html:root body .pop>.menu>button{height:auto;min-height:31px;padding:6px 12px;font-size:var(--fs-s);line-height:1.3}
+html:root body .pop>.menu>.mhead{position:sticky;top:-6px;z-index:1;background:var(--raised);padding-top:8px}
+html:root body .pop>.menu>*{flex-shrink:0}
+.pgembedempty{margin:0;color:var(--muted);font-size:var(--fs-s);font-style:italic}

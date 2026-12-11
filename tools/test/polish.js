@@ -117,6 +117,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await p.mouse.click(pt.x, pt.y); await sleep(250);
     const v1 = await view(); if (v0 !== v1) throw new Error(v0 + ' → ' + v1); return true;
   });
+  await check('A block menu has no empty frame, fits the screen, scrolls, and sits under the text you typed', async () => {
+    await ev(async () => { const d = await store.tools.putToolDoc('pages', { id: 'pgmenu', title: 'Menu', spaceId: null, tags: [], template: 'blank', props: {}, blocks: [{ id: 'mh', type: 'h1', text: 'Hi' }, { id: 'mp', type: 'p', text: '' }] }); await setTool('page'); toolDocOpen = d.id; await renderTool(); });
+    await sleep(500); await ev(() => document.querySelectorAll('.pgtext')[1].focus()); await p.keyboard.type('/'); await sleep(300);
+    const r = await ev(() => { const pop = document.querySelector('.pop'), m = pop.querySelector('.menu'), pr = pop.getBoundingClientRect(), mr = m.getBoundingClientRect(), ta = document.querySelectorAll('.pgtext')[1].getBoundingClientRect();
+      return { same: Math.abs(pr.top - mr.top) < 2 && Math.abs(pr.height - mr.height) < 2, fits: mr.bottom <= innerHeight && mr.top >= 0, scrolls: m.scrollHeight > m.clientHeight && mr.height <= 321, left: Math.abs(mr.left - ta.left) < 2 }; });
+    await p.keyboard.press('Escape'); await ev(async () => { await setTool('board'); }); await sleep(200);
+    if (!(r.same && r.fits && r.scrolls && r.left)) throw new Error(JSON.stringify(r)); return true;
+  });
   await b.close();
   results.forEach(([ok, n, w]) => console.log((ok ? 'PASS  ' : 'FAIL  ') + n + (w && !ok ? '  →  ' + w : '')));
   const f = results.filter(r => !r[0]).length; console.log(`\n${results.length - f} passed, ${f} failed.`); process.exit(f ? 1 : 0);
