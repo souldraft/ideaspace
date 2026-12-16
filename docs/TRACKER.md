@@ -59,7 +59,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 52 | Zoom shortcuts Z then E/S/R/1, zoom menu, ~300 ms glide; zoom and pan never synced in a live session (old Batch 5, item 18) | UX | P2 | Todo |  |  |
 | 53 | The relay running on the owner's computer is an old copy: restart it to get the 60-second host grace and the new messages | Miss | P1 | Todo (owner's action) |  |  |
 | 54 | Orange offset outlines seen on cards: not reproduced, needs a screenshot | Bug | P2 | Waiting for screenshot |  |  |
-| 55 | Design tokens: motion, elevation, corners, colour roles, type | UX | P1 | Todo |  |  |
+| 55 | Design tokens: motion, elevation, corners, colour roles, type | UX | P1 | Done | 2.9.2 (sw step2-43) | ea28918 |
 | 56 | Motion helper, reduced-motion rework, Motion setting, ?slowmo | UX | P1 | Todo |  |  |
 | 57 | Quieter top bar: one status pill; Help, GitHub, Chat into the ··· menu | UX | P1 | Todo |  |  |
 | 58 | One accent job: orange for Present, active tab, keyboard focus | UX | P1 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#55:** tokens live at the top of app/css/skin.css (decision 003). Every transition and animation uses a --dur token (long effects have named ones: --dur-flash, --dur-loop-*, --dur-join); corners use --r-xs/s/m/l/pill only; old names (--t, --ease, --shadow, --shadow-hi, --r-card, --r-ctl) still work. Some corners moved 1–4 px; no screen changed by more than 0.03 % of its pixels. Go back: tag `before-foundation`.
 
 - **#26:** “/” in a list or to-do item opens the block menu; the picked block takes the item's place and the list splits around it (numbered lists stay numbered). “[ ] ” or “[x] ” at the start of a to-do line is removed (“[x]” ticks it); in a bulleted or numbered list it turns that item into a to-do. Enter twice already left a list. Go back: tag `before-pagelists`.
 
