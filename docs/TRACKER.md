@@ -81,7 +81,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 74 | Map nodes glide on layout, add, collapse | UX | P2 | Done | 2.9.2 (sw step2-63) | b18c93d |
 | 75 | Outline expand, collapse and reorder motion | UX | P2 | Done | 2.9.2 (sw step2-64) | 264b6e1 |
 | 76 | Page block insert, "/" menu and drag reorder motion | UX | P2 | Done | 2.9.2 (sw step2-65) | 5ce24db |
-| 77 | Present glides between frames; transition picker with preview | UX | P2 | Todo |  |  |
+| 77 | Present glides between frames; transition picker with preview | UX | P2 | Done | 2.9.2 (sw step2-66) | 155d887 |
 | 78 | Save status dot: saving, saved, not saved | UX | P1 | Todo |  |  |
 | 79 | Collaborate polish: smooth cursors, avatar stack, join toasts, PIN paste | UX | P2 | Todo |  |  |
 | 80 | Button success states and undo toast after delete | UX | P2 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#77:** Board Present (tools.js present()) already glided frame to frame with the 'Move' transition (CSS transition on the canvas, --dur-5, the #70 curve) and had a thin progress bar and the #65 empty screen. Added: the progress bar is a progressbar with aria-valuetext 'Frame n of N'; with reduced motion Move and Push become Dissolve (a fade), and the transition select's title says so. Deck Present (slides.js presentDeck): with reduced motion a slide's Fade, Slide or Zoom plays as a fade instead of a cut. Deck transition picker (deckrail.js openFxMenu): a 112×63 preview where the next slide (ember) arrives over this one, looping every 1.8 s, following the option you point at or focus (fxPreview); with reduced motion the preview fades and a line says every transition plays as a fade. skin.css: .dkfxprev, .dkfxnote. Note: --paper is a gradient, so the preview mixes with --bg.
 
 - **#76:** page.js drawPage() rebuilds the page on each change. pgSeen() reads each block's top before (same page, up to 300 blocks); pgFlip() runs a frame after the redraw and plays moved blocks from their old place (translateY → none, --dur-3, --ease-in-out). A block that was not there before only fades in (opacity, --dur-3), so typing in it never jumps. The '/' block menu already grows from its block through popover() (#69). Not built: the drag-by-handle drop line, because the Page has no block dragging (blocks move with Alt+Shift+↑↓ and the block menu); see decision 004. Reduced motion: no movement or fade.
 

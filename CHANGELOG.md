@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Motion: **Present fades with reduced motion**, and the Slides transition menu previews each transition.
 - Motion: **Page blocks glide** when they move; new blocks fade in.
 - Motion: **Outline lines glide** when they move, fold or indent.
 - Motion: **Map ideas glide** to their new places, and new ideas grow out of their parent.
