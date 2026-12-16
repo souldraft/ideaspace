@@ -64,7 +64,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 57 | Quieter top bar: one status pill; Help, GitHub, Chat into the ··· menu | UX | P1 | Done | 2.9.2 (sw step2-45) | 4f0337a |
 | 58 | One accent job: orange for Present, active tab, keyboard focus | UX | P1 | Done | 2.9.2 (sw step2-46) | 91f4a46 |
 | 59 | Shadow and corner scale applied everywhere; app.css/skin.css duplicates merged | UX | P1 | Done | 2.9.2 (sw step2-47) | 9386b79 |
-| 60 | Hover, press and focus states on every control | UX | P1 | Todo |  |  |
+| 60 | Hover, press and focus states on every control | UX | P1 | Done | 2.9.2 (sw step2-48) | 4589bb6 |
 | 61 | Real placeholders, thin warm scrollbars, one floating-island style | UX | P2 | Todo |  |  |
 | 62 | Board cards preview their contents; empty board shows a dashed outline | UX | P1 | Todo |  |  |
 | 63 | Rail panels open beside their button and never cover work | UX | P1 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#60:** Chrome buttons (top bar, rail, zoom pill, spaces bar, menus, dialogs, panel buttons, tabs) hover to --sel-bg in --dur-2, press to scale(.97) in --dur-1 and spring back on --ease-spring; --hover now equals --sel-bg, so older hover rules match. Keyboard focus shows --focus-ring (box-shadow, :focus-visible only). Cards lift 2px with --elev-2 on mouse hover; never while a card is dragged, typed in or selected (a selected card's bar would drift by 2px). Coloured buttons keep their own hover (Present, primary, trash, the dark card toolbar). Touch screens get no hover lift.
 
 - **#59:** Resting surfaces (cards, rail, zoom pill, spaces bar, minimap, deck thumbnails, map nodes) use --elev-1; menus, popovers, toasts and panels --elev-2; dialogs, the command palette, the side viewer and a card being dragged --elev-3. Menus and popovers have --r-m corners, dialogs --r-l. Cards fade in --elev-2 on hover (mouse only) and when selected through a ::before layer; ::after was already the card's type label (“Note”), so the plan's ::after became ::before. app.css has no raw drop shadows left; the current search hit lost its orange glow (#58 follow-through).
 
