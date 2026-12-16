@@ -426,7 +426,7 @@ body:not(.dark) .bghint{color:#8A5A12}
 #toolView[hidden]{display:none}
 body.toolmode #tools,body.toolmode #zoompill,body.toolmode #bottombar,body.toolmode #minimap,body.toolmode #stylePanel,body.toolmode #rightbar,
 body.toolmode #slidesPanel,body.toolmode #mselbar,body.toolmode #findbar,body.toolmode #backupNag,
-body.toolmode #undoBtn,body.toolmode #redoBtn,body.toolmode #shareBtn,body.toolmode #presentBtn,body.toolmode .crumbs,body.toolmode #unsortedBtn,body.toolmode #fileChip{display:none!important}
+body.toolmode .crumbs,body.toolmode #unsortedBtn,body.toolmode #fileChip{display:none!important}
 .tvwrap{max-width:1040px;margin:0 auto;padding:48px 32px 96px}
 .tvhead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
 .tvtitle{margin:0;font:400 44px/1.05 var(--font-title);color:var(--ink)}
@@ -1077,3 +1077,7 @@ html:root body .card:is(.link,.image):not(.wanthead) .nhead:placeholder-shown:no
 html:root body .card:is(.link,.image):not(.wantsub) .nsub:placeholder-shown:not(:focus){display:none}
 .askerr{margin:8px 0 0}
 .tvempty .tvemptynew{margin-top:16px}
+
+/* ae. Top bar is the same on every screen (#17): Undo, Redo, Share and Present stay; one that can't act here looks quiet and says why */
+#shareBtn.tboff,#presentBtn.tboff{opacity:.5;cursor:default}
+#shareBtn.tboff:hover,#presentBtn.tboff:hover{filter:none}

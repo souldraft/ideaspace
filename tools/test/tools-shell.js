@@ -14,13 +14,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   const tab = t => p.click(`#viewSwitch [data-tool-tab="${t}"]`).then(() => sleep(400));
 
   await check('Top bar: Board · Map · Outline · Page · Slides, Board on', () => p.evaluate(() => [...document.querySelectorAll('#viewSwitch .ttab')].map(b => b.textContent.trim() + (b.classList.contains('on') ? '*' : '')).join(' · ') === 'Board* · Map · Outline · Page · Slides'));
-  await check('Map tool: its own list over the board; board chrome is hidden; the board is untouched', async () => {
+  await check('Map tool: its own list over the board; board tools are hidden, the top bar stays; the board is untouched', async () => {
     const before = await p.evaluate(() => JSON.stringify(S));
     await tab('map'); await shot('tool-maps-empty.png');
     const r = await p.evaluate(() => ({ on: document.querySelector('#viewSwitch .ttab.on').dataset.toolTab, title: $('#toolView .tvtitle').textContent, empty: !!$('#toolView .tvempty'),
       rail: getComputedStyle($('#tools')).display, present: getComputedStyle($('#presentBtn')).display, mode: document.body.classList.contains('toolmode') }));
     const same = await p.evaluate(b => JSON.stringify(S) === b, before);
-    if (!(r.on === 'map' && r.title === 'Maps' && r.empty && r.rail === 'none' && r.present === 'none' && r.mode && same)) throw new Error(JSON.stringify(r)); return true; });
+    if (!(r.on === 'map' && r.title === 'Maps' && r.empty && r.rail === 'none' && r.present !== 'none' /* #17: the top bar stays the same on every screen */ && r.mode && same)) throw new Error(JSON.stringify(r)); return true; });
   await check('Board keys and paste do nothing while another tool is open', async () => {
     const n0 = await p.evaluate(() => Object.keys(S.cards).length);
     await p.keyboard.press('n'); await p.keyboard.press('/');

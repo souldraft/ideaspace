@@ -21,7 +21,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 14 | New Page: Enter in title should go to body; New Outline: focus the title | Bug | P1 | Done | 2.9.2 (sw step2-31) | 95080a2 |
 | 15 | Slide heading does not set the slide title | Bug | P1 | Done | 2.9.2 (sw step2-33) | 088cff8 |
 | 16 | Map centre node clips its text | Bug | P1 | Done | 2.9.2 (sw step2-34) | c32ce3c |
-| 17 | Top tab bar changes position between Board and other screens; hub and editors lose Undo/Share/Present | UX | P1 | Todo (looked into, no code yet) |  |  |
+| 17 | Top tab bar changes position between Board and other screens; hub and editors lose Undo/Share/Present | UX | P1 | Done | 2.9.2 (sw step2-35) | see changelog |
 | 18 | Live banner draws on top of the Collaborate dialog; banner covers top of canvas | Bug | P1 | Todo |  |  |
 | 19 | Remove the "Test version, relay runs on this computer" note once the relay is hosted | UX | P1 | Todo |  |  |
 | 20 | Collaborate icon: add a visible "Live" label | UX | P2 | Todo |  |  |
@@ -66,7 +66,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 - **#2–#8, #14–#16:** each has its own browser test in tools/test (placement, map-radial, typing, links, empties, tools-shell, slide-title, map-centre). Results are listed in docs/CHANGELOG.md.
 - **#6:** “fails silently” fixed by a clear message with Try again. Previews still need the internet; with previews off, ↻ Preview says so.
 - **#7:** only *just-added* empty notes are removed; an old empty note is never removed. Maps, outlines, pages and decks with no title and no content are removed when you leave them (for good: nothing in them to bring back).
-- **#17 (looked into, no code yet):** the header is a 3-column grid (left 1fr, tabs auto, right 1fr). On Map/Outline/Page/Slides, Undo, Redo, Share and Present are hidden, so the right side gets narrower and the tabs move (x = 307 px on Board vs 484 px elsewhere at 1300 px wide; 98 vs 284 at 900 px). Planned fix: give the left and right sides fixed matching widths, or keep those buttons in place (greyed out or working inside the tools), so the tabs never move. That second part also answers “editors lose Undo/Share/Present”.
+- **#17 (done, decision 002, tag `before-tabbar`):** the header is a 3-column grid (left 1fr, tabs auto, right 1fr). On Map/Outline/Page/Slides, Undo, Redo, Share and Present are hidden, so the right side gets narrower and the tabs move (x = 307 px on Board vs 484 px elsewhere at 1300 px wide; 98 vs 284 at 900 px). Planned fix: give the left and right sides fixed matching widths, or keep those buttons in place (greyed out or working inside the tools), so the tabs never move. That second part also answers “editors lose Undo/Share/Present”.
 - **#18:** the Live glow and chip came in #46. Whether the chip covers the Collaborate dialog or the top of the canvas has not been checked yet.
 - **#22:** the collab browser test (32/32) covers viewer cannot edit, 6-box PIN, reconnect and own-only undo with two browser pages. Still marked Todo because you asked for a test video.
 - **#40:** this session runs on Opus, not Sonnet. Batches are small, and each one is committed and pushed.

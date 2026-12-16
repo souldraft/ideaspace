@@ -37,14 +37,14 @@ async function setTool(t) {
     if (typeof refreshBacklinks === 'function') await refreshBacklinks();
     if (was === 'board' && typeof currentView === 'function' && currentView() !== 'board') await setView('board'); // Board tab = back to the canvas
     else if (was !== 'board') { render(); drawMinimap(); }
-    return markTool();
+    toolBarState(); updUndo(); return markTool();
   }
   if (typeof currentView === 'function' && currentView() !== 'board') await setView('board');
   if (burst || saveTimer) saveNow(); // nothing typed on the board is left unsaved
   select(null); setMsel([]); document.querySelectorAll('.pop').forEach(p => p.remove()); $('#moreMenu').hidden = true;
   tool = t; toolDocOpen = null;
   document.body.classList.add('toolmode');
-  markTool(); await renderTool();
+  markTool(); await renderTool(); toolBarState();
 }
 
 const fmtWhen = ts => { if (!ts) return ''; const d = new Date(ts), now = new Date(); return d.toDateString() === now.toDateString() ? 'today, ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(); };
@@ -149,6 +149,37 @@ async function trashToolDoc(d) {
 }
 
 document.querySelectorAll('#viewSwitch .ttab').forEach(b => b.addEventListener('click', () => setTool(b.dataset.toolTab)));
+
+/* The top bar is the same on every screen (#17), so the tabs never move. In Map, Outline, Page and Slides:
+   Undo / Redo undo the open document; Present plays the open deck (Slides); Share links are for boards, and
+   the button says so. The Board's own handlers run only on the Board. */
+const TOOL_HIST = { map: [() => MP, w => mpHistory(w)], outline: [() => OL, w => olHistory(w)], page: [() => PG, w => pgHistory(w)], slides: [() => DK, w => deckHistory(w)] };
+function toolHist() { const t = TOOL_HIST[tool]; if (!t || !toolDocOpen) return null; try { const st = t[0](); return st && st.root ? { st, go: t[1] } : null; } catch { return null; } }
+const TB_TITLES = { share: $('#shareBtn').title, present: $('#presentBtn').title };
+function toolBarState() {
+  $('#shareBtn').title = tool === 'board' ? TB_TITLES.share : 'Share links are for boards: go to Board to share one';
+  $('#presentBtn').title = tool === 'board' ? TB_TITLES.present : tool === 'slides' ? 'Present this deck from the current slide' : 'Present plays a deck: open one in Slides';
+  if (tool === 'board') { $('#shareBtn').classList.remove('tboff'); $('#presentBtn').classList.remove('tboff'); $('#shareBtn').removeAttribute('aria-disabled'); $('#presentBtn').removeAttribute('aria-disabled'); return; }
+  const th = toolHist(), u = $('#undoBtn'), r = $('#redoBtn');
+  u.disabled = !(th && th.st.undo.length); r.disabled = !(th && th.st.redo.length);
+  const canPresent = tool === 'slides' && toolDocOpen && typeof DK !== 'undefined' && DK.deck && DK.deck.slides.length;
+  $('#presentBtn').classList.toggle('tboff', !canPresent); $('#presentBtn').setAttribute('aria-disabled', String(!canPresent));
+  $('#shareBtn').classList.add('tboff'); $('#shareBtn').setAttribute('aria-disabled', 'true');
+}
+{ const boardUpd = updUndo; updUndo = function () { if (tool !== 'board') return toolBarState(); return boardUpd.apply(this, arguments); }; }
+window.addEventListener('click', e => {
+  if (tool === 'board') return;
+  const b = e.target.closest && e.target.closest('#undoBtn, #redoBtn, #shareBtn, #presentBtn'); if (!b) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (b.id === 'undoBtn' || b.id === 'redoBtn') { const th = toolHist(); if (th) th.go(b.id === 'undoBtn' ? 'undo' : 'redo'); }
+  else if (b.id === 'presentBtn') {
+    if (tool === 'slides' && toolDocOpen && DK.deck && DK.deck.slides.length) presentDeck(DK.deck, DK.slide);
+    else toast(tool === 'slides' ? (toolDocOpen ? 'Add a slide first, then Present.' : 'Open a deck to present it.') : 'Present plays a deck or a board’s slides. Open one in Slides, or go to Board.');
+  } else toast('Share links are for boards. Go to Board to share one; this ' + TOOL_INFO[tool].one + ' can go in a deck with Send to Slides.');
+  toolBarState();
+}, true);
+{ const rt = renderTool; renderTool = async function () { const r = await rt.apply(this, arguments); toolBarState(); return r; }; }
+['pointerup', 'keyup', 'input'].forEach(ev => document.addEventListener(ev, () => { if (tool !== 'board') setTimeout(toolBarState, 0); }, true));
 document.addEventListener('keydown', e => {
   if (!document.body.classList.contains('toolmode') || document.querySelector('.modal-bg, .pop, #dkpresent')) return;
   if (tool === 'slides' && toolDocOpen && typeof deckKey === 'function' && deckKey(e)) return;
