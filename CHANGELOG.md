@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Look: **a quieter top bar** — “Browser only” and the Unsorted count are one small pill; How to use, GitHub and Support are in the ··· menu; Collaborate is no longer outlined in orange.
 - New: **⚙ Settings → Motion** — Match my device (default), Reduced or Full. Reduced now keeps short fades (so you can still see what changed) but nothing slides, zooms or loops.
 - Look: **one set of design tokens** for speed, easing, shadows and corners; a few corners line up (1–4 px).
 - Fixed: **Page lists** — “/” in a list or to-do item opens the block menu; “[ ] ” on a to-do line no longer stays as text, and in a bulleted list it turns that line into a to-do.
