@@ -95,8 +95,8 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const 
     await shot(G, 'collab-5-guest-in.png');
     return /Space 1 · live/.test(g.spaces) && g.text === 'Second idea|Secret plan alpha' && g.conns === 1 && g.viewer === false; });
   await check('Live indicator: a coral-red glow around the window (not the orange accent) and a chip — host “You’re sharing this space”, guest “You’re in a live board”', async () => {
-    const hs = await H.evaluate(() => { const g = document.querySelector('#coGlow'), c = document.querySelector('#coChip'); return g && c && { chip: c.textContent, pe: getComputedStyle(g).pointerEvents, shadow: getComputedStyle(g).boxShadow, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() }; });
-    const gs = await G.evaluate(() => { const c = document.querySelector('#coChip'); return !!document.querySelector('#coGlow') && c && c.textContent; });
+    const hs = await H.evaluate(() => { const g = document.querySelector('#coGlow'), c = document.querySelector('#coChip'); return g && c && { chip: c.getAttribute('aria-label'), pe: getComputedStyle(g).pointerEvents, shadow: getComputedStyle(g).boxShadow, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() }; });
+    const gs = await G.evaluate(() => { const c = document.querySelector('#coChip'); return !!document.querySelector('#coGlow') && c && c.getAttribute('aria-label'); });
     await shot(H, 'collab-5b-live-indicator.png');
     if (!hs || !/Live · 1 space · 2 people/.test(hs.chip) || !/You’re sharing this space/.test(hs.chip) || !/You’re in a live board/.test(gs || '')) throw new Error(JSON.stringify([hs, gs]));
     return hs.pe === 'none' && /255, 77, 109/.test(hs.shadow) && !/241, 90, 36/.test(hs.shadow); });
@@ -107,6 +107,32 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const 
     const anim = await H.evaluate(() => getComputedStyle(document.querySelector('#coGlow')).animationName);
     await H.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
     return hit && edge && anim === 'none'; });
+  await check('#18: the Live chip sits in the top bar, fully visible when there is room, else the Collaborate button says it (1280, 1000, 390 px)', async () => {
+    const look = () => H.evaluate(() => { const c = document.querySelector('#coChip'); const cr = c.getBoundingClientRect(), hr = document.querySelector('header').getBoundingClientRect(); const hit = document.elementFromPoint(cr.left + cr.width / 2, cr.top + cr.height / 2);
+      return { inHeader: !!c.closest('header'), within: cr.top >= hr.top - 1 && cr.bottom <= hr.bottom + 1, seen: !!(hit && hit.closest('#coChip')), whole: c.scrollWidth <= c.clientWidth + 1 && cr.width > 40, text: c.innerText, tip: c.title, compact: document.body.classList.contains('co-compact'), btnLabel: document.querySelector('#collabBtn').getAttribute('aria-label') || '', btnSeen: (b => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!(e && e.closest('#collabBtn')); })(document.querySelector('#collabBtn')) }; });
+    const out = [];
+    for (const w of [1280, 1000, 390]) { await H.setViewport({ width: w, height: 820 }); await sleep(700); out.push([w, await look()]); }
+    await H.setViewport({ width: 1280, height: 820 }); await sleep(500);
+    // Wide: the chip shows. Narrow (no room left of the tabs): the chip hides and the Collaborate button carries the words.
+    const bad = out.filter(([, r]) => !(r.compact ? (r.btnSeen && /Live · 1 space · 2 people/.test(r.btnLabel)) : (r.inHeader && r.within && r.seen && r.whole && /Live · 2/.test(r.text) && /sharing this space/.test(r.tip))));
+    if (!out.some(([, r]) => !r.compact)) throw new Error('chip never shown: ' + JSON.stringify(out));
+    if (bad.length) throw new Error(JSON.stringify(bad)); return true; });
+  await check('#18: with Collaborate open during a live session, the dialog is on top: its title and buttons are what a click reaches', async () => {
+    await H.evaluate(() => openCollab()); await sleep(500);
+    const r = await H.evaluate(() => { const m = [...document.querySelectorAll('.modal')].pop(); if (!m) return null; const top = el => { const b = el.getBoundingClientRect(); const x = document.elementFromPoint(b.left + Math.min(20, b.width / 2), b.top + b.height / 2); return !!(x && (x === el || el.contains(x))); };
+      const title = m.querySelector('h2, h3, .mtitle, b') || m.firstElementChild; const btns = [...m.querySelectorAll('button')].filter(b => b.offsetParent);
+      const corner = document.elementFromPoint(m.getBoundingClientRect().left + 6, m.getBoundingClientRect().top + 6);
+      return { title: top(title), buttons: btns.length && btns.every(top), corner: !!(corner && corner.closest('.modal')) }; });
+    await shot(H, 'collab-5c-dialog-over-live.png');
+    await H.evaluate(() => CO.dlg && CO.dlg.close()); await sleep(200);
+    if (!(r && r.title && r.buttons && r.corner)) throw new Error(JSON.stringify(r)); return true; });
+  await check('#18: a card at the very top of the board can be clicked and dragged while live', async () => {
+    const id = await H.evaluate(() => { const w = document.querySelector('#wrap'); w.scrollTo(0, 0); const c = makeCard('note', cur, { x: Math.round(w.scrollLeft + w.clientWidth / 2 - 100), y: 0, w: 200, text: 'top card' }); save(); render(); select(null); return c.id; }); await sleep(300);
+    const at = await H.evaluate(id => { const b = document.querySelector(`.card[data-id="${id}"]`).getBoundingClientRect(); const x = b.left + 30, y = b.top + 8; const el = document.elementFromPoint(x, y); return { x, y, hit: !!(el && el.closest(`.card[data-id="${id}"]`)), y0: S.cards[id].y, x0: S.cards[id].x }; }, id);
+    await H.mouse.move(at.x, at.y); await H.mouse.down(); await H.mouse.move(at.x + 40, at.y + 60, { steps: 6 }); await H.mouse.up(); await sleep(300);
+    const moved = await H.evaluate((id, a) => S.cards[id].y > a.y0 + 20 && S.cards[id].x > a.x0 + 10, id, at);
+    await H.evaluate(id => { delete S.cards[id]; save(); render(); }, id);
+    if (!(at.hit && moved)) throw new Error(JSON.stringify({ at, moved })); return true; });
   await check('The glow shows only on a shared space: on the host’s private space it goes away, and comes back on the shared one', async () => {
     await H.evaluate(p => openBoard(p), ids.priv); await sleep(700);
     const off = await H.evaluate(() => !document.querySelector('#coGlow') && !document.querySelector('#coChip'));
@@ -218,7 +244,10 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const 
     return host; });
   await check('The relay only ever saw sealed messages: no board text, names or PIN in anything it passed along', async () => {
     const tap = fs.readFileSync(TAP, 'utf8');
-    return tap.length > 500 && !/Secret plan|From Ben|Second idea|Launch plan|Asha|Ben|"knock"|"patch"|Not shared/.test(tap) && !tap.includes(pin); });
+    // Short names are matched only as whole words: sealed messages are long base64 text, where "Ben" turns up by chance.
+    const m = tap.match(/Secret plan|From Ben|Second idea|Launch plan|top card|(?<![A-Za-z0-9+\/])(?:Asha|Ben)(?![A-Za-z0-9+\/])|"knock"|"patch"|Not shared/);
+    if (m) throw new Error(`readable text in the relay log: “${m[0]}” near “${tap.slice(Math.max(0, m.index - 30), m.index + 30)}”`);
+    return tap.length > 500 && !tap.includes(pin); });
   await check('“Guests may keep a copy” off: when the session ends, the shared space is removed from the guest’s device; the PIN stops working', async () => {
     const kd = await H.evaluate(() => { openCollab(); const l = [...document.querySelectorAll('.cocheck')].find(l => /keep a copy/.test(l.textContent)); if (!l) return 'no box: ' + (CO.s && CO.s.state) + ' ' + document.querySelector('.cobody').textContent.slice(0, 160); l.querySelector('input').click(); CO.dlg.close(); return 'ok'; });
     if (kd !== 'ok') throw new Error(kd);

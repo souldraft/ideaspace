@@ -15,7 +15,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 8 | Hub empty states say "editor arrives in a later step" | Bug | P0 | Done | 2.9.2 (sw step2-32) | 18a1aa5 |
 | 9 | Share import is not validated (fields, javascript: URLs, size cap, decompression cap) | Security | P0 | Done | 2.9.2 (sw step2-36) | 605db98 |
 | 10 | Open and View buttons skip the safeUrl check | Security | P0 | Done | 2.9.2 (sw step2-38) | 7c8aef6 |
-| 11 | Markdown link href: confirm quotes are escaped | Security | P1 | Done | 2.9.2 (sw step2-39) | see changelog |
+| 11 | Markdown link href: confirm quotes are escaped | Security | P1 | Done | 2.9.2 (sw step2-39) | 97cdaac |
 | 12 | Hosted wss:// relay + TURN; PIN is only an admission code, key travels in the link fragment | Security | P0 | Todo |  |  |
 | 13 | "Not saved" warning if browser storage fails; prominent backup | Miss | P0 | Done | 2.9.2 (sw step2-37) | 5aa332b |
 | 14 | New Page: Enter in title should go to body; New Outline: focus the title | Bug | P1 | Done | 2.9.2 (sw step2-31) | 95080a2 |
@@ -59,8 +59,45 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 52 | Zoom shortcuts Z then E/S/R/1, zoom menu, ~300 ms glide; zoom and pan never synced in a live session (old Batch 5, item 18) | UX | P2 | Todo |  |  |
 | 53 | The relay running on the owner's computer is an old copy: restart it to get the 60-second host grace and the new messages | Miss | P1 | Todo (owner's action) |  |  |
 | 54 | Orange offset outlines seen on cards: not reproduced, needs a screenshot | Bug | P2 | Waiting for screenshot |  |  |
+| 55 | Design tokens: motion, elevation, corners, colour roles, type | UX | P1 | Todo |  |  |
+| 56 | Motion helper, reduced-motion rework, Motion setting, ?slowmo | UX | P1 | Todo |  |  |
+| 57 | Quieter top bar: one status pill; Help, GitHub, Chat into the ··· menu | UX | P1 | Todo |  |  |
+| 58 | One accent job: orange for Present, active tab, keyboard focus | UX | P1 | Todo |  |  |
+| 59 | Shadow and corner scale applied everywhere; app.css/skin.css duplicates merged | UX | P1 | Todo |  |  |
+| 60 | Hover, press and focus states on every control | UX | P1 | Todo |  |  |
+| 61 | Real placeholders, thin warm scrollbars, one floating-island style | UX | P2 | Todo |  |  |
+| 62 | Board cards preview their contents; empty board shows a dashed outline | UX | P1 | Todo |  |  |
+| 63 | Rail panels open beside their button and never cover work | UX | P1 | Todo |  |  |
+| 64 | Link and image cards: loading shimmer, fade-in, favicon row | UX | P2 | Todo |  |  |
+| 65 | Empty states with a small drawing and one action | UX | P2 | Todo |  |  |
+| 66 | Sliding tab highlight and rail tool highlight | UX | P1 | Todo |  |  |
+| 67 | Smooth screen change between Board, Map, Outline, Page, Slides | UX | P1 | Todo |  |  |
+| 68 | Cards enter and leave with motion; undo plays back | UX | P1 | Todo |  |  |
+| 69 | Menus, popovers, dialogs and toasts grow from their trigger | UX | P1 | Todo |  |  |
+| 70 | Camera glide for Fit, zoom buttons, search jump, minimap click | UX | P2 | Todo |  |  |
+| 71 | Drag lift and settle; drop target highlight | UX | P2 | Todo |  |  |
+| 72 | Connectors draw in; hover target highlight | UX | P2 | Todo |  |  |
+| 73 | Opening a board card zooms into it; Back zooms out | UX | P2 | Todo |  |  |
+| 74 | Map nodes glide on layout, add, collapse | UX | P2 | Todo |  |  |
+| 75 | Outline expand, collapse and reorder motion | UX | P2 | Todo |  |  |
+| 76 | Page block insert, "/" menu and drag reorder motion | UX | P2 | Todo |  |  |
+| 77 | Present glides between frames; transition picker with preview | UX | P2 | Todo |  |  |
+| 78 | Save status dot: saving, saved, not saved | UX | P1 | Todo |  |  |
+| 79 | Collaborate polish: smooth cursors, avatar stack, join toasts, PIN paste | UX | P2 | Todo |  |  |
+| 80 | Button success states and undo toast after delete | UX | P2 | Todo |  |  |
+| 81 | Theme switch reveal | Idea | P2 | Todo |  |  |
+| 82 | Drop zone for files and links dragged in | Idea | P2 | Todo |  |  |
+| 83 | Command palette upgrade | Idea | P2 | Todo |  |  |
+| 84 | Shortcut sheet on "?"; fix help text that says Share is Ctrl+K | UX | P2 | Todo |  |  |
+| 85 | Focus mode | Idea | P2 | Todo |  |  |
+| 86 | Side peek panel | Idea | P2 | Todo |  |  |
+| 87 | Recent and pinned boards on Home | Idea | P2 | Todo |  |  |
+| 88 | Card colour palette and typography pass | UX | P2 | Todo |  |  |
+| 89 | Quality gate: reduced motion, big-board speed, before/after screenshots | Miss | P0 | Todo |  |  |
 
 ## Notes per row
+
+- **#55–#89 (added 16 Dec 2026):** the premium look and motion plan, file `ui-motion-prompts-2026-12-16.md`, 9 batches. Start after #18, #23, #26. Batch order: 1 Foundation (#55–56), 2 Calm chrome (#57–61), 3 Cards and panels (#62–65), 4 Core motion (#66–69), 5 Canvas feel (#70–73), 6 Tools motion (#74–77), 7 Feedback (#78–82), 8 Premium features (#83–88), 9 Quality gate (#89). #70 also covers the glide part of #52.
 
 - **#1:** every batch is pushed to `feature/editing-collab`, and `feature/core-model` is moved up to the same commit (fast-forward, nothing lost). Tag `before-tracker` = state before the tracker was added.
 - **#2–#8, #14–#16:** each has its own browser test in tools/test (placement, map-radial, typing, links, empties, tools-shell, slide-title, map-centre). Results are listed in docs/CHANGELOG.md.

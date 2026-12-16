@@ -761,13 +761,21 @@ function coLiveUi() {
   const s = CO.s, on = !!(s && coLive() && (coShared().has(cur) || coShared().has(curSpace)));
   document.body.classList.toggle('co-live', on);
   let glow = document.querySelector('#coGlow'), chip = document.querySelector('#coChip');
-  if (!on) { if (glow) glow.remove(); if (chip) chip.remove(); return; }
+  const cb = document.querySelector('#collabBtn');
+  if (!on) { if (glow) glow.remove(); if (chip) chip.remove(); document.body.classList.remove('co-compact'); if (cb && cb.dataset.liveTip) { cb.title = cb.dataset.liveTip; delete cb.dataset.liveTip; cb.removeAttribute('aria-label'); } return; }
   if (!glow) { glow = h('div', { id: 'coGlow', 'aria-hidden': 'true' }); document.body.append(glow); }
-  if (!chip) { chip = h('button', { id: 'coChip', type: 'button', onclick: () => openCollab() }, h('span', { class: 'co-chipdot', 'aria-hidden': 'true' }), h('b', {}), h('small', {})); document.body.append(chip); }
+  if (!chip) { chip = h('button', { id: 'coChip', type: 'button', onclick: () => openCollab() }, h('span', { class: 'co-chipdot', 'aria-hidden': 'true' }), h('b', {}), h('small', {})); const logo = document.querySelector('header .tbleft .logo'); if (logo) logo.after(chip); else document.body.append(chip); } // right after the logo (#18): always visible, never over the board or a dialog // in the top bar (#18): never over the board's cards or a dialog
   const spaces = coRoots().length, people = s.role === 'host' ? coGuests().length + 1 : (s.people || []).filter(x => !x.away).length || 1;
   const main = `Live · ${coPl(spaces, 'space', 'spaces')} · ${coPl(people, 'person', 'people')}`;
   const sub = s.role === 'host' ? (spaces > 1 ? 'You’re sharing these spaces' : 'You’re sharing this space') : 'You’re in a live board';
-  chip.children[1].textContent = main; chip.children[2].textContent = sub;
-  chip.setAttribute('aria-label', `${main}. ${sub}. Open Collaborate`);
+  chip.children[1].textContent = `Live · ${people}`; chip.children[2].textContent = `${coPl(spaces, 'space', 'spaces')} · ${sub}`; // short in the bar; the whole sentence is in the tooltip
+  chip.setAttribute('aria-label', `${main}. ${sub}. Open Collaborate`); chip.title = `${main} — ${sub}. Click to open Collaborate.`;
+  // #18: if the top bar's left side has no room (narrow windows), the chip would slide under the tabs. Then hide it
+  // and let the Collaborate button (already green with a count while live) carry the same words.
+  document.body.classList.remove('co-compact');
+  const left = chip.parentElement, room = left && left.matches('header .tbleft') ? left.getBoundingClientRect().right : Infinity;
+  const compact = chip.getBoundingClientRect().right > room + 1;
+  document.body.classList.toggle('co-compact', compact);
+  if (cb) { if (!cb.dataset.liveTip) cb.dataset.liveTip = cb.title || 'Collaborate'; cb.title = compact ? `${main} — ${sub}. Open Collaborate.` : cb.dataset.liveTip; if (compact) cb.setAttribute('aria-label', `${main}. ${sub}. Open Collaborate`); else cb.removeAttribute('aria-label'); }
 }
 setInterval(() => { if (CO.s || document.body.classList.contains('co-live')) coLiveUi(); }, 500); // follows you between boards and spaces

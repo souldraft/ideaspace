@@ -1089,3 +1089,14 @@ html:root body .card:is(.link,.image):not(.wantsub) .nsub:placeholder-shown:not(
 #saveBanner .btn{flex:none}
 #saveBanner .btn:not(.pri){background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3)}
 @media (max-width:720px){#saveBanner{top:120px}}
+
+/* ag. Live chip and glow never cover a dialog or the board (#18): the chip sits right after the logo, short
+   ("Live · 2", the rest in its tooltip), so it is always seen and never pushes the tabs; the glow and the status pill sit below dialogs (.modal-bg is 100). */
+html:root body #coGlow{z-index:99}
+html:root body .co-status{z-index:95}
+html:root body header .tbleft #coChip{position:static;transform:none;z-index:auto;flex:none;max-width:none;margin:0 2px;box-shadow:none;padding:4px 11px 4px 9px}
+html:root body header .tbleft #coChip small{display:none}
+html:root body.co-compact header #coChip{display:none}
+/* while the Live chip is in the bar, the save-place pill shrinks to its dot (its words stay in its tooltip and label) */
+html:root body.co-live:not(.co-compact) header #fileChip .fname{display:none}
+html:root body.co-live:not(.co-compact) header #fileChip{padding-left:9px;padding-right:9px}

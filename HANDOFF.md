@@ -21,3 +21,8 @@ Serve the repo (`python -m http.server 8765`), then in tools/: `node test/<suite
 
 ## Going back
 Tags: `before-tracker` (before the tracker commit), `before-tabbar` (before #17), `before-share-caps` (before #9). Restore: `git checkout before-tracker` (look) or `git reset --hard before-tracker` (on a new branch).
+
+## Full test run, 16 Dec 2026 (after #9, #13, #10, #11)
+Unit (node --test tests/unit): 94 pass, 0 fail. Service-worker list: OK.
+Browser suites, pass: baseline 20/20, save-location 25/25, note-headings 33/33, migration 15/15, operations 13/13, bigboard 11/11, views 6/6, controls 19/19, storage-upgrade 6/6, tools-shell 11/11, slides 17/17, send 9/9, outline 23/23, map 20/20, page 19/19, export 10/10, desktop 9/9, toolbars 26/26, zoom 9/9, savefile 15/15 (crashed once during the full run, passed alone), pagetools 21/21, collab 35/35 (alone; it clashed with a second copy during the full run), editing 14/14, placement 6/6, map-radial 3/3, typing 9/9, links 11/11, empties 9/9, slide-title 5/5, map-centre 5/5, topbar 7/7, share-import 4/4, not-saved 6/6, open-links 6/6, md-quotes 7/7.
+Fail: polish 17/18. The failing check is #90 (a new note at 143% zoom can land out of sight). It is older than this session; the polish checks were updated to #2's free-space rule.
