@@ -20,9 +20,34 @@ async function renderOutlineDoc(wrap, d) {
   const first = wrap.querySelector('.oltext');
   if (OL.focusId) olFocus(OL.focusId, OL.focusAt); else if (!d.title) wrap.querySelector('.oldoctitle').focus(); else if (first) first.focus();
 }
+/* #75: where each line is on screen now (its row's top, its text's left), to glide from after the next draw */
+function olSeen(wrap, doc) {
+  if (OL.seenDoc !== doc) return null;
+  const rows = wrap.querySelectorAll('.ollist > .olrow'); if (!rows.length || rows.length > 300) return null;
+  const out = new Map(); rows.forEach(r => { const t = r.querySelector('.oltext'); out.set(r.dataset.id, { x: (t || r).getBoundingClientRect().left, y: r.getBoundingClientRect().top }); });
+  return out;
+}
+/* #75: after a redraw, lines that moved glide from where they were (flip): moving a line up or down, the lines below
+   a folded or unfolded section, a new line pushing the rest down (--dur-3, --ease-in-out). Indenting only slides the
+   line sideways (--dur-2). Lines that appear (unfolding, a new line) open downwards from their top edge and fade in;
+   they never move, so typing in a new line never jumps. Measured a frame later, after each line has grown to fit its
+   text. Reduced motion: nothing moves. */
+function olFlip(list, seen) {
+  if (!seen || typeof motionOK !== 'function' || !motionOK()) return;
+  requestAnimationFrame(() => {
+    if (!list.isConnected) return;
+    const ease = getComputedStyle(document.documentElement).getPropertyValue('--ease-in-out').trim() || 'ease-in-out';
+    list.querySelectorAll(':scope > .olrow').forEach(row => {
+      const o = seen.get(row.dataset.id), t = row.querySelector('.oltext'), x = (t || row).getBoundingClientRect().left, y = row.getBoundingClientRect().top;
+      if (!o) return row.animate([{ opacity: 0, clipPath: 'inset(0 0 100% 0)' }, { opacity: 1, clipPath: 'inset(0 0 0 0)' }], { duration: dur(3), easing: ease });
+      const dx = o.x - x, dy = o.y - y; if (Math.abs(dx) < .5 && Math.abs(dy) < .5) return;
+      row.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: Math.abs(dy) < .5 ? dur(2) : dur(3), easing: ease });
+    });
+  });
+}
 function drawOutline() {
   const wrap = OL.root, doc = OL.doc; if (!wrap || !doc) return;
-  const keep = $('#toolView').scrollTop;
+  const keep = $('#toolView').scrollTop, seen = olSeen(wrap, doc); OL.seenDoc = doc;
   wrap.innerHTML = '';
   const title = h('input', { class: 'tvdoctitle oldoctitle', value: doc.title || '', placeholder: 'Untitled outline', maxLength: 200, 'aria-label': 'Outline title' });
   title.addEventListener('focus', () => olPush()); title.addEventListener('input', () => { doc.title = title.value; olQueue(); });
@@ -42,6 +67,7 @@ function drawOutline() {
   if (!doc.items.length) list.append(h('p', { class: 'tvblurb' }, 'Empty. Press Enter in the title, or the button below, to start writing.'));
   wrap.append(list, h('button', { class: 'btn', type: 'button', style: 'margin-top:16px', onclick: () => olInsert(doc.items.length, { depth: 0 }) }, '＋ New line'));
   $('#toolView').scrollTop = keep;
+  olFlip(list, seen);
 }
 function olRow(it, i, kids, isClosed) {
   const doc = OL.doc;
@@ -63,7 +89,7 @@ function olRow(it, i, kids, isClosed) {
     : h('span', { class: 'olbullet', 'aria-hidden': 'true' }, it.kind === 'heading' ? '' : '•');
   const uses = SLIDES_TOOL ? backlinkChip(it.id) : null;
   const row = h('div', { class: 'olrow ol-' + it.kind + (it.done ? ' done' : '') + (it.id === OL.focusId ? ' cur' : ''), role: 'treeitem', 'aria-level': it.depth + 1, 'data-id': it.id, style: `--d:${it.depth}` },
-    kids ? h('button', { class: 'oltog', type: 'button', 'aria-expanded': String(!isClosed), title: isClosed ? 'Show the lines under it' : 'Hide the lines under it', onclick: () => { const s = olClosed(); isClosed ? s.delete(it.id) : s.add(it.id); olSetClosed(s); drawOutline(); } }, isClosed ? '▸' : '▾') : h('span', { class: 'oltog' }),
+    kids ? h('button', { class: 'oltog', type: 'button', 'aria-expanded': String(!isClosed), title: isClosed ? 'Show the lines under it' : 'Hide the lines under it', onclick: () => { const s = olClosed(); isClosed ? s.delete(it.id) : s.add(it.id); olSetClosed(s); drawOutline(); const tg = OL.root.querySelector(`.olrow[data-id="${CSS.escape(it.id)}"] .oltog`); if (tg) tg.focus(); } }, isClosed ? '▸' : '▾') : h('span', { class: 'oltog' }),
     marker, ta,
     it.due ? h('span', { class: 'oldue', title: 'Due' }, new Date(it.due + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })) : null,
     ...(it.tags || []).slice(0, 4).map(t => h('span', { class: 'otag' }, '#' + t)),

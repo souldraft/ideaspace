@@ -63,3 +63,14 @@ app/js/toolhost.js calling `viewChange(update)`, plus `view-transition-name` on 
 **Also:** each board's scroll is remembered for the visit, so Back lands where you left the parent; a new last breadcrumb slides in from the right.
 
 **Going back.** `git checkout before-canvas-feel -- app/js/board.js` restores the instant switch. To bring back option C, put the Esc branch from the #73 work back in the board keydown handler in app/js/panels.js (described above).
+
+## Outline and Page lines (#75, #76), 16 Dec 2026
+
+**Problem.** The spec asked for sections that open and close by animating their height (grid-template-rows 0fr → 1fr) and for rows and blocks that open a gap while you drag them.
+
+**Options considered**
+- A. Height animation with grid-template-rows. Rejected: the Outline is one flat list of lines (a section's lines are siblings, not inside a box), so there is no box to animate; wrapping them would change the structure every other part of the Outline relies on.
+- B. Flip on the flat list (chosen). After a redraw, lines that moved glide from where they were (transform only); lines that appear open downwards from their top edge (clip-path) and fade in; they never move, so typing in a new line never jumps. Indenting slides sideways in --dur-2.
+- C. Add drag-to-reorder to Outline and Page. Not built: neither tool has row dragging today (lines move with Alt+Shift+↑↓ and the toolbar or block menu), and adding a new way to edit is beyond a motion batch. The glide covers the moves that exist. A possible later row.
+
+**Going back.** `git checkout before-tools-motion -- app/js/outline.js app/js/page.js`.
