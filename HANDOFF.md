@@ -12,15 +12,23 @@ Look and motion plan, Batch 3 (cards and panels, #62–#65) done; full test run 
 Bug #90 (owner's choice); safety #9–#11, #13; Add menu #39/#41 (decision 001, design C); older Batch 4 (connector toolbar, alignment guides, polish) and Batch 5 (minimap, zoom shortcuts).
 
 ## Next 3 rows
-1. #66 (Batch 4, core motion)
-2. #67 (Batch 4)
-3. #68 (Batch 4)
+1. #66 Sliding tab highlight and rail tool highlight
+2. #67 Smooth screen change between Board, Map, Outline, Page, Slides
+3. #68 Cards enter and leave with motion; undo plays back
 
 ## How to test
 Serve the repo (`python -m http.server 8765`), then in tools/: `node test/<suite>.js http://localhost:8765/app/` (needs puppeteer-core and Chrome). Suites are listed in tools/package.json `test:browser`.
 
 ## Going back
 Tags: `before-tracker` (before the tracker commit), `before-tabbar` (before #17), `before-share-caps` (before #9), `before-livechip` (before #18), `before-boxselect` (before #23), `before-pagelists` (before #26), `before-foundation` (before Batch 1 of the look and motion plan), `before-motion` (before #56), `before-calm-chrome` (before Batch 2), `before-cards-panels` (before Batch 3). Restore: `git checkout before-tracker` (look) or `git reset --hard before-tracker` (on a new branch).
+
+## Full test run (16 Dec 2026, after Batch 3, #62–#65)
+- Unit tests: 99 passed, 0 failed. Service-worker file list: OK (44 files).
+- Browser suites: 47 of 48 pass in full. The one failure is the known polish check for #90 (a new note at 143 % zoom; waiting on the owner's choice), polish 17/18.
+- npm run perf (two runs printed results; times in ms, this machine is noisy):
+  - 500 cards: render 64 / 167, switch board 174 / 192, pan frame median 27 / 33.
+  - 5000 cards: render 132 / 249, switch board 156 / 376, pan frame median 37 / 52.
+  - In the same range as the run before #62 (render about 132–175 ms), so no slowdown from Batch 3 beyond the noise.
 
 ## Full test run, 16 Dec 2026 (after Batch 2: #57–#61)
 Unit: 99 pass, 0 fail. Service-worker list: OK (44 files).
