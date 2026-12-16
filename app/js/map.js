@@ -149,20 +149,20 @@ function mpSeenBoxes(wrap, doc) {
 function mpGlide(stage, boxes, prev, parentOf, redrawLines) {
   if (!prev || boxes.size > 60 || typeof motionOK !== 'function' || !motionOK()) return;
   const D = dur(4), ease = getComputedStyle(document.documentElement).getPropertyValue('--ease-in-out').trim() || 'ease-in-out';
-  const els = new Map([...stage.querySelectorAll(':scope > .mpnode')].map(el => [el.dataset.id, el])); let any = false;
+  const els = new Map([...stage.querySelectorAll(':scope > .mpnode')].map(el => [el.dataset.id, el])), moving = []; let any = false; // the stage is not on the page yet: keep the animations as they are made
   for (const [id, b] of boxes) {
     const el = els.get(id); if (!el) continue; const o = prev.get(id);
     if (o) { const dx = o.x - b.x, dy = o.y - b.y; if (Math.abs(dx) < .5 && Math.abs(dy) < .5) continue;
-      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: D, easing: ease }); any = true; continue; }
+      moving.push(el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: D, easing: ease })); any = true; continue; }
     const pid = parentOf(id), pb = pid && (prev.get(pid) || boxes.get(pid));
     if (!pb) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D, easing: ease }); continue; }
-    el.animate([{ transform: `translate(${pb.x + pb.w / 2 - (b.x + b.w / 2)}px, ${pb.y + pb.h / 2 - (b.y + b.h / 2)}px) scale(.6)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: D, easing: ease }); any = true;
+    moving.push(el.animate([{ transform: `translate(${pb.x + pb.w / 2 - (b.x + b.w / 2)}px, ${pb.y + pb.h / 2 - (b.y + b.h / 2)}px) scale(.6)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: D, easing: ease })); any = true;
   }
   if (!any) return;
   const t0 = performance.now();
-  const tick = now => {
+  const tick = () => { // the lines follow until the ideas have stopped (not a fixed time: a busy machine may start the glide late)
     if (!stage.isConnected) return;
-    const done = now - t0 >= D, at = new Map();
+    const done = moving.every(a => a.playState === 'finished' || a.playState === 'idle') || performance.now() - t0 > D * 4, at = new Map();
     for (const [id, b] of boxes) { const el = els.get(id); let dx = 0, dy = 0;
       if (el && !done) { const t = getComputedStyle(el).transform; if (t && t !== 'none') { const m = new DOMMatrixReadOnly(t); dx = m.e; dy = m.f; } }
       at.set(id, { x: b.x + dx, y: b.y + dy, w: b.w, h: b.h }); }

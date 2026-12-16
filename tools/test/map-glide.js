@@ -26,12 +26,12 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     const off = Object.keys(instant).filter(k => !glided[k] || Math.abs(glided[k][0] - instant[k][0]) > 1 || Math.abs(glided[k][1] - instant[k][1]) > 1);
     if (!(moving.length >= 3 && moving.every(x => x[0] === 1 && x[1] === d4 && /translate/.test(x[2])) && linesMoved && !off.length)) throw new Error(JSON.stringify({ a, off, d4 })); return true; });
   await check('Lines follow during the glide: the drawn lines change between frames, and end matching the ideas', async () => {
-    await dirBtn('Right'); await sleep(40);
-    const d1 = await ev(() => [...MP.root.querySelectorAll('.mpstage > svg.mplines path')].map(x => x.getAttribute('d')).join('|')); await sleep(120);
-    const d2 = await ev(() => [...MP.root.querySelectorAll('.mpstage > svg.mplines path')].map(x => x.getAttribute('d')).join('|')); await sleep(600);
-    const d3 = await ev(() => [...MP.root.querySelectorAll('.mpstage > svg.mplines path')].map(x => x.getAttribute('d')).join('|'));
-    await ev(() => drawMap()); await sleep(50); const d4 = await ev(() => [...MP.root.querySelectorAll('.mpstage > svg.mplines path')].map(x => x.getAttribute('d')).join('|'));
-    if (!(d1 !== d2 && d3 === d4)) throw new Error(JSON.stringify({ same12: d1 === d2, same34: d3 === d4 })); return true; });
+    const lines = () => [...MP.root.querySelectorAll('.mpstage > svg.mplines path')].map(x => x.getAttribute('d')).join('|');
+    await ev(() => { window.__seen = new Set(); const t0 = performance.now(), tick = () => { const s = MP.root.querySelector('.mpstage > svg.mplines'); if (s) window.__seen.add([...s.querySelectorAll('path')].map(x => x.getAttribute('d')).join('|')); if (performance.now() - t0 < 1500) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    await dirBtn('Right'); await sleep(1600);
+    const kinds = await ev(() => window.__seen.size), d3 = await ev(lines);
+    await ev(() => drawMap()); await sleep(50); const d4 = await ev(lines);
+    /* more than the start and end drawings: the lines moved in between */ if (!(kinds > 2 && d3 === d4)) throw new Error(JSON.stringify({ kinds, same34: d3 === d4 })); return true; });
   await check('A new idea grows out of its parent (starts at the parent centre, scale .6, transparent)', async () => {
     await ev(() => { const id = Object.keys(MP.doc.nodes).find(k => MP.doc.nodes[k].text === 'Book'); mpSelect(id, false); }); await sleep(100);
     const before = await ev(() => Object.keys(MP.doc.nodes)); await ev(() => mpAdd('child')); await sleep(30);

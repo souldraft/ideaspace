@@ -22,6 +22,15 @@ Serve the repo (`python -m http.server 8765`), then in tools/: `node test/<suite
 ## Going back
 Tags: `before-tracker` (before the tracker commit), `before-tabbar` (before #17), `before-share-caps` (before #9), `before-livechip` (before #18), `before-boxselect` (before #23), `before-pagelists` (before #26), `before-foundation` (before Batch 1 of the look and motion plan), `before-motion` (before #56), `before-calm-chrome` (before Batch 2), `before-cards-panels` (before Batch 3), before-core-motion, before-core-motion, before-core-motion, before-core-motion, before-canvas-feel, before-tools-motion. Restore: `git checkout before-tracker` (look) or `git reset --hard before-tracker` (on a new branch).
 
+## Full test run (16 Dec 2026, after Batch 5 and Batch 6, #70–#77)
+- Unit tests: 98 of 99 in the run. The one failure was mine: the #77 preview box used a 6 px corner, which is not one of the app's corner sizes; it now uses --r-xs. Rerun: 99/99. Service-worker file list: OK (44 files).
+- Browser suites: 60 run. 56 passed in full. Four had failing checks:
+  - map-glide (lines follow the glide): a real bug. The lines were redrawn for a fixed 280 ms; the glide is set up before the map is on the page, and on a busy machine it starts late, so the lines could stop following and jump. The lines now follow until the ideas' animations have finished. Rerun 3 times: 5/5 each; map 20/20, map-radial 3/3.
+  - elevation: one check failed in the run, a different one on the first rerun, all 11 on the second; timing on a busy machine.
+  - camera-glide: the 500-card frame check (worst frame 107 ms). Known since #70: it is not steady on this machine (#70 stays In progress).
+  - polish 17/18: the known #90 check, waiting on the owner's choice.
+- npm run perf (times in ms): 500 cards render 303 / 277, switch board 390 / 286, pan frame median 56 / 64; 5000 cards render 280 / 249, pan frame median 75 / 71. These are about twice the earlier runs, so I ran the same test on the version from before Batch 5 (commit 83b0143), on the machine at the same time: 500 cards render 270, pan frame median 55; 5000 cards render 278, pan 72; the current version right after: 206 / 55 and 267 / 74. The same, so the machine was slower today; Batches 5 and 6 did not slow the app down.
+
 ## Full test run (16 Dec 2026, after Batch 4, #66–#69 and the overview-map fix)
 - Unit tests: 99 passed, 0 failed. Service-worker file list: OK (44 files).
 - Browser suites: 52 run. 48 passed in full in the run. Four had one failing check each:
