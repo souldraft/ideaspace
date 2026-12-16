@@ -66,7 +66,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 59 | Shadow and corner scale applied everywhere; app.css/skin.css duplicates merged | UX | P1 | Done | 2.9.2 (sw step2-47) | 9386b79 |
 | 60 | Hover, press and focus states on every control | UX | P1 | Done | 2.9.2 (sw step2-48) | 4589bb6 |
 | 61 | Real placeholders, thin warm scrollbars, one floating-island style | UX | P2 | Done | 2.9.2 (sw step2-49) | 6e79c40 |
-| 62 | Board cards preview their contents; empty board shows a dashed outline | UX | P1 | Todo |  |  |
+| 62 | Board cards preview their contents; empty board shows a dashed outline | UX | P1 | Done | 2.9.2 (sw step2-50) | c1dac61 |
 | 63 | Rail panels open beside their button and never cover work | UX | P1 | Todo |  |  |
 | 64 | Link and image cards: loading shimmer, fade-in, favicon row | UX | P2 | Todo |  |  |
 | 65 | Empty states with a small drawing and one action | UX | P2 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#62:** A board card shows a 2×2 grid of its first four cards (top-to-bottom, then left-to-right) on a soft tint of the board colour, with the emoji as a small badge; an empty board shows a dashed outline and “Empty board”. On purpose different from the prompt: link minis show the site's first letter, not the favicon, and only pictures kept inside Ideaspace are drawn, so previews fetch nothing (the owner's no-new-network rule). Speed: built only for cards in view, cached by board id plus content signature; worst case (96 board cards on screen) cached render +2–7 %, first render about +50 ms. Decision 006 with screenshots.
 
 - **#61:** Placeholders everywhere are italic and use --placeholder, which is now the text's own colour at 60% (about 5:1 on paper and on the dark board), so they read on cards, painted pages and stickies alike; the search box keeps its hidden-until-focused hint. Scrollbars are thin and warm: ink at 20%, 35% while the pointer is over the area, transparent track, light and dark (zero-specificity rules, so the spaces bar still hides its own). The rail, zoom pill, spaces bar and minimap share --raised, --elev-1, a 1px --line border and --r-l corners (pills for zoom and spaces, 40px tall). Also fixed here: the tokens unit test now ignores border-radius:inherit (#59's card layer copies the card's token corner; the unit tests were not run at #59, so this showed up now), and pagetools turns off the optional update check, which is a real request and broke its “nothing fetched” check now and then.
 

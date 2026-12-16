@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Look: **board cards show what is inside** — the first four cards in a small grid; an empty board shows a dashed outline.
 - Look: **quieter details** — hints in empty fields are italic and lighter, scrollbars are thin and warm, and the tool rail, zoom, spaces bar and minimap look like one family.
 - Feel: **buttons respond** — a soft tint on hover, a small press, a clear ring when you move with the keyboard; cards lift slightly under the mouse.
 - Look: **one shadow scale** — cards, menus and dialogs each sit at one of three depths, and cards lift softly when you point at them.
