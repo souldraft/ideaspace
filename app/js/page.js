@@ -216,7 +216,7 @@ function pgItems(b) {
     const val = isTodo ? it.t : it;
     const inp = h('input', { class: 'pgitem' + (isTodo && it.d ? ' done' : ''), value: val || '', maxLength: 1000, 'data-i': j, 'aria-label': (isTodo ? 'To-do ' : 'Item ') + (j + 1), placeholder: items.length === 1 ? (isTodo ? 'To-do' : 'List item') : '' });
     const set = v => { if (isTodo) items[j].t = v; else items[j] = v; };
-    inp.addEventListener('input', () => { pgTyping(); set(inp.value); pgQueue(); });
+    inp.addEventListener('input', () => { if (pgItemShortcut(b, j, inp)) return; pgTyping(); set(inp.value); pgQueue(); });
     inp.addEventListener('focus', () => { PG.focusId = b.id; });
     inp.addEventListener('keydown', e => pgItemKey(e, b, j, inp));
     const marker = isTodo ? h('input', { type: 'checkbox', class: 'pgcheck', checked: !!it.d, 'aria-label': 'Done', onchange: e => pgChange(() => { items[j].d = e.target.checked; }) })
@@ -224,6 +224,35 @@ function pgItems(b) {
     wrap.append(h('div', { class: 'pgitemrow' }, marker, inp));
   });
   return wrap;
+}
+/* #26: shortcuts inside list and to-do items. "/" in an empty item opens the block menu (the picked block takes the
+   item's place; the list splits around it). "[ ] " or "[x] " at the start: in a to-do it is just removed ("[x]" ticks
+   it); in a bulleted or numbered list that item becomes a to-do. */
+function pgItemShortcut(b, j, inp) {
+  const items = b.items, isTodo = b.type === 'todo', v = inp.value;
+  if (v === '/') {
+    if (isTodo) items[j].t = '/'; else items[j] = '/'; pgQueue();
+    pgTypeMenu(inp, t => pgSplitItem(b, j, t, ''), () => inp.focus()); return true;
+  }
+  const m = /^\[( |x|X)?\] /.exec(v); if (!m) return false;
+  const rest = v.slice(m[0].length), done = /x/i.test(m[1] || '');
+  if (isTodo) { pgChange(() => { items[j] = { t: rest, d: done || !!items[j].d }; }, b.id, 0, j); return true; }
+  pgSplitItem(b, j, 'todo', rest, done); return true;
+}
+function pgSplitItem(b, j, type, text, done) {
+  pgPush();
+  const blocks = PG.doc.blocks, i = pgIdx(b), before = b.items.slice(0, j), after = b.items.slice(j + 1);
+  const nb = pgBlock(type);
+  if (PG_TEXT.includes(nb.type)) nb.text = text; else if (nb.type === 'list') nb.items = [text]; else if (nb.type === 'todo') nb.items = [{ t: text, d: !!done }];
+  const out = [];
+  if (before.length) { b.items = before; out.push(b); }
+  out.push(nb);
+  if (after.length) { const tail = pgBlock(b.type === 'todo' ? 'todo' : b.ordered ? 'olist' : 'list'); tail.items = after; out.push(tail); }
+  blocks.splice(i, 1, ...out);
+  const k = blocks.indexOf(nb);
+  if (nb.type === 'divider' && !blocks[k + 1]) blocks.push(pgBlock('p'));
+  pgQueue(); drawPage();
+  if (nb.type === 'divider') pgFocusBlock(k + 1, 'start'); else if (nb.type === 'image') pgPickPicture(nb); else if (nb.type === 'embed') pgEmbedPicker(nb); else pgFocus(nb.id, text.length, nb.type === 'list' || nb.type === 'todo' ? 0 : undefined);
 }
 function pgItemKey(e, b, j, inp) {
   const blocks = PG.doc.blocks, i = pgIdx(b), items = b.items, isTodo = b.type === 'todo', mod = e.ctrlKey || e.metaKey, k = (e.key || '').toLowerCase();
