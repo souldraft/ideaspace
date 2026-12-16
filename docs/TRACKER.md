@@ -71,7 +71,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 64 | Link and image cards: loading shimmer, fade-in, favicon row | UX | P2 | Done | 2.9.2 (sw step2-52) | 7a523d8 |
 | 65 | Empty states with a small drawing and one action | UX | P2 | Done | 2.9.2 (sw step2-53) | 53265b2 |
 | 66 | Sliding tab highlight and rail tool highlight | UX | P1 | Done | 2.9.2 (sw step2-54) | 6107c8d |
-| 67 | Smooth screen change between Board, Map, Outline, Page, Slides | UX | P1 | Todo |  |  |
+| 67 | Smooth screen change between Board, Map, Outline, Page, Slides | UX | P1 | Done | 2.9.2 (sw step2-55) | 0cbeb5a |
 | 68 | Cards enter and leave with motion; undo plays back | UX | P1 | Todo |  |  |
 | 69 | Menus, popovers, dialogs and toasts grow from their trigger | UX | P1 | Todo |  |  |
 | 70 | Camera glide for Fit, zoom buttons, search jump, minimap click | UX | P2 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#67:** setTool() now changes tool at once and then calls screenIn() (new in motion.js): the work area (#toolView, or #wrap for the board) fades in from 8px on the side of the tab you moved to, in --dur-4 with --ease-out; opening a document from a hub card does the same. The header and rail are outside that element, so they never move. Changed from the plan: no view transition. Chrome sends every click made during a view transition to the page root, so a click in the first ~0.3 s after switching was lost (the Map, Outline and Page suites caught it). Option A is kept in decision 004 with how to rebuild it. The old screen is replaced at once rather than fading out.
 
 - **#66:** One span.hlpill.tabpill inside #viewSwitch (ember, the active tab's job from #58) and one span.hlpill.railpill inside #tools (--sel-bg with a --sel-ring). A MutationObserver on each container follows the active class (.ttab.on; #tools .tool.active for the pen, else #selectTool.on), plus a ResizeObserver, window resize and fonts.ready; the active tab or tool goes transparent while the pill shows. CSS transition on transform, width and height in --dur-4 --ease-spring (the width exception is recorded in decision 004); the first placement never slides; under reduced motion it jumps. Tests updated: accent allows span.hlpill.tabpill; controls' rail-order check skips the pill.
 
