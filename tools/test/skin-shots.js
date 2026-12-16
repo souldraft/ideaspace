@@ -10,7 +10,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const ctx = await b.createBrowserContext(), p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
     await p.setViewport({ width: 1440, height: 900 });
     await p.evaluateOnNewDocument(t => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); localStorage.setItem('ideaspace.nagSnooze', JSON.stringify({ home: Date.now() + 9e9, demo: Date.now() + 9e9 })); if (t === 'light') localStorage.setItem('ideaspace.theme', 'light'); }, theme);
-    await p.goto(APP, { waitUntil: 'load' }); await sleep(1600);
+    await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1600);
     await p.screenshot({ path: path.join(OUT, `${PRE}${theme}-welcome.png`) });
     await p.evaluate(async () => {
       S.cards.demo = { id: 'demo', type: 'board', board: 'home', x: 900, y: 420, w: 180, z: 1, created: Date.now(), title: 'Product launch', icon: '🚀' };

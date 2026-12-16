@@ -20,7 +20,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
       window.showOpenFilePicker = async () => [await (await dir()).getFileHandle(window.__openName)];
     }, opts);
     await p.setViewport(opts.phone ? { width: 390, height: 800, isMobile: true, hasTouch: true } : { width: 1300, height: 860 });
-    await p.goto(APP, { waitUntil: 'load' }); await sleep(1400);
+    await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1400);
     return p;
   };
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, r === false ? 'returned false' : errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, String(e && e.message || e).slice(0, 300)]); } };
@@ -55,7 +55,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     return off && r[0] === 'Space 1.ideaspace.json' && r[1] === 2 && !r[2];
   });
   await check('Save a space: one file with its boards and loose cards, "Autosaving to …" with Stop, the chip shows the file name', async () => {
-    await page.click('.modal .btn.pri'); await sleep(1200);
+    await page.click('.modal .btn.pri'); await page.waitForFunction(() => FILES.status.get('set:sWork') === 'saved', { timeout: 15000 }).catch(() => {}); await sleep(200);
     const f = JSON.parse(await readFile(page, 'Work.ideaspace.json'));
     const texts = f.spaces[0].cards.map(c => c.text || c.title).sort().join('|');
     const r = await page.evaluate(() => [$('#toast').innerText, $('#fileChip').textContent, FILES.status.get('set:sWork'), fileLinkOf(cur)]);

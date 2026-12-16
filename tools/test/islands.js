@@ -10,7 +10,7 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - 
     const p = await b.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
     await p.setRequestInterception(true); p.on('request', r => /^(http:\/\/localhost|data:|blob:)/.test(r.url()) ? r.continue() : r.abort());
     await p.evaluateOnNewDocument(t => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); localStorage.setItem('ideaspace.previews', 'off'); localStorage.setItem('ideaspace.theme', t); }, theme);
-    await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await sleep(1500);
+    await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500);
     await check(`${theme}: an empty note's placeholder is italic, lighter than its text, and at least 4.5:1 on the card`, async () => {
       const id = await p.evaluate(() => { const c = makeCard('note', cur, { x: 2600, y: 300, text: '' }); save(); render(); return c.id; }); await sleep(300);
       const r = await p.evaluate(id => {

@@ -7,7 +7,7 @@ const EVIL = ['[x](https://a.com/"onmouseover="alert(1))', "[x](https://a.com/'o
   const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   const p = await b.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.on('dialog', d => { errors.push('dialog: ' + d.message()); d.dismiss(); });
   await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); });
-  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await sleep(1500);
+  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500);
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const inspect = root => { const as = [...root.querySelectorAll('a')]; return { links: as.length, attrs: as.map(a => a.getAttributeNames().join(',')), on: [...root.querySelectorAll('*')].some(e => e.getAttributeNames().some(n => /^on/i.test(n))), imgs: root.querySelectorAll('img').length }; };
   for (const evil of EVIL) {

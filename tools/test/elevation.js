@@ -14,7 +14,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     const p = await b.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
     await p.setRequestInterception(true); p.on('request', r => /^(http:\/\/localhost|data:|blob:)/.test(r.url()) ? r.continue() : r.abort());
     await p.evaluateOnNewDocument(t => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); localStorage.setItem('ideaspace.previews', 'off'); localStorage.setItem('ideaspace.theme', t); }, theme);
-    await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await sleep(1500);
+    await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500);
     const tok = n => p.evaluate(n => { const d = document.createElement('div'); d.style.boxShadow = `var(${n})`; document.body.appendChild(d); const v = getComputedStyle(d).boxShadow; d.remove(); return v; }, n);
     const E1 = await tok('--elev-1'), E2 = await tok('--elev-2'), E3 = await tok('--elev-3');
     const sh = sel => p.evaluate(s => { const e = document.querySelector(s); return e ? getComputedStyle(e).boxShadow : null; }, sel);

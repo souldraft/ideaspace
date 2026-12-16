@@ -11,7 +11,7 @@ const saveNowP = async p => { await p.evaluate(async () => { saveNow(); await sa
   const shot = async n => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, n) }); } };
   await p.setViewport({ width: 1300, height: 820 });
   await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); });
-  await p.goto(APP, { waitUntil: 'load' }); await sleep(1500);
+  await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500);
   await p.evaluate(async () => {
     S.cards.mm = { id: 'mm', type: 'board', board: 'home', x: 900, y: 300, w: 180, z: 1, created: 1, title: 'Trip plan', icon: '🧭' };
     const add = (id, x, y, text, extra = {}) => { S.cards[id] = Object.assign({ id, type: 'note', board: 'mm', x, y, w: 220, z: 5, created: 1, color: 'white', text }, extra); };

@@ -9,7 +9,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   await p.setRequestInterception(true); p.on('request', r => /^(http:\/\/localhost|data:|blob:)/.test(r.url()) ? r.continue() : r.abort());
   let tabs = 0; b.on('targetcreated', t => { if (t.type() === 'page') tabs++; });
   await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); localStorage.setItem('ideaspace.previews', 'off'); });
-  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await sleep(1500);
+  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500);
   await p.evaluate(() => { window.__opened = []; const real = window.open; window.open = (...a) => { __opened.push(a); return null; }; });
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   for (const bad of ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>']) {

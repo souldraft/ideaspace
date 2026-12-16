@@ -6,7 +6,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', results = [];
   const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   const p = await b.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
   await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); });
-  await p.setViewport({ width: 1280, height: 820 }); await p.goto(APP, { waitUntil: 'load' }); await sleep(1500);
+  await p.setViewport({ width: 1280, height: 820 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500);
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const overlaps = () => p.evaluate(() => { const rs = children(cur).filter(c => !['frame', 'draw'].includes(c.type)).map(c => [c.id, rectOf(c.id)]).filter(x => x[1]); const out = []; for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) { const a = rs[i][1], b = rs[j][1]; if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) out.push(rs[i][0] + '/' + rs[j][0]); } return out; });
   const base = (await overlaps()).length;

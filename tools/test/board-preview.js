@@ -6,7 +6,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   const p = await b.newPage(), errors = [], net = []; p.on('pageerror', e => errors.push(e.message));
   await p.setRequestInterception(true); p.on('request', r => { const u = r.url(); if (/^(http:\/\/localhost|data:|blob:)/.test(u)) r.continue(); else { net.push(u); r.abort(); } });
   await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); localStorage.setItem('ideaspace.previews', 'off'); localStorage.setItem('ideaspace.checkUpdates', '0'); });
-  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await sleep(1500);
+  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500);
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   const ids = await p.evaluate(png => {

@@ -10,7 +10,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   const p = await b.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
   await p.setViewport({ width: 1300, height: 820 });
   await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); });
-  await p.goto(APP, { waitUntil: 'load' }); await sleep(1500);
+  await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500);
   await p.evaluate(async () => {
     S.cards.big = { id: 'big', type: 'board', board: 'home', x: 40, y: 600, w: 180, z: 1, created: 1, title: 'Big' };
     for (let i = 0; i < 400; i++) S.cards['g' + i] = { id: 'g' + i, type: 'note', board: 'big', x: (i % 20) * 300, y: Math.floor(i / 20) * 220, w: 260, z: i + 2, created: 1, color: 'white', text: 'Card ' + i + (i === 399 ? ' needle' : '') };

@@ -19,7 +19,7 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const 
     p.on('request', r => { const u = r.url(); if (['fetch', 'xhr', 'websocket', 'eventsource', 'other', 'document', 'script'].includes(r.resourceType()) && !u.startsWith('http://localhost') && !u.startsWith('data:') && !u.startsWith('blob:')) outside.push(u); });
     await p.evaluateOnNewDocument(relayUrl => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); localStorage.setItem('ideaspace.relay', relayUrl); }, RELAY);
     const cdp = await p.target().createCDPSession(); await cdp.send('Network.enable'); cdp.on('Network.webSocketCreated', e => relayHits.push(e.url));
-    await p.setViewport({ width: 1280, height: 820 }); await p.goto(url, { waitUntil: 'load' }); await sleep(1500); return p;
+    await p.setViewport({ width: 1280, height: 820 }); await p.goto(url, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500); return p;
   };
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const shot = async (p, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, n) }); } };

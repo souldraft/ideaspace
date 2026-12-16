@@ -8,7 +8,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.arg
   const p = await b.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
   await p.setRequestInterception(true); p.on('request', r => { const u = r.url(); if (/^(http:\/\/localhost|data:|blob:)/.test(u)) r.continue(); else r.abort(); });
   await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); });
-  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await sleep(1500);
+  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500);
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const openBox = async () => { await p.evaluate(() => { document.activeElement.blur(); document.querySelector('#tools [data-tool="link"]').click(); }); await sleep(250); };
   const boxState = () => p.evaluate(() => { const m = document.querySelector('.modal'); if (!m) return null; const e = m.querySelector('.askerr'); return { value: m.querySelector('input').value, err: e && !e.hidden ? e.textContent : '', focus: document.activeElement === m.querySelector('input') }; });

@@ -12,7 +12,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const ctx = await b.createBrowserContext(), p = await ctx.newPage();
     await p.setViewport({ width: 1400, height: 900 });
     await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); });
-    await p.goto(APP, { waitUntil: 'load' }); await sleep(1500);
+    await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500);
     await p.evaluate(async n => {
       const kinds = ['note', 'note', 'note', 'todo', 'link', 'shape'];
       S.cards.perf = { id: 'perf', type: 'board', board: 'home', x: 40, y: 600, w: 180, z: 1, created: Date.now(), title: 'Perf', icon: '⚡', color: '#ddd' };

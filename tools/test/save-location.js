@@ -26,7 +26,7 @@ const results = [];
       window.showOpenFilePicker = async () => [await (await dir()).getFileHandle(window.__openName)];
     }, opts);
     await p.setViewport(opts.phone ? { width: 390, height: 800, isMobile: true, hasTouch: true } : { width: 1400, height: 860 });
-    await p.goto(APP, { waitUntil: 'load' }); await sleep(1400);
+    await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1400);
     return p;
   };
   const check = async (name, fn) => {
@@ -65,7 +65,7 @@ const results = [];
     await page.evaluate(() => newBoardDialog()); await sleep(200);
     await page.type('.nbdlg input.inp', 'File board');
     await page.click('.nbopt input[value=file]'); await page.evaluate(() => [...document.querySelectorAll('.modal .btn')].find(b => b.textContent === 'Create').click());
-    await sleep(1200);
+    await page.waitForFunction(() => FILES.status.get(cur) === 'saved', { timeout: 15000 }).catch(() => {}); await sleep(200); // the write itself, however slow the machine
     const f = JSON.parse(await readFile(page, 'File board.ideaspace.json'));
     const st = await page.evaluate(() => [boardTitle(cur), FILES.status.get(cur), $('#fileChip').textContent]);
     return f.format === 'ideaspace-board' && f.version === 1 && f.title === 'File board' && st[0] === 'File board' && st[1] === 'saved' && st[2].includes('File board.ideaspace.json'); // autosaving: the chip shows the file's name

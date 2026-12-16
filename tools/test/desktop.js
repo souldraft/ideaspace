@@ -21,7 +21,7 @@ const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8'));
   const open = async url => {
     const p = await b.newPage(); p.on('pageerror', e => errors.push(e.message));
     await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); });
-    await p.setViewport({ width: 1300, height: 900 }); await p.goto(url, { waitUntil: 'load' }); await sleep(1800); return p;
+    await p.setViewport({ width: 1300, height: 900 }); await p.goto(url, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1800); return p;
   };
   let srv = await server(dir), p = await open(srv.url);
   const ev = (f, ...a) => p.evaluate(f, ...a);

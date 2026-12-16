@@ -35,7 +35,7 @@ const results = [];
   const ev = (fn, ...a) => page.evaluate(fn, ...a);
 
   const helpers = () => ev(() => { window.mk = (t, x, y, p = {}) => { const c = makeCard(t, cur, Object.assign({ x, y }, p)); save(); render(); return c.id; }; });
-  await page.goto(APP, { waitUntil: 'load' }); await sleep(1500); await helpers();
+  await page.goto(APP, { waitUntil: 'load' }); await page.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500); await helpers();
   await ev(async () => { const b = makeCard('board', cur, { title: 'Baseline' }); save(); openBoard(b.id); await new Promise(r => setTimeout(r, 300)); });
 
   await check('1. Create every card type', () => ev(() => {

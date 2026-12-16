@@ -16,7 +16,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
       if (/favicon\.ico/.test(u)) return r.respond({ status: 404, body: '' });
       r.abort(); });
     await p.evaluateOnNewDocument(rm => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); localStorage.setItem('ideaspace.checkUpdates', '0'); if (rm) localStorage.setItem('ideaspace.motion', 'reduce'); }, reduce);
-    await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await sleep(1500); return p; };
+    await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500); return p; };
   const p = await page(false);
   const id = await p.evaluate(() => { const c = makeCard('link', cur, { x: 2600, y: 200, url: 'https://example.com/some-page', title: 'Some page' }); save(); render(); document.querySelector(`.card[data-id="${c.id}"]`).scrollIntoView({ block: 'center', inline: 'center' }); fillPreview(c); return c.id; });
   await sleep(400);

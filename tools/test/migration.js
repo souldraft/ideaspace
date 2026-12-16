@@ -29,7 +29,7 @@ const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && 
   const readV1 = p => p.evaluate(() => new Promise(res => { const r = indexedDB.open('saveme', 1); r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get('state'); q.onsuccess = () => { res(q.result || null); r.result.close(); }; }; }));
   const v2Count = (p, s) => p.evaluate(s => new Promise(res => { const r = indexedDB.open('ideaspace'); r.onsuccess = () => { const q = r.result.transaction(s).objectStore(s).count(); q.onsuccess = () => { res(q.result); r.result.close(); }; }; r.onupgradeneeded = () => {}; }), s);
   const meta = p => p.evaluate(async () => store.v2 ? store.v2.meta() : null);
-  const open = async p => { await p.goto(APP, { waitUntil: 'load' }); await sleep(1800); };
+  const open = async p => { await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1800); };
 
   /* --- a person with boards in today's storage --- */
   const { ctx, p } = await fresh();

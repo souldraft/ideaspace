@@ -11,13 +11,13 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   const pos = () => p.evaluate(() => { const r = document.querySelector('#viewSwitch').getBoundingClientRect(); return Math.round(r.x) + ',' + Math.round(r.y); });
   for (const W of [1300, 1000, 800, 390]) {
     await check(`At ${W} px wide the tabs stay in the same place on Board, Map, Outline, Page and Slides (hubs and open documents)`, async () => {
-      await p.setViewport({ width: W, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await sleep(1400);
+      await p.setViewport({ width: W, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1400);
       const seen = { board: await pos() };
       for (const t of ['map', 'outline', 'page', 'slides']) { await tab(t); seen[t] = await pos(); await p.click('.tvnew, .tvemptynew'); await sleep(700); seen[t + ' open'] = await pos(); }
       await tab('board'); seen['board again'] = await pos();
       if (new Set(Object.values(seen)).size !== 1) throw new Error(JSON.stringify(seen)); return true; });
   }
-  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await sleep(1400);
+  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1400);
   await check('Undo and Redo in the top bar undo the open outline (and are off in the list)', async () => {
     await tab('outline'); const offInList = await p.evaluate(() => document.querySelector('#undoBtn').disabled && !!document.querySelector('#undoBtn').offsetParent);
     await p.click('.tvnew, .tvemptynew'); await sleep(600); await p.keyboard.press('Enter'); await sleep(200); await p.keyboard.type('Buy maps'); await sleep(900);

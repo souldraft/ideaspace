@@ -8,7 +8,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   const p = await b.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.on('dialog', d => d.accept());
   const cdp = await p.createCDPSession(); await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dl });
   await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); });
-  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await sleep(1500);
+  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500);
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const banner = () => p.evaluate(() => { const b = document.querySelector('#saveBanner'); if (!b) return null; const r = b.getBoundingClientRect(); return { text: b.textContent, visible: r.width > 0 && r.height > 0 && getComputedStyle(b).visibility !== 'hidden', top: document.elementFromPoint(r.x + 20, r.y + r.height / 2)?.closest('#saveBanner') === b }; });
   const edit = text => p.evaluate(t => { addCard('note', 0, 0, { text: t }, { centre: true }); }, text);

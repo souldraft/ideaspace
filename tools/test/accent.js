@@ -11,7 +11,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const p = await b.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
     await p.setRequestInterception(true); p.on('request', r => /^(http:\/\/localhost|data:|blob:)/.test(r.url()) ? r.continue() : r.abort());
     await p.evaluateOnNewDocument(t => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); localStorage.setItem('ideaspace.previews', 'off'); localStorage.setItem('ideaspace.theme', t); }, theme);
-    await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await sleep(1500);
+    await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500);
     // Every visible element painted in an ember-like orange (hue 10–30°, saturated, not dark). Red (Live, danger) is not ember.
     const scan = () => p.evaluate(() => {
       const ember = c => { const m = /rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)/.exec(c); if (!m) return false; const [r, g, b0] = [+m[1], +m[2], +m[3]], a = m[4] == null ? 1 : +m[4]; if (a < .25) return false;
