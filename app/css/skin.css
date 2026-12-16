@@ -1220,3 +1220,22 @@ html:root body :is(header button,#tools .tool,.trail .tool,#bottombar button,#zo
 html:root body #canvas .card{transition:opacity var(--dur-2) var(--ease-out),translate var(--dur-2) var(--ease-out)}
 html:root body #canvas:has(.card.dragging) .card:not(.sel):not(.msel)::before,html:root body #canvas .card.typing:not(.sel)::before{opacity:0}
 html:root body :is(header button,#tools .tool,.trail .tool,#bottombar button,#zoompill button,#spaces button,#moreMenu button,.menu button,.modal button,.pbtn,.btn,.fbtn,.vbtn):not(.statuspill .pill):focus-visible{outline:none;box-shadow:var(--focus-ring)!important}
+
+/* al. #61 placeholders, scrollbars, floating islands.
+   Placeholders: --placeholder is the text's own colour at 60% (about 5:1 on paper and on the dark board, so it works
+   on cards, painted pages and stickies alike), always italic. The search box keeps its hidden-until-focused hint. */
+:root,body.dark{--placeholder:color-mix(in srgb,currentColor 60%,transparent)}
+html:root body ::placeholder,html:root body .card ::placeholder,html:root body .pgpaper.painted ::placeholder,html:root body .pgsticky ::placeholder{color:var(--placeholder)!important;font-style:italic;opacity:1}
+html:root body .mpnode.empty .mptext:empty::before{color:var(--placeholder);font-style:italic}
+html:root body .search input:not(:focus)::placeholder{color:transparent!important}
+/* thin warm scrollbars: ink at 20%, 35% while the pointer is over the scrolling area, transparent track */
+*,:where(html){scrollbar-width:thin;scrollbar-color:rgba(20,17,15,.20) transparent}
+:where(:hover){scrollbar-color:rgba(20,17,15,.35) transparent}
+:where(body.dark,body.dark *){scrollbar-color:rgba(243,236,223,.20) transparent}
+:where(body.dark :hover){scrollbar-color:rgba(243,236,223,.35) transparent}
+html:root body #spaces{scrollbar-width:none}
+/* the floating islands share one look: --raised, --elev-1, 1px --line, --r-l (pill for zoom and spaces), 40px tall controls */
+html:root body aside#tools,html:root body #zoompill,html:root body #bottombar,html:root body #minimap{background:var(--raised)!important;box-shadow:var(--elev-1);border:1px solid var(--line);border-radius:var(--r-l)}
+html:root body #zoompill,html:root body #bottombar{border-radius:var(--r-pill);height:40px;box-sizing:border-box;padding:0 4px;align-items:center}
+html:root body #zoompill .fbtn{height:30px;min-width:30px}
+html:root body aside#tools .tool{min-height:40px}

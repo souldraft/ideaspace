@@ -16,11 +16,11 @@ test('no raw durations in transition or animation (only --dur tokens, 0s or none
   }
   assert.deepEqual(bad, []);
 });
-test('corners: at most 6 different sizes (0 and 50% not counted)', () => {
+test('corners: at most 6 different sizes (0, 50% and inherit not counted)', () => {
   const sizes = new Set();
   for (const m of all.matchAll(/\bborder(?:-[a-z]+-[a-z]+)?-radius:([^;}]*)/g)) {
     const v = m[1].replace(/!important/, '').trim(); if (/calc\(/.test(v)) continue;
-    for (const part of v.split(/\s+/)) if (part !== '0' && part !== '50%') sizes.add(part);
+    for (const part of v.split(/\s+/)) if (part !== '0' && part !== '50%' && part !== 'inherit') sizes.add(part); // inherit copies the parent's token corner (#59's card lift layer)
   }
   assert.ok(sizes.size <= 6, [...sizes].join(' '));
   assert.ok([...sizes].every(x => /^var\(--r-(xs|s|m|l|pill)\)$/.test(x)), [...sizes].join(' '));
