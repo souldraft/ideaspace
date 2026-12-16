@@ -68,7 +68,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 61 | Real placeholders, thin warm scrollbars, one floating-island style | UX | P2 | Done | 2.9.2 (sw step2-49) | 6e79c40 |
 | 62 | Board cards preview their contents; empty board shows a dashed outline | UX | P1 | Done | 2.9.2 (sw step2-50) | c1dac61 |
 | 63 | Rail panels open beside their button and never cover work | UX | P1 | Done | 2.9.2 (sw step2-51) | 39643f2 |
-| 64 | Link and image cards: loading shimmer, fade-in, favicon row | UX | P2 | Todo |  |  |
+| 64 | Link and image cards: loading shimmer, fade-in, favicon row | UX | P2 | Done | 2.9.2 (sw step2-52) | 7a523d8 |
 | 65 | Empty states with a small drawing and one action | UX | P2 | Todo |  |  |
 | 66 | Sliding tab highlight and rail tool highlight | UX | P1 | Todo |  |  |
 | 67 | Smooth screen change between Board, Map, Outline, Page, Slides | UX | P1 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#64:** While a link preview loads, the card shows a skeleton the size of a typical preview (picture block 1.91 : 1, a title bar if there is no title yet, two description lines) with the app.css shim; still under reduced motion. Link pictures now always take the 1.91 : 1 shape (was natural height up to 240px), so the card keeps its height when the picture arrives. Pictures on link and image cards fade in over --dur-3 once loaded (no movement). The top row is the favicon (16px) and the site name in --fs-s; a failed favicon becomes the site's first letter in a --r-xs square (it used to leave a blank gap). Height check: with a one-line title and a two-line description the card moves by at most 4px; a longer description still grows the card.
 
 - **#63:** Any popover opened from a rail button (today the Canvas panel) sits 8px right of a left rail, lined up with its button and pointing at it, or 8px above a bottom rail (narrow windows), always inside the window (flips up; content scrolls inside if needed). It scales from .96 and fades in from the pointer (--dur-3, --ease-out) and fades out (--dur-2, --ease-in) on Esc (focus back to the button), a click outside or the same button. Re-drawing the panel after a click is instant (no flicker). Canvas panel: 300px wide, 40px tiles, one texture row with a Dark/Light switch (it only changes which row is shown). No scrim for panels; real dialogs' scrim is now ink at 6% (was a dark 55% with blur). controls.js updated to switch rows like a person would.
 
