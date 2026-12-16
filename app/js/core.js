@@ -258,7 +258,10 @@ async function history_(which) {
   await saveChain;                    // the model must include every change before undoing
   let next = which === 'undo' ? ENGINE.undo() : ENGINE.redo(); if (!next) return;
   if (typeof collabGuardUndo === 'function') next = collabGuardUndo(S, next); // in a live session, only your own changes are undone
-  S = next; return afterHistory(which);
+  const seen = typeof captureCards === 'function' ? captureCards() : null, board = cur; // #68: what was on screen
+  S = next; const p = afterHistory(which);
+  if (seen && cur === board) playBack(seen);
+  return p;
 }
 function afterHistory(origin) { burst = false; selected = null; selConn = null; const p = saveNow(origin); updUndo(); route(true); return p; }
 /** Save now. origin: 'edit' (an undo step), or 'undo' / 'redo' / 'restore' / 'import' / 'load' (logged, not an undo step). */
@@ -394,6 +397,7 @@ function makeCard(type, board, props = {}) {
   if (type === 'shape') { c.kind = c.kind || 'rect'; if (c.h == null) c.h = c.kind === 'diamond' ? 130 : 100; if (c.sketch == null) c.sketch = true; c.stroke = c.stroke || INK[0]; c.fill = c.fill || 'none'; c.fs = c.fs || (c.kind === 'text' ? 20 : 16); }
   if (type === 'frame') { const fr = framesOf(board); c.order = c.order || fr.reduce((m, f) => Math.max(m, f.order || 0), 0) + 1; c.title = c.title != null ? c.title : 'Slide ' + (fr.length + 1); }
   S.cards[c.id] = c;
+  if (typeof popIn === 'function') popIn([c.id]); // #68: plays its entrance on the next frame, once it is drawn
   return c;
 }
 

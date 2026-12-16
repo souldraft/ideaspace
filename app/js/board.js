@@ -827,12 +827,58 @@ function moveToFrame(ids, fid) {
   const where = (f.kind === 'group' ? `the group “${f.title || 'Untitled group'}”` : `slide ${slideNo(f)}`) + (f.board === cur ? '' : ' on ' + boardTitle(f.board));
   toast(`Moved ${ids.length === 1 ? 'card' : ids.length + ' cards'} to ${where}`, f.board === cur ? 'Undo' : 'Open', f.board === cur ? () => { before.forEach(b => Object.assign(S.cards[b.id], b)); save(); render(); } : () => openBoard(f.board));
 }
+/* #68: cards enter and leave.
+   Entrance: popIn(ids) keeps the ids until the next frame, when they are drawn; then up to 12 scale from .96 and fade
+   in (--dur-3, spring, from their centre), 13 to 40 only fade, more than 40 (a big paste, a template, a load) do not
+   animate. Exit: the old element stays as a see-through ghost (no data-id, no pointer) for --dur-2 while it shrinks
+   and fades, then goes. Lines to those cards fade with them. Undo and redo compare what was on screen. */
+const JUST_ADDED = new Set(); let popT = 0;
+function popIn(ids) {
+  ids.forEach(id => JUST_ADDED.add(id));
+  if (!popT) popT = requestAnimationFrame(() => { popT = 0; const list = [...JUST_ADDED]; JUST_ADDED.clear(); playEntrance(list); });
+}
+const cardNodes = ids => { const cv = canvas(); return cv ? ids.map(id => cv.querySelector(`.card[data-id="${CSS.escape(id)}"]`)).filter(Boolean) : []; };
+function linesTo(ids, root = canvas()) {
+  const set = new Set(ids); if (!root) return [];
+  return [...root.querySelectorAll('.links g.conn')].filter(g => { const k = S.conns && S.conns[g.dataset.id]; return k && (set.has(k.from) || set.has(k.to)); });
+}
+function playEntrance(ids) {
+  if (!ids.length || ids.length > 40) return;
+  const els = cardNodes(ids); if (!els.length) return;
+  const many = els.length > 12;
+  els.forEach(el => enter(el, many ? { from: 'fade', dur: 3 } : { from: 'scale', dur: 3, origin: '50% 50%' }));
+  linesTo(ids).forEach(g => enter(g, { from: 'fade', dur: 3 }));
+}
+/** What is on screen now: each card's element and each line's ends (before a change that redraws the board). */
+function captureCards() {
+  const cv = canvas(); if (!cv) return null;
+  const els = new Map([...cv.querySelectorAll('.card[data-id]')].map(el => [el.dataset.id, el]));
+  const lines = [...cv.querySelectorAll('.links g.conn')].map(g => { const k = S.conns && S.conns[g.dataset.id]; return k && { g, from: k.from, to: k.to }; }).filter(Boolean);
+  return { els, lines };
+}
+function playExit(seen, ids) {
+  const cv = canvas(); if (!seen || !cv || !ids.length || ids.length > 40) return;
+  const els = ids.map(id => seen.els.get(id)).filter(Boolean); if (!els.length) return;
+  const many = els.length > 12, set = new Set(ids), svg = cv.querySelector('.links');
+  els.forEach(el => {
+    el.removeAttribute('data-id'); el.classList.add('ghost'); el.classList.remove('sel', 'msel'); el.setAttribute('aria-hidden', 'true'); cv.append(el);
+    exit(el, { from: many ? 'fade' : 'scale' }).then(() => el.remove());
+  });
+  if (svg) seen.lines.filter(l => set.has(l.from) || set.has(l.to)).forEach(l => { l.g.removeAttribute('data-id'); svg.append(l.g); exit(l.g, { from: 'fade' }).then(() => l.g.remove()); });
+}
+/** After undo/redo redrew the board: cards that came back enter, cards that went leave. */
+function playBack(seen) {
+  const now = new Set([...(canvas() || document).querySelectorAll('.card[data-id]')].map(el => el.dataset.id));
+  const came = [...now].filter(id => !seen.els.has(id)), went = [...seen.els.keys()].filter(id => !now.has(id));
+  if (came.length) popIn(came);
+  if (went.length) playExit(seen, went);
+}
 function trashMany(ids) {
   const all = ids.filter(id => S.cards[id]); ids = all.filter(id => !S.cards[id].locked);
   if (!ids.length) return all.length && toast('Locked — unlock it first to delete.');
-  const t = Date.now(); ids.forEach(id => S.cards[id].trashed = t);
-  msel = new Set(); selected = null; save(); render();
-  toast(`${ids.length} cards deleted`, 'Undo', () => { ids.forEach(id => delete S.cards[id].trashed); save(); render(); }, 8000);
+  const t = Date.now(), seen = captureCards(); ids.forEach(id => S.cards[id].trashed = t);
+  msel = new Set(); selected = null; save(); render(); playExit(seen, ids);
+  toast(`${ids.length} cards deleted`, 'Undo', () => { ids.forEach(id => delete S.cards[id].trashed); save(); render(); popIn(ids); }, 8000);
 }
 
 /* --- actions --- */
@@ -843,8 +889,8 @@ function moveCard(id, board) {
   toast('Moved to ' + boardTitle(board), 'Open', () => openBoard(board));
 }
 function trashCard(id) {
-  const c = S.cards[id]; if (c.locked) return toast('Locked — unlock it first to delete.'); c.trashed = Date.now(); selected = null; save(); render();
-  toast(`Card deleted — “${label(c).slice(0, 30)}”`, 'Undo', () => { delete c.trashed; save(); render(); }, 8000);
+  const c = S.cards[id]; if (c.locked) return toast('Locked — unlock it first to delete.'); const seen = captureCards(); c.trashed = Date.now(); selected = null; save(); render(); playExit(seen, [id]);
+  toast(`Card deleted — “${label(c).slice(0, 30)}”`, 'Undo', () => { delete c.trashed; save(); render(); popIn([id]); }, 8000);
 }
 /** The free spot nearest to (x, y) for a w×h card on this board: never on top of another card (16 px apart).
  *  Searches outward in rings, so the card stays as close as it can to where you asked. Slide frames and groups only

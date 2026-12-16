@@ -1325,3 +1325,6 @@ html:root body .railpill{background:var(--sel-bg);box-shadow:inset 0 0 0 1px var
 html:root body #tools .tool{z-index:1}
 html:root body #tools.haspill .tool.sel.on,html:root body #tools.haspill .tool.active{background:transparent;box-shadow:none}
 
+
+/* as. #68 a leaving card (ghost): seen while it shrinks and fades, never clicked or counted. */
+html:root body .card.ghost{pointer-events:none}

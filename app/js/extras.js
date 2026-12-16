@@ -271,7 +271,7 @@ function duplicateCards(ids, { dx = 24, dy = 24, quiet = false } = {}) {
   }
   for (const k of Object.values(S.conns)) if (map.has(k.from) && map.has(k.to)) { const n = JSON.parse(JSON.stringify(k)); n.id = uid(); n.from = map.get(k.from); n.to = map.get(k.to); S.conns[n.id] = n; }
   save(); render();
-  const out = [...map.values()];
+  const out = [...map.values()]; popIn(out); // #68 (none above 40)
   if (out.length === 1) { setMsel([]); select(out[0]); } else { select(null); setMsel(out); }
   if (src.length < ids.length && !quiet) toast('Boards were left out of the copy.');
   return out;
@@ -479,7 +479,7 @@ function useGroupTemplate(t) {
   const v = viewCenter(), map = {}; t.cards.forEach(c => map[c.id] = uid());
   t.cards.forEach(c => { const n = JSON.parse(JSON.stringify(c)); n.id = map[c.id]; n.board = cur; n.x = Math.max(0, Math.round(n.x + v.x - 100)); n.y = Math.max(0, Math.round(n.y + v.y - 80)); n.created = Date.now(); if (n.type !== 'frame') n.z = ++maxZ; S.cards[n.id] = n; });
   t.conns.forEach(k => { const id = uid(); S.conns[id] = Object.assign(JSON.parse(JSON.stringify(k)), { id, from: map[k.from], to: map[k.to] }); });
-  save(); render(); toast(`“${t.title}” added`);
+  save(); render(); popIn(Object.values(map)); toast(`“${t.title}” added`);
 }
 
 /* --- Version history: a snapshot every hour you work, kept for 30 days (on this device) --- */
