@@ -33,3 +33,20 @@ movement, not opacity or colour) and help people see what changed.
 `git checkout before-motion -- app/css app/js/motion.js app/js/panels.js app/js/slides.js app/index.html app/sw.js`
 (then delete app/js/motion.js from index.html and sw.js if going back fully). Files touched: app/js/motion.js (new),
 app/css/skin.css, app/css/app.css, app/js/panels.js, app/js/slides.js, app/index.html, app/sw.js.
+
+## Screen change between tools (#67), 16 Dec 2026
+**Problem.** Switching Board, Map, Outline, Page and Slides should feel like one place changing, not a page reload.
+
+- **A. View transition (`document.startViewTransition`), as the plan asked.** The old screen fades out and the new one
+  fades in, with the header and rail held still. Tried and **dropped**: while a view transition runs (about 0.3 s),
+  Chrome sends every click and tap to the page itself, not to the button under the pointer, so a quick click after
+  switching (for example “New map”) is lost. `::view-transition{pointer-events:none}` does not change this. The Map,
+  Outline and Page test suites caught it (a click 300 ms after switching did nothing).
+- **B. Chosen: switch at once, then the new work area fades in from 8px on the side of the tab you moved to.**
+  `screenIn(el, dx)` in motion.js (Web Animations, --dur-4, --ease-out) on `#toolView` or the board's `#wrap`; the
+  header and rail are outside it, so they never move. Clicks work the whole time. The old screen does not fade out:
+  it is replaced at once. Reduced motion: no movement.
+- `viewChange()` stays in motion.js for later uses where nothing can be clicked during the change.
+
+Going back to option A: the first #67 attempt is not committed; rebuild it from this note (`screenChange()` in
+app/js/toolhost.js calling `viewChange(update)`, plus `view-transition-name` on the header and `#tools`).

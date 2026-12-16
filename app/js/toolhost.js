@@ -26,8 +26,21 @@ const toolStore = () => (typeof store !== 'undefined' && store.tools && typeof s
 function markTool() {
   document.querySelectorAll('#viewSwitch .ttab').forEach(b => { const on = b.dataset.toolTab === tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
 }
+/* #67: a tool change happens at once, then the new work area fades in from 8px on the side of the tab you moved to
+   (--dur-4); the header and the rail never move. Reduced motion: no movement. (A view transition was tried and
+   dropped: Chrome sends clicks made during one to the page root, so they are lost. See decision 004.) */
+const TOOL_ORDER = ['board', 'map', 'outline', 'page', 'slides'];
+async function screenChange(dir, update) {
+  const r = await update();
+  screenIn(document.body.classList.contains('toolmode') ? $('#toolView') : $('#wrap'), dir === 'prev' ? -8 : 8);
+  return r;
+}
 /** Switch tool. Board: back to the canvas (and out of any board view). Others: their document list. */
-async function setTool(t) {
+function setTool(t) {
+  if (t === tool || (t !== 'board' && !TOOL_INFO[t])) return setToolNow(t);
+  return screenChange(TOOL_ORDER.indexOf(t) > TOOL_ORDER.indexOf(tool) ? 'next' : 'prev', () => setToolNow(t));
+}
+async function setToolNow(t) {
   if (t !== 'board' && !TOOL_INFO[t]) return;
   const tv = $('#toolView');
   if (lastToolDoc) { await flushEditor(lastToolDoc.tool); await dropIfEmpty(); } // leaving a document for another tool
@@ -72,7 +85,7 @@ async function renderTool() {
       h('button', { class: 'btn pri tvemptynew', type: 'button', onclick: () => newToolDoc() }, '＋ New ' + info.one)));
   } else {
     wrap.append(h('div', { class: 'tvgrid', role: 'list' }, ...docs.map(d => h('div', { class: 'tvcard', role: 'listitem' },
-      h('button', { class: 'tvopen', type: 'button', onclick: () => { toolDocOpen = d.id; renderTool(); } },
+      h('button', { class: 'tvopen', type: 'button', onclick: () => screenChange('next', () => { toolDocOpen = d.id; return renderTool(); }) },
         h('b', {}, d.title || 'Untitled'), h('span', {}, info.count(d) + ' · edited ' + fmtWhen(d.updatedAt))),
       h('button', { class: 'tvmore', type: 'button', title: 'Rename or move to Trash', 'aria-label': `More for ${d.title || 'Untitled'}`, onclick: e => toolDocMenu(d, e.currentTarget) }, '⋯')))));
   }

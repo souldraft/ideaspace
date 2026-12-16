@@ -73,10 +73,17 @@
     }
     return out;
   }
-  /** Runs update() inside a view transition when the browser has one and motion is on; otherwise straight away. */
+  /** Runs update() inside a view transition when the browser has one and motion is on; otherwise straight away.
+   *  Not used for tool changes: during a view transition Chrome sends every click to the page root, so a quick click
+   *  is lost (#67, decision 004). */
   function viewChange(update) {
     if (document.startViewTransition && motionOK()) { try { return document.startViewTransition(update); } catch {} }
     update(); return null;
+  }
+  /** #67: the new screen fades in from dx px to the side (8 = from the right). Input is never blocked. Reduced: nothing. */
+  function screenIn(el, dx = 8) {
+    if (!el || !el.animate || !motionOK()) return null;
+    return run(el, [{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }], dur(4), ease('out'));
   }
   /** A tween any user input cancels at once. onFrame(p) gets 0…1 (eased); onDone(finished) runs once. Reduced: jumps. */
   function glide({ ms, ease: e = 'in-out', onFrame, onDone } = {}) {
@@ -90,5 +97,5 @@
     raf = requestAnimationFrame(step);
     return { cancel };
   }
-  Object.assign(window, { motionOK, dur, enter, exit, flip, viewChange, glide, setMotionPref, motionPref: pref, applyMotion });
+  Object.assign(window, { motionOK, dur, enter, exit, flip, viewChange, screenIn, glide, setMotionPref, motionPref: pref, applyMotion });
 })();
