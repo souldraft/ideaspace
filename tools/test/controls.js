@@ -8,7 +8,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   const p = await b.newPage(); const errors = []; p.on('pageerror', e => errors.push(e.message));
   await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); });
   await p.setViewport({ width: 1300, height: 820 });
-  await p.goto(APP, { waitUntil: 'load' }); await sleep(1300);
+  await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1300);
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const shot = async n => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, n) }); } };
   await p.evaluate(async () => { const bd = makeCard('board', cur, { title: 'Controls' }); save(); openBoard(bd.id); await new Promise(r => setTimeout(r, 300));
@@ -39,7 +39,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   });
   await check('"/" on the board opens the Add menu', async () => { await p.evaluate(() => { document.activeElement && document.activeElement.blur(); select(null); });
     await p.mouse.move(700, 500); await p.keyboard.press('/'); await sleep(120); const ok = await p.evaluate(() => !!document.querySelector('.addmenu'));
-    await p.keyboard.press('Escape'); return ok && await p.evaluate(() => !document.querySelector('.addmenu')); });
+    await p.keyboard.press('Escape'); return ok && await p.evaluate(() => !document.querySelector('.pop:not(.closing) .addmenu')); });
   await check('Ctrl+D duplicates a multi-selection, with the line between them, as one undo step', async () => {
     await p.evaluate(() => { select(null); setMsel([__a, __b]); }); const n0 = await p.evaluate(() => [Object.keys(S.cards).length, Object.keys(S.conns).length]);
     await p.keyboard.down('Control'); await p.keyboard.press('d'); await p.keyboard.up('Control'); await sleep(200);

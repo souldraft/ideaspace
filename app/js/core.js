@@ -403,11 +403,40 @@ function makeCard(type, board, props = {}) {
 
 /* ---------- UI helpers ---------- */
 let toastT;
+/* #69: a message rises 12px and fades in. If one is showing, it moves up into a copy above the new one (stacked 8px
+   apart; the stack glides with flip()); its button still works and it leaves when its own time is up, fading and
+   dropping 8px. #toast is always the newest message. */
+const TOAST_COPIES = [];
 function toast(msg, action, fn, ms = 4500) {
-  const t = $('#toast'); t.innerHTML = '';
-  t.append(h('span', {}, msg));
-  if (action) t.append(h('button', { onclick: () => { fn(); t.classList.remove('show'); } }, action));
-  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms);
+  const t = $('#toast');
+  if (t.classList.contains('show') && t.textContent) keepToast(t);
+  t.innerHTML = ''; t.append(h('span', {}, msg));
+  if (action) t.append(h('button', { onclick: () => { fn(); hideToast(t); } }, action));
+  t._until = Date.now() + ms; t._fn = action ? fn : null;
+  t.classList.remove('show', 'leaving'); void t.offsetWidth; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => hideToast(t), ms);
+  layoutToasts();
+}
+function hideToast(t) { t.classList.add('leaving'); t.classList.remove('show'); }
+function keepToast(t) {
+  const cs = getComputedStyle(t), c = t.cloneNode(true); c.removeAttribute('id'); c.className = 'toastcopy'; c.setAttribute('role', 'status');
+  for (const k of ['background-color', 'color', 'padding', 'border-radius', 'box-shadow', 'font', 'display', 'gap', 'align-items', 'box-sizing', 'z-index']) c.style.setProperty(k, cs.getPropertyValue(k));
+  Object.assign(c.style, { position: 'fixed', margin: '0', width: t.offsetWidth + 'px', left: Math.round((innerWidth - t.offsetWidth) / 2) + 'px', top: t.offsetTop + 'px', transform: 'none' });
+  const b = c.querySelector('button'), f = t._fn, tb = t.querySelector('button'); if (b) { b.style.color = getComputedStyle(tb).color; b.onclick = f ? () => { f(); dropToast(c); } : null; }
+  document.body.append(c); TOAST_COPIES.unshift(c);
+  while (TOAST_COPIES.length > 2) dropToast(TOAST_COPIES[TOAST_COPIES.length - 1]); // three messages at most
+  setTimeout(() => dropToast(c), Math.max(1500, (t._until || 0) - Date.now()));
+}
+function dropToast(c) {
+  const i = TOAST_COPIES.indexOf(c); if (i < 0) return; TOAST_COPIES.splice(i, 1);
+  const a = typeof motionOK === 'function' && c.animate ? c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: motionOK() ? 'translateY(8px)' : 'none' }], { duration: dur(2), easing: 'ease-in' }) : null;
+  (a ? a.finished : Promise.resolve()).then(() => c.remove(), () => c.remove()); layoutToasts();
+}
+function layoutToasts() {
+  const t = $('#toast'); if (!TOAST_COPIES.length || !t) return;
+  const up = t.offsetTop > innerHeight / 2; let edge = up ? t.offsetTop - 8 : t.offsetTop + t.offsetHeight + 8;
+  const place = () => { for (const c of TOAST_COPIES) { const ht = c.offsetHeight; c.style.top = (up ? edge - ht : edge) + 'px'; edge = up ? edge - ht - 8 : edge + ht + 8; } };
+  if (typeof flip === 'function') flip(TOAST_COPIES, place); else place();
 }
 function modal(title, body, actions = []) {
   const bg = h('div', { class: 'modal-bg' });

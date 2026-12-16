@@ -83,6 +83,7 @@ function railPop(anchor, content, label, { below = false } = {}) {
   const pop = h('div', { class: 'pop float dkpop', role: 'dialog', 'aria-label': label }, content);
   document.body.append(pop);
   placePop(pop, anchor.getBoundingClientRect(), below ? 'below' : 'right');
+  growFrom(pop, anchor.getBoundingClientRect()); fadeOnClose(pop); // #69
   const close = e => { if (!pop.isConnected) { removeEventListener('pointerdown', close, true); removeEventListener('keydown', close, true); return; } // closed by picking an option: let the key through
     if (e && e.type === 'keydown' && e.key !== 'Escape') return; if (e && e.type === 'pointerdown' && (pop.contains(e.target) || anchor.contains(e.target))) return; pop.remove(); removeEventListener('pointerdown', close, true); removeEventListener('keydown', close, true); if (e && e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); anchor.focus(); } };
   setTimeout(() => { addEventListener('pointerdown', close, true); addEventListener('keydown', close, true); });

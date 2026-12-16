@@ -7,7 +7,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   const p = await b.newPage(); const errors = []; p.on('pageerror', e => errors.push(e.message));
   await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); });
-  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await sleep(1500);
+  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500);
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const shot = async n => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, n) }); } };
   const ev = (f, ...a) => p.evaluate(f, ...a);
@@ -87,8 +87,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await check('Layout popover: under its button, caption inside, option rows; Esc and an outside click close it; buttons keep their words as tooltips', async () => {
     await p.click('.dklayout'); await sleep(150);
     const r = await ev(() => { const pop = document.querySelector('.dkpop'), a = document.querySelector('.dklayout').getBoundingClientRect(), pr = pop.getBoundingClientRect(); return { under: pr.top >= a.bottom, cap: !!pop.querySelector('.dkcap'), rows: pop.querySelectorAll('.dkopt').length }; });
-    await p.keyboard.press('Escape'); await sleep(100); const esc = await ev(() => !document.querySelector('.dkpop'));
-    await p.click('.dklayout'); await sleep(150); await p.mouse.click(5, 400); await sleep(100); const out = await ev(() => !document.querySelector('.dkpop'));
+    await p.keyboard.press('Escape'); await sleep(100); const esc = await ev(() => !document.querySelector('.dkpop:not(.closing)'));
+    await p.click('.dklayout'); await sleep(150); await p.mouse.click(5, 400); await sleep(100); const out = await ev(() => !document.querySelector('.dkpop:not(.closing)'));
     const words = await ev(() => { const bar = document.querySelector('.dkstripbar'); return bar.scrollWidth <= bar.clientWidth + 1 && [...bar.querySelectorAll('.dksb')].every(b => b.getAttribute('aria-label') && b.title) && !!bar.querySelector('.dkfreeze[aria-label$="Freeze deck"], .dkfreeze[aria-label$="Unfreeze deck"]'); });
     if (!(r.under && r.cap && r.rows === 4 && esc && out && words)) throw new Error(JSON.stringify({ r, esc, out, words })); return true; });
   await check('Sources (O) lists what comes from other tools; a frozen deck disables the drawing tools and says why', async () => {

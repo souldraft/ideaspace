@@ -80,6 +80,23 @@
     if (document.startViewTransition && motionOK()) { try { return document.startViewTransition(update); } catch {} }
     update(); return null;
   }
+  /** #69: a menu, popover or panel grows from what opened it: scale from .96 with its transform-origin at the
+   *  trigger (a rect: the button, or a 1px box at the pointer), --dur-3 --ease-out. Reduced: a short fade. */
+  function growFrom(el, from) {
+    if (!el || !el.animate) return null;
+    const r = el.getBoundingClientRect(); let ox = '50%', oy = '0px';
+    if (from) {
+      const ax = (from.left + from.right) / 2, ay = (from.top + from.bottom) / 2;
+      ox = Math.round(Math.max(0, Math.min(r.width, ax - r.left))) + 'px';
+      oy = ay <= r.top ? '0px' : ay >= r.bottom ? Math.round(r.height) + 'px' : Math.round(ay - r.top) + 'px';
+    }
+    return enter(el, { from: 'scale', dur: 3, ease: ease('out'), origin: `${ox} ${oy}` });
+  }
+  /** #69: the reverse, --dur-2 --ease-in; returns the Animation so a reopen can cancel it. */
+  function shrinkOut(el) {
+    if (!el || !el.animate) return null;
+    return run(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: motionOK() ? 'scale(.96)' : 'none' }], dur(2), ease('in'));
+  }
   /** #67: the new screen fades in from dx px to the side (8 = from the right). Input is never blocked. Reduced: nothing. */
   function screenIn(el, dx = 8) {
     if (!el || !el.animate || !motionOK()) return null;
@@ -97,5 +114,5 @@
     raf = requestAnimationFrame(step);
     return { cancel };
   }
-  Object.assign(window, { motionOK, dur, enter, exit, flip, viewChange, screenIn, glide, setMotionPref, motionPref: pref, applyMotion });
+  Object.assign(window, { motionOK, dur, enter, exit, flip, viewChange, screenIn, growFrom, shrinkOut, glide, setMotionPref, motionPref: pref, applyMotion });
 })();

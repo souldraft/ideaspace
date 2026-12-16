@@ -160,6 +160,14 @@ function placeRailPop(pop, anchor) {
   pop.style.left = Math.round(x) + 'px'; pop.style.top = Math.round(y) + 'px';
 }
 const POP_REMOVE = Element.prototype.remove;
+/** #63 / #69: pop.remove() fades it out (--dur-2) and then takes it off the page; a second close while fading does
+ *  nothing, and nothing can be clicked on it while it fades. */
+function fadeOnClose(pop) {
+  pop.remove = () => {
+    if (pop.classList.contains('closing') || !pop.isConnected) return; pop.classList.add('closing');
+    const a = shrinkOut(pop); (a ? a.finished : Promise.resolve()).then(() => POP_REMOVE.call(pop), () => POP_REMOVE.call(pop));
+  };
+}
 function popover(anchor, content, { instant = false } = {}) {
   document.querySelectorAll('.pop').forEach(p => POP_REMOVE.call(p)); // a new popover replaces the old one at once
   const pop = h('div', { class: 'pop float' }, content); document.body.append(pop);
@@ -169,11 +177,11 @@ function popover(anchor, content, { instant = false } = {}) {
   if (onRail) {
     pop.classList.add('railpop'); placeRailPop(pop, anchor);
     if (!instant && typeof enter === 'function') { const eo = getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim() || 'ease-out'; enter(pop, { from: 'scale', dur: 3, ease: eo }); }
-    pop.remove = () => { // fade out, then leave the page; a second close while fading does nothing
-      if (pop.classList.contains('closing') || !pop.isConnected) return; pop.classList.add('closing');
-      (typeof exit === 'function' ? exit(pop, { from: 'scale', dur: 2 }) : Promise.resolve()).then(() => POP_REMOVE.call(pop));
-    };
-  } else placePop(pop, r, pop._side, { alignRight: (r.right - r.left) < 320 && r.left > innerWidth / 2 }); // grows towards the middle of the screen; a wide anchor (a line of text) lines up with its left edge
+  } else {
+    placePop(pop, r, pop._side, { alignRight: (r.right - r.left) < 320 && r.left > innerWidth / 2 }); // grows towards the middle of the screen; a wide anchor (a line of text) lines up with its left edge
+    if (!instant) growFrom(pop, r); // #69: from the button, or from the pointer for a right-click menu
+  }
+  fadeOnClose(pop);
   setTimeout(() => { const off = e => { if (!pop.contains(e.target) && !(anchor && anchor.contains(e.target))) { pop.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); });
   return pop;
 }
@@ -190,7 +198,7 @@ function closeStyle(backToButton) {
   if (backToButton) { const b = canvas().querySelector(`.card[data-id="${CSS.escape(id)}"] > .ctb .tbstyle`); b && b.focus({ preventScroll: true }); }
 }
 function toggleStyle() { if (styleFor && styleFor === selected) closeStyle(); else if (selected) openStyle(selected); }
-window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#stylePanel') && !document.querySelector('.modal-bg, .pop')) { e.preventDefault(); e.stopImmediatePropagation(); closeStyle(true); } }, true);
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#stylePanel') && !document.querySelector('.modal-bg, .pop:not(.closing)')) { e.preventDefault(); e.stopImmediatePropagation(); closeStyle(true); } }, true);
 const TEXT_COLORS = [['', 'Automatic (follows light / dark)'], ['#1f1d1a', 'Black'], ['#ffffff', 'White'], ['#6b6560', 'Grey'], ['#d93a2b', 'Red'], ['#e8661c', 'Orange'], ['#2f8a4c', 'Green'], ['#2563c9', 'Blue'], ['#7b4bc4', 'Purple']];
 function styleCard(el, c) {
   if (c.op != null && c.op < 1) el.style.opacity = c.op;

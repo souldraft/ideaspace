@@ -2,9 +2,23 @@
 // Only opens and closes things; every action is the same function the old buttons called. Classic script, after views.js.
 (function () {
   const more = $('#moreBtn'), menu = $('#moreMenu'), draw = $('#drawTool'), pop = $('#rightbar'), sel = $('#selectTool');
-  const setOpen = (btn, el, on) => { el.hidden = !on; btn.setAttribute('aria-expanded', String(on)); btn.classList.toggle('on', on); };
+  /* #69: opening grows the menu from its button (after it is placed); closing fades it out (--dur-2), and a click
+     while it fades reopens it at once. */
+  const setOpen = (btn, el, on) => {
+    btn.setAttribute('aria-expanded', String(on)); btn.classList.toggle('on', on);
+    if (on) {
+      const was = el.hidden; if (el._out) { el._out.cancel(); el._out = null; } el.classList.remove('closing'); el.hidden = false;
+      if (was) queueMicrotask(() => growFrom(el, btn.getBoundingClientRect()));
+      return;
+    }
+    if (el.hidden || el._out) return;
+    const a = shrinkOut(el); if (!a) { el.hidden = true; return; }
+    el._out = a; el.classList.add('closing');
+    a.finished.then(() => { if (el._out === a) { el._out = null; el.classList.remove('closing'); el.hidden = true; } }, () => {});
+  };
+  const shut = el => el.hidden || !!el._out; // closed, or closing
   const items = () => [...menu.querySelectorAll('button:not([hidden])')];
-  more.onclick = e => { e.stopPropagation(); const on = menu.hidden; setOpen(more, menu, on); if (on) { setOpen(draw, pop, false); (items()[0] || menu).focus(); } };
+  more.onclick = e => { e.stopPropagation(); const on = shut(menu); setOpen(more, menu, on); if (on) { setOpen(draw, pop, false); (items()[0] || menu).focus(); } };
   menu.addEventListener('click', e => { if (e.target.closest('button')) setOpen(more, menu, false); });
   menu.addEventListener('keydown', e => {
     const list = items(), i = list.indexOf(document.activeElement);
@@ -19,7 +33,7 @@
     pop.style.top = (phone ? r.top - ht - 12 : Math.max(72, Math.min(innerHeight - ht - 8, r.top + r.height / 2 - ht / 2))) + 'px';
   };
   addEventListener('resize', () => { if (!pop.hidden) place(); });
-  draw.onclick = e => { e.stopPropagation(); const on = pop.hidden; setOpen(draw, pop, on); if (on) { place(); setOpen(more, menu, false); const t = pop.querySelector('button'); t && t.focus(); } };
+  draw.onclick = e => { e.stopPropagation(); const on = shut(pop); setOpen(draw, pop, on); if (on) { place(); setOpen(more, menu, false); const t = pop.querySelector('button'); t && t.focus(); } };
   pop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(draw, pop, false); draw.focus(); } });
   pop.addEventListener('click', e => { if (e.target.closest('.dt') && e.target.closest('.dt').id !== 'penTool') setOpen(draw, pop, false); });
   pop.addEventListener('dragstart', () => setTimeout(() => setOpen(draw, pop, false), 0));
@@ -44,7 +58,7 @@
   });
   document.addEventListener('keydown', e => {
     if (document.body.classList.contains('toolmode')) return;
-    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.modal-bg, .pop, #present')) return;
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.modal-bg, .pop:not(.closing), #present')) return;
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
     e.preventDefault();
     const r = wrap.getBoundingClientRect(), at = last && last.clientX > r.left && last.clientY > r.top ? last : { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
@@ -92,3 +106,13 @@ $('#bgTool').addEventListener('click', e => { const open = document.querySelecto
   make(document.getElementById('viewSwitch'), 'tabpill', () => document.querySelector('#viewSwitch .ttab.on'));
   make(document.getElementById('tools'), 'railpill', () => document.querySelector('#tools .tool.active') || document.querySelector('#tools #selectTool.on'));
 })();
+
+/* #69: dialogs. The backdrop fades in (--dur-3); the dialog rises 8px and fades in (--dur-4). Watching the page catches
+   every dialog, however it was made (modal(), the command palette, Settings…). */
+new MutationObserver(list => {
+  for (const m of list) for (const n of m.addedNodes) {
+    if (!(n instanceof HTMLElement) || !n.classList.contains('modal-bg')) continue;
+    enter(n, { from: 'fade', dur: 3 });
+    const box = n.querySelector(':scope > .modal') || n.firstElementChild; if (box) enter(box, { from: 'up', dur: 4 });
+  }
+}).observe(document.body, { childList: true });

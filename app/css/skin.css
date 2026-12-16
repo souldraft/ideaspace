@@ -1328,3 +1328,15 @@ html:root body #tools.haspill .tool.sel.on,html:root body #tools.haspill .tool.a
 
 /* as. #68 a leaving card (ghost): seen while it shrinks and fades, never clicked or counted. */
 html:root body .card.ghost{pointer-events:none}
+
+/* at. #69 menus, dialogs and messages: a closing menu or popover can't be clicked while it fades; messages rise 12px
+   and fade in (--dur-3), and leave by fading and dropping 8px (--dur-2). */
+html:root body .pop.closing,html:root body .menu.closing,html:root body .drawpop.closing{pointer-events:none}
+html:root body #toast{transition:transform var(--dur-3) var(--ease-out),opacity var(--dur-3) var(--ease-out)}
+html:root body #toast:not(.show){transform:translateX(-50%) translateY(12px)}
+html:root body #toast.leaving:not(.show){transform:translateX(-50%) translateY(8px);transition-duration:var(--dur-2);transition-timing-function:var(--ease-in)}
+html:root body[data-motion="reduce"] #toast:not(.show){transform:translateX(-50%)}
+html:root body .toastcopy{pointer-events:none} /* an older message never blocks the work under it… */
+html:root body .toastcopy button{pointer-events:auto} /* …but its Undo still works */
+html:root body .toastcopy>span{min-width:0;overflow-wrap:anywhere}
+html:root body .toastcopy button{background:none;border:none;font-weight:700;cursor:pointer}

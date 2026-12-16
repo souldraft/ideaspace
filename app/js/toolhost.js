@@ -194,7 +194,7 @@ window.addEventListener('click', e => {
 { const rt = renderTool; renderTool = async function () { const r = await rt.apply(this, arguments); toolBarState(); return r; }; }
 ['pointerup', 'keyup', 'input'].forEach(ev => document.addEventListener(ev, () => { if (tool !== 'board') setTimeout(toolBarState, 0); }, true));
 document.addEventListener('keydown', e => {
-  if (!document.body.classList.contains('toolmode') || document.querySelector('.modal-bg, .pop, #dkpresent')) return;
+  if (!document.body.classList.contains('toolmode') || document.querySelector('.modal-bg, .pop:not(.closing), #dkpresent')) return;
   if (tool === 'slides' && toolDocOpen && typeof deckKey === 'function' && deckKey(e)) return;
   // map: tool letters and Esc (put the tool down / let go of a picked object) also work when focus is outside the map
   if (tool === 'page' && toolDocOpen && typeof pgRailKey === 'function' && pgRailKey(e)) return;
