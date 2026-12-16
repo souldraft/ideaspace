@@ -538,15 +538,16 @@ function cardEl(c) {
     const mdUp = () => { const on = hasMd(c.text); el.classList.toggle('hasmd', on); md.innerHTML = on ? mdHtml(c.text) : ''; };
     mdUp(); t.addEventListener('input', mdUp);
   } else if (c.type === 'link') {
-    const host = hostOf(c.url), url = safeUrl(c.url);
+    const host = hostOf(c.url), url = safeUrl(c.url), busy = PV_BUSY.has(c.id);
+    const letter = () => h('b', { class: 'lk-fl', 'aria-hidden': 'true' }, (host[0] || '↗').toUpperCase()); // #64: when the site's icon fails
     el.append(...headFields(c));
     if (ytId(c.url)) el.append(ytBox(ytId(c.url)));
-    else if (safeUrl(c.img) || /^data:image\//.test(c.img || '')) el.append(h('img', { class: 'lk-img', src: c.img, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload: sizeCanvas, onerror() { this.remove(); sizeCanvas(); } }));
-    else if (PV_BUSY.has(c.id)) el.append(h('div', { class: 'lk-wait' }, 'Getting a preview…'));
+    else if (safeUrl(c.img) || /^data:image\//.test(c.img || '')) el.append(h('img', { class: 'lk-img fadein', src: c.img, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload() { this.classList.add('ld'); sizeCanvas(); }, onerror() { this.remove(); sizeCanvas(); } }));
+    else if (busy) el.append(h('div', { class: 'lk-skel lk-skimg', role: 'img', 'aria-label': 'Getting a preview…' })); // #64: a skeleton the size of the preview
     el.append(h('div', { class: 'lk' },
-      h('div', { class: 'lk-top', title: c.url || '' }, url ? h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.style.visibility = 'hidden'; } }) : null, h('span', {}, host || c.url || '')), // the domain; the full address on hover
-      h('a', { class: 'lk-title', href: url || null, 'aria-disabled': url ? null : 'true', target: '_blank', rel: 'noopener noreferrer', title: 'Click to view inside Ideaspace · Ctrl+click opens a browser tab', onclick(e) { if (!url) { e.preventDefault(); return; } if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openViewer(url, c.title); } }, c.title || c.url || 'Link'),
-      c.desc ? h('div', { class: 'lk-desc' }, c.desc) : null,
+      h('div', { class: 'lk-top', title: c.url || '' }, url && favicon(url) ? h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.replaceWith(letter()); } }) : letter(), h('span', {}, host || c.url || '')), // the domain; the full address on hover
+      busy && !c.title ? h('div', { class: 'lk-skel lk-sktitle', 'aria-hidden': 'true' }) : h('a', { class: 'lk-title', href: url || null, 'aria-disabled': url ? null : 'true', target: '_blank', rel: 'noopener noreferrer', title: 'Click to view inside Ideaspace · Ctrl+click opens a browser tab', onclick(e) { if (!url) { e.preventDefault(); return; } if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openViewer(url, c.title); } }, c.title || c.url || 'Link'),
+      busy && !c.desc ? h('div', { class: 'lk-skel lk-sklines', 'aria-hidden': 'true' }, h('i'), h('i')) : c.desc ? h('div', { class: 'lk-desc' }, c.desc) : null,
       ta('text', 'Add a note…')));
   } else if (c.type === 'todo') {
     const box = h('div', { class: 'td' });
@@ -575,7 +576,7 @@ function cardEl(c) {
     title.addEventListener('keydown', e => { if (e.key === 'Enter') title.blur(); });
     const kids = children(c.id); el.append(boardPreview(c, kids), title, h('div', { class: 'meta' }, countText(c.id, kids)));
   } else if (c.type === 'image') {
-    el.append(...headFields(c), h('div', { class: 'img' }, h('img', { src: c.src, alt: '', draggable: false, onload: sizeCanvas }), ta('text', 'Add a caption…')));
+    el.append(...headFields(c), h('div', { class: 'img' }, h('img', { class: 'fadein', src: c.src, alt: '', draggable: false, onload() { this.classList.add('ld'); sizeCanvas(); }, onerror() { this.classList.add('ld'); } }), ta('text', 'Add a caption…')));
   } else if (c.type === 'shape') {
     if (c.kind !== 'text') { el.style.height = c.h + 'px'; el.append(shapeSvg(c)); }
     const t = ta('text', c.kind === 'text' ? 'Type here' : '');
