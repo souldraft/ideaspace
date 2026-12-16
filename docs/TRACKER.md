@@ -72,7 +72,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 65 | Empty states with a small drawing and one action | UX | P2 | Done | 2.9.2 (sw step2-53) | 53265b2 |
 | 66 | Sliding tab highlight and rail tool highlight | UX | P1 | Done | 2.9.2 (sw step2-54) | 6107c8d |
 | 67 | Smooth screen change between Board, Map, Outline, Page, Slides | UX | P1 | Done | 2.9.2 (sw step2-55) | 0cbeb5a |
-| 68 | Cards enter and leave with motion; undo plays back | UX | P1 | Todo |  |  |
+| 68 | Cards enter and leave with motion; undo plays back | UX | P1 | Done | 2.9.2 (sw step2-56) | 380b672 |
 | 69 | Menus, popovers, dialogs and toasts grow from their trigger | UX | P1 | Todo |  |  |
 | 70 | Camera glide for Fit, zoom buttons, search jump, minimap click | UX | P2 | Todo |  |  |
 | 71 | Drag lift and settle; drop target highlight | UX | P2 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#68:** makeCard(), duplicateCards() and group templates call popIn(ids): the ids wait in JUST_ADDED until the next frame, when the cards are drawn; then up to 12 scale from .96 and fade in from their centre (--dur-3, --ease-spring), 13 to 40 only fade, more than 40 (a big paste, a load) do not animate. Deleting (trashCard, trashMany, the Delete key) keeps the old element on the board as a ghost (no data-id, pointer-events none) that shrinks to .96 and fades in --dur-2 with --ease-in, then is removed; lines to those cards fade with them. Undo/redo (history_) note which cards were on screen before and play the entrance for those that came back and the exit for those that went; the toast's Undo plays the entrance too. Reduced motion: fades only (motion.js). Note: the board's first load in a fresh headless browser now sometimes takes longer than 1.5 s; the new tests wait for the data instead of a fixed time.
 
 - **#67:** setTool() now changes tool at once and then calls screenIn() (new in motion.js): the work area (#toolView, or #wrap for the board) fades in from 8px on the side of the tab you moved to, in --dur-4 with --ease-out; opening a document from a hub card does the same. The header and rail are outside that element, so they never move. Changed from the plan: no view transition. Chrome sends every click made during a view transition to the page root, so a click in the first ~0.3 s after switching was lost (the Map, Outline and Page suites caught it). Option A is kept in decision 004 with how to rebuild it. The old screen is replaced at once rather than fading out.
 
