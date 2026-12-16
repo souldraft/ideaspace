@@ -67,7 +67,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 60 | Hover, press and focus states on every control | UX | P1 | Done | 2.9.2 (sw step2-48) | 4589bb6 |
 | 61 | Real placeholders, thin warm scrollbars, one floating-island style | UX | P2 | Done | 2.9.2 (sw step2-49) | 6e79c40 |
 | 62 | Board cards preview their contents; empty board shows a dashed outline | UX | P1 | Done | 2.9.2 (sw step2-50) | c1dac61 |
-| 63 | Rail panels open beside their button and never cover work | UX | P1 | Todo |  |  |
+| 63 | Rail panels open beside their button and never cover work | UX | P1 | Done | 2.9.2 (sw step2-51) | 39643f2 |
 | 64 | Link and image cards: loading shimmer, fade-in, favicon row | UX | P2 | Todo |  |  |
 | 65 | Empty states with a small drawing and one action | UX | P2 | Todo |  |  |
 | 66 | Sliding tab highlight and rail tool highlight | UX | P1 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#63:** Any popover opened from a rail button (today the Canvas panel) sits 8px right of a left rail, lined up with its button and pointing at it, or 8px above a bottom rail (narrow windows), always inside the window (flips up; content scrolls inside if needed). It scales from .96 and fades in from the pointer (--dur-3, --ease-out) and fades out (--dur-2, --ease-in) on Esc (focus back to the button), a click outside or the same button. Re-drawing the panel after a click is instant (no flicker). Canvas panel: 300px wide, 40px tiles, one texture row with a Dark/Light switch (it only changes which row is shown). No scrim for panels; real dialogs' scrim is now ink at 6% (was a dark 55% with blur). controls.js updated to switch rows like a person would.
 
 - **#62:** A board card shows a 2×2 grid of its first four cards (top-to-bottom, then left-to-right) on a soft tint of the board colour, with the emoji as a small badge; an empty board shows a dashed outline and “Empty board”. On purpose different from the prompt: link minis show the site's first letter, not the favicon, and only pictures kept inside Ideaspace are drawn, so previews fetch nothing (the owner's no-new-network rule). Speed: built only for cards in view, cached by board id plus content signature; worst case (96 board cards on screen) cached render +2–7 %, first render about +50 ms. Decision 006 with screenshots.
 
