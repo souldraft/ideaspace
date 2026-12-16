@@ -77,7 +77,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 70 | Camera glide for Fit, zoom buttons, search jump, minimap click | UX | P2 | In progress | 2.9.2 (sw step2-59) | 223cf37 |
 | 71 | Drag lift and settle; drop target highlight | UX | P2 | Done | 2.9.2 (sw step2-60) | b0d9932 |
 | 72 | Connectors draw in; hover target highlight | UX | P2 | Done | 2.9.2 (sw step2-61) | c6c7704 |
-| 73 | Opening a board card zooms into it; Back zooms out | UX | P2 | Todo |  |  |
+| 73 | Opening a board card zooms into it; Back zooms out | UX | P2 | Done | 2.9.2 (sw step2-62) | fc020f4 |
 | 74 | Map nodes glide on layout, add, collapse | UX | P2 | Todo |  |  |
 | 75 | Outline expand, collapse and reorder motion | UX | P2 | Todo |  |  |
 | 76 | Page block insert, "/" menu and drag reorder motion | UX | P2 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#73:** board.js route(): when the new board is inside the one you leave (down) or holds it (up), the board card between the two is found from path(). Down: the card's on-screen rectangle is taken before render(), then boardZoom('in') plays #wrap from that rectangle (translate + scale, transform-origin 0 0) to none in --dur-5 (--ease-in-out), fading in over the first 35 %. Up: boardZoom('out') plays the board card on the parent from the work area's size down to its place (translate divided by zoom, since the card sits in the zoomed canvas) while #canvas fades from .35. Reduced motion or a card off screen: #wrap crossfades in --dur-3. No view transition (it sends clicks to the page root while it runs; see decision 004). BOARD_VIEWS keeps each board's scroll when you go into a board inside it, so going up returns to it. renderCrumbs(): when the path grew, the new last crumb and its separator slide in 14 px from the right (--dur-3). A running camera glide is dropped on a board change. Esc as Back was built, then removed (double Esc to clear would leave the board; the editing tests caught it); Back is the breadcrumb or the browser Back (Alt+Left), which runs through route() and plays the same zoom-out.
 
 - **#72:** board.js: addConn() records the new line in NEW_CONNS (id → time made). drawConns() calls drawIn() for it: a <mask> (userSpaceOnUse) holds a copy of the line's path, stroked white 14 px, whose stroke-dashoffset runs from getTotalLength() to 0 in --dur-3 (--ease-out); the arrow heads fade in over the last 40 %. A mask instead of animating the line's own dashes, because default lines are the skin's dotted brass style (stroke-dasharray 1.5 5): animating their dashes would draw them solid and then snap to dots. drawConns() rebuilds all lines often, so the start time is kept and a redraw restarts the animation at the same point (currentTime). At the end the mask is removed. Lines added by undo, templates, imports or a collaborator don't use addConn and appear at once. A selected line gets a .halo path under it (stroke --c-ember, 25 %, 10 px). tools.js startConnect() sets body.connecting; skin.css then gives the card under the pointer (.drop) the --sel-ring outline and shows its four .cnh as small 10 px dots on its sides (not buttons, no pointer events). Reduced motion: no draw-in.
 
