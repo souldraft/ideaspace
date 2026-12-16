@@ -2,6 +2,9 @@
 
 Newest first, plain English, with tracker row numbers (see docs/TRACKER.md). The detailed, user-facing list stays in the root CHANGELOG.md.
 
+## 16 Dec 2026
+- **Top bar stays the same on every screen (#17).** The tabs no longer move between Board, Map, Outline, Page and Slides. Undo/Redo work in the tools, Present plays the open deck, Share says it is for boards. Decision 002; go back with tag `before-tabbar`. Checked: browser test topbar 7/7 (positions identical at 1300, 1000, 800 and 390 px wide), tools-shell 11/11, controls 19/19, baseline 20/20, slides 17/17, outline 23/23; and by eye in the browser pane. Commit fecdb1c.
+
 ## 11 Dec 2026
 - **Tracker brought up to date.** Commits filled in for #15 and #16. Rows 43–54 added for earlier work (local collaborate, relay message, card editing, Live indicator) and the paused Batch 4/5 items. Notes added per row, including the cause found for #17.
 - **Map centre idea grows (#16)** so its text is never cut; all ideas are sized by real letter widths and wrap at spaces. Checked: browser test map-centre 5/5 (the old code failed 3 of them), map 20/20, map-radial 3/3, slides 17/17.
