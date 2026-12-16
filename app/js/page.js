@@ -55,9 +55,31 @@ async function renderPageDoc(wrap, d) {
   drawPage();
   if (PG.focusId) pgFocus(PG.focusId, PG.focusAt); else wrap.querySelector('.pgdoctitle').focus();
 }
+/* #76: where each block is on screen now, to glide from after the next draw */
+function pgSeen(wrap, doc) {
+  if (PG.seenDoc !== doc) return null;
+  const rows = wrap.querySelectorAll('.pglist > .pgrow'); if (!rows.length || rows.length > 300) return null;
+  return new Map([...rows].map(r => [r.dataset.id, r.getBoundingClientRect().top]));
+}
+/* #76: after a redraw, blocks that moved (Alt+Shift+arrows, Move up / down, a block added above) glide from where
+   they were (flip, --dur-3, --ease-in-out). A new block only fades in: it never moves, so typing in it never jumps.
+   Measured a frame later, after the text fields have grown to fit. Reduced motion: nothing moves or fades. */
+function pgFlip(list, seen) {
+  if (!seen || !list || typeof motionOK !== 'function' || !motionOK()) return;
+  requestAnimationFrame(() => {
+    if (!list.isConnected) return;
+    const ease = getComputedStyle(document.documentElement).getPropertyValue('--ease-in-out').trim() || 'ease-in-out';
+    list.querySelectorAll(':scope > .pgrow').forEach(row => {
+      const y0 = seen.get(row.dataset.id);
+      if (y0 == null) return row.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur(3), easing: 'ease-out' });
+      const dy = y0 - row.getBoundingClientRect().top; if (Math.abs(dy) < .5) return;
+      row.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: dur(3), easing: ease });
+    });
+  });
+}
 function drawPage() {
   const wrap = PG.root, doc = PG.doc; if (!wrap || !doc) return;
-  const keep = $('#toolView').scrollTop;
+  const keep = $('#toolView').scrollTop, seen = pgSeen(wrap, doc); PG.seenDoc = doc;
   wrap.innerHTML = '';
   const title = h('input', { class: 'tvdoctitle pgdoctitle', value: doc.title || '', placeholder: 'Untitled page', maxLength: 200, 'aria-label': 'Page title' });
   title.addEventListener('focus', () => pgPush()); title.addEventListener('input', () => { doc.title = title.value; pgQueue(); });
@@ -77,6 +99,7 @@ function drawPage() {
   doc.blocks.forEach((b, i) => list.append(pgRow(b, i)));
   paper.append(list, h('div', { class: 'pgadd' }, h('button', { class: 'btn', type: 'button', onclick: e => pgTypeMenu(e.currentTarget, t => pgAddAt(doc.blocks.length, t)) }, '＋ Add a block')));
   $('#toolView').scrollTop = keep;
+  pgFlip(list, seen);
 }
 /** SOP fields: version, owner, review date, status. */
 function pgProps() {
