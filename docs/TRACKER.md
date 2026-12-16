@@ -30,7 +30,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 23 | Marquee select and canvas pan; text selection on drag | Bug | P1 | Done | 2.9.2 (sw step2-41) | 60a22a3 |
 | 24 | Fit centres content; Draw flyout contrast; Add-menu scrollbar; link text clipping | UX | P2 | Todo |  |  |
 | 25 | Present with no frames: friendly screen | UX | P2 | Todo |  |  |
-| 26 | Page: "/" menu in lists; "[ ] " on a to-do line leaves literal text | Bug | P1 | Todo |  |  |
+| 26 | Page: "/" menu in lists; "[ ] " on a to-do line leaves literal text | Bug | P1 | Done | 2.9.2 (sw step2-42) | b7c6911 |
 | 27 | Floating bar + "+" Insert menu (Link, Image, Table, Divider, Code, Date, Footnote, Mention, Send to...) | Idea | P1 | Todo |  |  |
 | 28 | Cite source / footnote from a Board link card; Sources footer in Present | Idea | P1 | Todo |  |  |
 | 29 | Map node can link to a Board card or URL | Miss | P1 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#26:** “/” in a list or to-do item opens the block menu; the picked block takes the item's place and the list splits around it (numbered lists stay numbered). “[ ] ” or “[x] ” at the start of a to-do line is removed (“[x]” ticks it); in a bulleted or numbered list it turns that item into a to-do. Enter twice already left a list. Go back: tag `before-pagelists`.
 
 - **#23:** box select already existed (blue window left to right = cards wholly inside; green crossing right to left = cards it touches, AutoCAD style, in README) and no page text gets selected; kept as is rather than switching to “touch selects” in both directions. The real gap: Space + drag and middle-drag could not move a small board, because the board ended 400 px past its last card. It now always has a full screen of room past the last card. Go back: tag `before-boxselect`.
 
