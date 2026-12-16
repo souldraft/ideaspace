@@ -3,18 +3,18 @@
 Last updated 16 Dec 2026. Branch in use: `feature/editing-collab` (pushed to GitHub, and `feature/core-model` moved up to match). Rows 55–89 (look and motion plan, file ui-motion-prompts-2026-12-16.md) and #90 added. Read docs/TRACKER.md first; row numbers are permanent.
 
 ## Done (checked with browser tests)
-#2 new cards in free space · #3 Map Radial · #4 typing vs shortcuts · #5 add-link box · #6 link cards, Preview, Rename · #7 empty items not kept · #8 hub empty states · #14 New Page / New Outline · #15 slide heading names the slide · #16 map centre idea grows · #17 top bar stays put (decision 002) · #9 share links capped and checked · #13 Not saved banner · #10 one safe opener · #11 Markdown quotes · #18 Live chip in the top bar, below dialogs · #23 board always has room to pan · #26 Page “/” and “[ ] ” in lists · #55 design tokens (decision 003) · #56 motion helper and Settings → Motion (decision 004) · #21 live collaboration (seen working) · #1 tracker, changelog, decision log, this file, ROADMAP.md · #57 quieter top bar · #58 one accent job · #59 one shadow and corner scale · #60 hover, press and focus states.
+#2 new cards in free space · #3 Map Radial · #4 typing vs shortcuts · #5 add-link box · #6 link cards, Preview, Rename · #7 empty items not kept · #8 hub empty states · #14 New Page / New Outline · #15 slide heading names the slide · #16 map centre idea grows · #17 top bar stays put (decision 002) · #9 share links capped and checked · #13 Not saved banner · #10 one safe opener · #11 Markdown quotes · #18 Live chip in the top bar, below dialogs · #23 board always has room to pan · #26 Page “/” and “[ ] ” in lists · #55 design tokens (decision 003) · #56 motion helper and Settings → Motion (decision 004) · #21 live collaboration (seen working) · #1 tracker, changelog, decision log, this file, ROADMAP.md · #57 quieter top bar · #58 one accent job · #59 one shadow and corner scale · #60 hover, press and focus states · #61 placeholders, scrollbars, floating islands.
 
 ## In progress
-Look and motion plan, Batch 2 (calm chrome): #57–#60 done; #61 next, then the full test run. #90 needs the owner's choice.
+Look and motion plan, Batch 2 (calm chrome, #57–#61) done; full test run below. Next: Batch 3. #90 needs the owner's choice.
 
 ## Left (see ROADMAP.md)
 Bug #90 (owner's choice); safety #9–#11, #13; Add menu #39/#41 (decision 001, design C); older Batch 4 (connector toolbar, alignment guides, polish) and Batch 5 (minimap, zoom shortcuts).
 
 ## Next 3 rows
-1. #61 placeholders, scrollbars, floating islands
-2. #62 (Batch 3)
-3. #63 (Batch 3)
+1. #62 Board cards preview their contents; empty board shows a dashed outline
+2. #63 Rail panels open beside their button and never cover work
+3. #64 Link and image cards: loading shimmer, fade-in, favicon row
 
 ## How to test
 Serve the repo (`python -m http.server 8765`), then in tools/: `node test/<suite>.js http://localhost:8765/app/` (needs puppeteer-core and Chrome). Suites are listed in tools/package.json `test:browser`.
