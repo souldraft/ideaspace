@@ -27,7 +27,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 20 | Collaborate icon: add a visible "Live" label | UX | P2 | In progress | 2.9.2 (sw step2-40) | 2b28b3e (with #18) |
 | 21 | Live collaboration: role dropdown (Viewer/Editor), colours per person, host approval, lock, guest copy, share scope | Idea | P0 | Done (seen working in video) | 2.9.2 | 683cf8c |
 | 22 | Verify a Viewer truly cannot edit, PIN entry as 6 boxes, reconnect, own-only undo | Miss | P0 | Todo (needs test video) |  |  |
-| 23 | Marquee select and canvas pan; text selection on drag | Bug | P1 | Todo |  |  |
+| 23 | Marquee select and canvas pan; text selection on drag | Bug | P1 | Done | 2.9.2 (sw step2-41) | 60a22a3 |
 | 24 | Fit centres content; Draw flyout contrast; Add-menu scrollbar; link text clipping | UX | P2 | Todo |  |  |
 | 25 | Present with no frames: friendly screen | UX | P2 | Todo |  |  |
 | 26 | Page: "/" menu in lists; "[ ] " on a to-do line leaves literal text | Bug | P1 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#23:** box select already existed (blue window left to right = cards wholly inside; green crossing right to left = cards it touches, AutoCAD style, in README) and no page text gets selected; kept as is rather than switching to “touch selects” in both directions. The real gap: Space + drag and middle-drag could not move a small board, because the board ended 400 px past its last card. It now always has a full screen of room past the last card. Go back: tag `before-boxselect`.
 
 - **#18:** the Live chip moved from floating over the board (layer 405, above dialogs at 100) into the top bar right after the logo, reading “Live · 2” (the full sentence is in its tooltip and label). The glow and the status pill now sit below dialogs. When the bar has no room (about 1000 px wide and less), the chip hides and the Collaborate button, already green with a count, carries the words. While live, the “Browser only” pill shrinks to its dot. Go back: tag `before-livechip`.
 - **#20:** mostly covered by #18 (a visible “Live · n” in the bar on wide screens). Left: decide whether narrow screens need a word on the button too.
