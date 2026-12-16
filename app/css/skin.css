@@ -1205,3 +1205,18 @@ html:root body .modal,html:root body .palette,html:root body .coknock{box-shadow
 /* corners: cards --r-l, menus and popovers --r-m, small controls --r-s, pills --r-pill */
 html:root body .menu,html:root body #moreMenu,html:root body .cardmenu,html:root body .pop,html:root body #toast,html:root body #stylePanel{border-radius:var(--r-m)}
 html:root body .modal,html:root body .palette{border-radius:var(--r-l)}
+
+/* ak. #60 hover, press and focus. Chrome buttons: hover = --sel-bg in --dur-2; press = scale(.97) in --dur-1; release
+   springs back on --ease-spring. Keyboard focus = --focus-ring (only :focus-visible). Cards lift 2px with --elev-2 on
+   hover, never while one is dragged, typed in or selected (a selected card's bar stays attached). Mouse only: no
+   hover effects on touch. Coloured buttons (Present, primary, trash, the dark card toolbar) keep their own hover. */
+:root{--hover:var(--sel-bg)}body.dark{--hover:var(--sel-bg)}
+html:root body :is(header button,header a.tbx,#tools .tool,.trail .tool,#bottombar button,#zoompill button,#spaces button,#moreMenu button,.menu button,.modal button,.pbtn,.btn,.fbtn,.vbtn){transition:background-color var(--dur-2) var(--ease-out),color var(--dur-2) var(--ease-out),transform var(--dur-3) var(--ease-spring)}
+html:root body :is(header button,#tools .tool,.trail .tool,#bottombar button,#zoompill button,#spaces button,#moreMenu button,.menu button,.modal button,.pbtn,.btn,.fbtn,.vbtn):not(:disabled):not([aria-disabled=true]):active{transform:scale(.97);transition-duration:var(--dur-2),var(--dur-2),var(--dur-1);transition-timing-function:var(--ease-out)}
+@media (hover:hover){
+  html:root body :is(header button,#tools .tool,.trail .tool,#bottombar button,#zoompill button,#spaces button,#moreMenu button,.menu button,.modal button,.pbtn,.btn,.fbtn,.vbtn):not(:where(.on,.pri,.danger,#presentBtn,#trashTool,.trash,.statuspill .pill,[aria-disabled=true],:disabled)):hover{background-color:var(--sel-bg)}
+  html:root body #canvas:not(:has(.card.dragging)) .card:not(.sel):not(.msel):not(.typing):not(.dragging):hover{translate:0 -2px}
+}
+html:root body #canvas .card{transition:opacity var(--dur-2) var(--ease-out),translate var(--dur-2) var(--ease-out)}
+html:root body #canvas:has(.card.dragging) .card:not(.sel):not(.msel)::before,html:root body #canvas .card.typing:not(.sel)::before{opacity:0}
+html:root body :is(header button,#tools .tool,.trail .tool,#bottombar button,#zoompill button,#spaces button,#moreMenu button,.menu button,.modal button,.pbtn,.btn,.fbtn,.vbtn):not(.statuspill .pill):focus-visible{outline:none;box-shadow:var(--focus-ring)!important}
