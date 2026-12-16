@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Motion: **new lines draw themselves** from start to end; a selected line has a soft glow.
 - Motion: **cards lift when picked up** and settle when dropped; the board or frame they would land in lights up.
 - Motion: **the view glides** for Fit, zoom buttons, search results and the overview map (#70, in progress: one speed check not steady yet).
 - Motion: **menus and dialogs grow in** from what opened them, and messages stack instead of replacing each other.
