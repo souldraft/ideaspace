@@ -29,7 +29,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 22 | Verify a Viewer truly cannot edit, PIN entry as 6 boxes, reconnect, own-only undo | Miss | P0 | Todo (needs test video) |  |  |
 | 23 | Marquee select and canvas pan; text selection on drag | Bug | P1 | Done | 2.9.2 (sw step2-41) | 60a22a3 |
 | 24 | Fit centres content; Draw flyout contrast; Add-menu scrollbar; link text clipping | UX | P2 | Todo |  |  |
-| 25 | Present with no frames: friendly screen | UX | P2 | Todo |  |  |
+| 25 | Present with no frames: friendly screen | UX | P2 | Done | 2.9.2 (sw step2-53) | 53265b2 |
 | 26 | Page: "/" menu in lists; "[ ] " on a to-do line leaves literal text | Bug | P1 | Done | 2.9.2 (sw step2-42) | b7c6911 |
 | 27 | Floating bar + "+" Insert menu (Link, Image, Table, Divider, Code, Date, Footnote, Mention, Send to...) | Idea | P1 | Todo |  |  |
 | 28 | Cite source / footnote from a Board link card; Sources footer in Present | Idea | P1 | Todo |  |  |
@@ -69,7 +69,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 62 | Board cards preview their contents; empty board shows a dashed outline | UX | P1 | Done | 2.9.2 (sw step2-50) | c1dac61 |
 | 63 | Rail panels open beside their button and never cover work | UX | P1 | Done | 2.9.2 (sw step2-51) | 39643f2 |
 | 64 | Link and image cards: loading shimmer, fade-in, favicon row | UX | P2 | Done | 2.9.2 (sw step2-52) | 7a523d8 |
-| 65 | Empty states with a small drawing and one action | UX | P2 | Todo |  |  |
+| 65 | Empty states with a small drawing and one action | UX | P2 | Done | 2.9.2 (sw step2-53) | 53265b2 |
 | 66 | Sliding tab highlight and rail tool highlight | UX | P1 | Todo |  |  |
 | 67 | Smooth screen change between Board, Map, Outline, Page, Slides | UX | P1 | Todo |  |  |
 | 68 | Cards enter and leave with motion; undo plays back | UX | P1 | Todo |  |  |
@@ -97,6 +97,10 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#25:** done with #65: Present on a board with no frames opens a friendly screen (drawing, one sentence, Make a deck / Add a frame, and “Present the whole board instead”).
+
+- **#65:** The tool hubs, an empty board, Present with no frames (#25) and search with no results each show a 120px line drawing (1.5px --muted strokes, one ember accent) that fades and rises 6px (still under reduced motion), one sentence and one action: New map / outline / page / deck; Add your first card; Make a deck (with the Slides tool; Add a frame on boards that still use frames) plus a quiet “Present the whole board instead”; recent boards for search (search already covers every board, so no separate “Search all boards”). The orange .linkbtn is now ink (#58). Tests updated for the new wording and the Present screen: baseline, export, tools-shell. Seen in passing, not changed: the minimap's view rectangle is still orange (#58 follow-up).
 
 - **#64:** While a link preview loads, the card shows a skeleton the size of a typical preview (picture block 1.91 : 1, a title bar if there is no title yet, two description lines) with the app.css shim; still under reduced motion. Link pictures now always take the 1.91 : 1 shape (was natural height up to 240px), so the card keeps its height when the picture arrives. Pictures on link and image cards fade in over --dur-3 once loaded (no movement). The top row is the favicon (16px) and the site name in --fs-s; a failed favicon becomes the site's first letter in a --r-xs square (it used to leave a blank gap). Height check: with a one-line title and a two-line description the card moves by at most 4px; a longer description still grows the card.
 

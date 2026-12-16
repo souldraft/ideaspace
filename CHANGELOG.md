@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Look: **friendlier empty screens** — a small drawing, one sentence and one button for empty tools, empty boards, Present with no slides and searches that find nothing.
 - Look: **link cards load gracefully** — a soft skeleton until the preview arrives, pictures fade in, and a site without an icon shows its first letter.
 - Look: **the Canvas panel opens beside its button** with a small pointer, is more compact, and never dims the board; dialogs dim the screen only faintly.
 - Look: **board cards show what is inside** — the first four cards in a small grid; an empty board shows a dashed outline.
