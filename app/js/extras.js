@@ -4,7 +4,8 @@
  * Brings a part of the board into view WITHOUT changing the zoom (zoom only changes when you zoom: wheel, pinch,
  * + / −, Fit). Centred when it fits at this zoom, otherwise its top-left corner is shown.
  */
-function showRect(r, margin = 40) {
+function showRect(r, margin = 40) { if (r) glideView(() => showRectNow(r, margin)); } // #70
+function showRectNow(r, margin = 40) {
   if (!r) return; const w = $('#wrap'); sizeCanvas();
   const vw = w.clientWidth, vh = w.clientHeight;
   const left = r.w * zoom + margin * 2 <= vw ? (r.x + r.w / 2) * zoom - vw / 2 : r.x * zoom - margin;
@@ -423,7 +424,7 @@ function drawMinimap() {
   if (!m) {
     m = h('canvas', { id: 'minimap', title: 'Click or drag to move around the board' }); m.width = W * dpr; m.height = H * dpr; $('main').append(m);
     const goto = e => { const t = m._t; if (!t) return; const r = m.getBoundingClientRect(); const x = (e.clientX - r.left - t.ox) / t.k + t.ux, y = (e.clientY - r.top - t.oy) / t.k + t.uy; wrap.scrollLeft = x * zoom - wrap.clientWidth / 2; wrap.scrollTop = y * zoom - wrap.clientHeight / 2; };
-    m.addEventListener('pointerdown', e => { e.preventDefault(); goto(e); const mv = ev => goto(ev), up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); });
+    m.addEventListener('pointerdown', e => { e.preventDefault(); const at = { clientX: e.clientX, clientY: e.clientY }; setTimeout(() => glideView(() => goto(at)), 0); const mv = ev => { if (camGlide) camGlide.stop(true); goto(ev); }, up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); });
   }
   if (!mmBound) { mmBound = true; wrap.addEventListener('scroll', () => { cancelAnimationFrame(mmRaf); mmRaf = requestAnimationFrame(drawMinimap); }); }
   m.hidden = false;

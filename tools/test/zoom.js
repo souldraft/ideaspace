@@ -33,8 +33,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const c = await ev(id => { const r = document.querySelector(`.card[data-id="${id}"]`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, id);
     await p.mouse.move(c.x, c.y); await p.keyboard.down('Control'); for (let i = 0; i < 5; i++) { await p.mouse.wheel({ deltaY: -120 }); await sleep(30); } await p.keyboard.up('Control'); await sleep(150);
     const a = await m();
-    await p.click('#zoomOut'); await p.click('#zoomOut'); await sleep(150); const b2 = await m();
-    await p.click('#zoomIn'); await sleep(150); const c2 = await m();
+    const settled = () => p.waitForFunction(() => !camGlide, { timeout: 5000 }).then(() => sleep(150)); // #70: the buttons glide
+    await p.click('#zoomOut'); await p.click('#zoomOut'); await settled(); const b2 = await m();
+    await p.click('#zoomIn'); await settled(); const c2 = await m();
     if (![a, b2, c2].every(x => x.barH === base.barH && x.inView && x.gap <= 24) || !(a.zoom > 1.5)) throw new Error(JSON.stringify({ a, b2, c2 })); return true; });
   await check('Zoom goes up to 300 %', async () => { await ev(() => setZoom(9)); await sleep(100); return ev(() => zoom === 3 && $('#zlabel').textContent === '300%'); });
   await check('A card\u2019s Add menu follows the board and closes when the card leaves the view', async () => {

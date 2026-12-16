@@ -20,7 +20,7 @@ function goToCard(c) {
   $('#results').hidden = true; $('#q').value = '';
   const go = () => {
     const el = ensureCardEl(c.id); if (!el) return; // on a big board the card may not be on the page yet
-    const w = $('#wrap'); w.scrollTo({ left: Math.max(0, (c.x + c.w / 2) * zoom - w.clientWidth / 2), top: Math.max(0, c.y * zoom - 120), behavior: 'smooth' });
+    const w = $('#wrap'); glideView(() => { w.scrollLeft = Math.max(0, (c.x + c.w / 2) * zoom - w.clientWidth / 2); w.scrollTop = Math.max(0, c.y * zoom - 120); }); // #70
     el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1500);
   };
   if (c.board === cur) go(); else { openBoard(c.board); setTimeout(go, 60); }
@@ -454,8 +454,8 @@ function initApp() {
   document.body.classList.toggle('slidesopen', slidesOpen); $('#slidesBtn').classList.toggle('on', slidesOpen);
   $('#exportBtn').onclick = openExport;
   $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
-  $('#zoomIn').onclick = () => setZoom(zoom * 1.2); $('#zoomOut').onclick = () => setZoom(zoom / 1.2);
-  $('#zlabel').onclick = () => setZoom(1); $('#zoomFit').onclick = zoomFit;
+  $('#zoomIn').onclick = () => glideZoomBy(1.2); $('#zoomOut').onclick = () => glideZoomBy(1 / 1.2); // #70
+  $('#zlabel').onclick = () => glideZoom(1); $('#zoomFit').onclick = () => zoomFit();
   $('#growthBtn').onclick = openGrowth;
   wrap.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY * 0.002), e.clientX, e.clientY); } }, { passive: false }); // trackpad pinch arrives as Ctrl+wheel
   // two-finger pinch on touch screens: zoom about the point between the fingers (one finger still scrolls)

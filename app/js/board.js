@@ -106,7 +106,9 @@ function syncOverlays() {
     if (typeof placePop === 'function') placePop(pop, r, pop._side || 'below', { alignRight: true });
   }
 }
+let camGlide = null; // #70: the glide now playing, if any
 function setZoom(z, cx, cy) {
+  if (camGlide) camGlide.stop(null); // a direct zoom wins over a glide still playing (#70)
   const w = $('#wrap'), r = w.getBoundingClientRect();
   if (cx == null) { cx = r.left + w.clientWidth / 2; cy = r.top + w.clientHeight / 2; }
   const px = (w.scrollLeft + cx - r.left) / zoom, py = (w.scrollTop + cy - r.top) / zoom;
@@ -115,7 +117,39 @@ function setZoom(z, cx, cy) {
   w.scrollLeft = px * zoom - (cx - r.left); w.scrollTop = py * zoom - (cy - r.top);
   queueSync();
 }
-function zoomFit() {
+/* #70: the camera glides (--dur-5, --ease-in-out) for the zoom buttons, Fit, search hits, the minimap click and
+   "show this card". change() is run once to learn where the view ends, then the old view is put back; #canvas gets one
+   transform that plays from the old view to the new one, and only at the end are the real zoom and scroll set (one
+   redraw, the same as the old jump). Any wheel, pointerdown or key stops it where it is: the real zoom and scroll take
+   that in-between view. Reduced motion: no glide. Zoom and pan are never shared in a live session (#52), so this is local. */
+function glideView(change) {
+  const w = $('#wrap'), cv = canvas();
+  if (camGlide) camGlide.stop(true);
+  if (!cv || typeof motionOK !== 'function' || !motionOK() || !cv.animate) return change();
+  const z0 = zoom, x0 = w.scrollLeft, y0 = w.scrollTop, qs = window.queueSync;
+  window.queueSync = () => {}; try { change(); } finally { window.queueSync = qs; }
+  const z1 = zoom, x1 = w.scrollLeft, y1 = w.scrollTop;
+  const setView = (z, x, y) => { zoom = z; sizeCanvas(true); w.scrollLeft = x; w.scrollTop = y; };
+  if (Math.abs(z1 - z0) < 0.001 && Math.abs(x1 - x0) < 1 && Math.abs(y1 - y0) < 1) return queueSync();
+  setView(z0, x0, y0); // back to the start; the glide shows the way, the real change comes at the end
+  cv.style.willChange = 'transform'; // the glide scales one cached picture of the board
+  const a = cv.animate([{ transform: `translate(0px, 0px) scale(${z0})` }, { transform: `translate(${x0 - x1}px, ${y0 - y1}px) scale(${z1})` }],
+    { duration: dur(5), easing: getComputedStyle(document.documentElement).getPropertyValue('--ease-in-out').trim() || 'ease-in-out' });
+  const g = camGlide = { a, z1, stop(keep) {
+    if (camGlide !== g) return; camGlide = null; ['wheel', 'pointerdown', 'keydown'].forEach(k => removeEventListener(k, cancel, true));
+    if (keep === null) { a.cancel(); cv.style.willChange = ''; return; } // dropped: something else sets the view
+    if (keep) { const m = new DOMMatrixReadOnly(getComputedStyle(cv).transform); a.cancel(); cv.style.willChange = ''; setView(m.a, x0 - m.e, y0 - m.f); } // stay where the glide is now
+    else { a.cancel(); cv.style.willChange = ''; setView(z1, x1, y1); if (z1 !== z0) sizeCanvas(); }
+    queueSync();
+  } };
+  const cancel = e => { if (e && e.type === 'pointerdown' && e.target.closest && e.target.closest('#zoomIn, #zoomOut, #zlabel, #zoomFit')) return; g.stop(true); }; // quick repeated zoom clicks add up
+  ['wheel', 'pointerdown', 'keydown'].forEach(k => addEventListener(k, cancel, { capture: true, passive: true }));
+  a.finished.then(() => g.stop(false), () => {});
+}
+const glideZoom = z => glideView(() => setZoom(z));
+const glideZoomBy = k => { const base = camGlide ? camGlide.z1 : zoom; glideView(() => setZoom(base * k)); }; // from where a running glide is heading
+function zoomFit() { return glideView(zoomFitNow); }
+function zoomFitNow() {
   const b = contentBounds(), w = $('#wrap'); if (!b) return setZoom(1);
   zoom = Math.min(1.2, Math.max(0.2, Math.min(w.clientWidth / (b.w + 80), (w.clientHeight - 60) / (b.h + 120))));
   sizeCanvas();
