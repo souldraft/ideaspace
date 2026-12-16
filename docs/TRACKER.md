@@ -73,7 +73,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 66 | Sliding tab highlight and rail tool highlight | UX | P1 | Done | 2.9.2 (sw step2-54) | 6107c8d |
 | 67 | Smooth screen change between Board, Map, Outline, Page, Slides | UX | P1 | Done | 2.9.2 (sw step2-55) | 0cbeb5a |
 | 68 | Cards enter and leave with motion; undo plays back | UX | P1 | Done | 2.9.2 (sw step2-56) | 380b672 |
-| 69 | Menus, popovers, dialogs and toasts grow from their trigger | UX | P1 | Todo |  |  |
+| 69 | Menus, popovers, dialogs and toasts grow from their trigger | UX | P1 | Done | 2.9.2 (sw step2-57) | 2093061 |
 | 70 | Camera glide for Fit, zoom buttons, search jump, minimap click | UX | P2 | Todo |  |  |
 | 71 | Drag lift and settle; drop target highlight | UX | P2 | Todo |  |  |
 | 72 | Connectors draw in; hover target highlight | UX | P2 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#69:** motion.js gets growFrom(el, rect) (scale from .96, transform-origin at the trigger, --dur-3 --ease-out) and shrinkOut(el) (--dur-2 --ease-in). popover() (button menus, and right-click menus, whose anchor is a 1px box at the pointer) and the deck popovers grow from their trigger; fadeOnClose() makes pop.remove() fade first, with .closing (no pointer events) while it fades. The three places that ask whether a popover is open now ignore one that is closing. The ··· menu and the Draw panel open with growFrom after they are placed and close with shrinkOut; a click while one fades reopens it at once. Dialogs: a MutationObserver on <body> fades every .modal-bg in (--dur-3) and raises its box 8px (--dur-4). toast(): #toast stays the newest message; a message still showing moves into a .toastcopy stacked 8px above (flip() glides the stack), keeps its working button and leaves when its own time is up (fade and drop 8px); at most three show. Found by the tests: old hint messages stacked over the work area blocked the Map pen, so copies let clicks through except on their button. Tests: toolbars and controls now count a fading popover as closed.
 
 - **#68:** makeCard(), duplicateCards() and group templates call popIn(ids): the ids wait in JUST_ADDED until the next frame, when the cards are drawn; then up to 12 scale from .96 and fade in from their centre (--dur-3, --ease-spring), 13 to 40 only fade, more than 40 (a big paste, a load) do not animate. Deleting (trashCard, trashMany, the Delete key) keeps the old element on the board as a ghost (no data-id, pointer-events none) that shrinks to .96 and fades in --dur-2 with --ease-in, then is removed; lines to those cards fade with them. Undo/redo (history_) note which cards were on screen before and play the entrance for those that came back and the exit for those that went; the toast's Undo plays the entrance too. Reduced motion: fades only (motion.js). Note: the board's first load in a fresh headless browser now sometimes takes longer than 1.5 s; the new tests wait for the data instead of a fixed time.
 
