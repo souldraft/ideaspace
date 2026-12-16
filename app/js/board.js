@@ -56,7 +56,10 @@ function sizeCanvas(zoomOnly) { // zoomOnly: the lines are inside the zoomed lay
   const wrap = $('#wrap'), cv = canvas();
   let mx = 0, my = 0;
   boardRects().forEach(({ r }) => { mx = Math.max(mx, r.x + r.w); my = Math.max(my, r.y + r.h); });
-  const w = Math.max(wrap.clientWidth / zoom, mx + 400), hh = Math.max(wrap.clientHeight / zoom, my + 400);
+  // #23: always a full view of empty room past the last card, so Space + drag and middle-drag can move the board
+  // even when it holds only a few cards (it used to stop 400 px past them, often less than the window).
+  const vw = wrap.clientWidth / zoom, vh = wrap.clientHeight / zoom;
+  const w = Math.max(vw, mx + Math.max(400, vw)), hh = Math.max(vh, my + Math.max(400, vh));
   cv.style.width = w + 'px'; cv.style.height = hh + 'px';
   cv.style.transform = zoom === 1 ? '' : `scale(${zoom})`;
   // card controls (bar, "+", handles) live in the zoomed canvas but undo the zoom, so they keep their pixel size

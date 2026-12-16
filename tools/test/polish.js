@@ -76,20 +76,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   });
   // ---- group C: the view never moves or zooms by itself; new cards appear in the middle of the view ----
   const view = () => ev(() => [zoom, $('#wrap').scrollLeft, $('#wrap').scrollTop].join());
-  for (const z of [0.84, 1.43]) await check(`At ${Math.round(z * 100)} %: a new note from the rail is in the middle of the view, selected, with a text cursor; nothing moves`, async () => {
+  for (const z of [0.84, 1.43]) await check(`At ${Math.round(z * 100)} %: a new note from the rail is fully in view, on free space (#2), selected, with a text cursor; nothing moves`, async () => {
     await ev(z => { select(null); setZoom(z); const w = $('#wrap'); w.scrollLeft = 120; w.scrollTop = 60; }, z); await sleep(200);
     const v0 = await view(); await p.click('#tools .tool[data-tool=note]'); await sleep(400);
+    // Since #2 (a7e78d0) a new card takes the nearest free spot to the middle instead of the exact middle.
     const r = await ev(() => { const el = document.querySelector('.card.sel'), a = el.getBoundingClientRect(), w = $('#wrap').getBoundingClientRect();
-      return [Math.round(a.x + a.width / 2 - (w.x + w.width / 2)), Math.round(a.y + a.height / 2 - (w.y + w.height / 2)), document.activeElement.tagName, el.contains(document.activeElement), !!selected]; });
+      const inView = a.left >= w.left && a.top >= w.top && a.right <= w.right && a.bottom <= w.bottom;
+      const free = [...document.querySelectorAll('.card')].filter(o => o !== el && o.dataset.id && S.cards[o.dataset.id] && S.cards[o.dataset.id].type !== 'frame').every(o => { const b = o.getBoundingClientRect(); return a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom; });
+      return [inView, free, document.activeElement.tagName, el.contains(document.activeElement), !!selected]; });
     const v1 = await view(); if (z === 0.84) await shot('polish-new-note.png');
-    if (!(Math.abs(r[0]) <= 2 && Math.abs(r[1]) <= 2 && r[2] === 'TEXTAREA' && r[3] && r[4] && v0 === v1)) throw new Error(JSON.stringify({ r, v0, v1 })); return true;
+    if (!(r[0] && r[1] && r[2] === 'TEXTAREA' && r[3] && r[4] && v0 === v1)) throw new Error(JSON.stringify({ r, v0, v1 })); return true;
   });
-  await check('A second new note is not placed exactly on top of the first', async () => {
-    await p.keyboard.press('Escape'); await ev(() => select(null));
-    const a = await ev(() => { const c = S.cards[Object.keys(S.cards).pop()]; return [c.x, c.y]; });
+  await check('A second new note is not placed on top of the first', async () => {
+    await p.keyboard.type('first'); await p.keyboard.press('Escape'); await ev(() => select(null)); // typed, so it stays (#7 removes empty new notes)
+    const a = await ev(() => { const c = Object.values(S.cards).filter(c => c.board === cur && (c.title === 'first' || c.text === 'first')).pop(); return c && { id: c.id, x: c.x, y: c.y, w: c.w || 280 }; });
     await p.click('#tools .tool[data-tool=note]'); await sleep(300);
-    const b2 = await ev(() => [S.cards[selected].x, S.cards[selected].y]);
-    return b2[0] - a[0] === 24 && b2[1] - a[1] === 24;
+    const r = await ev(id => { const A = document.querySelector(`.card[data-id="${id}"]`).getBoundingClientRect(), B = document.querySelector('.card.sel').getBoundingClientRect(); return { other: selected !== id, apart: A.right <= B.left || A.left >= B.right || A.bottom <= B.top || A.top >= B.bottom }; }, a.id);
+    if (!(a && r.other && r.apart)) throw new Error(JSON.stringify({ a, r })); return true;
   });
   await check('Making, copying and lining up slides never change the zoom', async () => {
     await p.keyboard.press('Escape'); await ev(() => { select(null); setZoom(0.84); }); await sleep(100);
