@@ -60,7 +60,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 53 | The relay running on the owner's computer is an old copy: restart it to get the 60-second host grace and the new messages | Miss | P1 | Todo (owner's action) |  |  |
 | 54 | Orange offset outlines seen on cards: not reproduced, needs a screenshot | Bug | P2 | Waiting for screenshot |  |  |
 | 55 | Design tokens: motion, elevation, corners, colour roles, type | UX | P1 | Done | 2.9.2 (sw step2-43) | ea28918 |
-| 56 | Motion helper, reduced-motion rework, Motion setting, ?slowmo | UX | P1 | Todo |  |  |
+| 56 | Motion helper, reduced-motion rework, Motion setting, ?slowmo | UX | P1 | Done | 2.9.2 (sw step2-44) | c931b03 |
 | 57 | Quieter top bar: one status pill; Help, GitHub, Chat into the ··· menu | UX | P1 | Todo |  |  |
 | 58 | One accent job: orange for Present, active tab, keyboard focus | UX | P1 | Todo |  |  |
 | 59 | Shadow and corner scale applied everywhere; app.css/skin.css duplicates merged | UX | P1 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#56:** app/js/motion.js (decision 004): motionOK, dur, enter, exit, flip, viewChange, glide (any wheel, press or key stops it). Reduced motion is body[data-motion="reduce"]: movement jumps, loops stop, fades stay at 140 ms or less (before, everything was cut to 0 s). Settings → Motion: Match my device / Reduced / Full. ?slowmo multiplies every duration by 5. Go back: tag `before-motion`.
 
 - **#55:** tokens live at the top of app/css/skin.css (decision 003). Every transition and animation uses a --dur token (long effects have named ones: --dur-flash, --dur-loop-*, --dur-join); corners use --r-xs/s/m/l/pill only; old names (--t, --ease, --shadow, --shadow-hi, --r-card, --r-ctl) still work. Some corners moved 1–4 px; no screen changed by more than 0.03 % of its pixels. Go back: tag `before-foundation`.
 

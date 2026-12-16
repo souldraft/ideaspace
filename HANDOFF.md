@@ -3,26 +3,32 @@
 Last updated 16 Dec 2026. Branch in use: `feature/editing-collab` (pushed to GitHub, and `feature/core-model` moved up to match). Rows 55–89 (look and motion plan, file ui-motion-prompts-2026-12-16.md) and #90 added. Read docs/TRACKER.md first; row numbers are permanent.
 
 ## Done (checked with browser tests)
-#2 new cards in free space · #3 Map Radial · #4 typing vs shortcuts · #5 add-link box · #6 link cards, Preview, Rename · #7 empty items not kept · #8 hub empty states · #14 New Page / New Outline · #15 slide heading names the slide · #16 map centre idea grows · #17 top bar stays put (decision 002) · #9 share links capped and checked · #13 Not saved banner · #10 one safe opener · #11 Markdown quotes · #18 Live chip in the top bar, below dialogs · #23 board always has room to pan · #26 Page “/” and “[ ] ” in lists · #55 design tokens (decision 003) · #21 live collaboration (seen working) · #1 tracker, changelog, decision log, this file, ROADMAP.md.
+#2 new cards in free space · #3 Map Radial · #4 typing vs shortcuts · #5 add-link box · #6 link cards, Preview, Rename · #7 empty items not kept · #8 hub empty states · #14 New Page / New Outline · #15 slide heading names the slide · #16 map centre idea grows · #17 top bar stays put (decision 002) · #9 share links capped and checked · #13 Not saved banner · #10 one safe opener · #11 Markdown quotes · #18 Live chip in the top bar, below dialogs · #23 board always has room to pan · #26 Page “/” and “[ ] ” in lists · #55 design tokens (decision 003) · #56 motion helper and Settings → Motion (decision 004) · #21 live collaboration (seen working) · #1 tracker, changelog, decision log, this file, ROADMAP.md.
 
 ## In progress
-Look and motion plan, Batch 1: #55 done, #56 next. #90 needs the owner's choice.
+Look and motion plan, Batch 1 (#55, #56) done. Next: Batch 2, calm chrome (#57–#61; tag before-calm-chrome first). #90 needs the owner's choice.
 
 ## Left (see ROADMAP.md)
 Bug #90 (owner's choice); safety #9–#11, #13; Add menu #39/#41 (decision 001, design C); older Batch 4 (connector toolbar, alignment guides, polish) and Batch 5 (minimap, zoom shortcuts).
 
 ## Next 3 rows
-1. #56 motion helper and Motion setting
-2. #57 quieter top bar
-3. #58 one accent job
+1. #57 quieter top bar
+2. #58 one accent job
+3. #59 one shadow and corner scale applied
 
 ## How to test
 Serve the repo (`python -m http.server 8765`), then in tools/: `node test/<suite>.js http://localhost:8765/app/` (needs puppeteer-core and Chrome). Suites are listed in tools/package.json `test:browser`.
 
 ## Going back
-Tags: `before-tracker` (before the tracker commit), `before-tabbar` (before #17), `before-share-caps` (before #9), `before-livechip` (before #18), `before-boxselect` (before #23), `before-pagelists` (before #26), `before-foundation` (before Batch 1 of the look and motion plan). Restore: `git checkout before-tracker` (look) or `git reset --hard before-tracker` (on a new branch).
+Tags: `before-tracker` (before the tracker commit), `before-tabbar` (before #17), `before-share-caps` (before #9), `before-livechip` (before #18), `before-boxselect` (before #23), `before-pagelists` (before #26), `before-foundation` (before Batch 1 of the look and motion plan), `before-motion` (before #56). Restore: `git checkout before-tracker` (look) or `git reset --hard before-tracker` (on a new branch).
 
 ## Full test run, 16 Dec 2026 (after #9, #13, #10, #11)
 Unit (node --test tests/unit): 94 pass, 0 fail. Service-worker list: OK.
 Browser suites, pass: baseline 20/20, save-location 25/25, note-headings 33/33, migration 15/15, operations 13/13, bigboard 11/11, views 6/6, controls 19/19, storage-upgrade 6/6, tools-shell 11/11, slides 17/17, send 9/9, outline 23/23, map 20/20, page 19/19, export 10/10, desktop 9/9, toolbars 26/26, zoom 9/9, savefile 15/15 (crashed once during the full run, passed alone), pagetools 21/21, collab 35/35 (alone; it clashed with a second copy during the full run), editing 14/14, placement 6/6, map-radial 3/3, typing 9/9, links 11/11, empties 9/9, slide-title 5/5, map-centre 5/5, topbar 7/7, share-import 4/4, not-saved 6/6, open-links 6/6, md-quotes 7/7.
 Fail: polish 17/18. The failing check is #90 (a new note at 143% zoom can land out of sight). It is older than this session; the polish checks were updated to #2's free-space rule.
+
+## Full test run, 16 Dec 2026 (after Batch 1: #55, #56)
+Unit: 99 pass, 0 fail (5 new in tokens). Service-worker list: OK (44 files, motion.js included).
+Browser suites, pass: == test/not-saved.js :: PASS  Storage full (QuotaExceededError): editing a card shows the banner,  and it is still there 10 seconds later, baseline 20/20, bigboard 11/11, box-select 8/8, controls 19/19, desktop 9/9, editing 14/14, empties 9/9, export 10/10, links 11/11, map 20/20, map-centre 5/5, map-radial 3/3, md-quotes 7/7, migration 15/15, motion-setting 10/10, note-headings 33/33, open-links 6/6, operations 13/13, outline 23/23, page 19/19, page-lists 10/10, pagetools 21/21, placement 6/6, save-location 25/25, savefile 15/15, send 9/9, share-import 4/4, slide-title 5/5, slides 17/17, toolbars 26/26, tools-shell 11/11, topbar 7/7, typing 9/9, views 6/6, zoom 9/9.
+Also pass when run alone: storage-upgrade 6/6 (failed once in the full run with “RAIL_ICONS is not defined” after its reload; looks like a timing flake, watch it), collab 35/35 (its reduced-motion check now waits for the device change event).
+Fail: polish 17/18, the known #90.

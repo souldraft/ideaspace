@@ -103,7 +103,7 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const 
   await check('The glow never covers buttons: a click at a top-bar button reaches the button; under reduce motion the glow is steady', async () => {
     const hit = await H.evaluate(() => { const b = document.querySelector('#collabBtn').getBoundingClientRect(); const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!(el && el.closest('#collabBtn')); });
     const edge = await H.evaluate(() => { const el = document.elementFromPoint(3, 400); return !el || el.id !== 'coGlow'; });
-    await H.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await H.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]); await sleep(150); // motion.js follows the device on its change event (#56)
     const anim = await H.evaluate(() => getComputedStyle(document.querySelector('#coGlow')).animationName);
     await H.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
     return hit && edge && anim === 'none'; });
