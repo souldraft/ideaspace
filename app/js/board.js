@@ -1088,6 +1088,30 @@ function dropTargetAt(px, py, selfId) {
   }
   return null;
 }
+/* #71: the frame a dragged card would join (its centre inside the frame), or null */
+function frameUnder(c) {
+  const r = rectOf(c.id); if (!r || c.type === 'frame') return null;
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  let best = null;
+  for (const f of children(cur)) if (f.type === 'frame' && f.id !== c.id && cx > f.x && cx < f.x + f.w && cy > f.y && cy < f.y + f.h && (!best || f.w * f.h < best.w * best.h)) best = f;
+  return best;
+}
+function markFrame(f) {
+  document.querySelectorAll('.card.fdrop').forEach(e => { if (!f || e.dataset.id !== f.id) e.classList.remove('fdrop'); });
+  if (f) { const el = canvas().querySelector(`.card[data-id="${f.id}"]`); if (el) el.classList.add('fdrop'); }
+}
+/* #71: a target that takes a dropped card pulses once (scale 1.02 → 1, --dur-3) */
+function pulseDrop(id) {
+  if (!id || typeof motionOK !== 'function' || !motionOK()) return;
+  requestAnimationFrame(() => { const el = document.querySelector(`#canvas .card[data-id="${id}"], .crumb[data-id="${id}"], .stab[data-id="${id}"]`);
+    if (el && el.animate) el.animate([{ transform: 'scale(1.02)' }, { transform: 'none' }], { duration: dur(3), easing: 'cubic-bezier(.2,.8,.2,1)' }); });
+}
+/* #71: dropped cards settle from their lift back to scale(1) with --ease-spring */
+function settleCards(els) {
+  if (typeof motionOK !== 'function' || !motionOK()) return;
+  const ease = getComputedStyle(document.documentElement).getPropertyValue('--ease-spring').trim() || 'ease-out';
+  els.forEach(el => el && el.isConnected && el.animate && el.animate([{ transform: 'scale(1.02)' }, { transform: 'none' }], { duration: dur(3), easing: ease }));
+}
 function markDrop(t) {
   document.querySelectorAll('.drop').forEach(e => e.classList.remove('drop'));
   if (!t) return;
@@ -1136,6 +1160,7 @@ function onCanvasPointerDown(e) {
       else if (group && copied) members = copied.filter(x => x !== id).map(x => ({ c: S.cards[x], x: S.cards[x].x, y: S.cards[x].y, el: ensureCardEl(x) }));
       else if (c.type === 'frame') members = frameMembers(c); else { c.z = ++maxZ; cardEl_.style.zIndex = c.z; }
       cardEl_.classList.add('dragging'); if (document.activeElement) document.activeElement.blur();
+      if (members && group) members.forEach(m => m.el && m.el.classList.add('lifted')); // #71: every selected card lifts
     }
     if (moved) {
       c.x = Math.max(0, Math.round(ox + dx)); c.y = Math.max(0, Math.round(oy + dy));
@@ -1143,13 +1168,16 @@ function onCanvasPointerDown(e) {
       if (members) members.forEach(m => { m.c.x = Math.max(0, Math.round(m.x + dx)); m.c.y = Math.max(0, Math.round(m.y + dy)); if (m.el) { m.el.style.left = m.c.x + 'px'; m.el.style.top = m.c.y + 'px'; } });
       target = c.type === 'frame' ? null : dropTargetAt(ev.clientX, ev.clientY, id);
       if (group && target && msel.has(target)) target = null;
-      markDrop(target);
+      markDrop(target); markFrame(!target && !group && c.type !== 'frame' ? frameUnder(c) : null);
       drawConns(); autoScroll(ev);
     }
   };
   const up = () => {
     window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
     cardEl_.classList.remove('dragging'); markDrop(null); document.body.classList.remove('copying');
+    const lifted = [cardEl_, ...document.querySelectorAll('#canvas .card.lifted')]; document.querySelectorAll('#canvas .card.lifted').forEach(e => e.classList.remove('lifted'));
+    const fr = moved && !target ? document.querySelector('#canvas .card.fdrop') : null; markFrame(null);
+    if (moved) { if (target && target !== 'trash' && target !== c.board) pulseDrop(target); else if (!target) { settleCards(lifted); if (fr) pulseDrop(fr.dataset.id); } }
     if (copied && group) { if (target && target !== 'trash' && target !== c.board) moveMany(copied, target); else { save(); sizeCanvas(); } return; }
     if (moved && group) {
       if (target === 'trash') trashMany([...msel]);

@@ -1192,6 +1192,18 @@ html:root body:not(.dark) .card.note,html:root body:not(.dark) .card.todo,html:r
 html:root body #canvas .card.sel{box-shadow:0 0 0 calc(2px * var(--iz,1)) var(--bg),0 0 0 calc(4px * var(--iz,1)) var(--sel-strong),var(--elev-1)!important}
 html:root body #canvas .card.msel{box-shadow:0 0 0 calc(2px * var(--iz,1)) var(--c-sea),var(--elev-1)!important}
 html:root body #canvas .card.dragging{box-shadow:var(--elev-3)!important}
+/* #71: pick up and drop. The dragged card (and every selected card moving with it) lifts: scale 1.02 and the
+   --elev-3 shadow, cursor grabbing; on drop it settles back with --ease-spring (board.js settleCards). A board card
+   or frame that would take the card shows the selection ring and a soft tint. Positions stay left/top. */
+html:root body #canvas .card.dragging,html:root body #canvas .card.lifted{transform:scale(1.02);rotate:none;cursor:grabbing}
+html:root body #canvas .card.lifted{box-shadow:var(--elev-3)!important;pointer-events:none}
+body:has(#canvas .card.dragging){cursor:grabbing}
+html:root body #canvas .card.drop[data-type=board],html:root body #canvas .card.fdrop{outline:2px solid var(--sel-ring);outline-offset:3px;background-color:color-mix(in srgb,var(--sel-bg) 55%,var(--paper))}
+html:root body #canvas .card.fdrop{background-color:color-mix(in srgb,var(--sel-bg) 40%,transparent)}
+html:root body .card.drop .tile{transform:none;box-shadow:none}
+@media (prefers-reduced-motion:reduce){html:root body #canvas .card.dragging,html:root body #canvas .card.lifted{transform:none}}
+body[data-motion=reduce] #canvas .card.dragging,body[data-motion=reduce] #canvas .card.lifted{transform:none!important}
+html:root body #canvas .card.frame.dragging,html:root body #canvas .card.shape.dragging,html:root body #canvas .card.draw.dragging,html:root body #canvas .card.frame.lifted,html:root body #canvas .card.shape.lifted,html:root body #canvas .card.draw.lifted{transform:none}
 /* resting surfaces */
 html:root body .float,html:root body #minimap,html:root body #zoompill,html:root body #spaces,html:root body #tools,html:root body #bottombar,
 html:root body .tvcard,html:root body .dkstagebox,html:root body .pgbar,html:root body .tile{box-shadow:var(--elev-1)}
