@@ -74,7 +74,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 67 | Smooth screen change between Board, Map, Outline, Page, Slides | UX | P1 | Done | 2.9.2 (sw step2-55) | 0cbeb5a |
 | 68 | Cards enter and leave with motion; undo plays back | UX | P1 | Done | 2.9.2 (sw step2-56) | 380b672 |
 | 69 | Menus, popovers, dialogs and toasts grow from their trigger | UX | P1 | Done | 2.9.2 (sw step2-57) | 2093061 |
-| 70 | Camera glide for Fit, zoom buttons, search jump, minimap click | UX | P2 | Todo |  |  |
+| 70 | Camera glide for Fit, zoom buttons, search jump, minimap click | UX | P2 | In progress | 2.9.2 (sw step2-59) | 223cf37 |
 | 71 | Drag lift and settle; drop target highlight | UX | P2 | Todo |  |  |
 | 72 | Connectors draw in; hover target highlight | UX | P2 | Todo |  |  |
 | 73 | Opening a board card zooms into it; Back zooms out | UX | P2 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#70:** board.js glideView(change): runs change() once with queueSync muted to learn the end view (zoom, scroll), puts the old view back, then plays one WAAPI transform on #canvas (translate + scale, --dur-5, --ease-in-out, will-change: transform while it plays) from the old view to the new one; at the end sets the real zoom and scroll once and runs the normal sync. A first version set the real view first and animated back: it stalled 250-470 ms before the glide on a 500-card board (the redraw at the new size), so the spec's order (glide first, change at the end) was used. Wheel, pointerdown or a key stops it where it is (DOMMatrix of the running transform becomes the real zoom and scroll); a press on the zoom controls does not, and glideZoomBy() builds on the target of a running glide, so quick repeated clicks add up. setZoom() drops a running glide (a direct zoom wins). Uses: zoom buttons and the % label, Fit (zoomFit; zoomFitNow is the jump), showRect (search hits, card links, Arrange, new slides, templates and imports), goToCard's 'show this card', the minimap click (its drag stays instant). Reduced motion: jump. Local only (#52). NOT DONE: the spec's 500-card check (no frame over 50 ms during the glide) passed 6 of 9 runs here; each failure was one frame of 83-100 ms (headless Chrome draws without a GPU on this machine). The browser pane can't measure it: any Web Animation, even on a 10 px box, shows ~0.9 s rAF gaps there. Per the batch rule (fails twice: commit what works), this row needs a stronger model or a GPU machine to confirm or trim the cost (idea: hide the dot-grid background during the glide).
 
 - **#58 follow-up (9bd811f):** the overview map's visible-area box was still drawn in #f15a24 on its canvas; now ink (--ink). Accent test checks it in both themes.
 
