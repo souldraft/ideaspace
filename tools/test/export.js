@@ -86,7 +86,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await ev(() => { $('#q').value = ''; }); await p.focus('#q'); await p.keyboard.type('pangolin'); await sleep(500);
     const card = await ev(() => [...document.querySelectorAll('#results .res')].some(x => /Pangolin card/.test(x.textContent)));
     await ev(() => { $('#q').value = ''; }); await p.focus('#q'); await p.keyboard.type('xyzzyq'); await sleep(500);
-    const none = await ev(() => /No matches/.test($('#results').textContent));
+    const none = await ev(() => /Nothing matches “xyzzyq” on any board/.test($('#results').textContent)); // #65 wording
     return card && none; });
   await b.close();
   results.forEach(([ok, n, w]) => console.log((ok ? 'PASS  ' : 'FAIL  ') + n + (w && !ok ? '  →  ' + w : '')));

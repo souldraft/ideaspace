@@ -258,6 +258,16 @@ function goToFrame(f, { fit = false } = {}) {
   showRect(f);
   select(f.id); refreshSlides();
 }
+/* #25 / #65: Present on a board with no frames: a small drawing, one sentence, one button (Add a frame), and a quiet
+   way to present the whole board as before. */
+function noFramesScreen() {
+  let close = null;
+  const deckMode = typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL; // slides live in decks (the Slides tool); frames on a board are groups
+  const body = h('div', { class: 'emptyscr' }, emptyArt('present'), h('p', {}, deckMode ? 'Slides live in a deck: make one, then send cards from this board to it.' : 'Each frame on a board becomes a slide: draw one around what you want to show.'),
+    h('button', { class: 'linkbtn', type: 'button', onclick: () => { close(); present(null, { whole: true }); } }, 'Present the whole board instead'));
+  close = modal('No slides yet', body, [h('button', { class: 'btn pri', type: 'button', onclick: () => { close(); if (deckMode) setTool('slides').then(() => newToolDoc()); else newSlide(); } }, deckMode ? 'Make a deck' : 'Add a frame')]);
+  const b = document.querySelector('.modal .mact .btn.pri'); b && b.focus();
+}
 function newSlide() {
   checkpoint();
   const fr = framesOf(cur), last = fr[fr.length - 1], b = contentBounds();
@@ -315,9 +325,9 @@ function deleteSlide(f) {
 }
 
 /* --- Present (like Keynote): black stage, transitions, slide overview, timer, jump by number --- */
-function present(startId) {
+function present(startId, { whole = false } = {}) {
   const slides = slidesFor(); if (!slides.length) return toast('This board is empty — add something to present.');
-  if (!framesOf(cur).length) toast('Tip: press ＋ New slide (▦ Slides, top right) to turn parts of your board into slides.');
+  if (!framesOf(cur).length && !whole) return noFramesScreen(); // #25 / #65: a friendly screen instead of a tip
   setMode(null);
   const cl = snapshotCanvas(), stage = h('div', { class: 'pstage' }, cl), num = h('span', { class: 'pnum' }), clock = h('span', { class: 'pclock' }, '0:00'), prog = h('div', { class: 'pprog' });
   let i = Math.max(0, slides.findIndex(s => s.id === startId)), idleT, busy = false, typed = '', typedT;

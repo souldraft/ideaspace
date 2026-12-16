@@ -1296,3 +1296,18 @@ img.fadein{transition:opacity var(--dur-3) var(--ease-out)}
 img.fadein:not(.ld){opacity:0}
 html:root body .card.link .lk-top{font-size:var(--fs-s);min-height:16px}
 .lk-fl{flex:none;width:16px;height:16px;border-radius:var(--r-xs);background:#14110F;color:#F7F1E5;font:700 10px/16px var(--font-ui);text-align:center}
+
+/* ap. #65 empty states: a 120px line drawing (1.5px --muted strokes, one ember accent) that fades and rises 6px on
+   first show (still under reduced motion), one sentence, one primary action. */
+.eart{display:block;width:120px;height:auto;margin:0 auto 10px;fill:none;stroke:var(--muted);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;animation:erise var(--dur-3) var(--ease-out) both}
+.eart .acc{stroke:var(--accent)}
+@keyframes erise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+body[data-motion="reduce"] .eart{animation:none}
+html:root body #canvas .hint p{margin:0 0 14px}
+html:root body #canvas .hint .hintadd{pointer-events:auto}
+html:root body .rnone{padding:14px 12px 6px;text-align:center;color:var(--muted)}
+html:root body .rnone p{margin:0 0 8px;color:var(--ink)}
+html:root body .rnone .res{text-align:left}
+html:root body .emptyscr{text-align:center;padding:4px 0}
+html:root body .emptyscr p{margin:0 0 10px;color:var(--ink)}
+html:root body .linkbtn{color:var(--ink);text-decoration-color:var(--sel-ring)}

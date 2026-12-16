@@ -90,6 +90,21 @@ const il = (name, text) => [lic(name), text];
 /** True while the key goes into a text field, title, note box or rich text: then no tool shortcut may fire. */
 const isTypingTarget = t => !!(t && (t.isContentEditable || (t.closest && t.closest('textarea, select, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]), [contenteditable]:not([contenteditable=false])'))));
 function sv(tag, attrs = {}) { const e = document.createElementNS(NS, tag); for (const k in attrs) if (attrs[k] != null && attrs[k] !== '') e.setAttribute(k, attrs[k]); return e; }
+/* #65: small line drawings for empty states: 120px wide, 1.5px strokes in --muted, one ember accent (class acc). */
+const EMPTY_ART = {
+  board: [['rect', { x: 14, y: 14, width: 40, height: 30, rx: 5 }], ['rect', { x: 62, y: 24, width: 44, height: 34, rx: 5, 'stroke-dasharray': '4 4' }], ['path', { d: 'M22 26h22M22 33h14' }], ['circle', { cx: 84, cy: 41, r: 7, class: 'acc' }], ['path', { d: 'M84 37v8M80 41h8', class: 'acc' }]],
+  map: [['circle', { cx: 60, cy: 40, r: 10, class: 'acc' }], ['path', { d: 'M50 37L24 22M70 37l26-15M52 47L28 62M68 47l24 15' }], ['circle', { cx: 18, cy: 19, r: 6 }], ['circle', { cx: 102, cy: 19, r: 6 }], ['circle', { cx: 22, cy: 65, r: 6 }], ['circle', { cx: 98, cy: 65, r: 6 }]],
+  outline: [['circle', { cx: 22, cy: 18, r: 2.5, class: 'acc' }], ['path', { d: 'M32 18h66M42 32h50M42 46h42M32 60h58' }], ['circle', { cx: 34, cy: 32, r: 1.5 }], ['circle', { cx: 34, cy: 46, r: 1.5 }], ['circle', { cx: 22, cy: 60, r: 2.5 }]],
+  page: [['path', { d: 'M34 8h40l14 14v52H34z' }], ['path', { d: 'M74 8v14h14' }], ['path', { d: 'M42 28h28', class: 'acc' }], ['path', { d: 'M42 38h38M42 46h38M42 54h30M42 62h34' }]],
+  slides: [['rect', { x: 20, y: 10, width: 80, height: 50, rx: 5 }], ['path', { d: 'M60 60v10M46 72h28' }], ['path', { d: 'M54 26l14 9-14 9z', class: 'acc' }]],
+  present: [['rect', { x: 14, y: 12, width: 92, height: 56, rx: 5 }], ['rect', { x: 30, y: 24, width: 60, height: 32, rx: 3, 'stroke-dasharray': '4 4' }], ['path', { d: 'M30 30v-6h6M90 30v-6h-6M30 50v6h6M90 50v6h-6', class: 'acc' }]],
+  search: [['circle', { cx: 52, cy: 36, r: 18 }], ['path', { d: 'M65 49l18 18' }], ['path', { d: 'M45 36h14', class: 'acc' }]],
+};
+function emptyArt(kind) {
+  const s = sv('svg', { class: 'eart', viewBox: '0 0 120 80', width: 120, height: 80, 'aria-hidden': 'true', focusable: 'false' });
+  for (const [tag, a] of EMPTY_ART[kind] || EMPTY_ART.board) s.append(sv(tag, a));
+  return s;
+}
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
 /* ---------- storage ----------

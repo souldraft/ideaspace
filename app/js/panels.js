@@ -6,7 +6,12 @@ function runSearch() {
   const hits = Object.values(S.cards).filter(c => alive(c)).filter(c => [c.heading, c.sub, c.text, c.title, c.url, c.desc, ...(c.items || []).map(i => i.t)].some(v => v && String(v).toLowerCase().includes(q))).slice(0, 40);
   const more = typeof toolHits === 'function' ? toolHits(q) : []; // maps, outlines, pages and decks (toolsearch.js)
   box.innerHTML = '';
-  if (!hits.length && !more.length) box.append(h('div', { class: 'res' }, h('span', { class: 'rp' }, 'No matches')));
+  if (!hits.length && !more.length) { // #65: a small drawing, one sentence, and recent boards to go to
+    const rec = (typeof recentBoards === 'function' ? recentBoards() : []).filter(id => id !== cur).slice(0, 4);
+    box.append(h('div', { class: 'rnone' }, emptyArt('search'), h('p', {}, `Nothing matches “${$('#q').value.trim()}” on any board.`),
+      rec.length ? h('div', { class: 'rsep' }, 'Recent boards') : null,
+      ...rec.map(id => h('div', { class: 'res', onclick: () => { box.hidden = true; $('#q').value = ''; openBoard(id); } }, h('span', {}, '▦'), h('div', { class: 'rt' }, boardTitle(id))))));
+  }
   hits.forEach(c => box.append(h('div', { class: 'res', onclick: () => goToCard(c) }, h('span', {}, ICON_OF[c.type]), h('div', { style: 'min-width:0' }, h('div', { class: 'rt' }, label(c)), h('div', { class: 'rp' }, path(c.board).map(boardTitle).join(' › '))))));
   if (more.length) { if (hits.length) box.append(h('div', { class: 'rsep' }, 'In other tools')); box.append(...more); }
   box.hidden = false;

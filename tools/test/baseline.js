@@ -124,7 +124,8 @@ const results = [];
   await check('9. Slides tool here: a new frame is a group; ▶ Present shows a board without a deck', async () => {
     await ev(() => { const b = makeCard('board', curSpace, { title: 'Slides test' }); save(); openBoard(b.id); makeCard('note', cur, { x: 100, y: 100, text: 'Present me' }); save(); render(); }); await sleep(400);
     const ok1 = await ev(() => { if (!SLIDES_TOOL) return true; newSlide(); return framesOf(cur).length === 0 && children(cur).some(c => c.kind === 'group'); });
-    await ev(() => presentBoard()); await sleep(800);
+    await ev(() => presentBoard()); await sleep(500);
+    await ev(() => { const w = document.querySelector('.modal .linkbtn'); if (w) w.click(); }); await sleep(800); // #25: no frames → a friendly screen; “Present the whole board instead”
     await page.keyboard.press('ArrowRight'); await sleep(400); await page.keyboard.press('g'); await sleep(300);
     const grid = await ev(() => !!document.querySelector('.pgrid'));
     await page.keyboard.press('Escape'); await sleep(200); await page.keyboard.press('Escape'); await sleep(400);

@@ -15,10 +15,10 @@ const TOOL_INFO = {
 };
 /** What each hub says when it has nothing in it yet. */
 const TOOL_EMPTY = {
-  map: ['No maps yet', 'A map starts from one central idea. Add ideas around it with Tab and Enter, drag them where you like, and pick Right, Down or Radial to arrange them.'],
-  outline: ['No outlines yet', 'An outline is a list of lines you can indent: a draft, a schedule, a to-do list or notes. Tab indents, Shift+Tab brings a line back.'],
-  page: ['No pages yet', 'A page is a document: headings, text, lists, pictures and tables in one column. Start blank or from a template like Portfolio or Presentation.'],
-  slides: ['No decks yet', 'A deck is a set of slides. Make one here, or select cards on a board and use Send to Slides to turn them into a slide.'],
+  map: ['No maps yet', 'A map grows from one central idea: add ideas around it with Tab and Enter.'],
+  outline: ['No outlines yet', 'An outline is a list of lines you indent with Tab: a draft, a schedule or notes.'],
+  page: ['No pages yet', 'A page is one column of headings, text, lists, pictures and tables.'],
+  slides: ['No decks yet', 'A deck is a set of slides to present: make one here, or send cards from a board.'],
 };
 let tool = 'board', toolDocOpen = null;
 const toolStore = () => (typeof store !== 'undefined' && store.tools && typeof store.tools.toolDocs === 'function') ? store.tools : null;
@@ -68,7 +68,7 @@ async function renderTool() {
     h('button', { class: 'btn pri tvnew', type: 'button', onclick: () => newToolDoc() }, '＋ New ' + info.one)));
   if (!docs.length) {
     const E = TOOL_EMPTY[tool];
-    wrap.append(h('div', { class: 'tvempty' }, h('b', {}, E[0]), h('p', {}, tool === 'slides' && !SLIDES_TOOL ? 'Slides you made on a board are on that board: open them from Board → ⋯ → Slides.' : E[1]),
+    wrap.append(h('div', { class: 'tvempty' }, emptyArt(tool), h('b', {}, E[0]), h('p', {}, tool === 'slides' && !SLIDES_TOOL ? 'Slides you made on a board are on that board: open them from Board → ⋯ → Slides.' : E[1]),
       h('button', { class: 'btn pri tvemptynew', type: 'button', onclick: () => newToolDoc() }, '＋ New ' + info.one)));
   } else {
     wrap.append(h('div', { class: 'tvgrid', role: 'list' }, ...docs.map(d => h('div', { class: 'tvcard', role: 'listitem' },

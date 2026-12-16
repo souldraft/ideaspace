@@ -34,9 +34,11 @@ function render() {
   kids.filter(c => c.type === 'frame').sort((a, b) => (a.kind === 'group') - (b.kind === 'group')).forEach(c => cv.append(cardEl(c))); // frames sit underneath everything (always on the page)
   cv.append(sv('svg', { class: 'links' }));
   kids.filter(c => c.type !== 'frame').forEach(c => { maxZ = Math.max(maxZ, c.z || 0); if (want(c)) cv.append(cardEl(c)); });
-  if (!kids.length) cv.append(h('div', { class: 'hint' },
+  if (!kids.length) cv.append(h('div', { class: 'hint' }, // #65: a small drawing, one sentence, one action
+    emptyArt(cur === 'unsorted' ? 'search' : 'board'),
     h('h2', {}, cur === 'unsorted' ? 'Nothing unsorted' : 'This board is empty'),
-    cur === 'unsorted' ? 'Things you save with the 📌 Ideaspace button (without choosing a board) land here.' : 'Drag a tool from the left, double-click anywhere to add a note, paste a link or image — or start from a Template.'));
+    h('p', {}, cur === 'unsorted' ? 'Things you save with the 📌 Ideaspace button (without choosing a board) land here.' : 'Double-click anywhere for a note, or drag a tool from the left.'),
+    cur === 'unsorted' ? null : h('button', { class: 'btn pri hintadd', type: 'button', onclick: () => { const nb = document.querySelector('#tools .tool[aria-label="Note"]'); if (nb) nb.click(); } }, 'Add your first card')));
   growAll(cv);
   applyCanvasBg(); sizeCanvas(); updUndo(); applyMsel(); refreshSlides(); applyTagFilter(); renderStyle();
   renderFileChip();
