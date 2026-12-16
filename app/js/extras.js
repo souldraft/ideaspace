@@ -437,7 +437,8 @@ function drawMinimap() {
   rects.forEach(({ id, r }) => { const c = S.cards[id]; if (!c) return; const x = X(r.x), y = Y(r.y), w = Math.max(2, r.w * k), hh = Math.max(2, r.h * k);
     if (c.type === 'frame') { g.strokeStyle = c.kind === 'group' ? (c.color || '#9db8e0') : dark ? '#666' : '#bdb5aa'; g.lineWidth = 1; g.strokeRect(x, y, w, hh); return; }
     g.fillStyle = c.type === 'note' ? (NOTE_COLORS[c.color] || '#ffffff') : c.type === 'board' ? (c.color || '#c9a678') : dark ? '#55555a' : '#d9d3cb'; g.fillRect(x, y, w, hh); });
-  g.strokeStyle = '#f15a24'; g.lineWidth = 1.5; g.strokeRect(X(v.x), Y(v.y), v.w * k, v.h * k);
+  g.strokeStyle = getComputedStyle(document.body).getPropertyValue('--ink').trim() || (dark ? '#F3ECDF' : '#14110F'); // the view box is ink, not the accent (#58)
+  g.lineWidth = 1.5; g.strokeRect(X(v.x), Y(v.y), v.w * k, v.h * k);
 }
 
 /* --- Markdown in notes (shown when the note isn't being edited) --- */

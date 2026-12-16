@@ -57,6 +57,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
       await p.evaluate(() => document.querySelector('#shareBtn').focus({ focusVisible: true })); await p.keyboard.down('Shift'); await p.keyboard.press('Tab'); await p.keyboard.up('Shift'); await sleep(100);
       const kb = await p.evaluate(() => { const e = document.activeElement, cs = getComputedStyle(e); return { id: e.id, ring: (cs.outlineStyle !== 'none' && /241, 90, 36/.test(cs.outlineColor)) || /241, 90, 36/.test(cs.boxShadow) }; });
       if (mouse || !kb.ring) throw new Error(JSON.stringify({ mouse, kb })); return true; });
+    await check(theme + ': the overview map draws the visible area in ink, not orange (#58 follow-up)', async () => {
+      const r = await p.evaluate(() => { const seen = []; const proto = CanvasRenderingContext2D.prototype, orig = proto.strokeRect;
+      proto.strokeRect = function (...a) { seen.push(String(this.strokeStyle).toLowerCase()); return orig.apply(this, a); };
+        toggleMinimap(true); drawMinimap(); proto.strokeRect = orig; return seen; });
+      if (!r.length || r.some(c => c === '#f15a24')) throw new Error(JSON.stringify(r)); return true; });
     await p.close();
   }
   for (const [ok, name, err] of results) console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (ok || !err ? '' : '  →  ' + err));
