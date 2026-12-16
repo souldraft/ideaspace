@@ -33,7 +33,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
       }
       return out; });
     // Allowed: Present, the active tab, the logo mark (the brand), and the ring on the element that has keyboard focus.
-    const allowed = s => /^#presentBtn|^button\.vbtn\.ttab\.on|^#presentBtn > |^span\.t\b|^#logo > i|\(focus\)/.test(s);
+    const allowed = s => /^#presentBtn|^button\.vbtn\.ttab\.on|^span\.hlpill\.tabpill|^#presentBtn > |^span\.t\b|^#logo > i|\(focus\)/.test(s);
     const states = [
       ['Board, nothing selected', async () => {}],
       ['a card selected', async () => { await p.evaluate(() => { const c = children(cur)[0]; if (c) select(c.id); }); }],

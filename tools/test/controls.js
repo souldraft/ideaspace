@@ -17,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     window.__tone = t => { if (!document.querySelector(`.bgsw[data-tone=${t}]`)) [...document.querySelectorAll('.bgtone .pbtn')].find(b => b.textContent.toLowerCase() === t).click(); }; }); // #63: one row at a time; the switch shows the other
 
   await check('Rail order: Canvas | Select Note Link To-do Draw Templates | Trash', () => p.evaluate(() => {
-    const order = [...document.querySelectorAll('#tools > *')].map(e => e.classList.contains('rdiv') ? '|' : e.getAttribute('aria-label')).join(',');
+    const order = [...document.querySelectorAll('#tools > :not(.hlpill)')].map(e => e.classList.contains('rdiv') ? '|' : e.getAttribute('aria-label')).join(',');
     const ok = order === 'Canvas background,|,Select,Note,Link,To-do list,Draw,Templates,|,Trash';
     const trash = getComputedStyle($('#trashTool')).display !== 'none';
     return ok && trash || order; }).then(r => { if (r !== true) throw new Error(r); return true; }));

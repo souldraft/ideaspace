@@ -65,3 +65,30 @@ document.addEventListener('focusout', e => { const card = e.target.closest && e.
   window.addEventListener('pointermove', e => { if (e.buttons) later(); }, { passive: true }); })();
 // rail: Canvas background (top)
 $('#bgTool').addEventListener('click', e => { const open = document.querySelector('.pop:not(.closing) .bgpick'); if (open) return open.closest('.pop').remove(); openBgPicker(e.currentTarget); });
+
+/* #66: one highlight behind the active tool tab, and one behind the active rail tool. It slides (transform, and its
+   width/height: the one exception in docs/decisions/004-motion.md) in --dur-4 with --ease-spring; under reduced
+   motion it jumps (CSS). A watcher follows the active class however it changes, so no caller has to know. */
+(function slidingHighlights() {
+  const make = (box, cls, pick) => {
+    if (!box) return;
+    const pill = document.createElement('span'); pill.className = 'hlpill ' + cls; pill.setAttribute('aria-hidden', 'true');
+    box.prepend(pill); box.classList.add('haspill');
+    let placed = false;
+    const place = () => {
+      const t = pick();
+      if (!t || !t.offsetWidth) { pill.style.opacity = '0'; return; }
+      pill.style.opacity = '';
+      pill.style.width = t.offsetWidth + 'px'; pill.style.height = t.offsetHeight + 'px';
+      pill.style.transform = `translate(${t.offsetLeft}px, ${t.offsetTop}px)`;
+      if (!placed) { placed = true; requestAnimationFrame(() => requestAnimationFrame(() => pill.classList.add('ready'))); } // the first placement never slides
+    };
+    new MutationObserver(place).observe(box, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+    if (window.ResizeObserver) { const ro = new ResizeObserver(place); ro.observe(box); [...box.children].forEach(c => c !== pill && ro.observe(c)); }
+    addEventListener('resize', place);
+    document.fonts && document.fonts.ready.then(place);
+    place();
+  };
+  make(document.getElementById('viewSwitch'), 'tabpill', () => document.querySelector('#viewSwitch .ttab.on'));
+  make(document.getElementById('tools'), 'railpill', () => document.querySelector('#tools .tool.active') || document.querySelector('#tools #selectTool.on'));
+})();

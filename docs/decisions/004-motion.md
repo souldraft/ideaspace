@@ -26,7 +26,8 @@ movement, not opacity or colour) and help people see what changed.
 - Performance rules (also at the top of motion.js): transform and opacity only; shadow changes fade a ::after layer;
   will-change only while running; skip when more than 40 elements would move; the board's zoom stays one transform.
 - Allowed exceptions, recorded here when their rows are built: the tab highlight's width (#66) and the Outline
-  section height (#75).
+  section height (#75). Built: the tab and rail highlights (#66) move with transform and also change width/height
+  (one small element each), in --dur-4 with --ease-spring.
 
 ## Going back
 `git checkout before-motion -- app/css app/js/motion.js app/js/panels.js app/js/slides.js app/index.html app/sw.js`
