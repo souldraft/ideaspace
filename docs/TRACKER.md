@@ -22,9 +22,9 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 15 | Slide heading does not set the slide title | Bug | P1 | Done | 2.9.2 (sw step2-33) | 088cff8 |
 | 16 | Map centre node clips its text | Bug | P1 | Done | 2.9.2 (sw step2-34) | c32ce3c |
 | 17 | Top tab bar changes position between Board and other screens; hub and editors lose Undo/Share/Present | UX | P1 | Done | 2.9.2 (sw step2-35) | fecdb1c |
-| 18 | Live banner draws on top of the Collaborate dialog; banner covers top of canvas | Bug | P1 | Todo |  |  |
+| 18 | Live banner draws on top of the Collaborate dialog; banner covers top of canvas | Bug | P1 | Done | 2.9.2 (sw step2-40) | 2b28b3e |
 | 19 | Remove the "Test version, relay runs on this computer" note once the relay is hosted | UX | P1 | Todo |  |  |
-| 20 | Collaborate icon: add a visible "Live" label | UX | P2 | Todo |  |  |
+| 20 | Collaborate icon: add a visible "Live" label | UX | P2 | In progress | 2.9.2 (sw step2-40) | 2b28b3e (with #18) |
 | 21 | Live collaboration: role dropdown (Viewer/Editor), colours per person, host approval, lock, guest copy, share scope | Idea | P0 | Done (seen working in video) | 2.9.2 | 683cf8c |
 | 22 | Verify a Viewer truly cannot edit, PIN entry as 6 boxes, reconnect, own-only undo | Miss | P0 | Todo (needs test video) |  |  |
 | 23 | Marquee select and canvas pan; text selection on drag | Bug | P1 | Todo |  |  |
@@ -94,8 +94,13 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 87 | Recent and pinned boards on Home | Idea | P2 | Todo |  |  |
 | 88 | Card colour palette and typography pass | UX | P2 | Todo |  |  |
 | 89 | Quality gate: reduced motion, big-board speed, before/after screenshots | Miss | P0 | Todo |  |  |
+| 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#18:** the Live chip moved from floating over the board (layer 405, above dialogs at 100) into the top bar right after the logo, reading “Live · 2” (the full sentence is in its tooltip and label). The glow and the status pill now sit below dialogs. When the bar has no room (about 1000 px wide and less), the chip hides and the Collaborate button, already green with a count, carries the words. While live, the “Browser only” pill shrinks to its dot. Go back: tag `before-livechip`.
+- **#20:** mostly covered by #18 (a visible “Live · n” in the bar on wide screens). Left: decide whether narrow screens need a word on the button too.
+- **#90 (found 16 Dec):** tools/test/polish.js “At 143 %…” fails since #2 (a7e78d0): the nearest free spot can be below the visible area. Choice for the owner: scroll gently to show the new note, or allow it to overlap in the middle. The polish checks were brought up to #2's rule (free space, fully in view); 17/18 pass, this one is the known failure.
 
 - **#55–#89 (added 16 Dec 2026):** the premium look and motion plan, file `ui-motion-prompts-2026-12-16.md`, 9 batches. Start after #18, #23, #26. Batch order: 1 Foundation (#55–56), 2 Calm chrome (#57–61), 3 Cards and panels (#62–65), 4 Core motion (#66–69), 5 Canvas feel (#70–73), 6 Tools motion (#74–77), 7 Feedback (#78–82), 8 Premium features (#83–88), 9 Quality gate (#89). #70 also covers the glide part of #52.
 
