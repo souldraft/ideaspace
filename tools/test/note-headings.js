@@ -95,7 +95,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const key = await p.evaluate(() => (document.querySelector('.imenu .fmi[data-kind=paste] kbd') || {}).textContent);
     const foc = await p.evaluate(() => document.activeElement.classList.contains('fmsearch'));
     await p.keyboard.press('ArrowDown'); const moved = await p.evaluate(() => document.activeElement.dataset.kind === 'paste');
-    await p.keyboard.press('Escape'); const closed = await p.evaluate(() => !document.querySelector('.imenu'));
+    await p.keyboard.press('Escape'); const closed = await p.evaluate(() => ![...document.querySelectorAll('.imenu')].some(m => !m.closest('.closing')));
     if (kinds !== 'paste,note,link,image,video,todo,board,heading,sub') throw new Error(kinds);
     if (groups !== 'Capture,Structure,On this card' || key !== 'Ctrl V') throw new Error(groups + ' ' + key);
     return foc && moved && closed;

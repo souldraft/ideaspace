@@ -42,7 +42,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await ev(id => openAddMenu(id, document.querySelector(`.card[data-id="${id}"] .cnh.r`)), id); await sleep(200);
     const open1 = await ev(() => { const r = document.querySelector('.pop').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
     await ev(() => { $('#wrap').scrollTop += 40; }); await sleep(150); const open2 = await ev(() => !!document.querySelector('.pop'));
-    await ev(() => { $('#wrap').scrollTop += 5000; $('#wrap').scrollLeft += 5000; }); await sleep(150); const gone = await ev(() => !document.querySelector('.pop'));
+    await ev(() => { $('#wrap').scrollTop += 5000; $('#wrap').scrollLeft += 5000; }); await sleep(150); const gone = await ev(() => !document.querySelector('.pop:not(.closing)'));
     return open1 && open2 && gone; });
   await check('Selecting a card never changes the zoom or moves the view', async () => {
     await ev(() => { setZoom(1.43); $('#wrap').scrollTop = 30; $('#wrap').scrollLeft = 20; }); await sleep(150);

@@ -22,6 +22,15 @@ Serve the repo (`python -m http.server 8765`), then in tools/: `node test/<suite
 ## Going back
 Tags: `before-tracker` (before the tracker commit), `before-tabbar` (before #17), `before-share-caps` (before #9), `before-livechip` (before #18), `before-boxselect` (before #23), `before-pagelists` (before #26), `before-foundation` (before Batch 1 of the look and motion plan), `before-motion` (before #56), `before-calm-chrome` (before Batch 2), `before-cards-panels` (before Batch 3), before-core-motion, before-core-motion, before-core-motion, before-core-motion. Restore: `git checkout before-tracker` (look) or `git reset --hard before-tracker` (on a new branch).
 
+## Full test run (16 Dec 2026, after Batch 4, #66–#69 and the overview-map fix)
+- Unit tests: 99 passed, 0 failed. Service-worker file list: OK (44 files).
+- Browser suites: 52 run. 48 passed in full in the run. Four had one failing check each:
+  - note-headings and zoom: the tests looked for "no menu" the instant after Esc or scrolling away; since #69 a closing menu fades for 140 ms. The tests now count a fading menu as closed. Rerun: note-headings 33/33, zoom 9/9.
+  - save-location: the file check read the file before the slow test browser had written it. Rerun alone: 25/25.
+  - polish 17/18: the known #90 check (a new note at 143 % zoom lands 10 px below the visible area; no animation involved). Waiting on the owner's choice.
+- New test browsers on this machine take 15–25 s to load the page (the live tab loads in under a second); the tests now wait for the app's data instead of a fixed time.
+- npm run perf: not run this time (the spec asks for it after Batch 5).
+
 ## Full test run (16 Dec 2026, after Batch 3, #62–#65)
 - Unit tests: 99 passed, 0 failed. Service-worker file list: OK (44 files).
 - Browser suites: 47 of 48 pass in full. The one failure is the known polish check for #90 (a new note at 143 % zoom; waiting on the owner's choice), polish 17/18.
