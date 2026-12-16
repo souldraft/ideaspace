@@ -260,7 +260,7 @@ body:has(.card.dragging) #tools #trashTool{display:flex;margin-top:4px;border:1p
 .card{border-radius:var(--r-l);transition:box-shadow var(--dur-3) var(--ease)}
 .card.note,.card.todo,.card.link,.card.image,.card.board{
   --ink:#14110F;--muted:#6A6157;--line:rgba(20,17,15,.12);color:#14110F;
-  border:1px solid rgba(20,17,15,.10);box-shadow:0 1px 1px rgba(20,17,15,.10),0 6px 16px rgba(10,8,6,.18),0 18px 40px rgba(10,8,6,.16),inset 0 1px 0 rgba(255,255,255,.6)}
+  border:1px solid rgba(20,17,15,.10);box-shadow:var(--elev-1),inset 0 1px 0 rgba(255,255,255,.6)}
 html body .card.todo,html body .card.link,html body .card.image,html body .card.board{background:var(--paper)}
 .card.note{background-image:linear-gradient(180deg,rgba(255,255,255,.28),rgba(120,90,40,.07))!important}
 body:not(.dark) .card.note,body:not(.dark) .card.todo,body:not(.dark) .card.link,body:not(.dark) .card.image,body:not(.dark) .card.board{box-shadow:0 1px 1px rgba(20,17,15,.06),0 4px 12px rgba(60,40,20,.08),0 14px 32px rgba(60,40,20,.08),inset 0 1px 0 rgba(255,255,255,.7)}
@@ -1179,3 +1179,29 @@ html:root body .card .cnh:hover{background:var(--sel-strong);color:var(--bg)}
 html:root body .btn.pri,html:root body .bmk{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 html:root body .btn.pri:hover,html:root body .bmk:hover{background:var(--ink);border-color:var(--ink);opacity:.88}
 html:root body #presentBtn,html:root body .fbtn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+
+/* aj. #59 one shadow and corner scale: resting things --elev-1, menus and popovers --elev-2, dialogs and dragging --elev-3.
+   Cards rest at --elev-1; hover and selection fade in a ::before layer that carries --elev-2 (opacity only, never a
+   box-shadow transition). ::after is the card's type label, so the lift layer is ::before. */
+html:root body #canvas .card{isolation:isolate;transition:opacity var(--dur-2) var(--ease-out)}
+html:root body #canvas .card::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--elev-2);opacity:0;transition:opacity var(--dur-2) var(--ease-out);pointer-events:none;z-index:-1}
+html:root body #canvas .card.sel::before,html:root body #canvas .card.msel::before{opacity:1}
+@media (hover:hover){html:root body #canvas .card:hover::before{opacity:1}}
+html:root body #canvas .card.dragging::before{opacity:0}
+html:root body:not(.dark) .card.note,html:root body:not(.dark) .card.todo,html:root body:not(.dark) .card.link,html:root body:not(.dark) .card.image,html:root body:not(.dark) .card.board{box-shadow:var(--elev-1),inset 0 1px 0 rgba(255,255,255,.7)}
+html:root body #canvas .card.sel{box-shadow:0 0 0 calc(2px * var(--iz,1)) var(--bg),0 0 0 calc(4px * var(--iz,1)) var(--sel-strong),var(--elev-1)!important}
+html:root body #canvas .card.msel{box-shadow:0 0 0 calc(2px * var(--iz,1)) var(--c-sea),var(--elev-1)!important}
+html:root body #canvas .card.dragging{box-shadow:var(--elev-3)!important}
+/* resting surfaces */
+html:root body .float,html:root body #minimap,html:root body #zoompill,html:root body #spaces,html:root body #tools,html:root body #bottombar,
+html:root body .tvcard,html:root body .dkstagebox,html:root body .pgbar,html:root body .tile{box-shadow:var(--elev-1)}
+html:root body .dkthumb,html:root body .dk-note,html:root body .dk-link,html:root body .dk-todo,html:root body .dk-outline,html:root body .dk-mapwrap,html:root body .dk-page,
+html:root body .dko-sticky,html:root body .pgsticky,html:root body .mpnode,html:root body .mpnode.snap{box-shadow:var(--elev-1)}
+/* menus, popovers, toasts, panels that float over the work */
+html:root body .menu,html:root body #moreMenu,html:root body .cardmenu,html:root body .pop,html:root body .ctb,html:root body .icons,html:root body .results,
+html:root body #toast,html:root body #coChip,html:root body .co-status,html:root body #stylePanel,html:root body #backupNag{box-shadow:var(--elev-2)}
+/* dialogs and the command palette */
+html:root body .modal,html:root body .palette,html:root body .coknock{box-shadow:var(--elev-3)}
+/* corners: cards --r-l, menus and popovers --r-m, small controls --r-s, pills --r-pill */
+html:root body .menu,html:root body #moreMenu,html:root body .cardmenu,html:root body .pop,html:root body #toast,html:root body #stylePanel{border-radius:var(--r-m)}
+html:root body .modal,html:root body .palette{border-radius:var(--r-l)}
