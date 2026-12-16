@@ -24,7 +24,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const a = await m(); await shot(`zoom-${Math.round(z * 100)}.png`); if (!same(a, z)) throw new Error(JSON.stringify({ base, a })); return true; });
   await check('At 20 %: no bar, "+" or handles; the selection outline stays', async () => {
     await ev(() => setZoom(0.2)); await sleep(150); const a = await m();
-    const outline = await ev(id => getComputedStyle(document.querySelector(`.card[data-id="${id}"]`)).boxShadow.includes('241, 90, 36'), id);
+    const outline = await ev(id => { const c = document.querySelector(`.card[data-id="${id}"]`); return c.classList.contains('sel') && /0px 0px 0px [\d.]+px/.test(getComputedStyle(c).boxShadow); }, id); // #58: an ink ring, not orange
     await shot('zoom-20.png'); return a.barH === 0 && a.plusW === 0 && outline; });
   await check('Ctrl+wheel (trackpad pinch) and the wheel buttons: the bar stays attached and the same size', async () => {
     await ev(() => setZoom(1)); await sleep(100);

@@ -20,7 +20,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const ok = order === 'Canvas background,|,Select,Note,Link,To-do list,Draw,Templates,|,Trash';
     const trash = getComputedStyle($('#trashTool')).display !== 'none';
     return ok && trash || order; }).then(r => { if (r !== true) throw new Error(r); return true; }));
-  await check('Select is the active (ember) tool', () => p.evaluate(() => $('#selectTool').classList.contains('on') && getComputedStyle($('#selectTool')).backgroundColor === 'rgb(241, 90, 36)'));
+  await check('Select is the active tool (#58: shown with the quiet “on” tint and ring, not orange)', () => p.evaluate(() => { const cs = getComputedStyle($('#selectTool')); return $('#selectTool').classList.contains('on') && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && !/241, 90, 36/.test(cs.backgroundColor) && /inset/.test(cs.boxShadow); }));
   await check('One "+" handle per card: only the right one shows on hover', async () => {
     const sel = `.card[data-id="${await p.evaluate(() => __a)}"]`; await p.hover(sel);
     await p.waitForFunction(s => +getComputedStyle(document.querySelector(s + ' .cnh.r')).opacity > 0.95, { timeout: 2000 }, sel).catch(() => {});
@@ -93,7 +93,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await shot('controls-colour-light.png');
     const r = await p.evaluate(() => { const m = getComputedStyle($('#main')); const tile = document.querySelector('.bgsw[data-tone=light]');
       return { saved: S.boardBg[cur].colour, bg: m.backgroundColor, pc: m.getPropertyValue('--pc').trim(), tile: tile.style.getPropertyValue('--cbg'), ring: getComputedStyle(document.querySelector('.bgcol.on')).boxShadow }; });
-    if (!(r.saved === '#E3E8DC' && r.bg === 'rgb(227, 232, 220)' && /color-mix|oklab|rgb/.test(r.pc) && r.tile === '#E3E8DC' && /241, 90, 36/.test(r.ring))) throw new Error(JSON.stringify(r)); return true; });
+    if (!(r.saved === '#E3E8DC' && r.bg === 'rgb(227, 232, 220)' && /color-mix|oklab|rgb/.test(r.pc) && r.tile === '#E3E8DC' && /0px 0px 0px 4px/.test(r.ring) && !/241, 90, 36/.test(r.ring))) throw new Error(JSON.stringify(r)); return true; });
   await check('Texture dots are a darker tint of a light colour and a lighter tint of a dark one', () => p.evaluate(() => {
     const probe = (tone, c) => { const d = document.createElement('div'); d.dataset.tone = tone; d.style.setProperty('--cbg', c); d.style.color = 'var(--pc)'; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v; };
     const lum = s => { const m = s.match(/[\d.]+/g).map(Number); if (/oklab/.test(s)) return m[0]; return (m[0] + m[1] + m[2]) / 765; };

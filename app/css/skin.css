@@ -1155,3 +1155,27 @@ html:root body .statuspill .uchip .ulabel{position:absolute;width:1px;height:1px
 @media (max-width:720px){html:root body .statuspill .uchip{display:inline-flex!important}}
 @media (max-width:1100px){html:root body header .logo span{display:none}} /* #57: the logo mark stays; the pill keeps its words */
 @media (max-width:800px) and (min-width:721px){html:root body .statuspill .uchip .uic{display:none}html:root body .statuspill .pill{padding:0 8px}}
+
+/* ai. #58 one accent job: ember (--accent) only for Present, the active tab, the keyboard focus ring and the caret.
+   Everything else that is "on" uses --sel-bg with ink and a --sel-ring; selected cards get an ink ring with a gap.
+   Live red (--co-live) and danger red stay. */
+:root{--sel-strong:#14110F}body.dark{--sel-strong:#F3ECDF}
+input,textarea,[contenteditable]{caret-color:var(--accent)}
+html:root body #tools .tool.on,html:root body #tools .tool.active,html:root body #tools #selectTool.on,html:root body .trail .tool.on,html:root body .trail .tool.sel.on,
+html:root body .fbtn.on,html:root body .pbtn.on,html:root body .pgpanel .pbtn.on,html:root body .pgbgpop .pbtn.on,html:root body #moreMenu .mview.on{background:var(--sel-bg);border-color:var(--sel-ring);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-ring)}
+html:root body #tools .tool.on svg,html:root body .trail .tool.on svg{stroke:var(--ink)}
+html:root body #tools .tool.on .ic,html:root body #tools .tool.on .ic svg{color:var(--ink)}
+html:root body .dot.on,html:root body .ctb button.dot.on,html:root body .pdot.on,html:root body .bgsw.on,html:root body .bgcol.on{box-shadow:0 0 0 2px var(--raised),0 0 0 4px var(--sel-strong)}
+html:root body .bgsw:focus-visible,html:root body .bgcol:focus-visible{box-shadow:0 0 0 2px var(--raised),0 0 0 4px var(--accent)}
+html:root body #canvas .card.sel{box-shadow:0 0 0 calc(2px * var(--iz,1)) var(--bg),0 0 0 calc(4px * var(--iz,1)) var(--sel-strong),0 10px 30px rgba(10,8,6,.30)!important}
+html:root body .card[data-type=board].sel .tile{box-shadow:0 0 0 3px var(--sel-strong)}
+html:root body .card.drop .tile{box-shadow:0 0 0 4px var(--sel-strong)}
+html:root body .card.link .lk-title{color:var(--tint-ink)!important;text-decoration-color:rgba(20,17,15,.4)}
+html:root body .cplus{border-color:var(--line2);color:var(--tint-ink);background:var(--c-paper)}
+html:root body .cplus:hover{background:var(--tint-ink);color:var(--c-paper);border-color:var(--tint-ink)}
+html:root body .card .cnh,html:root body .card .cnh.r{border-color:var(--sel-strong);color:var(--sel-strong)}
+html:root body .card .cnh.r{background:var(--sel-strong);color:var(--bg)}
+html:root body .card .cnh:hover{background:var(--sel-strong);color:var(--bg)}
+html:root body .btn.pri,html:root body .bmk{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+html:root body .btn.pri:hover,html:root body .bmk:hover{background:var(--ink);border-color:var(--ink);opacity:.88}
+html:root body #presentBtn,html:root body .fbtn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
