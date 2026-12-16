@@ -78,7 +78,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 71 | Drag lift and settle; drop target highlight | UX | P2 | Done | 2.9.2 (sw step2-60) | b0d9932 |
 | 72 | Connectors draw in; hover target highlight | UX | P2 | Done | 2.9.2 (sw step2-61) | c6c7704 |
 | 73 | Opening a board card zooms into it; Back zooms out | UX | P2 | Done | 2.9.2 (sw step2-62) | fc020f4 |
-| 74 | Map nodes glide on layout, add, collapse | UX | P2 | Todo |  |  |
+| 74 | Map nodes glide on layout, add, collapse | UX | P2 | Done | 2.9.2 (sw step2-63) | b18c93d |
 | 75 | Outline expand, collapse and reorder motion | UX | P2 | Todo |  |  |
 | 76 | Page block insert, "/" menu and drag reorder motion | UX | P2 | Todo |  |  |
 | 77 | Present glides between frames; transition picker with preview | UX | P2 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#74:** map.js drawMap() rebuilds the map each time. Before it does, mpSeenBoxes() reads where each idea is on screen now (style left/top plus any running transform, so a redraw during a glide starts from where it is), for the same map only and up to 60 ideas. After the redraw mpGlide() plays each moved idea from its old place (translate → none, --dur-4, --ease-in-out); an idea that was not there before (added, or shown again by unfolding) starts at its parent's centre, scale .6, transparent. While the glide runs, the lines are drawn again each frame from where the ideas are (mpLinesSvg with the same options), and once more at the end. Above 60 ideas, or with reduced motion: no glide. .mpnode had no CSS transition left to move. Test change: map.js waits for the ideas to be still before grabbing one to drag.
 
 - **#73:** board.js route(): when the new board is inside the one you leave (down) or holds it (up), the board card between the two is found from path(). Down: the card's on-screen rectangle is taken before render(), then boardZoom('in') plays #wrap from that rectangle (translate + scale, transform-origin 0 0) to none in --dur-5 (--ease-in-out), fading in over the first 35 %. Up: boardZoom('out') plays the board card on the parent from the work area's size down to its place (translate divided by zoom, since the card sits in the zoomed canvas) while #canvas fades from .35. Reduced motion or a card off screen: #wrap crossfades in --dur-3. No view transition (it sends clicks to the page root while it runs; see decision 004). BOARD_VIEWS keeps each board's scroll when you go into a board inside it, so going up returns to it. renderCrumbs(): when the path grew, the new last crumb and its separator slide in 14 px from the right (--dur-3). A running camera glide is dropped on a board change. Esc as Back was built, then removed (double Esc to clear would leave the board; the editing tests caught it); Back is the breadcrumb or the browser Back (Alt+Left), which runs through route() and plays the same zoom-out.
 
