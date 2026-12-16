@@ -805,12 +805,10 @@ body.dark .dksw{border-color:rgba(255,255,255,.28)}
 html:root body .tbright .ghsq{background:#14110F;color:#F7F1E5;border:1px solid rgba(247,241,229,.18)}
 html:root body .tbright .ghsq:hover{background:#2B2420;color:#fff}
 html:root body:not(.dark) .tbright .ghsq{background:#14110F;color:#F7F1E5}
-html:root body .tbright .collab{color:var(--c-ember);box-shadow:inset 0 0 0 1.5px var(--c-ember)}
-html:root body:not(.dark) .tbright .collab{color:#B8431A;box-shadow:inset 0 0 0 1.5px #B8431A}
-html:root body .tbright .collab:hover{background:rgba(241,90,36,.12)}
+html:root body .tbright .collab:hover{background:var(--hover)} /* #57: no orange outline when not live; live keeps its colour and the #46 glow */
 html:root body .tbright .collab.live{background:var(--c-ember);color:#14110F;box-shadow:none}
 /* wide screens: these live in the top bar; narrow screens: back in the ⋯ menu (Collaborate stays) */
-#moreMenu .inmenu{display:none!important}
+/* #57: How to use, GitHub and Support live in the ··· menu on every screen (their shortcuts still work) */
 @media (max-width:720px){
   .tbright .tbx{display:none!important}
   #moreMenu .inmenu{display:flex!important}
@@ -1141,3 +1139,19 @@ html:root body.co-compact header #coChip{display:none}
 /* while the Live chip is in the bar, the save-place pill shrinks to its dot (its words stay in its tooltip and label) */
 html:root body.co-live:not(.co-compact) header #fileChip .fname{display:none}
 html:root body.co-live:not(.co-compact) header #fileChip{padding-left:9px;padding-right:9px}
+
+/* ah. #57 quieter top bar: one status pill [● save place | inbox count]; Help, GitHub, Support only in the ··· menu */
+html:root body .tbright .tbx{display:none!important}
+html:root body #moreMenu .inmenu{display:flex!important}
+.statuspill{display:inline-flex;align-items:stretch;flex:none;min-width:0;border:1px solid var(--line2);border-radius:var(--r-pill);background:var(--raised2);height:32px;overflow:hidden}
+html:root body .statuspill .pill{border:0!important;border-radius:0!important;background:transparent;height:auto;margin:0;display:inline-flex;align-items:center;gap:6px;padding:0 11px;font:500 var(--fs-s)/1 var(--font-ui);color:var(--ink);box-shadow:none}
+html:root body .statuspill .pill:hover{background:var(--hover)}
+html:root body .statuspill .pill:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+html:root body .statuspill .fchip:not([hidden])+.uchip{border-left:1px solid var(--line2)!important}
+html:root body .statuspill .fchip .fname{max-width:160px}
+.uchip .uic{flex:none;opacity:.8}.uchip b{font-weight:600;font-variant-numeric:tabular-nums}
+html:root body .statuspill .uchip .ulabel{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:800px){html:root body .statuspill .fchip .fname{display:none}html:root body .statuspill .pill{padding:0 9px}}
+@media (max-width:720px){html:root body .statuspill .uchip{display:inline-flex!important}}
+@media (max-width:1100px){html:root body header .logo span{display:none}} /* #57: the logo mark stays; the pill keeps its words */
+@media (max-width:800px) and (min-width:721px){html:root body .statuspill .uchip .uic{display:none}html:root body .statuspill .pill{padding:0 8px}}

@@ -40,7 +40,7 @@ function render() {
   growAll(cv);
   applyCanvasBg(); sizeCanvas(); updUndo(); applyMsel(); refreshSlides(); applyTagFilter(); renderStyle();
   renderFileChip();
-  $('#unsortedN').textContent = children('unsorted').length;
+  { const n = children('unsorted').length, u = $('#unsortedBtn'); $('#unsortedN').textContent = n; const t = `Unsorted: ${n} ${n === 1 ? 'thing' : 'things'} you saved without choosing a board`; u.title = t; u.setAttribute('aria-label', t); } // #57: the status pill's right part
   document.title = (cur === curSpace && S.spaces.length < 2 ? '' : boardTitle(cur) + ' · ') + 'Ideaspace';
 }
 function renderCrumbs() {

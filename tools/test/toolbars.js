@@ -13,15 +13,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   const ev = (f, ...a) => p.evaluate(f, ...a);
   const items = () => ev(() => DK.deck.slides[DK.slide].items.map(i => i.own ? i.own.type + (i.own.kind ? ':' + i.own.kind : '') : 'ref'));
 
-  await check('Top bar: How to use, GitHub, Support and Collaborate are buttons next to Search, ⋯ and Settings', async () => {
+  await check('Top bar (#57): Collaborate sits next to Search, ⋯ and Settings; How to use, GitHub and Support are in ⋯ (the GitHub link stays safe)', async () => {
     const r = await ev(() => [...document.querySelectorAll('.tbright > *')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.id || e.className.split(' ')[0]).join(' '));
     const gh = await ev(() => ({ href: $('#ghTop').href, blank: $('#ghTop').target === '_blank', rel: $('#ghTop').rel }));
-    if (!(/howTop ghTop supportTop collabBtn search menuwrap settingsBtn/.test(r) && gh.href === 'https://github.com/souldraft/ideaspace' && gh.blank && /noopener/.test(gh.rel))) throw new Error(r + JSON.stringify(gh)); return true; });
+    if (!(/collabBtn search menuwrap settingsBtn/.test(r) && !/howTop|ghTop|supportTop/.test(r) && gh.href === 'https://github.com/souldraft/ideaspace' && gh.blank && /noopener/.test(gh.rel))) throw new Error(r + JSON.stringify(gh)); return true; });
   await check('Collaborate opens its dialog; How to use and Support open theirs', async () => {
     await p.click('#collabBtn'); await p.waitForSelector('.modal', { timeout: 3000 }); const c = await ev(() => /Collaborate/.test($('.modal').textContent)); await p.keyboard.press('Escape'); await sleep(150);
-    await p.click('#supportTop'); await sleep(200); const s = await ev(() => !!document.querySelector('.modal')); await p.keyboard.press('Escape'); await sleep(150);
+    await p.click('#moreBtn'); await sleep(200); await p.click('#supportBtn'); await sleep(200); const s = await ev(() => !!document.querySelector('.modal')); await p.keyboard.press('Escape'); await sleep(150);
     return c && s; });
-  await check('Phone width: How to use, Support and GitHub move into ⋯; Collaborate stays in the bar', async () => {
+  await check('Phone width: How to use, Support and GitHub are in ⋯ (as on every screen); Collaborate stays in the bar', async () => {
     await p.setViewport({ width: 390, height: 820 }); await sleep(300);
     const r = await ev(() => ({ top: ['howTop', 'ghTop', 'supportTop'].map(i => getComputedStyle($('#' + i)).display), collab: getComputedStyle($('#collabBtn')).display, menu: [...document.querySelectorAll('#moreMenu .inmenu')].map(e => getComputedStyle(e).display) }));
     await p.setViewport({ width: 1300, height: 860 }); await sleep(200);
