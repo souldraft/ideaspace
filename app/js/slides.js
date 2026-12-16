@@ -418,7 +418,7 @@ async function presentDeck(deck, from = 0) {
     if (n < 0 || n >= deck.slides.length) return; const dir = n >= i ? 1 : -1; i = n;
     const s = deck.slides[i], c = slideCanvas(deck, s, { cls: 'show' });
     stage.querySelectorAll('.dkcanvas').forEach(x => x.remove()); stage.append(c); fit();
-    const fx = calm || first ? 'none' : (s.transition || 'none');
+    const fx = first || !s.transition || s.transition === 'none' ? 'none' : calm ? 'fade' : s.transition; // #77: with reduced motion every transition is a fade
     if (fx !== 'none') { c.classList.add('fx-' + fx); c.style.setProperty('--dir', dir); requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('in'))); }
     count.textContent = `${i + 1} / ${deck.slides.length}`;
     notes.innerHTML = ''; notes.append(h('b', {}, slideName(s, i)), h('p', {}, s.notes || 'No notes for this slide.'),

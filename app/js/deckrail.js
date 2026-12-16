@@ -146,12 +146,26 @@ function dkFitStrip(bar) {
   requestAnimationFrame(fit);
   if (!dkFitStrip.on) { dkFitStrip.on = true; addEventListener('resize', () => { const s = document.querySelector('.dkstripbar'); if (s) { s.classList.remove('compact'); if (s.scrollWidth > s.clientWidth + 1) s.classList.add('compact'); } }); }
 }
+/* #77: a small looping preview of a transition: the next slide (ember) arriving over this one (grey).
+   With reduced motion every transition plays as a fade, so the preview fades too. */
+function fxPreview(box, v) {
+  box.getAnimations({ subtree: true }).forEach(a => a.cancel());
+  const b = box.querySelector('.b'), calm = typeof motionOK === 'function' && !motionOK(), fx = v === 'none' ? 'none' : calm ? 'fade' : v;
+  const from = { fade: { opacity: 0 }, slide: { opacity: 0, transform: 'translateX(60%)' }, zoom: { opacity: 0, transform: 'scale(.85)' }, none: { opacity: 0 } }[fx] || { opacity: 0 };
+  const to = { opacity: 1, transform: 'none' }; if (!from.transform) delete to.transform;
+  const ease = getComputedStyle(document.documentElement).getPropertyValue('--ease-in-out').trim() || 'ease-in-out';
+  const run = fx === 'none' ? .001 : .4; // a cut for None
+  b.animate([{ ...from, offset: 0 }, { ...from, offset: .2, easing: ease }, { ...to, offset: .2 + run }, { ...to, offset: .85 }, { ...from, offset: 1 }], { duration: 1800, iterations: Infinity });
+}
 function openFxMenu(anchor) {
   const slide = deckSlide(); if (!slide) return;
-  const cur = slide.transition || 'none';
-  railPop(anchor, h('div', { role: 'menu', 'aria-label': 'Transition' }, h('div', { class: 'dkcap' }, 'Transition into this slide'),
-    ...FX.map(([v, l]) => h('button', { class: 'dkopt' + (v === cur ? ' on' : ''), type: 'button', role: 'menuitemradio', 'aria-checked': String(v === cur), onclick: () => { document.querySelectorAll('.dkpop').forEach(x => x.remove()); commit(() => { deckSlide().transition = v; }); } },
+  const cur = slide.transition || 'none', calm = typeof motionOK === 'function' && !motionOK();
+  const prev = h('div', { class: 'dkfxprev', 'aria-hidden': 'true' }, h('i', { class: 'a' }), h('i', { class: 'b' }));
+  railPop(anchor, h('div', { role: 'menu', 'aria-label': 'Transition' }, h('div', { class: 'dkcap' }, 'Transition into this slide'), prev,
+    calm ? h('p', { class: 'dkfxnote' }, 'Reduced motion is on: every transition plays as a fade.') : null,
+    ...FX.map(([v, l]) => h('button', { class: 'dkopt' + (v === cur ? ' on' : ''), type: 'button', role: 'menuitemradio', 'aria-checked': String(v === cur), 'data-fx': v, onmouseenter: () => fxPreview(prev, v), onfocus: () => fxPreview(prev, v), onclick: () => { document.querySelectorAll('.dkpop').forEach(x => x.remove()); commit(() => { deckSlide().transition = v; }); } },
       lic(v === cur ? 'check' : 'transition'), h('span', {}, l)))), 'Transition', { below: true });
+  fxPreview(prev, cur);
 }
 
 /* ---------- drawing on the slide: shapes, pen, highlighter, eraser ---------- */

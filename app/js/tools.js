@@ -329,17 +329,18 @@ function present(startId, { whole = false } = {}) {
   const slides = slidesFor(); if (!slides.length) return toast('This board is empty — add something to present.');
   if (!framesOf(cur).length && !whole) return noFramesScreen(); // #25 / #65: a friendly screen instead of a tip
   setMode(null);
-  const cl = snapshotCanvas(), stage = h('div', { class: 'pstage' }, cl), num = h('span', { class: 'pnum' }), clock = h('span', { class: 'pclock' }, '0:00'), prog = h('div', { class: 'pprog' });
+  const cl = snapshotCanvas(), stage = h('div', { class: 'pstage' }, cl), num = h('span', { class: 'pnum' }), clock = h('span', { class: 'pclock' }, '0:00'), prog = h('div', { class: 'pprog', role: 'progressbar', 'aria-valuemin': '1' });
   let i = Math.max(0, slides.findIndex(s => s.id === startId)), idleT, busy = false, typed = '', typedT;
   let fx = localStorage.getItem('ideaspace.transition') || 'move';
   const t0 = Date.now(), tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 1000);
-  const fit = () => { const s = slides[i], vw = stage.clientWidth || ov.clientWidth, vh = stage.clientHeight || ov.clientHeight, k = Math.min(vw / s.w, vh / s.h) * 0.96; cl.style.transform = `translate(${vw / 2 - (s.x + s.w / 2) * k}px,${vh / 2 - (s.y + s.h / 2) * k}px) scale(${k})`; num.textContent = `${i + 1} / ${slides.length}`; prog.style.width = ((i + 1) / slides.length * 100) + '%'; };
+  const fit = () => { const s = slides[i], vw = stage.clientWidth || ov.clientWidth, vh = stage.clientHeight || ov.clientHeight, k = Math.min(vw / s.w, vh / s.h) * 0.96; cl.style.transform = `translate(${vw / 2 - (s.x + s.w / 2) * k}px,${vh / 2 - (s.y + s.h / 2) * k}px) scale(${k})`; num.textContent = `${i + 1} / ${slides.length}`; prog.style.width = ((i + 1) / slides.length * 100) + '%'; prog.setAttribute('aria-valuemax', slides.length); prog.setAttribute('aria-valuenow', i + 1); prog.setAttribute('aria-valuetext', `Frame ${i + 1} of ${slides.length}`); };
   const jump = () => { cl.style.transition = 'none'; fit(); void cl.offsetWidth; cl.style.transition = ''; };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const go = async n => {
     n = Math.max(0, Math.min(slides.length - 1, n)); if (n === i || busy) return;
     const dir = n > i ? 1 : -1; i = n; showNotes();
-    const own = S.cards[slides[i].id] && S.cards[slides[i].id].fx, fx_ = ['move', 'dissolve', 'push', 'none'].includes(own) ? own : fx;
+    const own = S.cards[slides[i].id] && S.cards[slides[i].id].fx, pick = ['move', 'dissolve', 'push', 'none'].includes(own) ? own : fx;
+    const fx_ = pick !== 'none' && typeof motionOK === 'function' && !motionOK() ? 'dissolve' : pick; // #77: with reduced motion every transition is a fade
     if (fx_ === 'move') return fit();
     if (fx_ === 'none') return jump();
     busy = true;
@@ -351,7 +352,7 @@ function present(startId, { whole = false } = {}) {
     }
     stage.style.transition = ''; busy = false;
   };
-  const fxSel = h('select', { class: 'pfx', title: 'Transition between slides', onchange: () => { fx = fxSel.value; try { localStorage.setItem('ideaspace.transition', fx); } catch {} } },
+  const fxSel = h('select', { class: 'pfx', title: typeof motionOK === 'function' && !motionOK() ? 'Transition between slides (reduced motion is on: they play as a fade)' : 'Transition between slides', onchange: () => { fx = fxSel.value; try { localStorage.setItem('ideaspace.transition', fx); } catch {} } },
     ...[['move', 'Move (zoom)'], ['dissolve', 'Dissolve'], ['push', 'Push'], ['none', 'None']].map(([v, t]) => h('option', { value: v, selected: v === fx }, t)));
   // presenter view: this slide's speaker notes and what comes next (S or the 🗒 button)
   const notesPane = h('div', { class: 'pnotes', role: 'complementary', 'aria-label': 'Speaker notes', 'aria-live': 'polite', hidden: localStorage.getItem('ideaspace.presenter') !== '1' });
