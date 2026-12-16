@@ -135,9 +135,46 @@ async function renderMapDoc(wrap, d) {
   drawMap();
   mpFocus(MP.sel);
 }
+/* #74: where each idea is on screen now (its place plus any glide still running), to glide from on the next draw */
+function mpSeenBoxes(wrap, doc) {
+  if (MP.seenDoc !== doc) return null;
+  const out = new Map(), els = wrap.querySelectorAll('.mpstage > .mpnode'); if (!els.length || els.length > 60) return null;
+  els.forEach(el => { const t = getComputedStyle(el).transform, m = t && t !== 'none' ? new DOMMatrixReadOnly(t) : null;
+    out.set(el.dataset.id, { x: parseFloat(el.style.left) + (m ? m.e : 0), y: parseFloat(el.style.top) + (m ? m.f : 0), w: parseFloat(el.style.width), h: parseFloat(el.style.height) }); });
+  return out;
+}
+/* #74: after a redraw, ideas glide from where they were to their new places (flip, --dur-4, --ease-in-out); a new
+   idea grows out of its parent (from the parent's centre, scale .6, fading in). The lines follow: while the glide
+   runs they are drawn again each frame from where the ideas are. Only up to 60 ideas; reduced motion: no glide. */
+function mpGlide(stage, boxes, prev, parentOf, redrawLines) {
+  if (!prev || boxes.size > 60 || typeof motionOK !== 'function' || !motionOK()) return;
+  const D = dur(4), ease = getComputedStyle(document.documentElement).getPropertyValue('--ease-in-out').trim() || 'ease-in-out';
+  const els = new Map([...stage.querySelectorAll(':scope > .mpnode')].map(el => [el.dataset.id, el])); let any = false;
+  for (const [id, b] of boxes) {
+    const el = els.get(id); if (!el) continue; const o = prev.get(id);
+    if (o) { const dx = o.x - b.x, dy = o.y - b.y; if (Math.abs(dx) < .5 && Math.abs(dy) < .5) continue;
+      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: D, easing: ease }); any = true; continue; }
+    const pid = parentOf(id), pb = pid && (prev.get(pid) || boxes.get(pid));
+    if (!pb) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D, easing: ease }); continue; }
+    el.animate([{ transform: `translate(${pb.x + pb.w / 2 - (b.x + b.w / 2)}px, ${pb.y + pb.h / 2 - (b.y + b.h / 2)}px) scale(.6)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: D, easing: ease }); any = true;
+  }
+  if (!any) return;
+  const t0 = performance.now();
+  const tick = now => {
+    if (!stage.isConnected) return;
+    const done = now - t0 >= D, at = new Map();
+    for (const [id, b] of boxes) { const el = els.get(id); let dx = 0, dy = 0;
+      if (el && !done) { const t = getComputedStyle(el).transform; if (t && t !== 'none') { const m = new DOMMatrixReadOnly(t); dx = m.e; dy = m.f; } }
+      at.set(id, { x: b.x + dx, y: b.y + dy, w: b.w, h: b.h }); }
+    redrawLines(done ? boxes : at);
+    if (!done) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
 function drawMap() {
   const wrap = MP.root, doc = MP.doc; if (!wrap || !doc) return;
   const sc = wrap.querySelector('.mpscroll'), keep = sc ? [sc.scrollLeft, sc.scrollTop] : null;
+  const seen = mpSeenBoxes(wrap, doc); MP.seenDoc = doc;
   wrap.innerHTML = '';
   const L = MP.L = mpLayout(doc), n = Object.keys(doc.nodes).length, manual = Object.values(doc.nodes).some(x => Number.isFinite(x.x));
   const title = h('input', { class: 'tvdoctitle mpdoctitle', value: doc.title || '', placeholder: 'Untitled map', maxLength: 200, 'aria-label': 'Map title' });
@@ -160,7 +197,8 @@ function drawMap() {
   const stage = h('div', { class: 'mpstage tool-' + (MP.tool || 'select'), style: `width:${W}px;height:${H}px` });
   const at = (x, y) => ({ x: x - L.x0 + MP_PAD, y: y - L.y0 + MP_PAD });
   for (const g of doc.groups || []) { const el = mpGroupEl(g, boxes); if (el) stage.append(el); }
-  stage.append(mpLinesSvg(L.lines, boxes, L.dir, W, H, 'mpArrow', { hit: true, picked: MP.pick && MP.pick.t === 'edge' ? MP.pick.id : null }));
+  const lineOpts = { hit: true, picked: MP.pick && MP.pick.t === 'edge' ? MP.pick.id : null };
+  stage.append(mpLinesSvg(L.lines, boxes, L.dir, W, H, 'mpArrow', lineOpts));
   for (const k of doc.ink || []) stage.append(mpInkEl(k, at(k.x, k.y)));
   const tree = doc.kind === 'flow' ? null : mpTree(doc), tabId = MP.sel && boxes.has(MP.sel) ? MP.sel : boxes.keys().next().value;
   for (const [id, b] of boxes) {
@@ -181,6 +219,8 @@ function drawMap() {
   }
   for (const l of doc.labels || []) stage.append(mpLabelEl(l, at(l.x, l.y)));
   stage.addEventListener('pointerdown', e => mpStageDown(e, stage));
+  mpGlide(stage, boxes, seen, id => tree ? tree.parent.get(id) : (doc.edges.find(e => e.to === id) || {}).from,
+    bx => { const old = stage.querySelector(':scope > svg.mplines'); if (old) old.replaceWith(mpLinesSvg(L.lines, bx, L.dir, W, H, 'mpArrow', lineOpts)); });
   const scroll = h('div', { class: 'mpscroll' + (doc.background && mpDarkBg(doc.background) ? ' darkbg' : ''), role: 'tree', 'aria-label': doc.title || 'Map', style: doc.background ? `background:${doc.background}` : null }, stage);
   const body = h('div', { class: 'mpbody' }, scroll, mpSide());
   wrap.append(body);

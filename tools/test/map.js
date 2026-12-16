@@ -18,6 +18,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   // the tree as text: "Trip(Pack,Book(Hotel))"
   const tree = () => ev(() => { const t = mpTree(MP.doc), s = id => (MP.doc.nodes[id].text || '') + ((t.children.get(id) || []).length ? '(' + t.children.get(id).map(s).join(',') + ')' : ''); return t.roots.map(s).join(' '); });
   const idOf = text => ev(t => Object.keys(MP.doc.nodes).find(k => MP.doc.nodes[k].text === t), text);
+  const settled = () => p.waitForFunction(() => ![...document.querySelectorAll('.mpnode')].some(e => e.getAnimations().length), { timeout: 3000 }).catch(() => {});
   const stored = () => ev(async () => (await store.v2.toolDocs('maps'))[0]);
 
   await check('New map: starts with a central idea being edited', async () => {
@@ -71,6 +72,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await ev(() => [...document.querySelectorAll('.mpbar .vbtn')].find(x => /Right/.test(x.textContent)).click()); await sleep(100);
     if (!(f.kind === 'flow' && f.arrows === 4 && f.dirs === '→ Right|↓ Down' && r === 'radial')) throw new Error(JSON.stringify({ f, r })); return true; });
   await check('Drag an idea to place it; Layout puts it back', async () => {
+    await settled(); // #74: ideas glide after a change; grab one once it is still
     const id = await idOf('Hostel'), box = await ev(id => { const r = document.querySelector(`.mpnode[data-id="${id}"]`).getBoundingClientRect(); return { x: r.x + 20, y: r.y + 10 }; }, id);
     await p.mouse.move(box.x, box.y); await p.mouse.down(); await p.mouse.move(box.x + 60, box.y + 90, { steps: 6 }); await p.mouse.up(); await sleep(200);
     const moved = await ev(id => Number.isFinite(MP.doc.nodes[id].x), id);
