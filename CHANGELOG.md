@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Motion: **Outline lines glide** when they move, fold or indent.
 - Motion: **Map ideas glide** to their new places, and new ideas grow out of their parent.
 - Motion: **going into a board zooms in** from its card, and Back zooms out to it, with the parent board where you left it.
 - Motion: **new lines draw themselves** from start to end; a selected line has a soft glow.

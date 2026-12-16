@@ -79,7 +79,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 72 | Connectors draw in; hover target highlight | UX | P2 | Done | 2.9.2 (sw step2-61) | c6c7704 |
 | 73 | Opening a board card zooms into it; Back zooms out | UX | P2 | Done | 2.9.2 (sw step2-62) | fc020f4 |
 | 74 | Map nodes glide on layout, add, collapse | UX | P2 | Done | 2.9.2 (sw step2-63) | b18c93d |
-| 75 | Outline expand, collapse and reorder motion | UX | P2 | Todo |  |  |
+| 75 | Outline expand, collapse and reorder motion | UX | P2 | Done | 2.9.2 (sw step2-64) | 264b6e1 |
 | 76 | Page block insert, "/" menu and drag reorder motion | UX | P2 | Todo |  |  |
 | 77 | Present glides between frames; transition picker with preview | UX | P2 | Todo |  |  |
 | 78 | Save status dot: saving, saved, not saved | UX | P1 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#75:** outline.js drawOutline() rebuilds the list on each change. olSeen() reads each row's top and its text's left before (same outline, up to 300 lines); olFlip() runs a frame after the redraw (once the text fields have grown) and plays moved rows from their old place (translate → none, --dur-3, --ease-in-out; sideways only, as for an indent, in --dur-2). Rows that appear (unfolding, a new line) open from their top edge with clip-path inset and fade in, never moving. Folding with the ▾ button now puts focus back on that line's toggle (the redraw used to drop it). Not built from the spec: the grid-template-rows height animation (the outline is one flat list, so there is no section box to animate) and the drag gap (the Outline has no row dragging); see decision 004.
 
 - **#74:** map.js drawMap() rebuilds the map each time. Before it does, mpSeenBoxes() reads where each idea is on screen now (style left/top plus any running transform, so a redraw during a glide starts from where it is), for the same map only and up to 60 ideas. After the redraw mpGlide() plays each moved idea from its old place (translate → none, --dur-4, --ease-in-out); an idea that was not there before (added, or shown again by unfolding) starts at its parent's centre, scale .6, transparent. While the glide runs, the lines are drawn again each frame from where the ideas are (mpLinesSvg with the same options), and once more at the end. Above 60 ideas, or with reduced motion: no glide. .mpnode had no CSS transition left to move. Test change: map.js waits for the ideas to be still before grabbing one to drag.
 

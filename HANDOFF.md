@@ -3,18 +3,18 @@
 Last updated 16 Dec 2026. Branch in use: `feature/editing-collab` (pushed to GitHub, and `feature/core-model` moved up to match). Rows 55–89 (look and motion plan, file ui-motion-prompts-2026-12-16.md) and #90 added. Read docs/TRACKER.md first; row numbers are permanent.
 
 ## Done (checked with browser tests)
-#2 new cards in free space · #3 Map Radial · #4 typing vs shortcuts · #5 add-link box · #6 link cards, Preview, Rename · #7 empty items not kept · #8 hub empty states · #14 New Page / New Outline · #15 slide heading names the slide · #16 map centre idea grows · #17 top bar stays put (decision 002) · #9 share links capped and checked · #13 Not saved banner · #10 one safe opener · #11 Markdown quotes · #18 Live chip in the top bar, below dialogs · #23 board always has room to pan · #26 Page “/” and “[ ] ” in lists · #55 design tokens (decision 003) · #56 motion helper and Settings → Motion (decision 004) · #21 live collaboration (seen working) · #1 tracker, changelog, decision log, this file, ROADMAP.md · #57 quieter top bar · #58 one accent job · #59 one shadow and corner scale · #60 hover, press and focus states · #61 placeholders, scrollbars, floating islands · #62 board card previews · #63 rail panels beside their button · #64 link and image cards · #65 empty states (and #25) · #66 sliding tab and rail highlight · #67 smooth screen change · #68 cards enter and leave · #69 menus, popovers, dialogs and toasts · #70 camera glide (works; its 500-card speed check passes 6 of 9 runs, see In progress) · #71 pick up and drop · #72 connectors · #73 zoom into a board · #74 Map glide.
+#2 new cards in free space · #3 Map Radial · #4 typing vs shortcuts · #5 add-link box · #6 link cards, Preview, Rename · #7 empty items not kept · #8 hub empty states · #14 New Page / New Outline · #15 slide heading names the slide · #16 map centre idea grows · #17 top bar stays put (decision 002) · #9 share links capped and checked · #13 Not saved banner · #10 one safe opener · #11 Markdown quotes · #18 Live chip in the top bar, below dialogs · #23 board always has room to pan · #26 Page “/” and “[ ] ” in lists · #55 design tokens (decision 003) · #56 motion helper and Settings → Motion (decision 004) · #21 live collaboration (seen working) · #1 tracker, changelog, decision log, this file, ROADMAP.md · #57 quieter top bar · #58 one accent job · #59 one shadow and corner scale · #60 hover, press and focus states · #61 placeholders, scrollbars, floating islands · #62 board card previews · #63 rail panels beside their button · #64 link and image cards · #65 empty states (and #25) · #66 sliding tab and rail highlight · #67 smooth screen change · #68 cards enter and leave · #69 menus, popovers, dialogs and toasts · #70 camera glide (works; its 500-card speed check passes 6 of 9 runs, see In progress) · #71 pick up and drop · #72 connectors · #73 zoom into a board · #74 Map glide · #75 Outline motion.
 
 ## In progress
-Batch 6 (tools motion, #74–#77). Batch 5's full run was stopped partway (it was slowed by tests I ran beside it); the full run at the end of Batch 6 covers both batches. #70's 500-card speed check is not steady (6 of 9); needs a stronger model or a GPU machine. #90 needs the owner's choice.
+Batch 6 (tools motion, #74–#77). #74 and #75 done. Batch 5's full run was stopped partway; the run at the end of Batch 6 covers both. #70's 500-card speed check is not steady; needs a stronger model or a GPU machine. #90 needs the owner's choice.
 
 ## Left (see ROADMAP.md)
 Bug #90 (owner's choice); safety #9–#11, #13; Add menu #39/#41 (decision 001, design C); older Batch 4 (connector toolbar, alignment guides, polish) and Batch 5 (minimap, zoom shortcuts).
 
 ## Next 3 rows
-1. #75 Outline expand, collapse and reorder motion
-2. #76 Page block insert, "/" menu and drag reorder motion
-3. #77 Present glide and Slides transition previews
+1. #76 Page block insert, "/" menu and drag reorder motion
+2. #77 Present glide and Slides transition previews
+3. #78 (Batch 7, feedback and delight)
 
 ## How to test
 Serve the repo (`python -m http.server 8765`), then in tools/: `node test/<suite>.js http://localhost:8765/app/` (needs puppeteer-core and Chrome). Suites are listed in tools/package.json `test:browser`.
