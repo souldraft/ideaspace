@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Safety: **a “Not saved” banner** appears when the browser can't save (storage full or blocked) and stays until a save works, with **Export backup** and **Try again**; it says “Saved again.” when it clears. The older storage path no longer waits forever when a full disk stops a save.
 - Safety: **share links are checked before they open.** A link longer than 200,000 characters, or one that unpacks to more than 5 MB, is refused with “That share link is broken or incomplete.” and the app keeps working; a link must be a version-1 share with a proper board id, at most 5,000 cards and 10,000 lines. The app and the file reader now use one share unpacker (app/js/io/sharecode.js).
 - Fixed: **the top bar stays the same on every screen**: the Board / Map / Outline / Page / Slides tabs no longer move. Undo and Redo work on the open map, outline, page or deck; Present plays the open deck in Slides; Share (links are for boards) is dimmed in the other tools and says why.
 - Fixed: **the map's centre idea grows** so its bold text is never cut off, and every idea is sized by the real width of its letters (capitals and wide letters no longer clip); long text wraps at a space.

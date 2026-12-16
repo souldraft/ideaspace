@@ -1081,3 +1081,11 @@ html:root body .card:is(.link,.image):not(.wantsub) .nsub:placeholder-shown:not(
 /* ae. Top bar is the same on every screen (#17): Undo, Redo, Share and Present stay; one that can't act here looks quiet and says why */
 #shareBtn.tboff,#presentBtn.tboff{opacity:.5;cursor:default}
 #shareBtn.tboff:hover,#presentBtn.tboff:hover{filter:none}
+
+/* af. "Not saved" banner (#13): above the board and the tools, below dialogs; stays until a save works */
+#saveBanner{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
+  max-width:min(720px,calc(100vw - 24px));box-sizing:border-box;padding:10px 14px;border-radius:14px;background:#7A1F12;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);font:500 14px/1.4 var(--font-ui)}
+#saveBanner b{font-weight:700}
+#saveBanner .btn{flex:none}
+#saveBanner .btn:not(.pri){background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3)}
+@media (max-width:720px){#saveBanner{top:120px}}

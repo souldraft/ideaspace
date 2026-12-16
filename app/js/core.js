@@ -187,7 +187,7 @@ const store = {
       return new Promise((res, rej) => {
         const tx = this.db.transaction('kv', 'readwrite');
         tx.objectStore('kv').put(s, 'state');
-        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error || new Error('write failed')); tx.onabort = () => rej(tx.error || new Error('write aborted')); // a full disk aborts the write
       });
     }
     localStorage.setItem('saveme.v1', JSON.stringify(s));
@@ -240,6 +240,17 @@ async function history_(which) {
 }
 function afterHistory(origin) { burst = false; selected = null; selConn = null; const p = saveNow(origin); updUndo(); route(true); return p; }
 /** Save now. origin: 'edit' (an undo step), or 'undo' / 'redo' / 'restore' / 'import' / 'load' (logged, not an undo step). */
+/** The "Not saved" banner (#13): shown when a save fails, stays until a save works. Export backup downloads everything. */
+function notSaved(on) {
+  let b = document.getElementById('saveBanner');
+  if (!on) { if (b) { b.remove(); toast('Saved again.'); } return; }
+  if (b) return;
+  b = h('div', { id: 'saveBanner', role: 'alert' },
+    h('span', {}, h('b', {}, 'Not saved: '), 'your browser storage is full or blocked. Export a backup now.'),
+    h('button', { class: 'btn pri', type: 'button', onclick: () => { try { exportData(); } catch (e) { console.error(e); toast('The backup could not be made here.'); } } }, 'Export backup'),
+    h('button', { class: 'btn', type: 'button', title: 'Try saving again', onclick: () => saveNow('retry') }, 'Try again'));
+  document.body.append(b);
+}
 function saveNow(origin = 'edit') {
   clearTimeout(saveTimer); saveTimer = null; burst = false;
   const run = async () => {
@@ -251,7 +262,8 @@ function saveNow(origin = 'edit') {
       if (origin !== 'remote' && typeof collabAfterSave === 'function') collabAfterSave(); // a live session sends what changed
       if (bc && (rec.tx || !ENGINE)) bc.postMessage(rec.tx ? { tx: rec.tx, from: TAB_ID } : 'changed');
       snapshot(); if (typeof scheduleFileWrites === 'function' && !SAVE_MODE) scheduleFileWrites();
-    } catch (e) { console.error(e); toast('Could not save — storage may be full. Export a backup in Settings.'); }
+      notSaved(false);
+    } catch (e) { console.error(e); notSaved(true); }
     finally { saving--; updUndo(); }
   };
   return (saveChain = saveChain.then(run, run));
