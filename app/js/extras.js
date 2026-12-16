@@ -521,7 +521,6 @@ function recentChanges(close) {
 /* --- Share a board as a link: the board is packed inside the link — nothing is uploaded anywhere --- */
 const SHARE_BASE = 'https://souldraft.github.io/ideaspace/app/';
 const b64u = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
 async function shareBoard() {
   if (cur === 'unsorted' || !children(cur).length) return toast('Open a board with something on it to share it.');
   if (!window.CompressionStream) return toast('This browser can’t make share links — use ⇩ Export → Web page instead.');
@@ -542,8 +541,7 @@ async function shareBoard() {
 }
 async function receiveShare(code) {
   try {
-    const raw = await new Response(new Blob([unb64u(code)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
-    const d = JSON.parse(raw); if (!d || !Array.isArray(d.cards)) throw new Error('bad');
+    const d = await IdeaspaceShare.unpackShare(code); // capped and checked in one place (io/sharecode.js, #9)
     d.cards = d.cards.map(c => sanitizeCard(c)).filter(Boolean); d.conns = (Array.isArray(d.conns) ? d.conns : []).map(sanitizeConn).filter(Boolean); d.title = String(d.title || 'Shared board').slice(0, 200);
     const add = () => {
       const space = curSpace || firstSpace(), b = makeCard('board', space, Object.assign({ title: d.title || 'Shared board', icon: '📨' }, freeSpot(space))), map = { [d.root]: b.id };

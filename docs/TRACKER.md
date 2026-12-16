@@ -13,7 +13,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 6 | Link preview fails silently; grey "Heading"; Preview and Rename buttons do nothing | Bug | P0 | Done | 2.9.2 (sw step2-30) | 387ee31 |
 | 7 | Empty notes and "Untitled" maps, outlines, pages and decks persist | Bug | P0 | Done | 2.9.2 (sw step2-31) | 95080a2 |
 | 8 | Hub empty states say "editor arrives in a later step" | Bug | P0 | Done | 2.9.2 (sw step2-32) | 18a1aa5 |
-| 9 | Share import is not validated (fields, javascript: URLs, size cap, decompression cap) | Security | P0 | Todo |  |  |
+| 9 | Share import is not validated (fields, javascript: URLs, size cap, decompression cap) | Security | P0 | Done | 2.9.2 (sw step2-36) | see changelog |
 | 10 | Open and View buttons skip the safeUrl check | Security | P0 | Todo |  |  |
 | 11 | Markdown link href: confirm quotes are escaped | Security | P1 | Todo |  |  |
 | 12 | Hosted wss:// relay + TURN; PIN is only an admission code, key travels in the link fragment | Security | P0 | Todo |  |  |

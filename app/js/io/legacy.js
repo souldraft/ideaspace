@@ -6,6 +6,7 @@
 // No DOM. Kept forever: old backups, files and links in the wild must always open.
 import { v1ToV2 } from '../store/convert.js';
 import { parseFile } from './format.js';
+import './sharecode.js'; // sets globalThis.IdeaspaceShare: the one place share codes are unpacked (#9)
 
 export function detect(d) {
   if (!d || typeof d !== 'object') return null;
@@ -30,9 +31,5 @@ export async function toV2(d, opts = {}) {
   throw new Error('This is not an Ideaspace file.');
 }
 
-const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
-/** The code after '#share=' in an old share link -> the object packed inside it. */
-export async function decodeShareCode(code) {
-  const raw = await new Response(new Blob([unb64u(code)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
-  return JSON.parse(raw);
-}
+/** The code after '#share=' in an old share link -> the object packed inside it (size-capped and checked: io/sharecode.js). */
+export async function decodeShareCode(code, limits) { return globalThis.IdeaspaceShare.unpackShare(code, limits); }

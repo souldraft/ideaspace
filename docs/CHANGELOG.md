@@ -3,6 +3,7 @@
 Newest first, plain English, with tracker row numbers (see docs/TRACKER.md). The detailed, user-facing list stays in the root CHANGELOG.md.
 
 ## 16 Dec 2026
+- **Share links are checked before they open (#9).** Too long (over 200,000 characters) or too big when unpacked (over 5 MB) is refused with the usual “broken or incomplete” message, and the app keeps working; the link must be version 1, with a proper board id, at most 5,000 cards and 10,000 lines. Cards were already cleaned (javascript: addresses, unknown types, `__proto__`). App and file reader share one unpacker, app/js/io/sharecode.js. Go back with tag `before-share-caps`. Checked: unit test sharecode 4/4 (+ migration, 18/18 together; a 50 MB link refused in 0.4 s), browser test share-import 4/4, send 9/9, service-worker list check; and live in the browser pane (50 MB link refused in 0.35 s).
 - **Top bar stays the same on every screen (#17).** The tabs no longer move between Board, Map, Outline, Page and Slides. Undo/Redo work in the tools, Present plays the open deck, Share says it is for boards. Decision 002; go back with tag `before-tabbar`. Checked: browser test topbar 7/7 (positions identical at 1300, 1000, 800 and 390 px wide), tools-shell 11/11, controls 19/19, baseline 20/20, slides 17/17, outline 23/23; and by eye in the browser pane. Commit fecdb1c.
 
 ## 11 Dec 2026
