@@ -137,7 +137,7 @@ function startConnect(e, fromId, dir = 'r') {
   e.preventDefault(); e.stopPropagation();
   const a = rectOf(fromId), start = { r: { x: a.x + a.w, y: a.y + a.h / 2 }, l: { x: a.x, y: a.y + a.h / 2 }, t: { x: a.x + a.w / 2, y: a.y }, b: { x: a.x + a.w / 2, y: a.y + a.h } }[dir] || { x: a.x + a.w, y: a.y + a.h / 2 };
   const tmp = sv('svg', { class: 'tmpstroke', width: 1, height: 1 }), line = sv('path', { stroke: '#f15a24', 'stroke-width': 2, fill: 'none', 'stroke-dasharray': '6 5' });
-  tmp.append(line); canvas().append(tmp);
+  tmp.append(line); canvas().append(tmp); document.body.classList.add('connecting'); // #72: the card under the pointer shows where the line will join
   let moved = false, target = null;
   const mv = ev => {
     const q = canvasPos(ev); if (Math.hypot(q.x - start.x, q.y - start.y) > 8) moved = true;
@@ -146,7 +146,7 @@ function startConnect(e, fromId, dir = 'r') {
   };
   const up = ev => {
     window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-    tmp.remove(); markDrop(null);
+    tmp.remove(); markDrop(null); document.body.classList.remove('connecting');
     if (target) { if (addConn(fromId, target, connStyleFrom(fromId))) { save(); drawConns(); } else toast('Those two are already connected'); }
     else if (!moved && dir === 'r') openAddMenu(fromId, canvas().querySelector(`.card[data-id="${fromId}"] .cnh.r`)); // the one "+": click opens the Add menu
     else if (!moved) addChild(fromId, dir);

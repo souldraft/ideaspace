@@ -1201,6 +1201,15 @@ body:has(#canvas .card.dragging){cursor:grabbing}
 html:root body #canvas .card.drop[data-type=board],html:root body #canvas .card.fdrop{outline:2px solid var(--sel-ring);outline-offset:3px;background-color:color-mix(in srgb,var(--sel-bg) 55%,var(--paper))}
 html:root body #canvas .card.fdrop{background-color:color-mix(in srgb,var(--sel-bg) 40%,transparent)}
 html:root body .card.drop .tile{transform:none;box-shadow:none}
+/* #72: connectors. While a line is being dragged, the card under the pointer shows the selection ring and its four
+   connection points (small dots, not buttons). A selected line has a soft ember halo (a wider stroke at 25 %). */
+html:root body.connecting #canvas .card.drop{outline:2px solid var(--sel-ring);outline-offset:3px}
+html:root body.connecting #canvas .card.drop .cnh{display:block;opacity:1;width:10px;height:10px;margin:0;padding:0;border:2px solid var(--sel-ring);background:var(--paper);box-shadow:none;font-size:0;color:transparent;pointer-events:none;transform:translate(-50%,-50%) scale(var(--iz,1))}
+html:root body.connecting #canvas .card.drop .cnh.r{left:100%;right:auto;top:50%}
+html:root body.connecting #canvas .card.drop .cnh.l{left:0;top:50%}
+html:root body.connecting #canvas .card.drop .cnh.t{left:50%;top:0}
+html:root body.connecting #canvas .card.drop .cnh.b{left:50%;top:100%;bottom:auto}
+.conn .halo{fill:none;stroke:var(--c-ember);stroke-opacity:.25;stroke-width:10;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 @media (prefers-reduced-motion:reduce){html:root body #canvas .card.dragging,html:root body #canvas .card.lifted{transform:none}}
 body[data-motion=reduce] #canvas .card.dragging,body[data-motion=reduce] #canvas .card.lifted{transform:none!important}
 html:root body #canvas .card.frame.dragging,html:root body #canvas .card.shape.dragging,html:root body #canvas .card.draw.dragging,html:root body #canvas .card.frame.lifted,html:root body #canvas .card.shape.lifted,html:root body #canvas .card.draw.lifted{transform:none}

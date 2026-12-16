@@ -291,6 +291,26 @@ function arrowHead(p, d) {
   const a = Math.atan2(-d.y, -d.x), L = 12, s = 0.45;
   return `M${p.x + L * Math.cos(a + s)},${p.y + L * Math.sin(a + s)} L${p.x},${p.y} L${p.x + L * Math.cos(a - s)},${p.y + L * Math.sin(a - s)}`;
 }
+/* #72: a line you just made draws itself from its start to its end in --dur-3: a mask path grows along it
+   (stroke-dashoffset from its getTotalLength() to 0), so solid, dashed and the skin's dotted lines all keep their
+   own look while they appear. Its arrow fades in as the line arrives. drawConns() rebuilds every line often (while
+   dragging, after saving), so the start time is kept and a redraw picks the animation up where it was. */
+const NEW_CONNS = new Map(); // id → performance.now() when made
+function drawIn(k, ln, heads, svg) {
+  const t0 = NEW_CONNS.get(k.id); if (t0 == null) return;
+  const D = dur(3), el = performance.now() - t0;
+  if (el >= D || typeof motionOK !== 'function' || !motionOK()) { NEW_CONNS.delete(k.id); return; }
+  const len = ln.getTotalLength ? ln.getTotalLength() : 0; if (!len) return;
+  const ease = getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim() || 'ease-out';
+  const defs = svg.querySelector('defs') || svg.insertBefore(sv('defs'), svg.firstChild), mid = 'drawin-' + k.id;
+  const m = sv('mask', { id: mid, maskUnits: 'userSpaceOnUse', x: -100000, y: -100000, width: 200000, height: 200000 });
+  const mp = sv('path', { d: ln.getAttribute('d'), class: 'drawmask', fill: 'none', stroke: '#fff', 'stroke-width': 14, 'stroke-linecap': 'butt' });
+  m.append(mp); defs.append(m); ln.setAttribute('mask', `url(#${mid})`);
+  const a = mp.animate([{ strokeDasharray: `${len} ${len}`, strokeDashoffset: len }, { strokeDasharray: `${len} ${len}`, strokeDashoffset: 0 }], { duration: D, easing: ease, fill: 'forwards' });
+  a.currentTime = el;
+  heads.forEach(e => { const b = e.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: .6 }, { opacity: 1, offset: 1 }], { duration: D }); b.currentTime = el; });
+  a.finished.then(() => { if (NEW_CONNS.get(k.id) === t0) NEW_CONNS.delete(k.id); ln.removeAttribute('mask'); m.remove(); }, () => {});
+}
 function drawConns() {
   const cv = canvas(), svg = cv.querySelector('.links'); if (!svg) return;
   svg.innerHTML = ''; cv.querySelectorAll('.clabel, .ctb.free, .cbend').forEach(e => e.remove());
@@ -302,10 +322,14 @@ function drawConns() {
     const g = connGeom(a, b, k), col = k.color || LINE_COLORS[0];
     const line = { stroke: col, 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
     const grp = sv('g', { class: 'conn' + (selConn === k.id ? ' sel' : ''), 'data-id': k.id });
-    grp.append(sv('path', { d: g.ds, class: 'hit' }), sv('path', Object.assign({ d: g.ds, class: 'ln', 'stroke-dasharray': k.dash ? '8 7' : '' }, line)));
-    if (k.head !== 'none') grp.append(sv('path', Object.assign({ d: arrowHead(g.p2, g.d2) }, line)));
-    if (k.head === 'both') grp.append(sv('path', Object.assign({ d: arrowHead(g.p1, g.d1) }, line)));
+    const lnEl = sv('path', Object.assign({ d: g.ds, class: 'ln', 'stroke-dasharray': k.dash ? '8 7' : '' }, line)), heads = [];
+    if (selConn === k.id) grp.append(sv('path', { d: g.ds, class: 'halo' })); // #72: a soft ember halo under a selected line
+    grp.append(sv('path', { d: g.ds, class: 'hit' }), lnEl);
+    if (k.head !== 'none') heads.push(sv('path', Object.assign({ d: arrowHead(g.p2, g.d2) }, line)));
+    if (k.head === 'both') heads.push(sv('path', Object.assign({ d: arrowHead(g.p1, g.d1) }, line)));
+    heads.forEach(e => grp.append(e));
     svg.append(grp);
+    if (NEW_CONNS.size) drawIn(k, lnEl, heads, svg);
     if (k.label) cv.append(h('div', { class: 'clabel', dataset: { id: k.id }, style: `left:${g.mid.x}px;top:${g.mid.y}px` }, k.label));
     if (selConn === k.id) { cv.append(connToolbar(k, g.mid)); cv.append(bendHandle(k, a, b, g.mid)); }
   }
@@ -325,7 +349,7 @@ function bendHandle(k, a, b, mid) { // drag to bend the line any way you like; d
 function addConn(from, to, o = {}) {
   if (!from || !to || from === to) return null;
   if (Object.values(S.conns).some(k => (k.from === from && k.to === to) || (k.from === to && k.to === from))) return null;
-  const id = uid(); S.conns[id] = Object.assign({ id, from, to, head: 'end', color: LINE_COLORS[0] }, o); return id;
+  const id = uid(); S.conns[id] = Object.assign({ id, from, to, head: 'end', color: LINE_COLORS[0] }, o); NEW_CONNS.set(id, performance.now()); return id;
 }
 function deleteConn(id) { delete S.conns[id]; selConn = null; save(); drawConns(); }
 function selectConn(id) { if (id && selected) select(null); selConn = id || null; drawConns(); }
