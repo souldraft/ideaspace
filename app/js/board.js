@@ -13,11 +13,48 @@ function route(keepView) {
   const m = location.hash.match(/b=([\w-]+)/);
   let id = m ? m[1] : firstSpace();
   if (!isRoot(id) && !(S.cards[id] && S.cards[id].type === 'board' && alive(S.cards[id]))) id = firstSpace();
-  const changed = id !== cur;
+  const changed = id !== cur, prev = cur, w = $('#wrap');
+  if (changed && camGlide) camGlide.stop(null);
+  // #73: going into a board inside this one zooms out of its card; going back up zooms down into the card again, and
+  // the board you return to is where you left it (scroll is remembered per board for this visit)
+  let pp = []; try { if (prev && (isRoot(prev) || (S.cards[prev] && alive(S.cards[prev])))) pp = path(prev); } catch (e) { pp = []; }
+  const pi = path(id);
+  const down = changed && pp.length && pi.indexOf(prev) >= 0, up = changed && pp.length && pp.indexOf(id) >= 0;
+  const via = down ? pi[pi.indexOf(prev) + 1] : up ? pp[pp.indexOf(id) + 1] : null; // the board card between the two
+  const from = down ? cardScreenRect(via) : null;
+  if (changed && prev) BOARD_VIEWS.set(prev, { x: w.scrollLeft, y: w.scrollTop });
   cur = id; if (id !== 'unsorted') curSpace = path(id)[0];
   selected = null; selConn = null; render();
-  if (!keepView || changed) $('#wrap').scrollTo(0, 0);
-  if (changed) { noteRecent(cur); if (started) checkBackupNag(); }
+  if (!keepView || changed) { const v = up && BOARD_VIEWS.get(id); if (v) { w.scrollLeft = v.x; w.scrollTop = v.y; queueSync(); } else w.scrollTo(0, 0); }
+  if (changed) { boardZoom(down ? 'in' : up ? 'out' : null, from, via); noteRecent(cur); if (started) checkBackupNag(); }
+}
+const BOARD_VIEWS = new Map(); // board id → its scroll when you went into a board inside it
+function cardScreenRect(id) {
+  const el = id && canvas().querySelector(`.card[data-id="${id}"]`); if (!el) return null;
+  const r = el.getBoundingClientRect(), W = $('#wrap').getBoundingClientRect();
+  return r.width > 4 && r.right > W.left && r.left < W.right && r.bottom > W.top && r.top < W.bottom ? r : null; // only a card you can see
+}
+/* #73: opening a board grows its card to fill the work area (--dur-5); Back shrinks the work area into the card again.
+   Built from plain transforms on #wrap and on the card (no view transition: during one, Chrome sends clicks to the
+   page root, the reason #67 dropped it; see decision 004). Reduced motion, or a card that isn't on screen: a plain
+   crossfade in --dur-3. Nothing waits for it, so clicks and keys work at once. */
+function boardZoom(kind, rect, via) {
+  const w = $('#wrap'); if (!w || !w.animate) return;
+  const fade = () => w.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur(3), easing: 'ease-out' });
+  if (typeof motionOK !== 'function' || !motionOK() || !kind) return kind ? fade() : null;
+  const W = w.getBoundingClientRect(), ease = getComputedStyle(document.documentElement).getPropertyValue('--ease-in-out').trim() || 'ease-in-out';
+  if (kind === 'in') {
+    if (!rect) return fade();
+    const sx = rect.width / W.width, sy = rect.height / W.height;
+    w.animate([{ transformOrigin: '0 0', transform: `translate(${rect.left - W.left}px, ${rect.top - W.top}px) scale(${sx}, ${sy})`, opacity: 0, offset: 0 },
+      { opacity: 1, offset: .35 }, { transformOrigin: '0 0', transform: 'none', opacity: 1, offset: 1 }], { duration: dur(5), easing: ease });
+    return;
+  }
+  const r = cardScreenRect(via), el = r && canvas().querySelector(`.card[data-id="${via}"]`); if (!el) return fade();
+  const sx = W.width / r.width, sy = W.height / r.height;
+  el.animate([{ transformOrigin: '0 0', transform: `translate(${(W.left - r.left) / zoom}px, ${(W.top - r.top) / zoom}px) scale(${sx}, ${sy})`, opacity: .15, zIndex: 9999 },
+    { transformOrigin: '0 0', transform: 'none', opacity: 1, zIndex: 9999 }], { duration: dur(5), easing: ease });
+  canvas().animate([{ opacity: .35 }, { opacity: 1 }], { duration: dur(5), easing: 'ease-out' });
 }
 function openBoard(id) {
   const want = id === firstSpace() ? '' : 'b=' + id;
@@ -45,14 +82,19 @@ function render() {
   { const n = children('unsorted').length, u = $('#unsortedBtn'); $('#unsortedN').textContent = n; const t = `Unsorted: ${n} ${n === 1 ? 'thing' : 'things'} you saved without choosing a board`; u.title = t; u.setAttribute('aria-label', t); } // #57: the status pill's right part
   document.title = (cur === curSpace && S.spaces.length < 2 ? '' : boardTitle(cur) + ' · ') + 'Ideaspace';
 }
+let crumbPath = [];
 function renderCrumbs() {
   const nav = $('#crumbs'); nav.innerHTML = '';
+  const was = crumbPath; crumbPath = path(cur);
+  const grew = crumbPath.length > was.length && was.every((id, i) => crumbPath[i] === id); // #73: a new last crumb slides in from the right
   path(cur).forEach((id, i, arr) => {
     if (i) nav.append(h('span', { class: 'sep' }, '›'));
     const last = i === arr.length - 1;
     nav.append(h('span', { class: 'crumb' + (last ? ' cur' : ''), dataset: { id }, onclick: () => !last && openBoard(id) }, boardTitle(id)));
   });
   nav.hidden = path(cur).length < 2; // at the top of a space the tab already shows its name
+  if (grew && was.length && typeof motionOK === 'function' && motionOK()) { const last = nav.querySelector('.crumb.cur'), sep = last && last.previousElementSibling;
+    [sep, last].forEach(e => e && e.animate && e.animate([{ opacity: 0, transform: 'translateX(14px)' }, { opacity: 1, transform: 'none' }], { duration: dur(3), easing: 'cubic-bezier(.2,.8,.2,1)' })); }
 }
 function sizeCanvas(zoomOnly) { // zoomOnly: the lines are inside the zoomed layer, so they don't need drawing again
   const wrap = $('#wrap'), cv = canvas();
