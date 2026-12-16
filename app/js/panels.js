@@ -39,6 +39,9 @@ function purge(ids) { ids.forEach(x => delete S.cards[x]); for (const k of Objec
 function openSettings() {
   const isFile = location.protocol === 'file:';
   const bm = h('a', { class: 'bmk', href: bookmarkletCode(), title: 'Drag me to your bookmarks bar', onclick: e => { e.preventDefault(); toast('Drag this button onto your bookmarks bar'); } }, '📌 Ideaspace');
+  const motionRow = () => { const cur = motionPref(); // #56
+    const b = (v, label) => h('button', { class: 'pbtn' + (cur === v ? ' on' : ''), 'aria-pressed': String(cur === v), onclick: e => { setMotionPref(v); e.currentTarget.parentNode.replaceWith(motionRow()); } }, label);
+    return h('div', { class: 'swrow motionrow', role: 'group', 'aria-label': 'Motion' }, b('device', 'Match my device'), b('reduce', 'Reduced'), b('full', 'Full')); };
   const themeRow = () => { const dark = document.body.classList.contains('dark');
     return h('div', { class: 'swrow themerow', role: 'group', 'aria-label': 'Theme' },
       h('button', { class: 'pbtn' + (dark ? ' on' : ''), 'aria-pressed': String(dark), onclick: e => { toggleTheme(true); e.currentTarget.parentNode.replaceWith(themeRow()); } }, 'Dark (default)'),
@@ -46,6 +49,8 @@ function openSettings() {
   const body = h('div', {},
     h('h4', {}, 'Theme'),
     themeRow(),
+    h('h4', {}, 'Motion'),
+    motionRow(),
     h('h4', {}, 'Save from any website'),
     h('p', {}, 'Drag this button onto your browser’s bookmarks bar. On any web page, click it and choose a board — just like a browser extension, but it works in Chrome, Edge, Firefox, Safari, Opera and Brave.'),
     bm,

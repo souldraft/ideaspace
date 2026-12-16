@@ -473,7 +473,7 @@ body.dark .card:not(.note) .nhead::placeholder,body.dark .card:not(.note) .nsub:
 body.dark .cplus,body.dark .grip{background-color:#2b2a2e}
 .imenu{min-width:250px}.imenu .fmi:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 @media (hover:none){.card>.cplus{opacity:.9}}
-@media (prefers-reduced-motion:reduce){.cplus,.grip{transition:none}}
+body[data-motion="reduce"] .cplus,body[data-motion="reduce"] .grip{transition:none}
 
 /* --- View switcher, Map and Outline --- */
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden;background:#fff}

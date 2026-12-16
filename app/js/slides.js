@@ -402,7 +402,7 @@ async function presentDeck(deck, from = 0) {
   if (DK.saveT) await saveDeck();
   if (!DK_ASSETS.size && store.tools) DK_ASSETS = await store.tools.allAssets();
   document.querySelectorAll('#dkpresent').forEach(x => x.remove());
-  const [CW, CH] = DECK_PX[deck.size] || DECK_PX['16:9'], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [CW, CH] = DECK_PX[deck.size] || DECK_PX['16:9'], calm = !motionOK();
   let i = Math.max(0, Math.min(from, deck.slides.length - 1));
   const stage = h('div', { class: 'dkpstage' }), count = h('span', { class: 'dkpcount', 'aria-live': 'polite' });
   const notes = h('div', { class: 'dkpnotes', hidden: localStorage.getItem('ideaspace.presenter') !== '1', 'aria-label': 'Speaker notes' });

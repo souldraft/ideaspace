@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- New: **⚙ Settings → Motion** — Match my device (default), Reduced or Full. Reduced now keeps short fades (so you can still see what changed) but nothing slides, zooms or loops.
+- Look: **one set of design tokens** for speed, easing, shadows and corners; a few corners line up (1–4 px).
+- Fixed: **Page lists** — “/” in a list or to-do item opens the block menu; “[ ] ” on a to-do line no longer stays as text, and in a bulleted list it turns that line into a to-do.
+- Fixed: **moving around a small board** — Space + drag and middle-button drag always move the board now.
+- Fixed: **the Live chip** sits in the top bar after the logo (“Live · 2”) and never covers the Collaborate dialog or cards at the top of the board.
 - Safety: **release notes in the help panel escape quotes**, so a link in them can't add its own behaviour to the page (notes on cards were already safe).
 - Safety: **every saved web address opens through one check** (http/https only, and the opened page can't reach back into Ideaspace). A link card holding a bad address (as an old backup could) no longer opens a second copy of Ideaspace when its title is clicked; Markdown export leaves out bad addresses; the GitHub project list checks its addresses too.
 - Safety: **a “Not saved” banner** appears when the browser can't save (storage full or blocked) and stays until a save works, with **Export backup** and **Try again**; it says “Saved again.” when it clears. The older storage path no longer waits forever when a full disk stops a save.

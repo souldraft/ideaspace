@@ -123,7 +123,10 @@ body.dark .cv{background-image:radial-gradient(rgba(243,236,223,.10) 1px,transpa
 body:not(.dark) .cv{background-image:radial-gradient(rgba(20,17,15,.13) 1px,transparent 1.3px)}
 
 /* ---------- motion ---------- */
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+/* #56: reduced motion is body[data-motion="reduce"] (set by app/js/motion.js from Settings → Motion, default: the
+   device). Movement jumps (only colour and opacity may fade, at most --dur-2); keyframe effects end at once and never
+   loop; a steady Live glow stays (below). */
+body[data-motion="reduce"] *,body[data-motion="reduce"] *::before,body[data-motion="reduce"] *::after{transition-property:opacity,color,background-color,border-color,outline-color,fill,stroke!important;transition-duration:var(--dur-2)!important;transition-delay:0s!important;animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
 
 /* ======================= b. canvas: dot grid, faint grain, soft ember glow (static layers, no animation) ======================= */
 #main{background-color:var(--bg);
@@ -136,7 +139,7 @@ body:not(.dark) #main{background-image:url("data:image/svg+xml,%3Csvg xmlns='htt
 .cv,.cv[data-pat=dots]{background-size:24px 24px}
 body.dark .cv[data-pat=grid]{background-image:linear-gradient(rgba(243,236,223,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(243,236,223,.06) 1px,transparent 1px)}
 body.dark .cv[data-pat=lines]{background-image:linear-gradient(rgba(243,236,223,.07) 1px,transparent 1px)}
-@media (prefers-reduced-motion:reduce),(prefers-reduced-data:reduce){#main,body:not(.dark) #main{background-image:radial-gradient(ellipse 55% 45% at 55% 48%,rgba(241,90,36,.08),transparent 70%)}}
+@media (prefers-reduced-data:reduce){#main,body:not(.dark) #main{background-image:radial-gradient(ellipse 55% 45% at 55% 48%,rgba(241,90,36,.08),transparent 70%)}}body[data-motion="reduce"] #main,body[data-motion="reduce"]:not(.dark) #main{background-image:radial-gradient(ellipse 55% 45% at 55% 48%,rgba(241,90,36,.08),transparent 70%)}
 
 /* ======================= c. top bar ======================= */
 #app{grid-template-columns:1fr;grid-template-rows:64px 1fr}
@@ -570,7 +573,7 @@ html:root body.v3 #moreMenu #slidesBtn{display:none!important}
 .dkpcount{min-width:64px;text-align:center;color:#EDE4D3;font:600 var(--fs-m) var(--font-ui)}
 @media (max-width:1100px){.dkbody{grid-template-columns:160px minmax(0,1fr)}.dkside{grid-column:1 / -1}}
 @media (max-width:720px){.tvwrap.dkwrap{padding:72px 12px 120px}.dkbody{grid-template-columns:1fr}.dkstrip{flex-direction:row;max-height:none;overflow-x:auto}.dkslide{min-width:140px}.dktitle{font-size:26px}}
-@media (prefers-reduced-motion:reduce){.dkcanvas[class*=fx-]{transition:none}}
+body[data-motion="reduce"] .dkcanvas[class*=fx-]{transition:none}
 /* step 2.5: Send to Slides, backlinks */
 .sendbox{display:flex;flex-direction:column;gap:12px;min-width:min(420px,80vw)}
 .sendbox .dklab[hidden]{display:none}
@@ -654,7 +657,7 @@ body:not(.dark) .mpline{stroke:#8E6E33}
 .dk-map{position:relative;width:100%;height:100%}
 .dk-map .mpline{stroke:#8E6E33}.dk-map .mparrow{fill:#8E6E33}.dk-map .mplabel{fill:#14110F;stroke:#fff}
 @media (max-width:720px){.tvwrap.mpwrap{padding:72px 12px 120px}.mpbody{grid-template-columns:1fr}.mpscroll{max-height:60vh;min-height:300px}}
-@media (prefers-reduced-motion:reduce){.mpnode{transition:none}}
+body[data-motion="reduce"] .mpnode{transition:none}
 .mpside{text-align:left}.mpside .mhead{text-align:left;padding:0}
 .mpside .inp,.mpside select{width:100%;box-sizing:border-box;margin:0}
 .mpside .dkbtns{display:flex;flex-wrap:wrap;gap:8px}
@@ -766,7 +769,7 @@ html:root body .tvwrap.dkwrap{padding-left:96px}
   .trail .tool[aria-label]:hover::after{display:none}
   html:root body .tvwrap.dkwrap{padding-left:12px;padding-bottom:140px}
 }
-@media (prefers-reduced-motion:reduce){.trail{backdrop-filter:none}}
+body[data-motion="reduce"] .trail{backdrop-filter:none}
 /* Slides: the strip, drawing, pop-ups */
 .dkstripbar{gap:6px;flex-wrap:nowrap;overflow:hidden;padding:3px}
 .dkstripbar .btn{min-height:34px;padding:0 11px;white-space:nowrap;flex:none}
@@ -912,7 +915,7 @@ html:root body .card .cnh.r{transition:opacity var(--dur-3) var(--ease)}
 .nbopt.off{opacity:.5;cursor:not-allowed}
 .svnote{margin:6px 0 0;font-size:12.5px}
 html:root body .fchip .fname{max-width:220px;overflow:hidden;text-overflow:ellipsis}
-@media (prefers-reduced-motion:reduce){.svspace{transition:none}}
+body[data-motion="reduce"] .svspace{transition:none}
 /* while a dialog is open, messages show at the top, never over the dialog's buttons */
 body:has(.modal-bg) #toast{bottom:auto;top:14px;transform:translateX(-50%) translateY(-120px)}
 body:has(.modal-bg) #toast.show{transform:translateX(-50%) translateY(0)}
@@ -1020,7 +1023,7 @@ html:root body .pgpopcol .btn.dkopt{justify-content:flex-start;text-align:left;h
 .pgscols{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:16px}.pgscols p{margin:0}
 .pgslink{text-decoration:underline}
 @media (max-width:720px){.pgbar{top:52px}.pgbtype{min-width:120px}.pgpaper.painted{padding:16px;margin:0}}
-@media (prefers-reduced-motion:reduce){.pgbar,.pgpanel{transition:none}}
+body[data-motion="reduce"] .pgbar,body[data-motion="reduce"] .pgpanel{transition:none}
 
 /* y. Outline toolbar (shares the Page block toolbar's look: .pgbar / .pgbb) */
 .olbar{margin:12px 0 4px}
@@ -1050,7 +1053,7 @@ html:root body .btn.danger{color:#B3392F}body.dark .btn.danger{color:#E58A7B}
 .coknock p{margin:0 0 6px}.coknock .mact{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 .card.co-sel{outline:2.5px solid var(--co);outline-offset:3px}
 .card.co-sel::after{content:attr(data-co);position:absolute;left:-3px;top:-24px;padding:1px 8px;border-radius:var(--r-xs) var(--r-xs) var(--r-xs) 0;background:var(--co);color:#fff;font:600 11px/18px var(--font-ui);white-space:nowrap;pointer-events:none;z-index:5}
-@media (prefers-reduced-motion:reduce){.coknock{transition:none}}
+body[data-motion="reduce"] .coknock{transition:none}
 
 /* aa. Card editing: the card you are typing in (and its bar) sits above everything; the right-click card menu */
 html:root body #canvas .card.typing{z-index:2147480000!important}
@@ -1067,7 +1070,7 @@ html:root body .cardmenu .cmi.danger{color:#B3392F}html:root body.dark .cardmenu
 @media (max-width:420px){.copinbox{gap:6px}.copind{width:40px;height:48px}}
 .copinbox.shake{animation:coShake var(--dur-5) cubic-bezier(.36,.07,.19,.97)}
 @keyframes coShake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
-@media (prefers-reduced-motion:reduce){.copinbox.shake{animation:none;outline:2px solid #B3392F;outline-offset:4px;border-radius:var(--r-m)}}
+body[data-motion="reduce"] .copinbox.shake{animation:none;outline:2px solid #B3392F;outline-offset:4px;border-radius:var(--r-m)}
 .cojoinstate{padding:14px 16px;border-radius:var(--r-m);background:var(--raised2);border:1px solid var(--line2)}
 .cojoinstate b{display:block;font:600 var(--fs-l,17px)/1.3 var(--font-ui);margin-bottom:4px}
 .cojoinstate p{margin:0;color:var(--ink)}
@@ -1087,12 +1090,12 @@ body.dark .copeople .coname{filter:brightness(1.35)}
 .co-status{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:410;padding:6px 14px;border-radius:var(--r-pill);background:#14110F;color:#F3ECDF;font:600 12px/1.4 var(--font-ui);box-shadow:var(--shadow-hi);max-width:calc(100vw - 32px);text-align:center;pointer-events:none}
 .co-status::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#E8A23A;vertical-align:1px;animation:coBlink var(--dur-loop-blink) ease-in-out infinite}
 @keyframes coBlink{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.co-status::before{animation:none}}
+body[data-motion="reduce"] .co-status::before{animation:none}
 body.co-viewer #tools,body.co-viewer .ctb,body.co-viewer .cnh,body.co-viewer .rz,body.co-viewer .cplus,body.co-viewer .grip{display:none!important}
 body.co-viewer #canvas textarea,body.co-viewer #canvas input{cursor:default}
 .co-cursor{position:absolute;left:0;top:0;z-index:2147480100;pointer-events:none;transition:transform var(--dur-1) linear}
 .co-cursor span{position:absolute;left:14px;top:16px;padding:1px 7px;border-radius:var(--r-xs);background:var(--co);color:#fff;font:600 11px/17px var(--font-ui);white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.co-cursor{transition:none}}
+body[data-motion="reduce"] .co-cursor{transition:none}
 .co-bydot{position:absolute;left:8px;top:8px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85);pointer-events:none;z-index:3}
 .cobody input[type=radio],.cobody input[type=checkbox]{accent-color:var(--accent)}
 
@@ -1108,7 +1111,7 @@ body.co-joined #coGlow{animation:coJoinFlash var(--dur-join) ease-out 1}
 .co-chipdot{width:8px;height:8px;border-radius:50%;background:var(--co-live);box-shadow:0 0 0 3px rgba(255,77,109,.22);flex:none}
 body.co-live .co-status{top:108px}
 @media (max-width:560px){#coChip small{display:none}#coChip{top:66px}}
-@media (prefers-reduced-motion:reduce){#coGlow{animation:none;opacity:.85}body.co-joined #coGlow{animation:none;opacity:1}}
+body[data-motion="reduce"] #coGlow{animation:none;opacity:.85}body[data-motion="reduce"].co-joined #coGlow{animation:none;opacity:1}
 
 /* ad. Link and picture cards: no grey "Heading" line unless it has text or you added one (＋ → Heading) */
 html:root body .card:is(.link,.image):not(.wanthead) .nhead:placeholder-shown:not(:focus){display:none}

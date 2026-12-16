@@ -1,0 +1,94 @@
+/* Motion helper (#56, decision 004). Loaded first, as a classic script; everything else may call these.
+   Performance rules for every animation in Ideaspace:
+   - animate transform and opacity only; a shadow change is an opacity change on a ::after layer holding the bigger
+     shadow; never animate width, height, top or left unless a tracker row says so (and its decision note records it);
+   - add will-change only while an animation runs, and remove it after;
+   - if more than 40 elements would animate at once, skip the animation;
+   - the board's zoom stays one transform on #canvas.
+   Reduced motion (WCAG 2.3.3 counts movement, not opacity or colour): with body[data-motion="reduce"] nothing slides,
+   scales or glides (it jumps), nothing loops, and fades last --dur-2 or less. The setting (Settings → Motion) is
+   "Match my device" (default), "Reduced" or "Full", stored in localStorage 'ideaspace.motion'.
+   ?slowmo in the address multiplies every duration by 5, to check animations slowly. */
+(function () {
+  const KEY = 'ideaspace.motion', MAX_AT_ONCE = 40;
+  const mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {} };
+  const pref = () => { try { const v = localStorage.getItem(KEY); return v === 'reduce' || v === 'full' ? v : 'device'; } catch { return 'device'; } };
+  function applyMotion() {
+    const p = pref(), reduce = p === 'reduce' || (p === 'device' && mq.matches);
+    if (document.body) document.body.dataset.motion = reduce ? 'reduce' : 'full';
+  }
+  function setMotionPref(v) { try { if (v === 'device') localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch {} applyMotion(); }
+  const motionOK = () => !(document.body && document.body.dataset.motion === 'reduce');
+
+  if (/[?&]slowmo\b/.test(location.search)) document.documentElement.style.setProperty('--motion-scale', '5');
+  applyMotion();
+  if (!document.body) document.addEventListener('DOMContentLoaded', applyMotion);
+  (mq.addEventListener ? mq.addEventListener('change', applyMotion) : mq.addListener && mq.addListener(applyMotion));
+
+  /** dur('3') or dur(3) → milliseconds of --dur-3, already multiplied by --motion-scale. */
+  function dur(name) {
+    const probe = document.createElement('div');
+    probe.style.cssText = `position:absolute;visibility:hidden;transition:opacity var(--dur-${String(name).replace(/^--?dur-/, '')}) linear`;
+    (document.body || document.documentElement).append(probe);
+    const v = getComputedStyle(probe).transitionDuration; probe.remove();
+    const n = parseFloat(v); return /ms$/.test(v) ? n : n * 1000;
+  }
+  const ease = name => getComputedStyle(document.documentElement).getPropertyValue('--ease-' + name).trim() || 'ease-out';
+  const FROM = { fade: 'none', scale: 'scale(.96)', up: 'translateY(8px)', down: 'translateY(-8px)' };
+  const run = (el, frames, ms, easing) => {
+    el.style.willChange = 'transform, opacity';
+    const a = el.animate(frames, { duration: ms, easing, fill: 'none' });
+    const done = () => { el.style.willChange = ''; };
+    a.finished.then(done, done); return a;
+  };
+  /** Entrance: fade, plus scale or rise unless motion is reduced. origin: a CSS transform-origin. Returns the Animation. */
+  function enter(el, opts = {}) {
+    if (!el || !el.animate) return null;
+    const moving = motionOK(), t = moving ? (FROM[opts.from || 'scale'] || 'none') : 'none';
+    if (opts.origin) el.style.transformOrigin = opts.origin;
+    const ms = opts.ms != null ? opts.ms : moving ? dur(opts.dur || 3) : Math.min(dur(2), dur(opts.dur || 3));
+    return run(el, [{ opacity: 0, transform: t }, { opacity: 1, transform: 'none' }], ms, opts.ease || (moving ? ease(opts.from === 'scale' || !opts.from ? 'spring' : 'out') : 'linear'));
+  }
+  /** Exit: the reverse, about two thirds of the time, --ease-in. Resolves when done; removes nothing itself. */
+  function exit(el, opts = {}) {
+    if (!el || !el.animate) return Promise.resolve();
+    const moving = motionOK(), t = moving ? (FROM[opts.from || 'scale'] || 'none') : 'none';
+    const ms = opts.ms != null ? opts.ms : Math.min(moving ? dur(opts.dur || 2) : dur(2), dur(2));
+    const a = run(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: t }], ms, ease('in'));
+    a.onfinish = null; return a.finished.then(() => { el.style.opacity = '0'; }, () => {});
+  }
+  /** FLIP: change() moves elements by changing the layout; they glide from where they were. Skipped when motion is
+   *  reduced or more than 40 would move. */
+  function flip(elements, change, opts = {}) {
+    const els = [...elements].filter(Boolean);
+    if (!motionOK() || els.length > MAX_AT_ONCE) { change(); return []; }
+    const first = new Map(els.map(e => [e, e.getBoundingClientRect()]));
+    change();
+    const ms = opts.ms != null ? opts.ms : dur(opts.dur || 4), out = [];
+    for (const e of els) {
+      if (!e.isConnected) continue;
+      const a = first.get(e), b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+      out.push(run(e, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], ms, ease('in-out')));
+    }
+    return out;
+  }
+  /** Runs update() inside a view transition when the browser has one and motion is on; otherwise straight away. */
+  function viewChange(update) {
+    if (document.startViewTransition && motionOK()) { try { return document.startViewTransition(update); } catch {} }
+    update(); return null;
+  }
+  /** A tween any user input cancels at once. onFrame(p) gets 0…1 (eased); onDone(finished) runs once. Reduced: jumps. */
+  function glide({ ms, ease: e = 'in-out', onFrame, onDone } = {}) {
+    let raf = 0, over = false; const t0 = performance.now(), total = ms != null ? ms : dur(5);
+    const curve = e === 'in-out' ? (x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2) : e === 'out' ? (x => 1 - Math.pow(1 - x, 3)) : (x => x);
+    const stop = finished => { if (over) return; over = true; cancelAnimationFrame(raf); ['wheel', 'pointerdown', 'keydown', 'touchstart'].forEach(k => removeEventListener(k, cancel, true)); onDone && onDone(finished); };
+    const cancel = () => stop(false);
+    if (!motionOK() || total <= 0) { onFrame && onFrame(1); stop(true); return { cancel() {} }; }
+    ['wheel', 'pointerdown', 'keydown', 'touchstart'].forEach(k => addEventListener(k, cancel, { capture: true, passive: true }));
+    const step = now => { if (over) return; const x = Math.min(1, (now - t0) / total); onFrame && onFrame(curve(x)); if (x < 1) raf = requestAnimationFrame(step); else stop(true); };
+    raf = requestAnimationFrame(step);
+    return { cancel };
+  }
+  Object.assign(window, { motionOK, dur, enter, exit, flip, viewChange, glide, setMotionPref, motionPref: pref, applyMotion });
+})();
