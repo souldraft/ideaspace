@@ -14,8 +14,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 7 | Empty notes and "Untitled" maps, outlines, pages and decks persist | Bug | P0 | Done | 2.9.2 (sw step2-31) | 95080a2 |
 | 8 | Hub empty states say "editor arrives in a later step" | Bug | P0 | Done | 2.9.2 (sw step2-32) | 18a1aa5 |
 | 9 | Share import is not validated (fields, javascript: URLs, size cap, decompression cap) | Security | P0 | Done | 2.9.2 (sw step2-36) | 605db98 |
-| 10 | Open and View buttons skip the safeUrl check | Security | P0 | Done | 2.9.2 (sw step2-38) | see changelog |
-| 11 | Markdown link href: confirm quotes are escaped | Security | P1 | Todo |  |  |
+| 10 | Open and View buttons skip the safeUrl check | Security | P0 | Done | 2.9.2 (sw step2-38) | 7c8aef6 |
+| 11 | Markdown link href: confirm quotes are escaped | Security | P1 | Done | 2.9.2 (sw step2-39) | see changelog |
 | 12 | Hosted wss:// relay + TURN; PIN is only an admission code, key travels in the link fragment | Security | P0 | Todo |  |  |
 | 13 | "Not saved" warning if browser storage fails; prominent backup | Miss | P0 | Done | 2.9.2 (sw step2-37) | 5aa332b |
 | 14 | New Page: Enter in title should go to body; New Outline: focus the title | Bug | P1 | Done | 2.9.2 (sw step2-31) | 95080a2 |

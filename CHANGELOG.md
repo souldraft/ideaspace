@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Safety: **release notes in the help panel escape quotes**, so a link in them can't add its own behaviour to the page (notes on cards were already safe).
 - Safety: **every saved web address opens through one check** (http/https only, and the opened page can't reach back into Ideaspace). A link card holding a bad address (as an old backup could) no longer opens a second copy of Ideaspace when its title is clicked; Markdown export leaves out bad addresses; the GitHub project list checks its addresses too.
 - Safety: **a “Not saved” banner** appears when the browser can't save (storage full or blocked) and stays until a save works, with **Export backup** and **Try again**; it says “Saved again.” when it clears. The older storage path no longer waits forever when a full disk stops a save.
 - Safety: **share links are checked before they open.** A link longer than 200,000 characters, or one that unpacks to more than 5 MB, is refused with “That share link is broken or incomplete.” and the app keeps working; a link must be a version-1 share with a proper board id, at most 5,000 cards and 10,000 lines. The app and the file reader now use one share unpacker (app/js/io/sharecode.js).

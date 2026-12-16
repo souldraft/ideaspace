@@ -227,7 +227,7 @@ async function installWebUpdate(quiet) {
 }
 function mdLite(md) { // release notes: headings, bullets, **bold**, `code`, links
   const out = h('div'); let ul = null;
-  const inline = t => { const span = h('span'); span.innerHTML = t.replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch])).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/&lt;kbd&gt;(.+?)&lt;\/kbd&gt;/g, '<kbd>$1</kbd>').replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>'); return span; };
+  const inline = t => { const span = h('span'); span.innerHTML = t.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])) /* quotes too, so a link can't break out of href (#11) */.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/&lt;kbd&gt;(.+?)&lt;\/kbd&gt;/g, '<kbd>$1</kbd>').replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>'); return span; };
   md.split(/\r?\n/).filter(line => !/^\s*\|/.test(line) && !/SHA-?256/i.test(line)).forEach(line => {
     const li = line.match(/^\s*[-*] (.*)/);
     if (li) { if (!ul) { ul = h('ul'); out.append(ul); } ul.append(h('li', {}, inline(li[1]))); return; }
