@@ -496,6 +496,32 @@ function insertFrom(id, kind) {
   if (kind === 'board') Object.assign(props, { title: '' });
   done(makeCard(kind, cur, props));
 }
+/* #62: a board card previews its first four cards (top-to-bottom, then left-to-right) in a 2×2 grid on a soft tint
+   of the board's colour, with the emoji as a small badge. Built only when the card is built, and cardEl only runs for
+   cards in view (big boards are virtualised). Each preview is cached by board id plus a short signature of what it
+   shows, so scrolling back and forth reuses it. Nothing is fetched: link minis show the site's first letter, and only
+   pictures kept inside Ideaspace (data: or blob:) are shown; other pictures get a drawn picture shape. */
+const BPV_CACHE = new Map(); // board id -> { key, node }
+const bpvLine = s => String(s || '').split('\n').map(x => x.replace(/^#+\s*/, '').trim()).find(Boolean) || '';
+function bpvMini(k) {
+  const m = (kind, ...kids) => h('div', { class: 'mini mini-' + kind, dataset: { kind } }, ...kids);
+  if (k.type === 'note') { const d = m('note', h('span', {}, bpvLine(k.title) || bpvLine(k.text) || ' ')); d.style.background = NOTE_COLORS[k.color] || NOTE_COLORS.white; return d; }
+  if (k.type === 'link') { const host = hostOf(k.url) || ''; return m('link', h('b', { class: 'mletter' }, (host[0] || '↗').toUpperCase()), h('span', {}, k.title || host || k.url || 'Link')); }
+  if (k.type === 'image') { const ok = /^(data:image\/|blob:)/.test(k.src || ''); return m('image', ok ? h('img', { src: k.src, alt: '', loading: 'lazy', decoding: 'async', draggable: false }) : h('i', { class: 'mpic', 'aria-hidden': 'true' })); }
+  if (k.type === 'todo') return m('todo', ...(k.items || []).slice(0, 2).map(it => h('span', { class: 'mtd' + (it.d ? ' done' : '') }, h('i', { 'aria-hidden': 'true' }), it.t || ' ')), (k.items || []).length ? null : h('span', {}, k.title || 'To-do'));
+  if (k.type === 'board') return m('board', h('i', { class: 'mstack', 'aria-hidden': 'true' }), h('span', {}, k.title || 'Board'));
+  return m(k.type, h('span', {}, bpvLine(k.text) || ''));
+}
+function boardPreview(c, kids) {
+  kids = (kids || children(c.id)).filter(k => k.type !== 'frame' && k.type !== 'draw').sort((a, b) => (a.y || 0) - (b.y || 0) || (a.x || 0) - (b.x || 0)).slice(0, 4);
+  const key = (c.color || '') + '|' + (c.icon || '') + '|' + kids.map(k => [k.id, k.type, k.color, k.title, bpvLine(k.text), k.url, k.type === 'image' ? (k.src || '').length + (k.src || '').slice(-24) : '', k.items && k.items.slice(0, 2).map(i => (i.d ? 1 : 0) + i.t).join('/')].join('~')).join('^');
+  const hit = BPV_CACHE.get(c.id); if (hit && hit.key === key) return hit.node.cloneNode(true);
+  const node = h('div', { class: 'tile bpv' + (kids.length ? '' : ' empty'), title: 'Open board' },
+    kids.length ? h('div', { class: 'bpv-grid' }, ...kids.map(bpvMini)) : h('span', { class: 'bpv-empty' }, 'Empty board'),
+    c.icon ? h('span', { class: 'bpv-badge', 'aria-hidden': 'true' }, c.icon) : null);
+  node.style.setProperty('--bc', c.color || 'var(--sel-bg)');
+  BPV_CACHE.set(c.id, { key, node }); return node.cloneNode(true);
+}
 function cardEl(c) {
   const el = h('div', { class: 'card ' + c.type + (selected === c.id ? ' sel' : ''), dataset: { id: c.id, type: c.type, kind: c.kind || '' }, style: `left:${c.x}px;top:${c.y}px;width:${c.w}px;z-index:${c.type === 'frame' ? 0 : (c.z || 1)}` });
   const ta = (key, ph) => {
@@ -547,7 +573,7 @@ function cardEl(c) {
     const title = h('input', { class: 'plain bt', value: c.title || '', placeholder: 'Board name' });
     title.addEventListener('input', () => { c.title = title.value; save(); });
     title.addEventListener('keydown', e => { if (e.key === 'Enter') title.blur(); });
-    el.append(h('div', { class: 'tile', style: `background:${c.color}`, title: 'Open board' }, c.icon), title, h('div', { class: 'meta' }, countText(c.id)));
+    const kids = children(c.id); el.append(boardPreview(c, kids), title, h('div', { class: 'meta' }, countText(c.id, kids)));
   } else if (c.type === 'image') {
     el.append(...headFields(c), h('div', { class: 'img' }, h('img', { src: c.src, alt: '', draggable: false, onload: sizeCanvas }), ta('text', 'Add a caption…')));
   } else if (c.type === 'shape') {

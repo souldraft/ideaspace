@@ -330,7 +330,7 @@ function path(id) {
   if (c === 'unsorted') out.unshift(curSpace, 'unsorted'); else out.unshift(spaceById(c) ? c : firstSpace());
   return out;
 }
-function countText(id) { const k = children(id); const b = k.filter(c => c.type === 'board').length, n = k.length - b; const p = []; if (b) p.push(b + (b === 1 ? ' board' : ' boards')); if (n || !b) p.push(n + (n === 1 ? ' card' : ' cards')); return p.join(', '); }
+function countText(id, k = children(id)) { const b = k.filter(c => c.type === 'board').length, n = k.length - b; const p = []; if (b) p.push(b + (b === 1 ? ' board' : ' boards')); if (n || !b) p.push(n + (n === 1 ? ' card' : ' cards')); return p.join(', '); }
 // Every card inside a board, at any depth (same order as before: depth first, in card order). One pass to index
 // cards by board, then a walk — the old version scanned every card for every card found (minutes at 5,000 cards).
 function descendants(id) {
