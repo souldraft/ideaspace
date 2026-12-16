@@ -21,7 +21,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   const same = (a, z) => a.barH === base.barH && a.plusW === base.plusW && a.gap >= 4 && a.gap <= 24 && a.inView && Math.abs(a.plusGap - base.plusGap) <= 2 && Math.abs(a.zoom - z) < 0.02;
   for (const z of [0.5, 0.84, 1.43, 3]) await check(`At ${Math.round(z * 100)} %: the bar and "+" are the same size as at 100 % and stay on the card, inside the view`, async () => {
     await ev(z => { const r = document.querySelector('.card.sel').getBoundingClientRect(); setZoom(z, r.x + r.width / 2, r.y + r.height / 2); }, z); await sleep(150);
-    const a = await m(); await shot(`zoom-${Math.round(z * 100)}.png`); if (!same(a, z)) throw new Error(JSON.stringify({ base, a })); return true; });
+    let a = await m(); for (let t = 0; t < 8 && !same(a, z); t++) { await sleep(120); a = await m(); } // the bar is re-placed on the next frames; give a busy machine up to ~1 s
+    await shot(`zoom-${Math.round(z * 100)}.png`); if (!same(a, z)) throw new Error(JSON.stringify({ base, a })); return true; });
   await check('At 20 %: no bar, "+" or handles; the selection outline stays', async () => {
     await ev(() => setZoom(0.2)); await sleep(150); const a = await m();
     const outline = await ev(id => { const c = document.querySelector(`.card[data-id="${id}"]`); return c.classList.contains('sel') && /0px 0px 0px [\d.]+px/.test(getComputedStyle(c).boxShadow); }, id); // #58: an ink ring, not orange
