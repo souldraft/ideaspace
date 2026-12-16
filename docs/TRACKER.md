@@ -62,7 +62,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 55 | Design tokens: motion, elevation, corners, colour roles, type | UX | P1 | Done | 2.9.2 (sw step2-43) | ea28918 |
 | 56 | Motion helper, reduced-motion rework, Motion setting, ?slowmo | UX | P1 | Done | 2.9.2 (sw step2-44) | c931b03 |
 | 57 | Quieter top bar: one status pill; Help, GitHub, Chat into the ··· menu | UX | P1 | Done | 2.9.2 (sw step2-45) | 4f0337a |
-| 58 | One accent job: orange for Present, active tab, keyboard focus | UX | P1 | Todo |  |  |
+| 58 | One accent job: orange for Present, active tab, keyboard focus | UX | P1 | Done | 2.9.2 (sw step2-46) | 91f4a46 |
 | 59 | Shadow and corner scale applied everywhere; app.css/skin.css duplicates merged | UX | P1 | Todo |  |  |
 | 60 | Hover, press and focus states on every control | UX | P1 | Todo |  |  |
 | 61 | Real placeholders, thin warm scrollbars, one floating-island style | UX | P2 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#58:** Orange only on Present, the active tab, the keyboard focus ring and the caret (and the logo mark, the brand). Active tools, menu choices and swatches use the quiet tint and ring; selected cards an ink ring with a gap; dialog primary buttons are ink; link titles ink. Live red and danger red kept. Decision 005. controls.js and zoom.js now expect the new look. zoom.js failed once at 300 % (bar gap) and passed 4 times after, with and without the change: a timing flake.
 
 - **#57:** “Browser only” and the Unsorted count are one pill [● save place | inbox count], each part its own button. Nothing is cut at 1000 px (the logo's word hides at 1100 px and below; the mark stays). Below 800 px only the dot and the count show; the words are in the tooltips. How to use, GitHub and Support are only in the ··· menu, on every screen. There was no “?” shortcut to keep (the How to use button only claimed one); #84 adds it. Collaborate has no orange outline unless live. Go back: tag `before-calm-chrome`.
 
