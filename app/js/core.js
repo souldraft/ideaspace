@@ -40,6 +40,13 @@ function h(tag, props = {}, ...kids) {
   return el;
 }
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : null;
+/** The one way Ideaspace opens a stored address in a new tab (#10): only http(s), never a javascript: or data: address,
+    and the page it opens can't reach back into Ideaspace. Returns the window, or null when the address can't be opened. */
+function openExternal(url) {
+  const u = safeUrl(typeof url === 'string' ? url.trim() : '');
+  if (!u) { toast('That address can’t be opened: only web addresses (http:// or https://) open.'); return null; }
+  return window.open(u, '_blank', 'noopener,noreferrer');
+}
 /** A typed or pasted web address, checked: { url } (https:// added when missing) or { error } in plain words. */
 function normUrl(s) {
   s = String(s || '').trim();

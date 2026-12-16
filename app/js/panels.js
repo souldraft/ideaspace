@@ -191,7 +191,7 @@ async function openRepos() {
     } catch { list.replaceChildren(h('p', { class: 'warn' }, 'Couldn’t reach GitHub right now. Use the button below to see the projects there.')); return; }
   }
   const nice = n => n.replace(/[-_]+/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
-  list.replaceChildren(...repos.map(x => h('a', { class: 'repo', href: x.url, target: '_blank', rel: 'noopener' },
+  list.replaceChildren(...repos.filter(x => safeUrl(x.url)).map(x => h('a', { class: 'repo', href: safeUrl(x.url), target: '_blank', rel: 'noopener noreferrer' }, // addresses from GitHub are checked too
     h('b', {}, nice(x.name)), x.desc ? h('p', {}, x.desc) : null,
     h('div', { class: 'meta' }, x.lang ? h('span', {}, x.lang) : null, h('span', {}, '★ ' + x.stars), h('span', {}, 'updated ' + new Date(x.updated).toLocaleDateString())))));
 }
@@ -290,7 +290,7 @@ function openSupport(startTab) {
       try { const png = await toPngBlob(shot); await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]); copied = true; } catch {}
     }
     if (!SUPPORT_EMAIL) {
-      window.open(`${LINKS.support}/new?title=${encodeURIComponent(subj.value)}&body=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      openExternal(`${LINKS.support}/new?title=${encodeURIComponent(subj.value)}&body=${encodeURIComponent(text)}`);
       document.querySelector('.modal-bg').remove();
       return toast('Thanks! Press “Create” on the GitHub page that opened.');
     }

@@ -516,7 +516,7 @@ function cardEl(c) {
     else if (PV_BUSY.has(c.id)) el.append(h('div', { class: 'lk-wait' }, 'Getting a preview…'));
     el.append(h('div', { class: 'lk' },
       h('div', { class: 'lk-top', title: c.url || '' }, url ? h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.style.visibility = 'hidden'; } }) : null, h('span', {}, host || c.url || '')), // the domain; the full address on hover
-      h('a', { class: 'lk-title', href: url || '#', target: '_blank', rel: 'noopener noreferrer', title: 'Click to view inside Ideaspace · Ctrl+click opens a browser tab', onclick(e) { if (!url || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openViewer(url, c.title); } }, c.title || c.url || 'Link'),
+      h('a', { class: 'lk-title', href: url || null, 'aria-disabled': url ? null : 'true', target: '_blank', rel: 'noopener noreferrer', title: 'Click to view inside Ideaspace · Ctrl+click opens a browser tab', onclick(e) { if (!url) { e.preventDefault(); return; } if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openViewer(url, c.title); } }, c.title || c.url || 'Link'),
       c.desc ? h('div', { class: 'lk-desc' }, c.desc) : null,
       ta('text', 'Add a note…')));
   } else if (c.type === 'todo') {
@@ -644,7 +644,7 @@ function toolbar(c) {
   if (c.type === 'link') {
     if (safeUrl(c.url)) tb.append(
       h('button', { title: 'View the page inside Ideaspace', onclick: () => openViewer(c.url, c.title) }, '👁 View'),
-      h('button', { title: 'Open in your browser', onclick: () => window.open(c.url, '_blank', 'noopener') }, 'Open ↗'),
+      h('button', { title: 'Open in your browser', onclick: () => openExternal(c.url) }, 'Open ↗'),
       h('button', { title: 'Get the picture and description again', disabled: PV_BUSY.has(c.id), onclick: () => { if (PV_BUSY.has(c.id)) return; delete c.img; delete c.desc; fillPreview(c, true); } }, PV_BUSY.has(c.id) ? 'Getting…' : '↻ Preview'));
     tb.append(h('button', { title: 'Change the title shown on this card', onclick: async () => { const t = await ask('Rename link', 'Title', c.title || readableTitle(c.url)); if (t != null) { c.title = t.trim().slice(0, 200) || readableTitle(c.url); save(); rerender(c.id); } } }, 'Rename'));
   }
@@ -929,7 +929,7 @@ function openViewer(url, title) {
       h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.style.visibility = 'hidden'; } }),
       h('div', { class: 'vt' }, h('b', {}, title || hostOf(url)), h('span', {}, url)),
       h('button', { class: 'btn', title: 'Wider / narrower', onclick: () => panel.classList.toggle('wide') }, '⤢'),
-      h('button', { class: 'btn', onclick: () => window.open(url, '_blank', 'noopener') }, 'Open in browser ↗'),
+      h('button', { class: 'btn', onclick: () => openExternal(url) }, 'Open in browser ↗'),
       h('button', { class: 'btn', title: 'Close (Esc)', onclick: closeViewer }, '✕')),
     h('div', { class: 'vnote' }, 'Some websites (Google, YouTube, banks, social media…) don’t allow being shown inside other apps. If the page stays blank, use “Open in browser ↗”.'),
     frame);

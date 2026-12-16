@@ -122,7 +122,7 @@ function toMarkdown(blocks) {
   const L = [], md = t => String(t).replace(/([\\`*_<>[\]])/g, '\\$1');
   blocks.forEach(b => {
     if (b.h) return L.push('', '#'.repeat(b.h) + ' ' + md(b.text), '');
-    let head = b.card === 'link' ? `[${md(b.head)}](${b.url})` : b.card === 'image' ? (/^https?:/.test(b.img) ? `![${md(b.head)}](${b.img})` : `*(picture${b.head ? ': ' + md(b.head) : ''})*`) : md(b.head);
+    let head = b.card === 'link' ? (safeUrl(b.url) ? `[${md(b.head)}](${safeUrl(b.url)})` : md(b.head)) : b.card === 'image' ? (/^https?:/.test(b.img) ? `![${md(b.head)}](${b.img})` : `*(picture${b.head ? ': ' + md(b.head) : ''})*`) : md(b.head);
     if (b.card === 'board') head = `${md(b.head)} — ${b.n ? plural(b.n, 'card') : 'empty'}`;
     if (b.kicker && b.lvl) head = `**${md(b.kicker)}** — ` + head;
     if (b.via) head = `*${md(b.via)}:* ` + head;
