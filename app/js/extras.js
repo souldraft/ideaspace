@@ -63,9 +63,9 @@ function applyCanvasBg() {
   m.style.setProperty('--cbg', bg.colour);
 }
 /** Canvas picker: COLOUR (five per tone + custom), TEXTURE (six patterns, dark or light), per board, with a workspace default. */
-function openBgPicker(anchor, { customOpen = false } = {}) {
+function openBgPicker(anchor, { customOpen = false, tone = null, again = false } = {}) {
   const bg = canvasBgOf(cur);
-  const reopen = opts => { pop.remove(); openBgPicker(anchor, opts); };
+  const reopen = opts => { POP_REMOVE.call(pop); openBgPicker(anchor, { tone: showTone, ...opts, again: true }); }; // redraw in place, no motion
   const setBg = ch => { S.boardBg = S.boardBg || {}; const o = { pat: bg.pat, tone: bg.tone, colour: bg.colour, ...ch }; S.boardBg[cur] = o; save(); applyCanvasBg(); };
   const preset = BG_COLOURS[bg.tone].find(([, c]) => c === bg.colour), isCustom = !preset;
   const swatch = ([name, c]) => h('button', { class: 'bgcol' + (c === bg.colour ? ' on' : ''), type: 'button', style: `--sw:${c}`, title: name, 'aria-label': 'Colour: ' + name, 'aria-pressed': String(c === bg.colour), onclick: () => { setBg({ colour: c }); reopen(); } });
@@ -89,21 +89,22 @@ function openBgPicker(anchor, { customOpen = false } = {}) {
   const tile = (pat, name, tone) => h('button', { class: 'bgsw' + (bg.pat === pat && bg.tone === tone ? ' on' : ''), dataset: { pat, tone }, style: `--cbg:${tileColour(tone)}`, type: 'button', title: `${name} — ${tone}`, 'aria-label': `${name}, ${tone}`, 'aria-pressed': String(bg.pat === pat && bg.tone === tone),
     onclick: () => { setBg({ pat, tone, colour: tileColour(tone) }); reopen(); } }, h('span', {}, name));
   const row = tone => h('div', { class: 'bgrow' }, ...BG_PATS.map(([k, n]) => tile(k, n, tone)));
+  const showTone = tone || bg.tone; // #63: one row of textures; the switch picks which tone's row is shown (it applies nothing by itself)
+  const toneBtn = t => h('button', { class: 'pbtn' + (showTone === t ? ' on' : ''), type: 'button', 'aria-pressed': String(showTone === t), onclick: () => reopen({ tone: t }) }, t === 'dark' ? 'Dark' : 'Light');
   const d = S.bgDefault || {}, isDefault = d.pat === bg.pat && d.tone === bg.tone && hexColour(d.colour) === bg.colour;
   const pop = popover(anchor, h('div', { class: 'bgpick', role: 'dialog', 'aria-label': 'Canvas background' },
     h('div', { class: 'bghead' }, h('b', {}, 'Canvas'), h('span', {}, bg.own ? 'Saved on this board' : 'Workspace default')),
     h('div', { class: 'bglab' }, 'Colour'),
     h('div', { class: 'bgcols', role: 'group', 'aria-label': 'Colour' }, ...BG_COLOURS[bg.tone].map(swatch), customBtn),
     custom,
-    h('div', { class: 'bglab' }, 'Texture'),
-    h('div', { class: 'bgsub' }, 'Dark'), row('dark'), h('div', { class: 'bgsub' }, 'Light'), row('light'),
+    h('div', { class: 'bglab bgtexhead' }, h('span', {}, 'Texture'), h('span', { class: 'bgtone', role: 'group', 'aria-label': 'Texture tone' }, toneBtn('dark'), toneBtn('light'))),
+    row(showTone),
     h('div', { class: 'bgfoot' },
       h('button', { class: 'pbtn', type: 'button', title: 'New boards, and boards without their own choice, use this', onclick: () => { S.bgDefault = { pat: bg.pat, tone: bg.tone, colour: bg.colour }; save(); applyCanvasBg(); toast('Default canvas for all boards saved'); reopen(); } }, isDefault ? '✓ Used for all boards' : 'Use for all boards'),
       h('button', { class: 'pbtn', type: 'button', disabled: !bg.own, title: 'Go back to the workspace default', onclick: () => { const o = Object.assign({}, S.boardBg[cur]); delete o.pat; delete o.tone; delete o.colour; delete o.color; S.boardBg[cur] = o; save(); applyCanvasBg(); reopen(); } }, 'Reset board')),
     h('div', { class: 'bgtheme' }, h('span', {}, 'App theme'),
       h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? ' on' : ''), type: 'button', onclick: () => { toggleTheme(true); reopen(); } }, 'Dark'),
-      h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? '' : ' on'), type: 'button', onclick: () => { toggleTheme(false); reopen(); } }, 'Light'))));
-  if (anchor && anchor.closest && anchor.closest('#tools')) { const r = anchor.getBoundingClientRect(); pop.style.left = (r.right + 12) + 'px'; pop.style.top = Math.max(8, Math.min(innerHeight - pop.offsetHeight - 8, r.top)) + 'px'; }
+      h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? '' : ' on'), type: 'button', onclick: () => { toggleTheme(false); reopen(); } }, 'Light'))), { instant: again });
   const first = customOpen ? pop.querySelector('.bghex') : pop.querySelector('.bgcol.on') || pop.querySelector('.bgcol'); first && first.focus();
   pop.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); pop.remove(); anchor && anchor.focus && anchor.focus(); return; }
@@ -135,12 +136,44 @@ function placePop(pop, r, side = 'below', { alignRight = false } = {}) {
   pop.style.left = Math.round(x) + 'px'; pop.style.top = Math.round(y) + 'px';
   const m = pop.firstElementChild; if (m && m.classList.contains('menu')) m.style.maxHeight = pop.style.maxHeight; // a menu scrolls inside its own box
 }
-function popover(anchor, content) {
-  document.querySelectorAll('.pop').forEach(p => p.remove());
+/* #63: a panel opened from a rail button sits next to that button with a small pointer to it: 8px right of a rail on
+   the left, or 8px above a rail along the bottom (narrow windows), always inside the window (it flips up rather than
+   run off the bottom; the content scrolls inside when there is not room). No scrim: these panels preview live. It
+   scales from .96 and fades in from the pointer, and fades out on Esc, a click outside or its button again. */
+function placeRailPop(pop, anchor) {
+  const M = 8, rail = anchor.closest('#tools, .trail').getBoundingClientRect(), r = anchor.getBoundingClientRect();
+  const body = pop.firstElementChild; pop.style.maxHeight = ''; if (body) { body.style.maxHeight = ''; body.style.overflowY = ''; }
+  const vertical = rail.height > rail.width; let w = pop.offsetWidth, ht = pop.offsetHeight, x, y;
+  const room = vertical ? innerHeight - 2 * M : rail.top - 8 - M;
+  if (ht > room && body) { const extra = ht - body.offsetHeight; body.style.maxHeight = Math.max(120, room - extra) + 'px'; body.style.overflowY = 'auto'; ht = pop.offsetHeight; }
+  if (vertical) {
+    const cy = r.top + r.height / 2; x = rail.right + 8;
+    y = cy - 22; if (y + ht > innerHeight - M) y = cy + 22 - ht; y = Math.max(M, Math.min(innerHeight - ht - M, y));
+    pop.dataset.ptr = 'left'; pop.style.setProperty('--ptr', Math.round(Math.max(14, Math.min(ht - 14, cy - y))) + 'px');
+    pop.style.transformOrigin = `0 ${Math.round(cy - y)}px`;
+  } else {
+    const cx = r.left + r.width / 2; y = rail.top - 8 - ht; y = Math.max(M, y);
+    x = Math.max(M, Math.min(innerWidth - w - M, cx - w / 2));
+    pop.dataset.ptr = 'down'; pop.style.setProperty('--ptr', Math.round(Math.max(14, Math.min(w - 14, cx - x))) + 'px');
+    pop.style.transformOrigin = `${Math.round(cx - x)}px 100%`;
+  }
+  pop.style.left = Math.round(x) + 'px'; pop.style.top = Math.round(y) + 'px';
+}
+const POP_REMOVE = Element.prototype.remove;
+function popover(anchor, content, { instant = false } = {}) {
+  document.querySelectorAll('.pop').forEach(p => POP_REMOVE.call(p)); // a new popover replaces the old one at once
   const pop = h('div', { class: 'pop float' }, content); document.body.append(pop);
   const r = anchor ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2 };
-  pop._anchor = anchor || null; pop._side = anchor && anchor.closest && anchor.closest('#tools, .trail') ? 'right' : 'below';
-  placePop(pop, r, pop._side, { alignRight: (r.right - r.left) < 320 && r.left > innerWidth / 2 }); // grows towards the middle of the screen; a wide anchor (a line of text) lines up with its left edge
+  const onRail = !!(anchor && anchor.closest && anchor.closest('#tools, .trail'));
+  pop._anchor = anchor || null; pop._side = onRail ? 'right' : 'below';
+  if (onRail) {
+    pop.classList.add('railpop'); placeRailPop(pop, anchor);
+    if (!instant && typeof enter === 'function') { const eo = getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim() || 'ease-out'; enter(pop, { from: 'scale', dur: 3, ease: eo }); }
+    pop.remove = () => { // fade out, then leave the page; a second close while fading does nothing
+      if (pop.classList.contains('closing') || !pop.isConnected) return; pop.classList.add('closing');
+      (typeof exit === 'function' ? exit(pop, { from: 'scale', dur: 2 }) : Promise.resolve()).then(() => POP_REMOVE.call(pop));
+    };
+  } else placePop(pop, r, pop._side, { alignRight: (r.right - r.left) < 320 && r.left > innerWidth / 2 }); // grows towards the middle of the screen; a wide anchor (a line of text) lines up with its left edge
   setTimeout(() => { const off = e => { if (!pop.contains(e.target) && !(anchor && anchor.contains(e.target))) { pop.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); });
   return pop;
 }

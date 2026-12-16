@@ -64,4 +64,4 @@ document.addEventListener('focusout', e => { const card = e.target.closest && e.
   $('#wrap').addEventListener('scroll', later, { passive: true }); addEventListener('resize', later); window.addEventListener('pointerup', later);
   window.addEventListener('pointermove', e => { if (e.buttons) later(); }, { passive: true }); })();
 // rail: Canvas background (top)
-$('#bgTool').addEventListener('click', e => { const open = document.querySelector('.pop .bgpick'); if (open) return open.closest('.pop').remove(); openBgPicker(e.currentTarget); });
+$('#bgTool').addEventListener('click', e => { const open = document.querySelector('.pop:not(.closing) .bgpick'); if (open) return open.closest('.pop').remove(); openBgPicker(e.currentTarget); });

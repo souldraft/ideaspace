@@ -13,7 +13,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   const shot = async n => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, n) }); } };
   await p.evaluate(async () => { const bd = makeCard('board', cur, { title: 'Controls' }); save(); openBoard(bd.id); await new Promise(r => setTimeout(r, 300));
     window.__bd = bd.id; window.__a = makeCard('note', cur, { x: 200, y: 160, w: 240, title: 'Alpha', text: 'first' }).id;
-    window.__b = makeCard('note', cur, { x: 560, y: 160, w: 240, title: 'Beta', text: 'second' }).id; addConn(__a, __b); save(); render(); });
+    window.__b = makeCard('note', cur, { x: 560, y: 160, w: 240, title: 'Beta', text: 'second' }).id; addConn(__a, __b); save(); render();
+    window.__tone = t => { if (!document.querySelector(`.bgsw[data-tone=${t}]`)) [...document.querySelectorAll('.bgtone .pbtn')].find(b => b.textContent.toLowerCase() === t).click(); }; }); // #63: one row at a time; the switch shows the other
 
   await check('Rail order: Canvas | Select Note Link To-do Draw Templates | Trash', () => p.evaluate(() => {
     const order = [...document.querySelectorAll('#tools > *')].map(e => e.classList.contains('rdiv') ? '|' : e.getAttribute('aria-label')).join(',');
@@ -70,7 +71,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await shot('controls-style.png');
   await check('Canvas picker: 6 patterns × dark / light; choice is saved on this board', async () => {
     await p.evaluate(() => select(null)); await p.click('#bgTool'); await sleep(150);
-    const n = await p.evaluate(() => [document.querySelectorAll('.bgsw[data-tone=dark]').length, document.querySelectorAll('.bgsw[data-tone=light]').length].join());
+    const n = await p.evaluate(() => { __tone('dark'); const d = document.querySelectorAll('.bgsw[data-tone=dark]').length; __tone('light'); return [d, document.querySelectorAll('.bgsw[data-tone=light]').length].join(); });
     await shot('controls-bgpicker.png');
     await p.evaluate(() => document.querySelector('.bgsw[data-pat=paper][data-tone=light]').click()); await sleep(150);
     const r = await p.evaluate(() => ({ s: JSON.stringify(S.boardBg[cur]), pat: canvas().dataset.pat, tone: $('#main').dataset.tone, bg: getComputedStyle($('#main')).backgroundColor }));
@@ -82,7 +83,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
       const got = canvas().dataset.pat + '/' + $('#main').dataset.tone; openBoard(__bd); await new Promise(r => setTimeout(r, 300)); return got + ' ' + JSON.stringify(S.bgDefault); });
     if (!/^paper\/light/.test(r)) throw new Error(r); return true; });
   await check('Every pattern renders (no blank tile) in both tones', () => p.evaluate(() => { openBgPicker($('#bgTool'));
-    const bad = [...document.querySelectorAll('.bgsw')].filter(t => t.dataset.pat !== 'plain' && getComputedStyle(t).backgroundImage === 'none').map(t => t.dataset.pat + t.dataset.tone);
+    const blank = () => [...document.querySelectorAll('.bgsw')].filter(t => t.dataset.pat !== 'plain' && getComputedStyle(t).backgroundImage === 'none').map(t => t.dataset.pat + t.dataset.tone);
+    __tone('dark'); const bad = blank(); __tone('light'); bad.push(...blank());
     document.querySelectorAll('.pop').forEach(x => x.remove()); return bad.length === 0 || bad.join(); }).then(r => { if (r !== true) throw new Error(r); return true; }));
   const opened = () => p.evaluate(() => { document.querySelectorAll('.pop').forEach(x => x.remove()); openBgPicker($('#bgTool')); });
   await check('Colour row: five swatches for the board\'s tone + Custom; a light board shows the light set', async () => { await opened();
@@ -91,7 +93,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await check('Picking Sage colours the board; texture tint is derived from it (darker tint on light)', async () => {
     await p.evaluate(() => [...document.querySelectorAll('.bgcol')].find(b => b.title === 'Sage').click()); await sleep(120);
     await shot('controls-colour-light.png');
-    const r = await p.evaluate(() => { const m = getComputedStyle($('#main')); const tile = document.querySelector('.bgsw[data-tone=light]');
+    const r = await p.evaluate(() => { __tone('light'); const m = getComputedStyle($('#main')); const tile = document.querySelector('.bgsw[data-tone=light]');
       return { saved: S.boardBg[cur].colour, bg: m.backgroundColor, pc: m.getPropertyValue('--pc').trim(), tile: tile.style.getPropertyValue('--cbg'), ring: getComputedStyle(document.querySelector('.bgcol.on')).boxShadow }; });
     if (!(r.saved === '#E3E8DC' && r.bg === 'rgb(227, 232, 220)' && /color-mix|oklab|rgb/.test(r.pc) && r.tile === '#E3E8DC' && /0px 0px 0px 4px/.test(r.ring) && !/241, 90, 36/.test(r.ring))) throw new Error(JSON.stringify(r)); return true; });
   await check('Texture dots are a darker tint of a light colour and a lighter tint of a dark one', () => p.evaluate(() => {
@@ -100,7 +102,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const l1 = lum(probe('light', '#E3E8DC')), l0 = lum('rgb(227, 232, 220)'), d1 = lum(probe('dark', '#0F1A16')), d0 = lum('rgb(15, 26, 22)');
     return (l1 < l0 && d1 > d0) || JSON.stringify([probe('light', '#E3E8DC'), probe('dark', '#0F1A16')]); }).then(r => { if (r !== true) throw new Error(r); return true; }));
   await check('A dark texture tile switches to the matching dark colour (Sage → Forest) and the dark set', async () => {
-    await p.evaluate(() => document.querySelector('.bgsw[data-pat=grid][data-tone=dark]').click()); await sleep(120);
+    await p.evaluate(() => { __tone('dark'); document.querySelector('.bgsw[data-pat=grid][data-tone=dark]').click(); }); await sleep(120);
     await shot('controls-colour-dark.png');
     const r = await p.evaluate(() => ({ b: JSON.stringify(S.boardBg[cur]), set: [...document.querySelectorAll('.bgcols .bgcol')].map(b => b.title).join() }));
     if (!(/"pat":"grid"/.test(r.b) && /"tone":"dark"/.test(r.b) && /#0F1A16/.test(r.b) && r.set === 'Ink,Walnut,Midnight,Forest,Plum,Custom colour')) throw new Error(JSON.stringify(r)); return true; });

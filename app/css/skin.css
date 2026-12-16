@@ -1265,3 +1265,19 @@ html:root body .card .tile.bpv.empty{background:transparent;box-shadow:none;bord
 .bpv .mini{text-align:left}
 /* board cards are paper in both themes, so the outline is ink, not the theme's --line2 */
 html:root body .card .tile.bpv.empty{border-color:rgba(20,17,15,.28)}
+
+/* an. #63 rail panels open beside their button: a pointer to the button, compact Canvas panel, no scrim. Only real
+   dialogs (.modal-bg) get a faint scrim of ink at 6%. */
+html:root body .pop.railpop{overflow:visible}
+html:root body .pop.railpop::after{content:"";position:absolute;width:10px;height:10px;background:inherit;border:1px solid var(--line);border-right:0;border-bottom:0;pointer-events:none}
+html:root body .pop.railpop[data-ptr=left]::after{left:-6px;top:var(--ptr);margin-top:-5px;transform:rotate(-45deg)}
+html:root body .pop.railpop[data-ptr=down]::after{bottom:-6px;left:var(--ptr);margin-left:-5px;transform:rotate(-135deg)}
+html:root body .bgpick{width:min(274px,calc(100vw - 58px));box-sizing:border-box} /* the panel, with its 13px padding and border each side, is at most 300px */
+html:root body .bgrow{grid-template-columns:repeat(6,40px);gap:6px;justify-content:space-between}
+html:root body .bgsw{width:40px;height:40px;aspect-ratio:auto}
+html:root body .bgsw span{font-size:8px;bottom:2px}
+html:root body .bgcols{flex-wrap:wrap;gap:6px}
+html:root body .bgtexhead{display:flex;align-items:center;justify-content:space-between}
+html:root body .bgtone{display:inline-flex;gap:2px;text-transform:none;letter-spacing:0}
+html:root body .bgtone .pbtn{height:24px;min-width:0;padding:0 8px;font:500 var(--fs-s)/1 var(--font-ui);color:var(--ink)}
+html:root body .modal-bg{background:rgba(20,17,15,.06);backdrop-filter:none}
