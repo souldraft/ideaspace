@@ -63,7 +63,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 56 | Motion helper, reduced-motion rework, Motion setting, ?slowmo | UX | P1 | Done | 2.9.2 (sw step2-44) | c931b03 |
 | 57 | Quieter top bar: one status pill; Help, GitHub, Chat into the ··· menu | UX | P1 | Done | 2.9.2 (sw step2-45) | 4f0337a |
 | 58 | One accent job: orange for Present, active tab, keyboard focus | UX | P1 | Done | 2.9.2 (sw step2-46) | 91f4a46 |
-| 59 | Shadow and corner scale applied everywhere; app.css/skin.css duplicates merged | UX | P1 | Todo |  |  |
+| 59 | Shadow and corner scale applied everywhere; app.css/skin.css duplicates merged | UX | P1 | Done | 2.9.2 (sw step2-47) | 9386b79 |
 | 60 | Hover, press and focus states on every control | UX | P1 | Todo |  |  |
 | 61 | Real placeholders, thin warm scrollbars, one floating-island style | UX | P2 | Todo |  |  |
 | 62 | Board cards preview their contents; empty board shows a dashed outline | UX | P1 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#59:** Resting surfaces (cards, rail, zoom pill, spaces bar, minimap, deck thumbnails, map nodes) use --elev-1; menus, popovers, toasts and panels --elev-2; dialogs, the command palette, the side viewer and a card being dragged --elev-3. Menus and popovers have --r-m corners, dialogs --r-l. Cards fade in --elev-2 on hover (mouse only) and when selected through a ::before layer; ::after was already the card's type label (“Note”), so the plan's ::after became ::before. app.css has no raw drop shadows left; the current search hit lost its orange glow (#58 follow-through).
 
 - **#58:** Orange only on Present, the active tab, the keyboard focus ring and the caret (and the logo mark, the brand). Active tools, menu choices and swatches use the quiet tint and ring; selected cards an ink ring with a gap; dialog primary buttons are ink; link titles ink. Live red and danger red kept. Decision 005. controls.js and zoom.js now expect the new look. zoom.js failed once at 300 % (bar gap) and passed 4 times after, with and without the change: a timing flake.
 

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Look: **one shadow scale** — cards, menus and dialogs each sit at one of three depths, and cards lift softly when you point at them.
 - Look: **orange has one job** — only Present, the active tab and the keyboard focus ring are orange; selected things use a quiet tint and ring.
 - Look: **a quieter top bar** — “Browser only” and the Unsorted count are one small pill; How to use, GitHub and Support are in the ··· menu; Collaborate is no longer outlined in orange.
 - New: **⚙ Settings → Motion** — Match my device (default), Reduced or Full. Reduced now keeps short fades (so you can still see what changed) but nothing slides, zooms or loops.
