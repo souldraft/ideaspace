@@ -1,0 +1,179 @@
+/* Ideaspace website (#118): a scroll story built on the app's own tokens (brand/tokens.css, copied from
+   app/css/skin.css by tools/site-tokens.js). Dark walnut page, cream cards, serif headings.
+   Motion: pinned scenes read one number, --p (0 to 1), set by a scroll timeline where the browser has one
+   (Chrome, Edge) or by brand/site.js (one IntersectionObserver + one rAF loop while a scene is on screen).
+   Only transform and opacity move. Phones, touch screens, reduced motion and the "Less motion" switch get
+   static blocks (html.still or the media queries below). */
+@property --p{syntax:'<number>';inherits:true;initial-value:0}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font:400 17px/1.6 var(--font-ui);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+a{color:var(--c-ember);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:none;box-shadow:var(--focus-ring);border-radius:var(--r-s)}
+img,video{display:block;max-width:100%;height:auto}
+h1,h2,h3{font-family:var(--font-title);font-weight:400;line-height:1.08;letter-spacing:0;margin:0}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+.skip{position:absolute;left:12px;top:-60px;z-index:50;background:var(--c-paper);color:var(--tint-ink);padding:10px 16px;border-radius:var(--r-m);font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
+.lic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- nav ---------- */
+nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font:400 24px/1 var(--font-title);color:var(--ink);text-decoration:none}
+.brand img{width:30px;height:30px;border-radius:8px}
+nav .sp{flex:1}
+nav a.l{color:var(--muted);text-decoration:none;font-weight:500;font-size:15px}
+nav a.l:hover{color:var(--ink)}
+nav .btn{white-space:nowrap}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:var(--r-m);font:600 16px/1 var(--font-ui);text-decoration:none;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer;transition:background var(--dur-2) var(--ease-out),border-color var(--dur-2) var(--ease-out)}
+.btn:hover{background:var(--hover);border-color:var(--muted)}
+.btn.pri{background:var(--c-ember);border-color:var(--c-ember);color:var(--on-accent)}
+.btn.pri:hover{background:#F47143}
+.btn.sm{min-height:40px;padding:0 16px;font-size:15px}
+.card .btn{border-color:rgba(20,17,15,.22);color:var(--tint-ink)}
+.card .btn:hover{background:rgba(20,17,15,.06)}
+
+/* ---------- hero ---------- */
+.hero-text{text-align:center;padding:72px 0 28px}
+.hero-text h1{font-size:clamp(48px,8vw,96px)}
+.hero-text h1 span{color:var(--c-ember)}
+.hero-text p.sub{font-size:clamp(18px,2.2vw,21px);color:var(--muted);max-width:620px;margin:18px auto 28px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.small{font-size:14px;color:var(--muted);margin-top:14px}
+
+/* ---------- media frames ---------- */
+.frame{position:relative;border-radius:var(--r-l);overflow:hidden;background:var(--raised);box-shadow:var(--elev-3),0 0 0 1px var(--line);aspect-ratio:16/9}
+.frame>picture,.frame>video,.frame>picture img,.frame>.layer{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.frame .layer img{width:100%;height:100%;object-fit:cover}
+.frame.tall{aspect-ratio:460/640;max-width:420px;margin:0 auto;background:var(--c-paper)}
+.playbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;align-items:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:var(--r-pill);background:var(--c-paper);color:var(--tint-ink);font:600 15px/1 var(--font-ui);box-shadow:var(--elev-2);cursor:pointer}
+
+/* ---------- story sections ---------- */
+section{padding:96px 0}
+.eyebrow{font:600 13px/1 var(--font-ui);color:var(--brass);margin:0 0 14px}
+.scene-text h2,.block h2{font-size:clamp(36px,5vw,60px)}
+.scene-text p{color:var(--muted);font-size:19px;max-width:440px;margin:16px 0 0}
+.steps{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:14px}
+.steps li{display:flex;gap:14px;align-items:center;font-size:19px;color:var(--ink)}
+.steps li .n{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid var(--line2);font-size:14px;color:var(--brass);flex:none}
+
+/* a scene: text and picture side by side; pinned on large screens with motion on */
+.scene{position:relative}
+.scene .stage{display:grid;grid-template-columns:minmax(260px,.8fr) 1.6fr;gap:56px;align-items:center}
+.scene.flip .stage{grid-template-columns:1.6fr minmax(260px,.8fr)}
+.scene.flip .scene-text{order:2}
+.hero-scene .stage{display:block;padding-bottom:40px}
+.hero-scene .frame{width:min(100%, calc((100vh - 112px) * 16 / 9));margin:0 auto}
+
+/* ---------- facts, get it ---------- */
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:40px}
+.fact{border:1px solid var(--line);border-radius:var(--r-l);padding:26px;background:var(--raised)}
+.fact .lic{width:28px;height:28px;color:var(--c-brass)}
+.fact h3{font-size:30px;margin:14px 0 6px}
+.fact p{margin:0;color:var(--muted);font-size:16px}
+.center{text-align:center}
+.lead{color:var(--muted);font-size:19px;max-width:620px;margin:16px auto 0}
+.getit{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-top:40px}
+.card{background:var(--c-paper);color:var(--tint-ink);border-radius:var(--r-l);padding:28px;box-shadow:var(--elev-1)}
+.card a{color:#9E3A12}
+.card h3{font-size:32px;display:flex;align-items:center;gap:10px}
+.card h3 .lic{width:24px;height:24px}
+.card p,.card li{color:#4A433B;font-size:16px}
+.card ul,.card ol{padding-left:20px}
+.card li{margin:6px 0}
+.card details{margin-top:12px;border-top:1px solid rgba(20,17,15,.12);padding-top:12px}
+.card summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.card .small{color:#5E564C}
+.wide{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
+.bmk{display:inline-flex;align-items:center;gap:8px;min-height:48px;background:var(--c-ember);color:var(--on-accent)!important;font-weight:700;padding:0 20px;border-radius:var(--r-m);text-decoration:none;cursor:grab;box-shadow:var(--elev-2)}
+kbd{background:rgba(20,17,15,.06);border:1px solid rgba(20,17,15,.18);border-radius:5px;padding:0 6px;font-size:14px}
+code,.code{font-family:ui-monospace,Consolas,monospace;font-size:14px}
+
+/* ---------- donate (same content and behaviour as before, new colours) ---------- */
+.donate{max-width:560px;margin:36px auto 0;background:var(--c-paper);color:var(--tint-ink);border-radius:var(--r-l);padding:26px;box-shadow:var(--elev-1)}
+.donate p{color:#4A433B!important}
+.lbl{font:600 13px ui-monospace,Consolas,monospace;letter-spacing:.6px;color:#4A433B;margin:16px 0 8px}
+.lbl span{font:14px var(--font-ui);letter-spacing:0;color:#5E564C}
+.amts{display:flex;background:rgba(20,17,15,.06);border-radius:8px;padding:3px}
+.amts button{flex:1;min-height:44px;border:none;background:none;border-radius:6px;font-weight:700;font-size:16px;cursor:pointer;color:var(--tint-ink)}
+.amts button:hover{background:rgba(20,17,15,.06)}
+.amts button.on{background:#c6ecd0;color:#14532d}
+.agree{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.55);border:1px solid rgba(20,17,15,.14);border-radius:9px;padding:12px;margin:14px 0;cursor:pointer;font-size:15px}
+.agree input{width:22px;height:22px;accent-color:#1f8a3b;flex:none;margin:1px 0 0}
+.payarea{text-align:center}
+.qrbox{width:240px;height:240px;margin:4px auto;background:#fff;border:1px solid rgba(20,17,15,.14);border-radius:10px;padding:10px;display:grid;place-items:center}
+.qrbox svg{width:100%;height:100%}
+.upirow{display:flex;align-items:center;justify-content:center;gap:12px;font-family:ui-monospace,Consolas,monospace;flex-wrap:wrap;margin-top:6px}
+
+/* ---------- questions, footer ---------- */
+.faq{max-width:780px;margin:30px auto 0}
+.faq details{background:var(--raised);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 18px;margin:10px 0}
+.faq summary{font-weight:600;cursor:pointer;min-height:28px}
+.faq p{color:var(--muted);margin:10px 0 2px}
+footer{padding:36px 0;color:var(--muted);font-size:15px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+footer a{color:var(--muted)}
+.less{display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}
+.less input{width:20px;height:20px;accent-color:var(--c-ember);margin:0}
+
+/* ---------- reveal (normal blocks): fade in and rise 16px, once ---------- */
+.js .reveal{opacity:0;transform:translateY(16px);transition:opacity 500ms var(--ease-out),transform 500ms var(--ease-out)}
+.js .reveal.in{opacity:1;transform:none}
+
+/* ---------- pinned scenes: large screens, fine pointer, motion on ---------- */
+@media (min-width:720px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  html:not(.still) .scene.pin{height:220vh;padding:0}
+  html:not(.still) .hero-scene.pin{height:200vh}
+  html:not(.still) .scene.pin>.stage{position:sticky;top:0;height:100vh;padding:80px 0 32px}
+  html:not(.still) .hero-scene.pin>.stage{top:64px;height:calc(100vh - 64px);padding:24px 0;display:flex;align-items:center}
+  html:not(.still) .hero-scene.pin>.stage>.wrap{width:100%}
+  @supports (animation-timeline:view()){
+    html:not(.still) .scene.pin{view-timeline:--scene block}
+    html:not(.still) .scene.pin>.stage{animation:scene-p linear both;animation-timeline:--scene;animation-range:contain 0% contain 100%}
+  }
+  /* 1. hero: the board tilts flat and grows */
+  html:not(.still) .hero-scene .frame{transform:perspective(1600px) rotateX(calc(14deg * (1 - min(1, var(--p) * 1.6)))) scale(calc(.92 + .08 * min(1, var(--p) * 1.6)));transform-origin:50% 0}
+  /* 2. collect: three steps light up in turn */
+  html:not(.still) .collect .steps li{opacity:clamp(.35, calc(1 - (var(--p) * 3 - var(--i) - .5) * (var(--p) * 3 - var(--i) - .5) * 1.4), 1)}
+  /* 3. edit: zoom into one card, the toolbar appears */
+  html:not(.still) .edit .zoom{transform:scale(calc(1 + .6 * var(--p)));transform-origin:var(--fx) var(--fy)}
+  html:not(.still) .edit .zoom .after{opacity:clamp(0, calc((var(--p) - .35) * 3), 1)}
+  /* 4. connect: the board cross-fades into the map */
+  html:not(.still) .connect .after{opacity:clamp(0, calc((var(--p) - .15) * 3), 1)}
+  html:not(.still) .connect .bg{transform:translateY(calc(var(--p) * -40px))}
+  /* 5. present: the slide clip, then zoom out to Present full screen */
+  html:not(.still) .present .after{opacity:clamp(0, calc((var(--p) - .55) * 3), 1);transform:scale(calc(1.15 - .15 * clamp(0, calc((var(--p) - .55) * 3), 1)))}
+}
+@keyframes scene-p{from{--p:0}to{--p:1}}
+.edit .zoom,.edit .zoom .layer{position:absolute;inset:0}
+.edit .zoom .after,.connect .after,.present .after{opacity:1}
+.layer.after{will-change:auto}
+
+/* ---------- phones and touch screens: normal blocks ---------- */
+@media (max-width:719px),(hover:none),(pointer:coarse){
+  .scene .stage,.scene.flip .stage{grid-template-columns:1fr;gap:28px}
+  .scene.flip .scene-text{order:0}
+  .edit .zoom .before,.connect .before,.present .before{display:none}
+}
+@media (max-width:719px){
+  section{padding:64px 0}
+  .hero-text{padding-top:48px}
+  nav a.l.hide{display:none}
+  .facts,.getit{grid-template-columns:1fr}
+  .wrap{padding:0 18px}
+}
+
+/* ---------- less motion: everything static, clips wait for a tap ---------- */
+html.still .reveal{opacity:1!important;transform:none!important;transition:none!important}
+html.still .scene .frame,html.still .scene .zoom,html.still .scene .layer,html.still .hero-text{transform:none!important;animation:none!important}
+html.still .edit .zoom .before,html.still .connect .before,html.still .present .before{display:none}
+html.still .playbtn{display:inline-flex}
+html.still *{scroll-behavior:auto!important}
+@media (prefers-reduced-motion:reduce){
+  html:not(.js) .reveal{opacity:1;transform:none}
+  html{scroll-behavior:auto}
+}
+.donate{text-align:left}
