@@ -24,9 +24,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   const a = await box(ids.A), ptA = { x: a.x + 40, y: a.y + 20 }; // a part of A that B does not cover
 
   const edgeOf = id => ev(id => { const el = document.querySelector(`.card[data-id="${id}"]`), r = el.getBoundingClientRect(); for (let y = r.bottom - 2; y > r.top; y -= 2) for (let x = r.left + 1; x < r.right; x += 2) if (document.elementFromPoint(x, y) === el) return { x, y }; return null; }, id); // a bare spot (near the bottom: the top grows a heading line once selected) on the card, not a field
-  await check('One click on a card’s edge selects it: no typing, no text bar', async () => {
+  await check('One click on a card’s edge selects it: no typing, no Done button', async () => {
     const eA = await edgeOf(ids.A); await p.mouse.click(eA.x, eA.y); await sleep(250);
-    const r = await ev(id => ({ sel: selected === id, textBar: [...document.querySelectorAll(`.card[data-id="${id}"] .ctb .tb-text`)].some(x => x.offsetParent) }), ids.A);
+    const r = await ev(id => ({ sel: selected === id, textBar: [...document.querySelectorAll(`.card[data-id="${id}"] .ctb .tbdone` /* #91: Aa and align always show; the typing bar is marked by Done */)].some(x => x.offsetParent) }), ids.A);
     return r.sel && !r.textBar && !(await typingIn(ids.A)); });
   await check('The card you press on comes to the top, and stays there', async () => ev(ids => S.cards[ids.A].z > S.cards[ids.B].z && +document.querySelector(`.card[data-id="${ids.A}"]`).style.zIndex > +document.querySelector(`.card[data-id="${ids.B}"]`).style.zIndex, ids));
   await check('Coming to the top is not an undo step', async () => {
