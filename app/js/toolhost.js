@@ -80,6 +80,11 @@ const fmtWhen = ts => { if (!ts) return ''; const d = new Date(ts), now = new Da
 async function renderTool() {
   const info = TOOL_INFO[tool], tv = $('#toolView'); if (!info) return;
   const st = toolStore(), keep = tv.scrollTop;
+  // #117: remember where we come from, so an open grows from its tile and a back shrinks to it
+  const prevWrap = tv.querySelector(':scope > .tvwrap'), prevDoc = prevWrap && prevWrap.dataset.doc || null;
+  const fromTile = toolDocOpen && prevWrap && !prevDoc && prevWrap.querySelector(`.tvcard[data-doc="${CSS.escape(toolDocOpen)}"]`);
+  const fromRect = fromTile && fromTile.getBoundingClientRect(), prevTool = tv.dataset.tool;
+  tv.dataset.tool = tool;
   tv.hidden = false; tv.innerHTML = '';
   const wrap = h('div', { class: 'tvwrap' }); tv.append(wrap);
   if (!st) {
@@ -89,7 +94,10 @@ async function renderTool() {
   }
   if (!toolDocOpen && lastToolDoc) await dropIfEmpty(); // back to the list: an empty document you just left goes
   const docs = await st.toolDocs(info.store);
-  if (toolDocOpen) { const d = docs.find(x => x.id === toolDocOpen); if (d) { lastToolDoc = { tool, store: info.store, id: d.id }; if (typeof noteOpened === 'function') noteOpened(tool, d.id); return renderToolDoc(wrap, info, d); } toolDocOpen = null; }
+  if (toolDocOpen) { const d = docs.find(x => x.id === toolDocOpen); if (d) { lastToolDoc = { tool, store: info.store, id: d.id }; if (typeof noteOpened === 'function') noteOpened(tool, d.id);
+    wrap.dataset.doc = d.id; const r = await renderToolDoc(wrap, info, d);
+    if (fromRect && typeof tileGrow === 'function') tileGrow(fromRect, tv.getBoundingClientRect(), wrap, 'open'); // #117
+    return r; } toolDocOpen = null; }
   docs.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   wrap.append(h('div', { class: 'tvhead' },
     h('div', {}, h('h1', { class: 'tvtitle' }, info.plural), h('p', { class: 'tvblurb' }, info.blurb)),
@@ -101,12 +109,16 @@ async function renderTool() {
         from ? h('button', { class: 'btn pri tvfromboard', type: 'button', onclick: from.run }, from.label) : null,
         h('button', { class: 'btn tvemptynew' + (from ? '' : ' pri'), type: 'button', onclick: () => newToolDoc() }, 'Start an empty ' + info.one))));
   } else {
-    wrap.append(h('div', { class: 'tvgrid', role: 'list' }, ...docs.map(d => h('div', { class: 'tvcard', role: 'listitem' },
-      h('button', { class: 'tvopen', type: 'button', onclick: () => screenChange('next', () => { toolDocOpen = d.id; return renderTool(); }) },
+    wrap.append(h('div', { class: 'tvgrid', role: 'list' }, ...docs.map(d => h('div', { class: 'tvcard', role: 'listitem', 'data-doc': d.id },
+      h('button', { class: 'tvopen', type: 'button', onclick: () => { toolDocOpen = d.id; return renderTool(); } }, // #117: grows from this tile
         h('b', {}, d.title || 'Untitled'), h('span', {}, info.count(d) + ' · edited ' + fmtWhen(d.updatedAt))),
       h('button', { class: 'tvmore', type: 'button', title: 'Rename or move to Trash', 'aria-label': `More for ${d.title || 'Untitled'}`, onclick: e => toolDocMenu(d, e.currentTarget) }, '⋯')))));
   }
   tv.scrollTop = keep;
+  if (prevDoc && prevTool === tool && typeof tileGrow === 'function') { // #117: back from a document shrinks it into its tile
+    const tile = wrap.querySelector(`.tvcard[data-doc="${CSS.escape(prevDoc)}"]`);
+    if (tile) tileGrow(tile.getBoundingClientRect(), tv.getBoundingClientRect(), wrap, 'close');
+  }
 }
 
 function renderToolDoc(wrap, info, d) {

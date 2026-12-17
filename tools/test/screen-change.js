@@ -27,11 +27,11 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     await p.click('#viewSwitch [data-tool-tab="map"]'); await sleep(60); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(700);
     const ok = await p.evaluate(() => !!toolDocOpen && document.activeElement.classList.contains('mpedit'));
     await p.keyboard.type('Trip'); await p.keyboard.press('Enter'); await sleep(400); await p.click('[data-tool-tab="board"]'); await sleep(600); return ok; });
-  await check('Opening a map from the Map hub fades the map in the same way', async () => {
+  await check('Opening a map from the Map hub grows it from its tile (#117: a moving box, the map fades in)', async () => {
     await p.click('[data-tool-tab="map"]'); await sleep(600);
-    const r = await p.evaluate(async () => { document.querySelector('.tvopen').click(); await new Promise(r => setTimeout(r, 120)); const a = document.querySelector('#toolView').firstElementChild.getAnimations()[0]; return { open: !!toolDocOpen, from: a && a.effect.getKeyframes()[0].transform }; });
+    const r = await p.evaluate(async () => { document.querySelector('.tvopen').click(); await new Promise(r => setTimeout(r, 120)); const a = document.querySelector('#toolView').firstElementChild.getAnimations()[0]; return { open: !!toolDocOpen, box: !!document.querySelector('.tgrow'), from: a && a.effect.getKeyframes()[0].opacity }; });
     await p.click('[data-tool-tab="board"]'); await sleep(600);
-    if (!(r.open && r.from === 'translateX(8px)')) throw new Error(JSON.stringify(r)); return true; });
+    if (!(r.open && r.box && String(r.from) === '0')) throw new Error(JSON.stringify(r)); return true; });
   await check('Reduced motion: the switch is immediate, nothing moves', async () => {
     const r = await p.evaluate(async () => { setMotionPref('reduce'); await setTool('slides'); const n = document.querySelector('#toolView').getAnimations({ subtree: true }).filter(a => a.effect && a.effect.getKeyframes().some(k => k.transform && k.transform !== 'none')).length, a = tool === 'slides'; await setTool('board'); setMotionPref('device'); return { n, a }; });
     if (!(r.n === 0 && r.a)) throw new Error(JSON.stringify(r)); return true; });
