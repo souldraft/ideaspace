@@ -141,8 +141,12 @@ function syncOverlays() {
     const others = [...cv.querySelectorAll(':scope > .card:not(.frame)')].filter(o => o !== el).map(o => o.getBoundingClientRect()).filter(o => !out(o));
     for (const sd of sides) { sd.inView = sd.top >= view.top + 4 && sd.bottom <= view.bottom - 4;
       sd.cover = others.reduce((a, o) => a + Math.max(0, Math.min(x2, o.right) - Math.max(x1, o.left)) * Math.max(0, Math.min(sd.bottom, o.bottom) - Math.max(sd.top, o.top)), 0); }
-    const pick = sides.find(sd => sd.inView && !sd.cover) || sides.filter(sd => sd.inView).sort((a, b) => a.cover - b.cover)[0] || sides[0];
+    // neither side fits (a big card at high zoom): the side with more room, slid inward so the bar stays on screen
+    const roomUp = r.top - view.top, roomDown = view.bottom - r.bottom;
+    const pick = sides.find(sd => sd.inView && !sd.cover) || sides.filter(sd => sd.inView).sort((a, b) => a.cover - b.cover)[0] || sides[roomUp >= roomDown ? 0 : 1];
     const below = pick.below;
+    let dy = 0; if (!pick.inView) dy = pick.below ? Math.min(0, view.bottom - 4 - pick.bottom) : Math.max(0, view.top + 4 - pick.top);
+    tb.style.setProperty('--ctby', (dy / zoom).toFixed(1) + 'px');
     el.classList.toggle('ctb-cover', pick.cover > 0);
     el.classList.toggle('ctb-below', below);
     tb.style.setProperty('--ctbx', (dx / zoom).toFixed(1) + 'px');
