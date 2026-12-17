@@ -83,7 +83,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 76 | Page block insert, "/" menu and drag reorder motion | UX | P2 | Done | 2.9.2 (sw step2-65) | 5ce24db |
 | 77 | Present glides between frames; transition picker with preview | UX | P2 | Done | 2.9.2 (sw step2-66) | 155d887 |
 | 78 | Save status dot: saving, saved, not saved | UX | P1 | Done | 2.9.2 (sw step2-68) | c3ddad3 |
-| 79 | Collaborate polish: smooth cursors, avatar stack, join toasts, PIN paste | UX | P2 | Todo |  |  |
+| 79 | Collaborate polish: smooth cursors, avatar stack, join toasts, PIN paste | UX | P2 | Done | 2.9.2 (sw step2-69) | d29b870 |
 | 80 | Button success states and undo toast after delete | UX | P2 | Todo |  |  |
 | 81 | Theme switch reveal | Idea | P2 | Todo |  |  |
 | 82 | Drop zone for files and links dragged in | Idea | P2 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#79:** collab.js. Pointers: a new position glides over the time since the last one (transition-duration = gap clamped to 80–320 ms; 80 ms on a direct connection, up to 320 ms through the relay) instead of a fixed 80 ms that stopped and started on the relay; the name tag gets .idle after 3 s without a new position (opacity 0 in --dur-3) and loses it on the next move; the check runs every 1 s (was 2 s). Guests: the 'people' message is compared with the last one, so guests also get 'Cara joined as a viewer' and 'Cara left' (not for someone reconnecting); their pointers are kept across the update. coFaces(): #coFaces before #collabBtn, up to 3 faces (first letter, 2 px ring in the person's colour, checked against CO_COLORS) and +N; redrawn only when the list changes; new faces pop in (scale .6 → 1, --dur-3 spring) unless motion is reduced; an aria-label lists the names. Let in: the dialog shows a green tick and 'You’re in. Opening the board…' for 0.7 s, then closes; coUi no longer redraws the dialog while it shows. The tick is at the let-in moment because the PIN is only known to be right when the host lets you in. PIN boxes (typing, Backspace, paste, shake) were already done in #22.
 
 - **#78:** core.js: SAVE_STATE {at, failed, slow, pulse} and saveDot(phase). saveNow() records when a save worked or failed. A save still running after 0.8 s adds .sv-saving to #fileChip and pulses its .fdot (opacity 1 → .35 → 1, 1 s × 2, so 2 s at most; cancelled when the save ends); with reduced motion the dot is a steady amber. The chip is redrawn only when what it shows changes (failed on/off, or the saved minute), not after every save: redrawing after every save, and a 250 ms pulse threshold, made the slow test machine sluggish enough to break quiet-bar's menu clicks (traced: the How to use window opened late). files.js renderFileChip(): classes sv-saved / sv-error / sv-saving; it keeps the same dot element and only changes the label text when it differs; the tooltip starts with 'Saved · hh:mm' or 'Not saved: …'. openFileMenu(): a 'Last backup: …' line (or 'No backup downloaded yet.') from the export log. skin.css: dot colours (saved #7E9C86, saving #e0a100, not saved #d43b2a as the #13 banner). Ties #33 (visible save status and last backup time).
 
