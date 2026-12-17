@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- **Pinned and Recent on Home:** pin your favourites; see the last boards, maps, outlines, pages and decks you opened, with previews.
 - **Side peek:** Alt+click a card (or right-click → Open in side peek) to read or edit it beside the board.
 - **Focus mode:** Ctrl+. hides every bar so only your work shows; Esc brings them back.
 - **Calmer start on slow computers:** a “Still opening your boards…” note instead of a false error page.

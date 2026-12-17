@@ -39,6 +39,7 @@
 - **Keyboard shortcuts:** press ? for every shortcut on every screen, searchable.
 - **Focus mode:** Ctrl+. (or ··· → Focus mode) hides every bar so only your work shows; Esc or Ctrl+. brings them back.
 - **Side peek:** Alt+click a card (Option+click on a Mac), or right-click → Open in side peek, to read or edit it in a panel beside the board; boards show their cards with an Open button.
+- **Pinned and Recent on Home:** the logo's Home lists what you pinned (☆) and the last 8 boards, maps, outlines, pages and decks you opened, with a preview and when you opened them.
 - **Calmer start on slow computers:** if opening takes a while, a small “Still opening your boards…” note shows instead of an error page.
 - **Save status at a glance:** the dot in the top bar is green-grey when saved (hover for the time), red if saving failed, and pulses softly only during a slow save; the save menu shows when you last downloaded a backup.
 - **Reduced motion respected:** ⚙ Settings → Motion, or your device setting. With reduced motion nothing slides or zooms; changes are short fades.
