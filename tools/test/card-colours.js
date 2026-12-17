@@ -19,13 +19,16 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     await saveNow(); render(); return { note: n.id, old: old.id, fresh: fresh.id };
   });
   await sleep(600);
-  const dots = () => ev(() => [...document.querySelectorAll('#canvas .card.sel .dot')].map(d => [d.getAttribute('aria-label'), d.getAttribute('aria-pressed')]));
+  // #91: the dots live in the bar's colour popover
+  const openCol = async () => { await ev(() => document.querySelector('#canvas .card.sel > .ctb .tbcol').click()); await sleep(250); };
+  const dots = async () => { await openCol(); const d = await ev(() => [...document.querySelectorAll('.ctbpop .dot')].map(d => [d.getAttribute('aria-label'), d.getAttribute('aria-pressed')])); await ev(() => { const m = document.querySelector('.ctbpop'); if (m) (m.closest('.pop') || m).remove(); }); await sleep(100); return d; }; // not Esc: Esc also clears the selection
+  const pick = async name => { await openCol(); await ev(n => [...document.querySelectorAll('.ctbpop .dot')].find(x => x.title === n).click(), name); };
 
   await check('A note’s colour dots are the 8 named tints (Paper is on), and picking Sage colours the note', async () => {
     await ev(id => select(id), ids.note); await sleep(300);
     const d = await dots();
     const names = d.map(x => x[0].replace('Colour: ', ''));
-    await ev(() => [...document.querySelectorAll('#canvas .card.sel .dot')].find(x => x.title === 'Sage').click()); await sleep(300);
+    await pick('Sage'); await sleep(300);
     const st = await ev(id => ({ color: S.cards[id].color, bg: getComputedStyle(document.querySelector(`#canvas .card[data-id="${id}"]`)).backgroundColor }), ids.note);
     if (!(names.join() === 'Paper,Honey,Apricot,Rose,Lilac,Mist,Sage,Olive' && d[0][1] === 'true' && st.color === 'green' && st.bg === 'rgb(213, 232, 223)')) throw new Error(JSON.stringify({ names, d0: d[0], st })); return true; });
 
@@ -35,7 +38,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     if (!(d.length === 9 && d[0][0] === 'Colour: Custom' && d[0][1] === 'true' && fresh)) throw new Error(JSON.stringify({ d, fresh })); return true; });
 
   await check('Picking a tint on that board card replaces Custom', async () => {
-    await ev(() => [...document.querySelectorAll('#canvas .card.sel .dot')].find(x => x.title === 'Honey').click()); await sleep(300);
+    await pick('Honey'); await sleep(300);
     await ev(id => select(id), ids.old); await sleep(300); const d = await dots(); const col = await ev(id => S.cards[id].color, ids.old);
     if (!(d.length === 8 && col === '#F6E7C8' && d[1][1] === 'true')) throw new Error(JSON.stringify({ d, col })); return true; });
 

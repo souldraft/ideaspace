@@ -46,17 +46,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const words = r.map(x => x[0]).join(',');
     if (words !== 'Back,Down,Up,Front,Duplicate,Copy link,Lock' || !r.every(x => x[1] && x[2])) throw new Error(JSON.stringify(r)); return true;
   });
-  await check('Typing in a note: the bar shrinks to size, align, style and Done; size changes without leaving the text', async () => {
+  await check('Typing in a note: the bar shrinks to Text style, Align and Done; aligning keeps the caret in the text', async () => {
     await ev(id => { select(id); document.querySelector(`.card[data-id="${id}"] textarea`).focus(); }, note); await sleep(300);
     await p.keyboard.type('Hi'); await sleep(150); await shot('polish-typing.png');
     const shown = await ev(() => [...document.querySelectorAll('.card.sel > .ctb > *')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.getAttribute('aria-label') || e.textContent.trim()));
-    const sizeBtn = await p.$('.card.sel > .ctb .tb-text[aria-label="Text size"]'); await sizeBtn.click(); await sleep(150);
-    const after = await ev(id => [S.cards[id].tsize, document.activeElement.tagName, document.querySelector('.card.sel').classList.contains('typing'), document.querySelector('.card.sel .tbv').textContent], note);
-    if (shown.join('|') !== 'Text size|Align text|Style|Done' || !(after[0] === 20 && after[1] === 'TEXTAREA' && after[2] && after[3] === 'L')) throw new Error(JSON.stringify({ shown, after })); return true;
+    /* #91: the typing bar is Text style, Align, Done; size lives in Text style. Align from the popover keeps the caret. */
+    await p.click('.card.sel > .ctb .tb-text[aria-label^="Align text"]'); await sleep(200);
+    await p.click('.ctbpop button[aria-label="Align Centre"]'); await sleep(200);
+    const after = await ev(id => [S.cards[id].align, document.activeElement.tagName, document.querySelector('.card.sel').classList.contains('typing')], note);
+    if (shown.join('|') !== 'Text style|Align text: Left|Done' || !(after[0] === 'center' && after[1] === 'TEXTAREA' && after[2])) throw new Error(JSON.stringify({ shown, after })); return true;
   });
   await check('Done ends typing and the full bar comes back', async () => {
     await p.click('.card.sel > .ctb .tbdone'); await sleep(200);
-    return ev(() => !document.querySelector('.card.typing') && document.activeElement.tagName !== 'TEXTAREA' && !!document.querySelector('.card.sel > .ctb select') && getComputedStyle(document.querySelector('.card.sel > .ctb .tbdone')).display === 'none');
+    return ev(() => !document.querySelector('.card.typing') && document.activeElement.tagName !== 'TEXTAREA' && getComputedStyle(document.querySelector('.card.sel > .ctb .tbmore')).display !== 'none' /* #91: Move to is in ··· */ && getComputedStyle(document.querySelector('.card.sel > .ctb .tbdone')).display === 'none');
   });
   await check('Spellcheck is off by default', async () => ev(id => document.body.spellcheck === false && document.querySelector(`.card[data-id="${id}"] textarea`).spellcheck === false, note));
   await check('Settings → Spellcheck turns it on, and it stays on after a reload', async () => {

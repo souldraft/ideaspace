@@ -1,0 +1,82 @@
+// #91: slim card toolbar — one row, at most 6 controls and 40 px tall for a note; every button and colour dot is at
+// least 24×24; ··· holds Move to, Lock, Duplicate and ends with Delete; nothing in the bar is ember when on.
+// Usage: node test/chrome.js [appUrl]
+const puppeteer = require('puppeteer-core');
+const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
+(async () => {
+  const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  const p = await b.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
+  await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); localStorage.setItem('ideaspace.checkUpdates', '0'); });
+  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' });
+  await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards && typeof started !== 'undefined' && started && !!document.querySelector('#canvas'), { timeout: 60000 }); await sleep(800);
+  const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
+  const ev = (f, ...a) => p.evaluate(f, ...a);
+  const ids = await ev(async () => {
+    const bd = makeCard('board', firstSpace(), { title: 'Chrome', x: 100, y: 100 }); openBoard(bd.id);
+    const n = makeCard('note', bd.id, { x: 200, y: 260, text: 'Slim bar' }), l = makeCard('link', bd.id, { x: 600, y: 260, url: 'https://example.com/', title: 'Example' }), sh = makeCard('shape', bd.id, { x: 200, y: 560, kind: 'rect', h: 100, text: 'Box' });
+    await saveNow(); render(); return { note: n.id, link: l.id, shape: sh.id };
+  });
+  await sleep(500);
+  const bar = () => ev(() => { const t = document.querySelector('#canvas .card.sel > .ctb'); if (!t) return null; const r = t.getBoundingClientRect();
+    const kids = [...t.children].filter(e => !e.classList.contains('tsep') && e.getClientRects().length && getComputedStyle(e).display !== 'none');
+    return { h: Math.round(r.height), n: kids.length, labels: kids.map(e => e.getAttribute('aria-label') || e.textContent.trim()) }; });
+  const tiny = sel => ev(sel => [...document.querySelectorAll(sel)].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return [e.getAttribute('aria-label') || e.title || e.textContent.trim(), Math.round(r.width), Math.round(r.height)]; }).filter(x => x[1] < 24 || x[2] < 24), sel);
+
+  await check('Select a note: one bar, at most 6 controls, 40 px tall or less (colour, Aa, align, ···)', async () => {
+    await ev(id => select(id), ids.note); await sleep(300); const st = await bar();
+    if (!(st && st.n <= 6 && st.h <= 40 && st.labels.includes('More actions') && st.labels.includes('Colour'))) throw new Error(JSON.stringify(st)); return true; });
+
+  await check('Every button in the bar and every colour dot in its colour popover is at least 24×24 px', async () => {
+    const a = await tiny('#canvas .card.sel > .ctb button');
+    await ev(() => document.querySelector('#canvas .card.sel > .ctb .tbcol').click()); await sleep(300);
+    const dots = await ev(() => document.querySelectorAll('.ctbpop button.dot').length), c2 = await tiny('.ctbpop button');
+    await p.keyboard.press('Escape'); await sleep(200);
+    if (!(a.length === 0 && c2.length === 0 && dots === 8)) throw new Error(JSON.stringify({ a, c2, dots })); return true; });
+
+  await check('Picking a colour in the popover colours the note and closes the popover', async () => {
+    await ev(id => select(id), ids.note); await sleep(200);
+    await ev(() => document.querySelector('#canvas .card.sel > .ctb .tbcol').click()); await sleep(250);
+    await ev(() => [...document.querySelectorAll('.ctbpop button.dot')].find(d => d.title === 'Sage').click()); await sleep(300);
+    const st = await ev(id => ({ color: S.cards[id].color, open: !!document.querySelector('.ctbpop') }), ids.note);
+    if (!(st.color === 'green' && !st.open)) throw new Error(JSON.stringify(st)); return true; });
+
+  await check('··· has Move to, Lock, Duplicate, Copy link, the layers and Opacity, and Delete is the last item', async () => {
+    await ev(id => select(id), ids.note); await sleep(200);
+    await ev(() => document.querySelector('#canvas .card.sel > .ctb .tbmore').click()); await sleep(300);
+    const st = await ev(() => { const m = document.querySelector('.ctbmenu'); if (!m) return null; const items = [...m.querySelectorAll('.mitem, .mrow')].map(e => e.textContent.trim()); return { items, last: items[items.length - 1] }; });
+    await p.keyboard.press('Escape'); await sleep(200);
+    const need = ['Move to', 'Lock', 'Duplicate', 'Copy link', 'Bring to front', 'Send to back', 'Opacity'];
+    if (!(st && st.last === 'Delete' && need.every(n => st.items.some(i => i.startsWith(n))))) throw new Error(JSON.stringify(st)); return true; });
+
+  await check('··· → Lock locks the card; ··· → Delete deletes it (with Undo)', async () => {
+    await ev(id => select(id), ids.note); await sleep(200);
+    await ev(() => document.querySelector('#canvas .card.sel > .ctb .tbmore').click()); await sleep(250);
+    await ev(() => [...document.querySelectorAll('.ctbmenu .mitem')].find(x => x.textContent.trim() === 'Lock').click()); await sleep(300);
+    const locked = await ev(id => S.cards[id].locked, ids.note); await ev(id => { S.cards[id].locked = false; save(); rerender(id); select(id); }, ids.note); await sleep(250);
+    await ev(() => document.querySelector('#canvas .card.sel > .ctb .tbmore').click()); await sleep(250);
+    await ev(() => [...document.querySelectorAll('.ctbmenu .mitem')].pop().click()); await sleep(400);
+    const gone = await ev(id => !alive(S.cards[id]) || !document.querySelector(`#canvas .card[data-id="${id}"]`), ids.note);
+    await ev(() => undo()); await sleep(500); const back = await ev(id => !!document.querySelector(`#canvas .card[data-id="${id}"]`), ids.note);
+    if (!(locked && gone && back)) throw new Error(JSON.stringify({ locked, gone, back })); return true; });
+
+  await check('Nothing in a bar is ember when on (shape with Bold on, link, note)', async () => {
+    const out = [];
+    for (const id of [ids.shape, ids.link, ids.note]) {
+      await ev(id => { if (S.cards[id].type === 'shape') { S.cards[id].bold = true; save(); rerender(id); } select(id); }, id); await sleep(250);
+      out.push(...await ev(() => [...document.querySelectorAll('#canvas .card.sel > .ctb *')].map(e => getComputedStyle(e).backgroundColor).filter(c => /rgb\(241, 90, 36|rgba\(241, 90, 36/.test(c))));
+    }
+    const bars = [];
+    for (const id of [ids.shape, ids.link]) { await ev(id => select(id), id); await sleep(200); bars.push(await bar()); }
+    if (out.length || bars.some(x => !x || x.h > 40)) throw new Error(JSON.stringify({ out, bars })); return true; });
+
+  await check('While typing in a note, only its text controls show (Aa, align, Done)', async () => {
+    await ev(id => { select(id); focusCard(id); }, ids.note); await sleep(300);
+    const st = await bar();
+    await ev(() => document.activeElement && document.activeElement.blur()); await sleep(200);
+    if (!(st && st.labels.includes('Text style') && st.labels.some(l => /^Align/.test(l)) && !st.labels.includes('More actions'))) throw new Error(JSON.stringify(st)); return true; });
+
+  await b.close();
+  for (const [ok, name, err] of results) console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (ok || !err ? '' : '  →  ' + err));
+  console.log(`${results.filter(r => r[0]).length} passed, ${results.filter(r => !r[0]).length} failed.`);
+  process.exit(results.every(r => r[0]) ? 0 : 1);
+})();
