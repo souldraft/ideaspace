@@ -417,7 +417,10 @@ async function importData(file) {
     if (Array.isArray(data.spaces)) data.spaces = data.spaces.filter(sp => sp && ID_RE.test(String(sp.id))).map(sp => ({ id: sp.id, name: String(sp.name || 'Space').slice(0, 80) }));
     if (Array.isArray(data.myTemplates)) data.myTemplates = data.myTemplates.filter(t => t && Array.isArray(t.cards)).map(t => Object.assign({}, t, { title: String(t.title || 'Template').slice(0, 120), cards: t.cards.map(c => sanitizeCard(c)).filter(Boolean), conns: (t.conns || []).map(sanitizeConn).filter(Boolean) }));
     if (!confirm('Replace everything in Ideaspace with this backup?')) return;
-    S = migrate(data); await saveNow(); document.querySelectorAll('.modal-bg').forEach(m => m.remove()); route(); toast('Backup imported'); await afterBoardsReplaced();
+    const tools = data.tools; delete data.tools; delete data.backupKind; delete data.exportedAt; // #121: maps, outlines, pages and decks travel beside the boards
+    S = migrate(data); await saveNow();
+    if (tools && typeof restoreTools === 'function') await restoreTools(tools);
+    document.querySelectorAll('.modal-bg').forEach(m => m.remove()); if (typeof closeStart === 'function') closeStart(); route(); toast('Backup imported'); await afterBoardsReplaced();
   } catch { toast('That file is not a Ideaspace backup'); }
 }
 

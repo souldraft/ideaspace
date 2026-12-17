@@ -292,6 +292,7 @@ function openStart(first) {
         h('button', { class: 'btn', onclick: openBoardFile }, 'Open a file'),
         h('button', { class: 'btn sttour', onclick: () => { START_FIRST = false; closeStart(); startTour(); } }, 'Take the 1-minute tour')),
       h('div', { class: 'hmlists' }),
+      typeof moveImportWanted === 'function' && moveImportWanted() ? h('p', { class: 'stmove' }, 'Moving from the old address? Import your backup here. ', h('button', { class: 'btn', type: 'button', onclick: () => $('#importIn').click() }, ...il('upload', 'Import backup'))) : null, // #121
       h('p', { class: 'stquiet' }, quiet),
       h('button', { class: 'stx', 'aria-label': 'Close the start screen', title: 'Close (Esc)', onclick: () => closeStart(true) }, lic('close')))); // last in the DOM, top right on screen
   document.body.append(scr); document.addEventListener('keydown', startKeys);
