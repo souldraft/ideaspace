@@ -114,7 +114,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 107 | Calm first run: welcome, storage note, 3-step tour | UX | P1 | Todo |  |  |
 | 108 | Disabled buttons look disabled | UI | P2 | Done | 2.9.2 (sw 84) | c11027a |
 | 109 | To-do text cut off at the card edge | Bug | P2 | Done | 2.9.2 (sw 83) | d5e4976 |
-| 110 | Card bar never covers other cards | UI | P1 | Todo |  |  |
+| 110 | Card bar never covers other cards | UI | P1 | Done | 2.9.2 (sw 87) | eb011a1 |
 | 111 | Board arrange: align, distribute, tidy for selected cards | Feature | P1 | Todo |  |  |
 | 112 | Snap and smart guides when moving cards | Feature | P1 | Todo |  |  |
 | 113 | Picture tool on the board rail | Feature | P2 | Todo |  |  |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#110:** syncOverlays() in board.js now picks the bar's side: above if that is in view and covers no other card; else below if free; else the in-view side that covers less, with a solid bar (.ctb-cover). It never covers the selected card itself; the bar is a child of the card, so it pans in the same frame. Tests: bar-place.js (new) 3/3 — fails on the old code (bar over the upper note), passes now; chrome 15, zoom 9, polish 18, editing 14, quiet-bar 7, toolbars 26, links 11, typing 9 (one load flake, 9/9 twice alone), note-headings 33, baseline 20.
 
 - **#106:** Empty hub (toolhost.js renderTool): no header 'New …'; the empty state shows the drawing, one sentence, then 'Make a map/outline/page from this board' (primary; mapFromBoard / outlineFromBoard / pageFromBoard; Slides: Send to Slides with the board's cards) when the board you were on has cards, and 'Start an empty …' (secondary, or primary when the board is empty). New fromBoardAction(t). 19 tests that clicked the header '.tvnew' in an empty hub now click '.tvnew, .tvemptynew'. Also in this step: reduced motion now caps focus-mode fades (#85) and the theme crossfade (#81) at --dur-1, found by the #89 motion.js script (now 5/5). Tests: empty-hubs.js (new) 4/4; empty-states 6/6, empties 9/9, home-recent, map ×4, outline ×2, page ×2, slide-title, slides, tools-shell, typing, topbar, disabled-look, screen-change; motion 5/5, focus-mode 7/7, theme-reveal 6/6.
 
