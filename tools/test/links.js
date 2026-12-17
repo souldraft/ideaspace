@@ -40,7 +40,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.arg
     const id = await p.evaluate(() => selected);
     await p.evaluate(() => { window.__realGet = getPreview; getPreview = u => new Promise(r => setTimeout(() => r(null), 500)); });
     await p.evaluate(id => (document.querySelector(`.card[data-id="${id}"] .ctb .tbmore`).click(), [...document.querySelectorAll('.ctbmenu .mitem')].find(x => /Preview/.test(x.textContent)).click()), id); await sleep(150);
-    const busy = await p.evaluate(id => [...document.querySelectorAll(`.card[data-id="${id}"] .ctb button, .card[data-id="${id}"] .lk-wait`)].some(x => /Getting/.test(x.textContent)), id);
+    const busy = await p.evaluate(id => [...document.querySelectorAll(`.card[data-id="${id}"] .ctb button, .card[data-id="${id}"] .lk-wait, .card[data-id="${id}"] .lk-status`)].some(x => /Getting/.test(x.textContent)), id);
     await sleep(700);
     const t = await p.evaluate(() => document.querySelector('#toast').textContent);
     if (!(busy && /No preview found/.test(t) && /Try again/.test(t))) throw new Error(JSON.stringify({ busy, t })); return true; });
