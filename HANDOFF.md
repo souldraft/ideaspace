@@ -22,6 +22,12 @@ Serve the repo (`python -m http.server 8765`), then in tools/: `node test/<suite
 ## Going back
 Tags: `before-tracker` (before the tracker commit), `before-tabbar` (before #17), `before-share-caps` (before #9), `before-livechip` (before #18), `before-boxselect` (before #23), `before-pagelists` (before #26), `before-foundation` (before Batch 1 of the look and motion plan), `before-motion` (before #56), `before-calm-chrome` (before Batch 2), `before-cards-panels` (before Batch 3), before-core-motion, before-core-motion, before-core-motion, before-core-motion, before-canvas-feel, before-tools-motion, before-delight. Restore: `git checkout before-tracker` (look) or `git reset --hard before-tracker` (on a new branch).
 
+## Merged to main and live (17 Dec 2026)
+- On the owner's go-ahead, feature/editing-collab was fast-forwarded into main at 5264d10 (156 commits since 2.9.2; main had nothing of its own). GitHub Pages rebuilt; the live app serves sw cache ideaspace-2.9.2-step2-69, and the website shows the "Smooth, calm motion" tile.
+- Checked on the live site in Chrome: the app loads with the new code, the service worker is active with the new cache, no console errors. (The in-app browser pane can't register service workers; that error is the pane's, not the site's.)
+- Not done: a numbered release (APP_VERSION / Ideaspace.py VERSION bump, rebuilt Windows exe, GitHub release with SHA-256). The Windows app and the extension download are still 2.9.2. The app's version string still says 2.9.2.
+- From now on: keep main and feature/editing-collab level, or ask before pushing to main again.
+
 ## Full test run (16 Dec 2026, after Batch 5 and Batch 6, #70–#77)
 - Unit tests: 98 of 99 in the run. The one failure was mine: the #77 preview box used a 6 px corner, which is not one of the app's corner sizes; it now uses --r-xs. Rerun: 99/99. Service-worker file list: OK (44 files).
 - Browser suites: 60 run. 56 passed in full. Four had failing checks:
