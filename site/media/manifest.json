@@ -1,0 +1,326 @@
+{
+ "made": "tools/site-shots.js from tools/site-demo/board.json",
+ "files": {
+  "board-2080": {
+   "width": 2080,
+   "height": 1170,
+   "alt": "The Ideaspace board “Trip to Goa”: notes, a packing list and four saved web pages with pictures, joined by lines",
+   "kinds": [
+    "avif",
+    "jpg",
+    "webp"
+   ],
+   "bytes": {
+    "board-2080.avif": 33351,
+    "board-2080.jpg": 181869,
+    "board-2080.webp": 72732
+   }
+  },
+  "board-720": {
+   "width": 720,
+   "height": 406,
+   "alt": "The Ideaspace board “Trip to Goa”: notes, a packing list and four saved web pages with pictures, joined by lines",
+   "kinds": [
+    "avif",
+    "jpg",
+    "webp"
+   ],
+   "bytes": {
+    "board-720.avif": 8181,
+    "board-720.jpg": 36648,
+    "board-720.webp": 15300
+   }
+  },
+  "edit-2080": {
+   "width": 2080,
+   "height": 1170,
+   "alt": "A saved web page card selected on the board, with its slim toolbar and the small Text style popover",
+   "kinds": [
+    "avif",
+    "jpg",
+    "webp"
+   ],
+   "bytes": {
+    "edit-2080.avif": 37607,
+    "edit-2080.jpg": 190860,
+    "edit-2080.webp": 78540
+   }
+  },
+  "edit-720": {
+   "width": 720,
+   "height": 406,
+   "alt": "A saved web page card selected on the board, with its slim toolbar and the small Text style popover",
+   "kinds": [
+    "avif",
+    "jpg",
+    "webp"
+   ],
+   "bytes": {
+    "edit-720.avif": 9519,
+    "edit-720.jpg": 39510,
+    "edit-720.webp": 17062
+   }
+  },
+  "map-2080": {
+   "width": 2080,
+   "height": 1170,
+   "alt": "The same Trip to Goa board turned into a mind map, with the trip in the middle and branches for beaches, the fort, food and the market",
+   "kinds": [
+    "avif",
+    "jpg",
+    "webp"
+   ],
+   "bytes": {
+    "map-2080.avif": 36371,
+    "map-2080.jpg": 186394,
+    "map-2080.webp": 65432
+   }
+  },
+  "map-720": {
+   "width": 720,
+   "height": 406,
+   "alt": "The same Trip to Goa board turned into a mind map, with the trip in the middle and branches for beaches, the fort, food and the market",
+   "kinds": [
+    "avif",
+    "jpg",
+    "webp"
+   ],
+   "bytes": {
+    "map-720.avif": 9670,
+    "map-720.jpg": 38711,
+    "map-720.webp": 16118
+   }
+  },
+  "slides-2080": {
+   "width": 2080,
+   "height": 1170,
+   "alt": "A slide in the Slides tool with a serif title and a bulleted text item selected, and its slim text toolbar",
+   "kinds": [
+    "avif",
+    "jpg",
+    "webp"
+   ],
+   "bytes": {
+    "slides-2080.avif": 22296,
+    "slides-2080.jpg": 142648,
+    "slides-2080.webp": 40944
+   }
+  },
+  "slides-720": {
+   "width": 720,
+   "height": 406,
+   "alt": "A slide in the Slides tool with a serif title and a bulleted text item selected, and its slim text toolbar",
+   "kinds": [
+    "avif",
+    "jpg",
+    "webp"
+   ],
+   "bytes": {
+    "slides-720.avif": 6639,
+    "slides-720.jpg": 31955,
+    "slides-720.webp": 11258
+   }
+  },
+  "present-2080": {
+   "width": 2080,
+   "height": 1170,
+   "alt": "Presenting full screen: the Trip to Goa slide fills the screen",
+   "kinds": [
+    "avif",
+    "jpg",
+    "webp"
+   ],
+   "bytes": {
+    "present-2080.avif": 12527,
+    "present-2080.jpg": 78143,
+    "present-2080.webp": 22246
+   }
+  },
+  "present-720": {
+   "width": 720,
+   "height": 406,
+   "alt": "Presenting full screen: the Trip to Goa slide fills the screen",
+   "kinds": [
+    "avif",
+    "jpg",
+    "webp"
+   ],
+   "bytes": {
+    "present-720.avif": 4031,
+    "present-720.jpg": 17119,
+    "present-720.webp": 6108
+   }
+  },
+  "og-1200": {
+   "width": 1200,
+   "height": 630,
+   "alt": "The Ideaspace board Trip to Goa",
+   "kinds": [
+    "jpg"
+   ],
+   "bytes": {
+    "og-1200.jpg": 72460
+   }
+  },
+  "save-920": {
+   "width": 920,
+   "height": 1280,
+   "alt": "The Save to Ideaspace window: the page’s picture, title and description, a board to save into, and a Save button",
+   "kinds": [
+    "avif",
+    "jpg",
+    "webp"
+   ],
+   "bytes": {
+    "save-920.avif": 16160,
+    "save-920.jpg": 118624,
+    "save-920.webp": 33900
+   }
+  },
+  "save-720": {
+   "width": 720,
+   "height": 1002,
+   "alt": "The Save to Ideaspace window: the page’s picture, title and description, a board to save into, and a Save button",
+   "kinds": [
+    "avif",
+    "jpg",
+    "webp"
+   ],
+   "bytes": {
+    "save-720.avif": 13069,
+    "save-720.jpg": 84172,
+    "save-720.webp": 25086
+   }
+  },
+  "clip-map-1280": {
+   "width": 1280,
+   "height": 720,
+   "alt": "The board becomes a mind map in one click",
+   "clip": true,
+   "seconds": 6,
+   "kinds": [
+    "mp4",
+    "webm"
+   ],
+   "poster": [
+    "webp",
+    "jpg"
+   ],
+   "bytes": {
+    "clip-map-1280-poster.jpg": 50406,
+    "clip-map-1280-poster.webp": 24230,
+    "clip-map-1280.mp4": 82506,
+    "clip-map-1280.webm": 129647
+   }
+  },
+  "clip-map-720": {
+   "width": 720,
+   "height": 406,
+   "alt": "The board becomes a mind map in one click",
+   "clip": true,
+   "seconds": 6,
+   "kinds": [
+    "mp4",
+    "webm"
+   ],
+   "poster": [
+    "webp",
+    "jpg"
+   ],
+   "bytes": {
+    "clip-map-720-poster.jpg": 20471,
+    "clip-map-720-poster.webp": 9914,
+    "clip-map-720.mp4": 37967,
+    "clip-map-720.webm": 56954
+   }
+  },
+  "clip-slides-1280": {
+   "width": 1280,
+   "height": 720,
+   "alt": "Cards sent to Slides become a slide, then present full screen",
+   "clip": true,
+   "seconds": 6,
+   "kinds": [
+    "mp4",
+    "webm"
+   ],
+   "poster": [
+    "webp",
+    "jpg"
+   ],
+   "bytes": {
+    "clip-slides-1280-poster.jpg": 50963,
+    "clip-slides-1280-poster.webp": 24560,
+    "clip-slides-1280.mp4": 87930,
+    "clip-slides-1280.webm": 94149
+   }
+  },
+  "clip-slides-720": {
+   "width": 720,
+   "height": 406,
+   "alt": "Cards sent to Slides become a slide, then present full screen",
+   "clip": true,
+   "seconds": 6,
+   "kinds": [
+    "mp4",
+    "webm"
+   ],
+   "poster": [
+    "webp",
+    "jpg"
+   ],
+   "bytes": {
+    "clip-slides-720-poster.jpg": 20885,
+    "clip-slides-720-poster.webp": 10480,
+    "clip-slides-720.mp4": 32625,
+    "clip-slides-720.webm": 41815
+   }
+  },
+  "clip-save-1280": {
+   "width": 1280,
+   "height": 720,
+   "alt": "Saving a web page: the save window fills in, then the page lands on the board as a card",
+   "clip": true,
+   "seconds": 7,
+   "kinds": [
+    "mp4",
+    "webm"
+   ],
+   "poster": [
+    "webp",
+    "jpg"
+   ],
+   "bytes": {
+    "clip-save-1280-poster.jpg": 39502,
+    "clip-save-1280-poster.webp": 17912,
+    "clip-save-1280.mp4": 100154,
+    "clip-save-1280.webm": 90383
+   }
+  },
+  "clip-save-720": {
+   "width": 720,
+   "height": 406,
+   "alt": "Saving a web page: the save window fills in, then the page lands on the board as a card",
+   "clip": true,
+   "seconds": 7,
+   "kinds": [
+    "mp4",
+    "webm"
+   ],
+   "poster": [
+    "webp",
+    "jpg"
+   ],
+   "bytes": {
+    "clip-save-720-poster.jpg": 16630,
+    "clip-save-720-poster.webp": 8134,
+    "clip-save-720.mp4": 39946,
+    "clip-save-720.webm": 41692
+   }
+  }
+ },
+ "focus": {
+  "x": 0.358,
+  "y": 0.287
+ }
+}

@@ -1,0 +1,62 @@
+/* Made by tools/site-tokens.js from app/css/skin.css (#118). Do not edit by hand: run node tools/site-tokens.js. */
+@font-face{font-family:"Inter";src:url("../app/vendor/fonts/InterVariable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url("../app/vendor/fonts/InstrumentSerif-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url("../app/vendor/fonts/InstrumentSerif-Italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}
+:root{
+  --c-ink:#14110F;--c-walnut:#2A231C;--c-paper:#F7F1E5;--c-paper2:#EDE5D3;--c-text:#F3ECDF;--c-muted:#B9B0A2;
+  --c-ember:#F15A24;--c-brass:#C9A25F;--c-sea:#6FB3A8;
+  --font-ui:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --font-title:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --fs-s:12px;--fs-m:14px;--fs-l:18px;--fs-xl:32px;          /* the four sizes */
+  --sp:8px;
+  /* #55 design tokens (decision 003). Corners: one scale; an inner corner = outer corner minus the padding between. */
+  --r-xs:6px;--r-s:8px;--r-m:12px;--r-l:18px;--r-pill:999px;
+  --r-card:var(--r-l);--r-ctl:var(--r-m);                 /* old names, kept */
+  /* Motion: every duration is multiplied by --motion-scale (?slowmo sets 5). Exits: about two thirds of the
+     entrance time with --ease-in. Never delay focus, typing, errors or confirmations behind an animation. */
+  --motion-scale:1;
+  --dur-1:calc(80ms * var(--motion-scale));    /* press, colour flips, checkbox */
+  --dur-2:calc(140ms * var(--motion-scale));   /* hover, small exits */
+  --dur-3:calc(200ms * var(--motion-scale));   /* small entrances: menus, popovers, new cards, toasts */
+  --dur-4:calc(280ms * var(--motion-scale));   /* panels, dialogs, tab highlight, screen change */
+  --dur-5:calc(420ms * var(--motion-scale));   /* camera glides, zoom into a board, Present frame moves */
+  --dur-flash:calc(1400ms * var(--motion-scale));       /* one-off highlight of a found card */
+  --dur-loop-shim:calc(1200ms * var(--motion-scale));   /* loading shimmer (loops) */
+  --dur-loop-blink:calc(1400ms * var(--motion-scale));  /* reconnecting dot (loops) */
+  --dur-loop-pulse:calc(3200ms * var(--motion-scale));  /* Live glow breathing (loops) */
+  --dur-join:calc(1500ms * var(--motion-scale));        /* Live glow flash when someone joins */
+  --ease-out:cubic-bezier(.2,.8,.2,1);          /* things arriving */
+  --ease-in:cubic-bezier(.4,0,1,1);             /* things leaving */
+  --ease-in-out:cubic-bezier(.45,0,.2,1);       /* things moving that stay on screen */
+  --ease-spring:var(--ease-out);                /* old browsers; the spring below replaces it where linear() works */
+  --ease:var(--ease-out);--t:var(--dur-3);      /* old names, kept */
+  --paper:linear-gradient(180deg,var(--c-paper),var(--c-paper2));
+  /* light theme: warm paper canvas, ink text */
+  --bg:#F3ECDF;--raised:#FBF7EF;--raised2:#F1E9DA;--ink:#14110F;--muted:#6A6157;--line:rgba(20,17,15,.12);--line2:rgba(20,17,15,.18);
+  --accent:var(--c-ember);--accent2:#D9481A;--on-accent:#14110F;--hover:rgba(20,17,15,.05);--brass:#8E6E33;
+  /* Elevation: one shadow scale. 0 flat with a line, 1 resting, 2 hover / selected / dragged, 3 menus, panels, dialogs. */
+  --elev-0:none;
+  --elev-1:0 1px 1px rgba(20,17,15,.04),0 2px 6px rgba(20,17,15,.06),0 10px 24px rgba(20,17,15,.06);
+  --elev-2:0 1px 2px rgba(20,17,15,.05),0 6px 16px rgba(20,17,15,.09),0 20px 40px rgba(20,17,15,.08);
+  --elev-3:0 2px 4px rgba(20,17,15,.06),0 12px 32px rgba(20,17,15,.12),0 30px 60px rgba(20,17,15,.10);
+  --shadow:var(--elev-1);--shadow-hi:var(--elev-3);   /* old names, kept */
+  /* Colour roles: --accent (ember) only for the main action (Present), the active tab, the keyboard focus ring and
+     the text caret. Selection uses ink, not ember. */
+  --sel-bg:rgba(20,17,15,.08);--guide:#1a5fb4;--sel-ring:rgba(20,17,15,.35);--placeholder:rgba(106,97,87,.7);
+  --focus-ring:0 0 0 2px var(--bg),0 0 0 4px var(--c-ember);
+  /* Eight warm card tints (used by #88). Card text is ink on paper in both themes; each passes 4.5:1 with ink. */
+  --tint-1:#FBF7EF;--tint-2:#F6E7C8;--tint-3:#F5D9C4;--tint-4:#F2D3D0;--tint-5:#E6DCEB;--tint-6:#D8E4EE;--tint-7:#D5E8DF;--tint-8:#E4E6CF;
+  --tint-ink:#14110F;
+  --hi:inset 0 1px 0 rgba(255,255,255,.7);
+}
+body.dark{
+  --bg:#14110F;--raised:#2A231C;--raised2:#211B16;--ink:#F3ECDF;--muted:#B9B0A2;--line:rgba(243,236,223,.12);--line2:rgba(243,236,223,.18);
+  --hover:rgba(243,236,223,.06);--brass:#C9A25F;
+  --elev-1:0 1px 1px rgba(0,0,0,.25),0 4px 10px rgba(0,0,0,.25),0 14px 30px rgba(0,0,0,.25);
+  --elev-2:0 1px 3px rgba(0,0,0,.3),0 8px 20px rgba(0,0,0,.33),0 24px 50px rgba(0,0,0,.3);
+  --elev-3:0 2px 6px rgba(0,0,0,.35),0 16px 40px rgba(0,0,0,.45),0 40px 80px rgba(0,0,0,.35);
+  --shadow:var(--elev-1);--shadow-hi:var(--elev-3);   /* the aliases are resolved here, so they follow the dark values */
+  --sel-bg:rgba(243,236,223,.08);--guide:#6fb0ff;--sel-ring:rgba(243,236,223,.35);--placeholder:rgba(185,176,162,.7);
+  --hi:inset 0 1px 0 rgba(243,236,223,.06);
+  background:var(--bg);color:var(--ink);
+}
