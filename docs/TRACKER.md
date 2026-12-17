@@ -101,7 +101,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 94 | Slides text toolbar | Feature | P1 | Done | 2.9.2 (sw 88) | d8a88fc |
 | 95 | Slides arrange tools: multi-select, align, distribute, guides, group, lock | Feature | P1 | Done | 2.9.2 (sw 91) | 6fa166b |
 | 96 | Slides empty deck start, layouts and themes | UI | P2 | Done | 2.9.2 (sw 90) | 8e0fbca |
-| 97 | Screenshot audit set and design lint | Testing | P1 | Todo |  |  |
+| 97 | Screenshot audit set and design lint | Testing | P1 | Done | 2.9.2 (sw 93) | 7ef2cc0 |
 | 98 | Type scale: six text sizes | UI | P1 | Todo |  |  |
 | 99 | Colour roles, contrast fixes and four shadow levels | UI | P1 | Todo |  |  |
 | 100 | Spacing scale and control heights | UI | P2 | Todo |  |  |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#97:** Tools only (no app change, so no sw bump). tools/test/audit-states.js sets up 21 states (board empty/full, selected note, Style popover, ··· menu, line, multi-select, link loading, 4 empty hubs, Map, Outline, Page, Slides with a text item, Present, palette, Settings, Share, Collaborate) with generic content and non-localhost requests blocked. audit-shots.js writes 70 PNGs (all states at 1300 light+dark, 8 at 1000/768/390 light, 4 at 390 dark) and docs/screens/audit/index.html; the PNGs (~23 MB) are git-ignored, index.html is kept. design-lint.js reports (exit 0; --fail to fail): contrast, focus/border 3:1, target size, type scale, sideways scroll. npm run audit. First report on the merged code: contrast 19, focus/border 31, small targets 225, off-scale font sizes 189, sideways scroll 0 (464 offenders) — the work list for #98/#99. Helper agent on wip/97-audit; both scripts re-run here on the merged code.
 
 - **#113:** Board rail: 'Picture (I)' after Link opens the file picker; the picture lands whole in the middle of the view at any zoom, selected, one undo step. A small box beside the rail takes a picture link (.png/.jpg/.gif/.webp/.svg); anything else gets a short message, Esc closes, fits at phone width. A pasted picture link shows the picture from its site, exactly as pasting one on the board already did (no new kind of request). Shortcut sheet lists I. Helper agent on wip/113-picture-tool; line endings normalised to LF before merging; re-checked here. Tests: picture-tool.js (new) 10/10; shortcut-sheet 7, board-snap 9, toolbars 26, baseline 20 (merged); agent: 18 suites incl. typing, links, export.
 
