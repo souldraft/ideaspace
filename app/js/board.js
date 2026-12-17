@@ -830,10 +830,11 @@ function toolbar(c) {
       op.onchange = () => save();
       m.append(h('label', { class: 'mrow' }, h('span', {}, 'Opacity'), op));
     }
-    if (typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL) { const bl = backlinkChip(c.id); if (bl) m.append(h('div', { class: 'mrow' }, bl)); }
     m.append(h('hr'), mi('trash', 'Delete', () => trashCard(c.id), 'danger'));
     return m;
   }
+  // "In N decks" stays in the bar: it tells you something about the card, it isn't an action to tuck away
+  if (typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL) { const bl = backlinkChip(c.id); if (bl) tb.append(bl); }
   tb.append(sep(), more);
   tb.addEventListener('pointerdown', e => e.stopPropagation());
   return tb;

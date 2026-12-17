@@ -22,9 +22,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     window.__c = makeCard('note', B, { x: 1000, y: 200, w: 260, text: 'Outside' }).id; save(); openBoard(B);
   }); await sleep(900);
 
-  await check('A group’s toolbar has 🎞 Send to Slides', async () => { await ev(() => select(__g)); await sleep(200); await shot('send-toolbar.png'); return ev(() => !!document.querySelector(`.card[data-id="${__g}"] .ctb .sendsl`)); });
+  await check('A group’s ··· menu has Send to Slides', async () => { await ev(() => select(__g)); await sleep(200); await shot('send-toolbar.png'); await ev(() => document.querySelector(`.card[data-id="${__g}"] .ctb .tbmore`).click()); await sleep(200); const has = await ev(() => [...document.querySelectorAll('.ctbmenu .mitem')].some(x => /Send to Slides/.test(x.textContent))); await ev(() => { const m = document.querySelector('.ctbmenu'); if (m) (m.closest('.pop') || m).remove(); }); return has; });
   await check('Send: a new deck with one slide (title from the group), the two cards as items, a link each (+ the group)', async () => {
-    await ev(() => document.querySelector(`.card[data-id="${__g}"] .ctb .sendsl`).click()); await sleep(400); await shot('send-dialog.png');
+    await ev(() => (document.querySelector(`.card[data-id="${__g}"] .ctb .tbmore`).click(), [...document.querySelectorAll('.ctbmenu .mitem')].find(x => /Send to Slides/.test(x.textContent)).click())); await sleep(400); await shot('send-dialog.png');
     const dlg = await ev(() => ({ t: $('.modal h3').textContent, deck: $('.modal select').value, focus: document.activeElement.classList.contains('pri') }));
     await sendBtn(); await sleep(900);
     const r = await ev(async () => { const d = (await store.v2.toolDocs('decks'))[0], s = d.slides[0], [CW, CH] = [960, 540];
@@ -68,11 +68,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     return ev(() => !BACKLINKS.get(__c)); });
   await check('Send does not change the board (no undo step there; cards unchanged)', async () => {
     const before = await ev(() => JSON.stringify(S.cards));
-    await ev(() => select(__g)); await ev(() => document.querySelector(`.card[data-id="${__g}"] .ctb .sendsl`).click()); await sleep(300); await sendBtn(); await sleep(900);
+    await ev(() => select(__g)); await ev(() => (document.querySelector(`.card[data-id="${__g}"] .ctb .tbmore`).click(), [...document.querySelectorAll('.ctbmenu .mitem')].find(x => /Send to Slides/.test(x.textContent)).click())); await sleep(300); await sendBtn(); await sleep(900);
     return ev(b => JSON.stringify(S.cards) === b, before); });
   await check('Move to… lists groups as groups (not “Slide 0”), and its options are readable', async () => {
     await ev(() => { select(null); select(__c); }); await sleep(200);
-    const r = await ev(() => { const s = document.querySelector(`.card[data-id="${__c}"] .ctb select`); const labels = [...s.querySelectorAll('optgroup')].map(g => g.label);
+    const r = await ev(() => { document.querySelector(`.card[data-id="${__c}"] .ctb .tbmore`).click(); const s = document.querySelector('.ctbmenu select'); /* #91: Move to is in ··· */ const labels = [...s.querySelectorAll('optgroup')].map(g => g.label);
       const opt = [...s.options].find(o => o.value.startsWith('frame:')); const cs = getComputedStyle(opt); return { labels, text: opt.textContent, bg: cs.backgroundColor, fg: cs.color }; });
     if (!(r.labels.includes('Groups') && !r.labels.includes('Slides') && /^▣ Phase one/.test(r.text) && r.bg !== r.fg && r.bg !== 'rgb(255, 255, 255)')) throw new Error(JSON.stringify(r)); return true; });
   await b.close();
