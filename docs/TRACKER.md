@@ -106,7 +106,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 99 | Colour roles, contrast fixes and four shadow levels | UI | P1 | Todo |  |  |
 | 100 | Spacing scale and control heights | UI | P2 | Todo |  |  |
 | 101 | One icon set | UI | P2 | Todo |  |  |
-| 102 | Button hierarchy | UI | P2 | Todo |  |  |
+| 102 | Button hierarchy | UI | P2 | Done | 2.9.2 (sw 94) | 56e6530 |
 | 103 | Phone and tablet pass | UI | P2 | Todo |  |  |
 | 104 | CSS clean-up: layers, fewer overrides | Engineering | P3 | Todo |  |  |
 | 105 | Screen change without see-through | Motion | P1 | Done | 2.9.2 (sw 85) | 67e1bda |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#102:** Four button styles: primary (.btn.pri, filled accent, at most one per dialog/panel/bar), secondary (.btn), tertiary (.btn.tert, text only — new), danger (.btn.danger, red text; filled red .danger.pri only for a final confirm — new). Cancel / Close / No thanks beside a main button are now tertiary (core.js ask/askUrl, files.js New board, extras.js Share and Add-to-my-Ideaspace). Delete forever / Empty trash (panels.js), map Delete (map.js), Remove from slide / Delete slide (slides.js) get the danger style. The audit states already showed one main button per dialog (the counts in the plan were across different steps of the same dialog). controls.js rail order now includes Picture (#113 follow-up). Tests: buttons.js (new): fails on the old code (Share, New board, ask dialogs), passes now; polish 18, controls 19, map 20, slides 17, baseline 20, savefile 15, home-recent 8, first-run 8, deck-start 4.
 
 - **#97:** Tools only (no app change, so no sw bump). tools/test/audit-states.js sets up 21 states (board empty/full, selected note, Style popover, ··· menu, line, multi-select, link loading, 4 empty hubs, Map, Outline, Page, Slides with a text item, Present, palette, Settings, Share, Collaborate) with generic content and non-localhost requests blocked. audit-shots.js writes 70 PNGs (all states at 1300 light+dark, 8 at 1000/768/390 light, 4 at 390 dark) and docs/screens/audit/index.html; the PNGs (~23 MB) are git-ignored, index.html is kept. design-lint.js reports (exit 0; --fail to fail): contrast, focus/border 3:1, target size, type scale, sideways scroll. npm run audit. First report on the merged code: contrast 19, focus/border 31, small targets 225, off-scale font sizes 189, sideways scroll 0 (464 offenders) — the work list for #98/#99. Helper agent on wip/97-audit; both scripts re-run here on the merged code.
 
