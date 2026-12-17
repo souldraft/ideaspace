@@ -10,7 +10,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const ev = (f, ...a) => p.evaluate(f, ...a), k = async (key, n = 1) => { for (let i = 0; i < n; i++) await p.keyboard.press(key); };
   await p.waitForSelector('#viewSwitch [data-tool-tab="outline"]', { timeout: 30000 }); await p.click('#viewSwitch [data-tool-tab="outline"]');
-  await p.waitForSelector('#toolView .tvnew', { timeout: 30000 }); await p.click('#toolView .tvnew'); await sleep(600);
+  await p.waitForSelector('#toolView .tvnew, #toolView .tvemptynew', { timeout: 30000 }); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(600);
   await p.keyboard.type('Motion'); await k('Enter'); await sleep(200);
   await p.keyboard.type('Plan'); await k('Enter'); await k('Tab');
   for (const t of ['One', 'Two', 'Three', 'Four', 'Five']) { await p.keyboard.type(t); await k('Enter'); }

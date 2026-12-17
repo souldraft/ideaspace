@@ -34,7 +34,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     if (!(st.cur === ids.a && !st.home)) throw new Error(JSON.stringify(st)); return true; });
 
   await check('A map you open shows in Recent too (Map · …)', async () => {
-    await ev(() => setTool('map')); await sleep(1200); await p.click('#toolView .tvnew'); await sleep(1500);
+    await ev(() => setTool('map')); await sleep(1200); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(1500);
     const mapId = await ev(() => toolDocOpen); await ev(() => setTool('board')); await sleep(1000);
     await home(); const row = await ev(id => { const r = document.querySelector(`.hmrecent .hmrow[data-k="map"][data-id="${id}"]`); return r && r.querySelector('small').textContent; }, mapId);
     const first = await ev(() => document.querySelector('.hmrecent .hmrow').dataset.k);

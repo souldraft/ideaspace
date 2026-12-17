@@ -9,7 +9,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }); await sleep(800);
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const ev = (f, ...a) => p.evaluate(f, ...a);
-  await p.waitForSelector('#viewSwitch [data-tool-tab="map"]', { timeout: 20000 }); await p.click('#viewSwitch [data-tool-tab="map"]'); await p.waitForSelector('#toolView .tvnew', { timeout: 20000 }); await p.click('#toolView .tvnew'); await sleep(800);
+  await p.waitForSelector('#viewSwitch [data-tool-tab="map"]', { timeout: 20000 }); await p.click('#viewSwitch [data-tool-tab="map"]'); await p.waitForSelector('#toolView .tvnew, #toolView .tvemptynew', { timeout: 20000 }); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(800);
   await p.keyboard.type('Trip'); await p.keyboard.press('Tab'); await p.keyboard.type('Pack'); await p.keyboard.press('Enter');
   await p.keyboard.press('Enter'); await p.keyboard.type('Book'); await p.keyboard.press('Tab'); await p.keyboard.type('Hotel'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); await sleep(700);
   const rects = () => ev(() => Object.fromEntries([...MP.root.querySelectorAll('.mpstage > .mpnode')].map(el => { const r = el.getBoundingClientRect(); return [el.dataset.id, [Math.round(r.left), Math.round(r.top)]]; })));

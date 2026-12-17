@@ -9,7 +9,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500);
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const clipped = () => p.evaluate(() => [...document.querySelectorAll('.mpnode')].map(n => { const t = n.querySelector('.mptext'); return { root: n.classList.contains('root'), text: t.textContent, cut: t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1 || t.getBoundingClientRect().right > n.getBoundingClientRect().right - 2 || t.getBoundingClientRect().bottom > n.getBoundingClientRect().bottom - 2 }; }));
-  await p.click('#viewSwitch [data-tool-tab="map"]'); await sleep(500); await p.click('.tvnew'); await sleep(800);
+  await p.click('#viewSwitch [data-tool-tab="map"]'); await sleep(500); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(800);
   for (const [name, text] of [['a short title', 'Trip'], ['capitals and wide letters', 'WWW MMM WORKSHOP MASTERPLAN'], ['a long sentence', 'Planning the whole summer holiday in Norway with the family and the dog'], ['several lines', 'Line one\nLine two is a little longer\nThree']]) {
     await check(`Centre idea with ${name}: nothing is cut, the box grows`, async () => {
       await p.evaluate(t => { const d = MP.doc; d.nodes[d.rootId].text = t; MP.editing = null; drawMap(); }, text); await sleep(300);

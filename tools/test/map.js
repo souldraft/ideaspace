@@ -22,7 +22,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   const stored = () => ev(async () => (await store.v2.toolDocs('maps'))[0]);
 
   await check('New map: starts with a central idea being edited', async () => {
-    await p.click('#viewSwitch [data-tool-tab="map"]'); await sleep(300); await p.click('#toolView .tvnew'); await sleep(700);
+    await p.click('#viewSwitch [data-tool-tab="map"]'); await sleep(300); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(700);
     return ev(() => document.activeElement.classList.contains('mpedit') && Object.keys(MP.doc.nodes).length === 1 && MP.doc.rootId === MP.sel); });
   await check('Type ideas: Tab adds a child, Enter adds the next idea beside it', async () => {
     await p.keyboard.type('Trip'); await k('Tab'); await p.keyboard.type('Pack'); await k('Enter');

@@ -37,7 +37,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', results = [];
     if (!at) throw new Error('no bare edge'); await p.mouse.click(at.x, at.y); await sleep(200);
     return p.evaluate(id => selected === id && !document.activeElement.closest('.card'), id); });
   await check('Map: typing the map title and an idea keeps every letter and never switches tool', async () => {
-    await p.click('#viewSwitch [data-tool-tab="map"]'); await sleep(300); await p.click('#toolView .tvnew'); await sleep(700);
+    await p.click('#viewSwitch [data-tool-tab="map"]'); await sleep(300); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(700);
     await p.keyboard.type('Centre ' + SHORTCUTS, { delay: 10 }); await p.keyboard.press('Enter'); await sleep(200);
     await p.click('.mpdoctitle'); await p.keyboard.type(SHORTCUTS, { delay: 10 }); await sleep(200);
     const r = await p.evaluate(() => [MP.doc.nodes[MP.doc.rootId].text, MP.doc.title, MP.tool]);
@@ -47,18 +47,18 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', results = [];
     await p.keyboard.type('New', { delay: 10 }); await p.keyboard.press('Enter'); await sleep(250);
     const t = await p.evaluate(() => MP.doc.nodes[MP.doc.rootId].text); if (t !== 'New') throw new Error(t); return true; });
   await check('Outline: typing the title and lines keeps every letter', async () => {
-    await p.click('#viewSwitch [data-tool-tab="outline"]'); await sleep(300); await p.click('#toolView .tvnew'); await sleep(700);
+    await p.click('#viewSwitch [data-tool-tab="outline"]'); await sleep(300); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(700);
     await p.keyboard.type(SHORTCUTS, { delay: 10 }); await p.keyboard.press('Enter'); await sleep(200); await p.keyboard.type('line ' + SHORTCUTS, { delay: 10 }); await sleep(250);
     const r = await p.evaluate(() => [document.querySelector('.oldoctitle').value, [...document.querySelectorAll('#toolView textarea')].map(t => t.value).join('|')]);
     if (r[0] !== SHORTCUTS || !r[1].includes('line ' + SHORTCUTS)) throw new Error(JSON.stringify(r)); return true; });
   await check('Page: typing the title and the body keeps every letter, no rail tool fires', async () => {
-    await p.click('#viewSwitch [data-tool-tab="page"]'); await sleep(300); await p.click('#toolView .tvnew'); await sleep(900);
+    await p.click('#viewSwitch [data-tool-tab="page"]'); await sleep(300); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(900);
     if (await p.evaluate(() => !!document.querySelector('.modal-bg'))) await p.evaluate(() => { const b = [...document.querySelectorAll('.modal-bg button')].find(x => /Blank/i.test(x.textContent)); b && b.click(); });
     await sleep(300); await p.click('.pgdoctitle'); await p.keyboard.type(SHORTCUTS, { delay: 10 }); await sleep(200);
     const r = await p.evaluate(() => [document.querySelector('.pgdoctitle').value, PG.tool || 'select']);
     if (r[0] !== SHORTCUTS) throw new Error(JSON.stringify(r)); return true; });
   await check('Slides: one click on a text box on a slide and typing — the letters go into it, no rail tool switches', async () => {
-    await p.click('#viewSwitch [data-tool-tab="slides"]'); await sleep(400); await p.click('#toolView .tvnew'); await sleep(900);
+    await p.click('#viewSwitch [data-tool-tab="slides"]'); await sleep(400); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(900);
     if (await p.evaluate(() => !!document.querySelector('.modal-bg'))) await p.evaluate(() => { const b = [...document.querySelectorAll('.modal-bg button')].find(x => /Blank|Create|New/i.test(x.textContent)); b && b.click(); });
     await sleep(400);
     await p.evaluate(() => { if (!DK.deck.slides.length) addSlide(); addOwn({ type: 'text', text: '' }, 100, 100, 400, 120); document.activeElement.blur(); DK.sel = null; drawDeck(); }); await sleep(300);
