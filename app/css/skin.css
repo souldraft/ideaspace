@@ -1647,3 +1647,31 @@ html:root body .tbcaret .lic{width:12px;height:12px;vertical-align:-1px}
 /* #117: the box that grows from a hub tile into the open document (and back); never takes clicks */
 .tgrow{position:fixed;z-index:22;pointer-events:none;transform-origin:0 0;border-radius:var(--r-l);background:var(--paper);box-shadow:var(--shadow)}
 body[data-motion="reduce"] .tgrow{display:none}
+/* #114: one inspector pattern — the same 280px panel, header, section order, row heights and labels in Board, Map
+   and Slides. Colours come from the existing tokens only. */
+html:root body .insp{box-sizing:border-box;width:280px;max-width:100%;display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;text-align:left;align-items:stretch}
+.insp .insp-head{display:flex;align-items:center;gap:8px;min-height:32px}
+.insp .insp-title{flex:1;margin:0;font:600 var(--fs-m)/var(--lh-m,1.45) var(--font-ui);color:var(--ink);letter-spacing:0}
+.insp .insp-x{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:var(--r-s);background:transparent;color:var(--muted);cursor:pointer}
+.insp .insp-x:hover{background:var(--hover);color:var(--ink)}
+.insp .insp-x svg{width:16px;height:16px}
+html:root body .insp .insp-sub{margin:-8px 0 0;padding:0;font:400 var(--fs-s)/var(--lh-s,1.4) var(--font-ui);color:var(--muted);text-transform:none;letter-spacing:0}
+.insp .insp-sec{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.insp .insp-lab{margin:0;font:500 var(--fs-s)/var(--lh-s,1.4) var(--font-ui);color:var(--muted);text-transform:none;letter-spacing:0}
+.insp .dklab{display:flex;flex-direction:column;gap:4px;font:500 var(--fs-s)/var(--lh-s,1.4) var(--font-ui);color:var(--ink)}
+.insp .inp,.insp select{width:100%;box-sizing:border-box;margin:0;min-height:32px}
+.insp .btn{min-height:32px}
+.insp .dkbtns{display:flex;flex-wrap:wrap;gap:8px}
+.insp .insp-preview{margin:0;font:400 var(--fs-s)/var(--lh-s,1.4) var(--font-ui);color:var(--ink);overflow-wrap:anywhere}
+.insp input[type=range]{width:100%}
+/* closed: a small "Details" button where the panel was */
+.insp-collapsed{align-self:start;justify-self:end}
+.mpbody:has(> .insp-collapsed){grid-template-columns:minmax(0,1fr) auto}
+.dkbody:has(> .insp-collapsed){grid-template-columns:200px minmax(0,1fr) auto}
+/* the board's inspector floats on the right, under the top bar */
+#boardInsp{position:fixed;right:16px;top:72px;z-index:60;max-height:calc(100vh - 140px);overflow:auto;background:var(--raised);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:var(--elev-2)}
+#stylePanel .stinsp{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:var(--r-s);background:transparent;color:var(--muted);cursor:pointer;margin-left:auto}
+#stylePanel .stinsp:hover{background:var(--hover);color:var(--ink)}
+#stylePanel .stinsp svg{width:16px;height:16px}
+@media (max-width:720px){#boardInsp{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:60vh;padding-bottom:calc(16px + env(safe-area-inset-bottom))}}
+@media (prefers-reduced-motion:no-preference){body:not([data-motion="reduce"]) #boardInsp{animation:stRise var(--dur-2) var(--ease-out)}}

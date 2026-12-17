@@ -287,10 +287,13 @@ window.addEventListener('resize', () => { if (document.body.classList.contains('
 function sidePanel(slide) {
   const it = DK.sel && slide.items.find(x => x.id === DK.sel);
   const extra = railSide(slide, it); if (extra && extra.tagName === 'ASIDE') return extra;
-  const side = h('aside', { class: 'dkside', 'aria-label': it ? 'Selected item' : 'This slide' });
+  // #114: the shared inspector (Content, Look, Arrange, Links, Danger); ✕ / Esc closes it, "Details" opens it again
+  const redraw = () => drawDeck();
+  if (INSP_CLOSED.slides) return inspectorTab({ tool: 'slides', cls: 'dkside-off', onOpen: redraw });
   if (it) {
-    const stt = statusOf(it);
-    side.append(h('div', { class: 'mhead' }, it.ref ? ({ outline: 'From an outline', map: 'From a map', page: 'From a page' }[it.ref.tool] || 'From a board') : 'Made here'));
+    const stt = statusOf(it), content = [], look = [];
+    const src = it.ref ? ({ outline: 'From an outline', map: 'From a map', page: 'From a page' }[it.ref.tool] || 'From a board') : 'Made here';
+    const side = { append: (...k) => content.push(...k) };
     if (it.ref) {
       const isOl = it.ref.tool === 'outline', od = isOl && DK.outlines.get(it.ref.doc), isMp = it.ref.tool === 'map', md = isMp && DK.maps.get(it.ref.doc), isPg = it.ref.tool === 'page', pd = isPg && DK.pages.get(it.ref.doc);
       const n = isOl ? (od && od.items.find(x => x.id === it.ref.part)) : isMp ? (md && md.nodes[it.ref.part]) : isPg ? (pd && pd.blocks.find(x => x.id === it.ref.part)) : DK.nodes.get(it.ref.part), bname = (typeof boardTitle === 'function' && boardTitle(it.ref.doc)) || DK.boards.get(it.ref.doc) || 'a board';
@@ -304,13 +307,13 @@ function sidePanel(slide) {
     if (it.own && (it.own.type === 'text' || it.own.type === 'heading')) {
       const size = h('input', { class: 'inp', type: 'number', min: 8, max: 200, value: (it.own.style && it.own.style.size) || 24, 'aria-label': 'Text size' });
       size.addEventListener('change', () => commit(() => { it.own.style = { ...(it.own.style || {}), size: Math.max(8, Math.min(200, +size.value || 24)) }; }));
-      side.append(h('label', { class: 'dklab' }, 'Text size', size));
+      look.push(h('label', { class: 'dklab' }, 'Text size', size));
     }
-    if (extra) side.append(extra);
-    side.append(h('div', { class: 'dkbtns' },
-      h('button', { class: 'btn', type: 'button', onclick: () => commit(() => { const s = deckSlide(), i = s.items.indexOf(it); s.items.splice(i, 1); s.items.push(it); }) }, 'Bring to front'),
-      h('button', { class: 'btn danger', type: 'button', onclick: () => removeItem(it) }, il('trash', 'Remove from slide'))));
-    return side;
+    if (extra) look.push(extra);
+    return inspector({ tool: 'slides', cls: 'dkside', title: 'Selected item', sub: src, onClose: redraw, sections: {
+      Content: content, Look: look,
+      Arrange: [h('div', { class: 'dkbtns' }, h('button', { class: 'btn', type: 'button', onclick: () => commit(() => { const s = deckSlide(), i = s.items.indexOf(it); s.items.splice(i, 1); s.items.push(it); }) }, 'Bring to front'))],
+      Danger: [h('div', { class: 'dkbtns' }, h('button', { class: 'btn danger', type: 'button', onclick: () => removeItem(it) }, il('trash', 'Remove from slide')))] } });
   }
   const t = h('input', { class: 'inp', value: slide.title || '', maxLength: 200, 'aria-label': 'Slide title', placeholder: slideName({ items: slide.items }, DK.slide) });
   t.addEventListener('focus', () => pushUndo()); t.addEventListener('input', () => { slide.title = t.value; queueDeckSave(); });
@@ -318,12 +321,12 @@ function sidePanel(slide) {
   const notes = h('textarea', { class: 'inp dknotes', rows: 6, placeholder: 'What you want to say (only you see this while presenting)', 'aria-label': 'Speaker notes' }); notes.value = slide.notes || '';
   notes.addEventListener('focus', () => pushUndo()); notes.addEventListener('input', () => { slide.notes = notes.value; queueDeckSave(); });
   const last = DK.deck.slides.length - 1;
-  side.append(h('div', { class: 'mhead' }, 'This slide'), h('label', { class: 'dklab' }, 'Title', t), h('label', { class: 'dklab' }, 'Speaker notes', notes),
-    h('div', { class: 'dkbtns' },
+  return inspector({ tool: 'slides', cls: 'dkside', title: 'This slide', onClose: redraw, sections: {
+    Content: [h('label', { class: 'dklab' }, 'Title', t), h('label', { class: 'dklab' }, 'Speaker notes', notes)],
+    Arrange: [h('div', { class: 'dkbtns' },
       h('button', { class: 'btn', type: 'button', disabled: DK.slide === 0, onclick: () => moveSlide(-1) }, ...il('arrowU', 'Earlier')),
-      h('button', { class: 'btn', type: 'button', disabled: DK.slide === last, onclick: () => moveSlide(1) }, ...il('arrowD', 'Later')),
-      h('button', { class: 'btn danger', type: 'button', onclick: () => deleteDeckSlide() }, il('trash', 'Delete slide'))));
-  return side;
+      h('button', { class: 'btn', type: 'button', disabled: DK.slide === last, onclick: () => moveSlide(1) }, ...il('arrowD', 'Later')))],
+    Danger: [h('div', { class: 'dkbtns' }, h('button', { class: 'btn danger', type: 'button', onclick: () => deleteDeckSlide() }, il('trash', 'Delete slide')))] } });
 }
 
 /* --- changes: each is one undo step; saved a moment later (the deck's rev goes up) --- */

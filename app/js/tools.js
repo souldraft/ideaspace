@@ -456,3 +456,32 @@ function placeSlimBar(bar, target, box) {
   const left = Math.max(box.scrollLeft + 4, Math.min(box.scrollLeft + box.clientWidth - bw - 4, r.left - s.left + box.scrollLeft));
   bar.style.left = Math.round(left) + 'px'; bar.style.top = Math.round(top) + 'px';
 }
+
+/* ---------------- #114: one inspector pattern (Board, Map, Slides) ----------------
+ * One right-side panel, 280px wide, the same in every tool: a header naming what is selected ("Selected card",
+ * "Selected idea", "Selected item"), a ✕ (and Esc) to close it, then sections in one fixed order. The slim floating
+ * bars stay the quick path; the inspector holds the rest. Map and Slides show it open; on the board it starts closed
+ * and opens from the Style popover's "Details". */
+const INSP_ORDER = ['Content', 'Look', 'Arrange', 'Links', 'Danger'];
+const INSP_CLOSED = { board: true, map: false, slides: false };
+/** tool: 'board' | 'map' | 'slides'; cls: extra classes (keeps the tool's own panel class); title: the header;
+ *  sub: an optional small line under it; sections: { Content: [nodes], Look: [...], … } in any order;
+ *  onClose: called after ✕ / Esc (the tool redraws). */
+function inspector({ tool, cls = '', title, sub = null, sections = {}, label, onClose }) {
+  const close = () => { INSP_CLOSED[tool] = true; if (onClose) onClose(); };
+  const side = h('aside', { class: ('insp ' + cls).trim(), 'data-insp': tool, 'aria-label': label || title });
+  side.append(h('div', { class: 'insp-head' }, h('h2', { class: 'insp-title' }, title),
+    h('button', { class: 'insp-x', type: 'button', title: 'Close the inspector (Esc)', 'aria-label': 'Close the inspector', onclick: close }, lic('close'))));
+  if (sub) side.append(typeof sub === 'string' ? h('div', { class: 'mhead insp-sub' }, sub) : sub);
+  for (const name of INSP_ORDER) {
+    const kids = (sections[name] || []).filter(Boolean); if (!kids.length) continue;
+    side.append(h('section', { class: 'insp-sec', 'data-sec': name }, h('h3', { class: 'insp-lab' }, name), ...kids));
+  }
+  side.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); close(); } });
+  return side;
+}
+/** The closed inspector: a small "Details" button where the panel was, to open it again. */
+function inspectorTab({ tool, cls = '', onOpen }) {
+  return h('aside', { class: ('insp-collapsed ' + cls).trim(), 'data-insp': tool },
+    h('button', { class: 'btn insp-open', type: 'button', title: 'Show the inspector', 'aria-label': 'Open the inspector', onclick: () => { INSP_CLOSED[tool] = false; if (onOpen) onOpen(); } }, ...il('eye', 'Details')));
+}
