@@ -1675,3 +1675,14 @@ html:root body .insp .insp-sub{margin:-8px 0 0;padding:0;font:400 var(--fs-s)/va
 #stylePanel .stinsp svg{width:16px;height:16px}
 @media (max-width:720px){#boardInsp{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:60vh;padding-bottom:calc(16px + env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:no-preference){body:not([data-motion="reduce"]) #boardInsp{animation:stRise var(--dur-2) var(--ease-out)}}
+/* #115 menus: a 20px icon column (16px line icon) so every label starts at the same x, labels never wrap (the menu
+   grows to fit), one hover style (the hover token) for every row, the GitHub row included. */
+html:root body #moreMenu{width:max-content;min-width:240px;max-width:calc(100vw - 16px)}
+html:root body #moreMenu>.lbtn.ico{width:100%;padding:0 12px;justify-content:flex-start}
+html:root body .menu>:is(button,a,.tool)>.mico{flex:0 0 20px;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;margin:0;color:currentColor}
+html:root body .menu>:is(button,a,.tool)>.mico :is(svg,.mic,.ic){width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;margin:0;flex:none}
+html:root body .menu>:is(button,a,.tool)>.mico .ic svg{width:16px;height:16px}
+html:root body .menu>:is(button,a,.tool)>.mico svg[stroke]:not([stroke="none"]){stroke:currentColor}
+html:root body .menu>:is(button,a,.tool)>.mlab{flex:1 1 auto;min-width:0;white-space:nowrap;text-align:left;display:inline-flex;align-items:center;gap:6px}
+html:root body #moreMenu>.lbtn.gh,html:root body.dark #moreMenu>.lbtn.gh{background:none;border-color:transparent;color:var(--ink)}
+html:root body .menu>:is(button,a,.tool):hover:not(:disabled):not(.on),html:root body #moreMenu>.lbtn.gh:hover,html:root body.dark #moreMenu>.lbtn.gh:hover{background:var(--hover);color:var(--ink)}

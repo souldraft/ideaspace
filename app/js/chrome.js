@@ -7,6 +7,7 @@
   const setOpen = (btn, el, on) => {
     btn.setAttribute('aria-expanded', String(on)); btn.classList.toggle('on', on);
     if (on) {
+      if (el === menu) tidyMenu(menu);
       const was = el.hidden; if (el._out) { el._out.cancel(); el._out = null; } el.classList.remove('closing'); el.hidden = false;
       if (was) queueMicrotask(() => growFrom(el, btn.getBoundingClientRect()));
       return;
@@ -17,6 +18,21 @@
     a.finished.then(() => { if (el._out === a) { el._out = null; el.classList.remove('closing'); el.hidden = true; } }, () => {});
   };
   const shut = el => el.hidden || !!el._out; // closed, or closing
+  /* #115: every item gets the same two columns: a 20px icon column (a 16px line icon, or empty) and the label, which
+     then starts at the same x on every row and never wraps. Run each time the menu opens, so labels changed by other
+     code are tidied again. Nodes are moved, never re-created, so references to them (e.g. a '.t' count) keep working. */
+  const tidyMenu = m => {
+    for (const it of m.children) {
+      if (!it.matches('button, a, .tool') || (it.firstElementChild && it.firstElementChild.classList.contains('mico') && it.querySelector(':scope > .mlab'))) continue;
+      const kids = [...it.childNodes], kbds = kids.filter(n => n.nodeType === 1 && n.matches('kbd'));
+      let icon = kids.find(n => n.nodeType === 1 && n.matches('svg, .mic, .ic, b'));
+      const mico = h('span', { class: 'mico', 'aria-hidden': 'true' });
+      if (icon && icon.matches('b')) { const inner = icon.querySelector('svg, .mic'); if (inner) mico.append(inner); else if (icon.textContent.trim() === '?') mico.append(lic('help')); }
+      else if (icon) mico.append(icon);
+      const mlab = h('span', { class: 'mlab' }); for (const n of kids) if (n !== icon && !kbds.includes(n) && n.parentNode === it) mlab.append(n);
+      it.replaceChildren(mico, mlab, ...kbds);
+    }
+  };
   const items = () => [...menu.querySelectorAll('button:not([hidden])')];
   more.onclick = e => { e.stopPropagation(); const on = shut(menu); setOpen(more, menu, on); if (on) { setOpen(draw, pop, false); (items()[0] || menu).focus(); } };
   menu.addEventListener('click', e => { if (e.target.closest('button')) setOpen(more, menu, false); });
