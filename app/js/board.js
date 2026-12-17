@@ -668,10 +668,11 @@ function cardEl(c) {
     box.append(title);
     c.items.forEach((it, idx) => {
       const cb = h('input', { type: 'checkbox', checked: !!it.d });
-      const tx = h('input', { class: 'plain', value: it.t || '', placeholder: 'Task' });
+      // #109: a one-row text area that wraps and grows, so long tasks never get cut at the card edge; Enter still adds a task
+      const tx = h('textarea', { class: 'plain tdx', rows: 1, placeholder: 'Task', 'aria-label': 'Task', spellcheck: document.body.spellcheck }); tx.value = it.t || '';
       const row = h('div', { class: 'td-item' + (it.d ? ' done' : '') }, cb, tx, h('button', { class: 'x', title: 'Remove', onclick: () => { c.items.splice(idx, 1); save(); rerender(c.id); } }, '✕'));
       cb.addEventListener('change', () => { it.d = cb.checked; row.classList.toggle('done', it.d); save(); });
-      tx.addEventListener('input', () => { it.t = tx.value; save(); });
+      tx.addEventListener('input', () => { if (/\n/.test(tx.value)) tx.value = tx.value.replace(/\s*\n+\s*/g, ' '); it.t = tx.value; grow(tx); save(); });
       tx.addEventListener('keydown', e => {
         if (e.key === 'Enter') { e.preventDefault(); c.items.splice(idx + 1, 0, { id: uid(), t: '', d: false }); save(); rerender(c.id, idx + 1); }
         if (e.key === 'Backspace' && !tx.value) { e.preventDefault(); c.items.splice(idx, 1); save(); rerender(c.id, Math.max(0, idx - 1)); }
@@ -727,7 +728,7 @@ function rerender(id, focus) {
   const old = canvas().querySelector(`.card[data-id="${id}"]`); if (!old) return;
   const n = cardEl(S.cards[id]); old.replaceWith(n); n.querySelectorAll('textarea').forEach(grow);
   if (focus === 'add') n.querySelector('.add').focus({ preventScroll: true });
-  else if (typeof focus === 'number') { const r = n.querySelectorAll('.td-item input.plain')[focus]; r && r.focus({ preventScroll: true }); }
+  else if (typeof focus === 'number') { const r = n.querySelectorAll('.td-item .tdx')[focus]; r && r.focus({ preventScroll: true }); }
   sizeCanvas();
 }
 
@@ -1046,10 +1047,13 @@ function trashCard(id) {
 /** The free spot nearest to (x, y) for a w×h card on this board: never on top of another card (16 px apart).
  *  Searches outward in rings, so the card stays as close as it can to where you asked. Slide frames and groups only
  *  avoid each other; cards may sit inside them. */
-function freeNear(board, x, y, w, h, skip, isFrame) {
+function freeNear(board, x, y, w, h, skip, isFrame, view) {
+  // #109 follow-on: with a view rectangle, first look for a free spot fully inside it; only then anywhere
+  if (view) { const v = freeNear(board, x, y, w, h, skip, isFrame, null, view); if (v) return v; }
+  const within = arguments[8];
   const gap = 16, rs = children(board).filter(k => k.id !== skip && !k.trashed && k.type !== 'draw' && (isFrame ? k.type === 'frame' : k.type !== 'frame'))
     .map(k => (board === cur && rectOf(k.id)) || { x: k.x || 0, y: k.y || 0, w: k.w || 280, h: k.h || 120 });
-  const free = (px, py) => px >= 0 && py >= 0 && !rs.some(r => px < r.x + r.w + gap && r.x < px + w + gap && py < r.y + r.h + gap && r.y < py + h + gap);
+  const free = (px, py) => px >= 0 && py >= 0 && (!within || (px >= within.x && py >= within.y && px + w <= within.x + within.w && py + h <= within.y + within.h)) && !rs.some(r => px < r.x + r.w + gap && r.x < px + w + gap && py < r.y + r.h + gap && r.y < py + h + gap);
   x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
   if (free(x, y)) return { x, y };
   const step = 24;
@@ -1061,7 +1065,7 @@ function freeNear(board, x, y, w, h, skip, isFrame) {
     }
     if (best) return best;
   }
-  return { x, y };
+  return within ? null : { x, y };
 }
 function addCard(type, x, y, props = {}, opts = {}) {
   if (SHAPE_KINDS.includes(type)) { props = Object.assign({ kind: type }, props); type = 'shape'; }
@@ -1082,7 +1086,8 @@ function addCard(type, x, y, props = {}, opts = {}) {
   if (el && !opts.exact) { // from the rail, a key or a command: the middle of the view; from a click or the Add menu: that spot.
     // Either way, the nearest free space: never on top of another card.
     const w = $('#wrap'), want = opts.centre ? { x: (w.scrollLeft + w.clientWidth / 2) / zoom - el.offsetWidth / 2, y: (w.scrollTop + w.clientHeight / 2) / zoom - el.offsetHeight / 2 } : { x: c.x, y: c.y };
-    const at = freeNear(cur, want.x, want.y, el.offsetWidth, el.offsetHeight, c.id, c.type === 'frame');
+    const view = opts.centre ? { x: w.scrollLeft / zoom + 8, y: w.scrollTop / zoom + 8, w: w.clientWidth / zoom - 16, h: w.clientHeight / zoom - 16 } : null; // from the rail: stay in view if there's room
+    const at = freeNear(cur, want.x, want.y, el.offsetWidth, el.offsetHeight, c.id, c.type === 'frame', view);
     if (at.x !== c.x || at.y !== c.y) { c.x = at.x; c.y = at.y; el.style.left = at.x + 'px'; el.style.top = at.y + 'px'; save(); sizeCanvas(); queueOverlays(); }
   }
   const f = el && el.querySelector(type === 'todo' ? 'input.tt' : type === 'board' ? 'input.bt' : type === 'note' || type === 'shape' ? 'textarea' : type === 'frame' ? '.ftitle input' : null);
