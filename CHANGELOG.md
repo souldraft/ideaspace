@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Buttons you can't use right now look plainly disabled and say why. (#108)
 - Long to-do tasks wrap inside the card instead of being cut off at its edge. (#109)
 - Lines, multi-selections, Map ideas, Slides items and Page blocks get the same slim bar as cards: a few buttons, popovers, ··· with Delete last. (#93)
 - Text style is now a small popover under Aa (font, size, colour, align) instead of a tall side panel. (#92)

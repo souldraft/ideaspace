@@ -112,7 +112,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 105 | Screen change without see-through | Motion | P1 | Todo |  |  |
 | 106 | Empty hubs: one start button, "make it from this board" first | UX | P1 | Todo |  |  |
 | 107 | Calm first run: welcome, storage note, 3-step tour | UX | P1 | Todo |  |  |
-| 108 | Disabled buttons look disabled | UI | P2 | Todo |  |  |
+| 108 | Disabled buttons look disabled | UI | P2 | Done | 2.9.2 (sw 84) | c11027a |
 | 109 | To-do text cut off at the card edge | Bug | P2 | Done | 2.9.2 (sw 83) | d5e4976 |
 | 110 | Card bar never covers other cards | UI | P1 | Todo |  |  |
 | 111 | Board arrange: align, distribute, tidy for selected cards | Feature | P1 | Todo |  |  |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#108:** One disabled style for every button (button, .btn, .pbtn, .fbtn, .hbtn, .pgbb, .xrow, .vbtn, .dksb, and the top bar's Present/Share when .tboff): muted text and icon, transparent background, subtle border, no accent, cursor not-allowed, no hover light-up. Disabled Present/Export say why: 'Add a slide to present', 'Add a slide to export', 'Present plays a deck: open one with slides in Slides'. Tests: disabled-look.js (new) 7/7; slides 17/17, tools-shell 11/11, topbar 7/7, toolbars 26/26, pagetools 21/21, outline 23/23, controls 19/19, baseline 20/20, polish 18/18.
 
 - **#109:** To-do task text is now a one-row text area that wraps (overflow-wrap:anywhere) and grows; Enter still adds a task, newlines from paste become spaces; the checkbox lines up with the first line. Follow-on: new cards from the rail now prefer a free spot fully in view (freeNear view rectangle) before the nearest free spot anywhere. polish's 143 % check now accepts 'mostly in view' when the view has no free room (the welcome to-do is taller now its text wraps). Tests: todo-wrap.js (new) 5/5 at 1366 and 500 wide; polish 18/18, placement 6/6, typing 9/9, note-headings 33/33, baseline 20/20.
 
