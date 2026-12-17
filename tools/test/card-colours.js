@@ -42,14 +42,14 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     await ev(id => select(id), ids.old); await sleep(300); const d = await dots(); const col = await ev(id => S.cards[id].color, ids.old);
     if (!(d.length === 8 && col === '#F6E7C8' && d[1][1] === 'true')) throw new Error(JSON.stringify({ d, col })); return true; });
 
-  await check('Type: card titles in Instrument Serif at 18 px (--fs-l); note text Inter 14 px (--fs-m) at line-height 1.45; counts in tabular figures', async () => {
+  await check('Type: card titles in Instrument Serif at 18 px (--fs-l); note text Inter 15 px (--fs-m since #98) at line-height 1.45; counts in tabular figures', async () => {
     await ev(() => select(null)); await sleep(200);
     const st = await ev(ids => {
       const cs = (sel) => { const e = document.querySelector(sel); if (!e) return null; const c = getComputedStyle(e); return [c.fontFamily.split(',')[0].replace(/"/g, ''), c.fontSize, c.lineHeight, c.fontVariantNumeric]; };
       return { head: cs(`#canvas .card[data-id="${ids.note}"] textarea.nhead`), body: cs(`#canvas .card[data-id="${ids.note}"] textarea:not(.nhead):not(.nsub)`), board: cs(`#canvas .card[data-id="${ids.fresh}"] input.bt`), meta: cs(`#canvas .card[data-id="${ids.fresh}"] .meta`), zoom: cs('#zoompill span') };
     }, ids);
     const ok = st.head && st.head[0] === 'Instrument Serif' && st.head[1] === '18px' && st.board[0] === 'Instrument Serif' && st.board[1] === '18px'
-      && st.body[0] === 'Inter' && st.body[1] === '14px' && Math.abs(parseFloat(st.body[2]) - 20.3) < 0.1 && /tabular-nums/.test(st.meta[3]) && /tabular-nums/.test(st.zoom[3]);
+      && st.body[0] === 'Inter' && st.body[1] === '15px' && Math.abs(parseFloat(st.body[2]) - 21.75) < 0.1 && /tabular-nums/.test(st.meta[3]) && /tabular-nums/.test(st.zoom[3]);
     if (!ok) throw new Error(JSON.stringify(st)); return true; });
 
   await check('Dark theme: the note keeps its tint and ink text (4.5:1 or better)', async () => {
