@@ -117,7 +117,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 110 | Card bar never covers other cards | UI | P1 | Done | 2.9.2 (sw 87) | eb011a1 |
 | 111 | Board arrange: align, distribute, tidy for selected cards | Feature | P1 | Done | 2.9.2 (sw 92) | 0f51cac |
 | 112 | Snap and smart guides when moving cards | Feature | P1 | Done | 2.9.2 (sw 92) | 0f51cac |
-| 113 | Picture tool on the board rail | Feature | P2 | Todo |  |  |
+| 113 | Picture tool on the board rail | Feature | P2 | Done | 2.9.2 (sw 93) | 08c4f21 |
 | 114 | One inspector pattern for Board, Map, Page and Slides | UI | P2 | Todo |  |  |
 | 115 | Menu clean-up: one icon style, even hover, aligned labels | UI | P2 | Todo |  |  |
 | 116 | Shortcut sheet instead of long hint lines | UI | P3 | Todo |  |  |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#113:** Board rail: 'Picture (I)' after Link opens the file picker; the picture lands whole in the middle of the view at any zoom, selected, one undo step. A small box beside the rail takes a picture link (.png/.jpg/.gif/.webp/.svg); anything else gets a short message, Esc closes, fits at phone width. A pasted picture link shows the picture from its site, exactly as pasting one on the board already did (no new kind of request). Shortcut sheet lists I. Helper agent on wip/113-picture-tool; line endings normalised to LF before merging; re-checked here. Tests: picture-tool.js (new) 10/10; shortcut-sheet 7, board-snap 9, toolbars 26, baseline 20 (merged); agent: 18 suites incl. typing, links, export.
 
 - **#112:** Dragging a card, a selection or a group snaps its edges and centres to cards in view within 6 screen px at any zoom; one 1px guide per direction in --guide (blue; one shared token for board and Slides guides, chosen over #95's magenta when merging); matching gaps snap and show their size; Alt held during the drag places freely (Alt at the start still copies); guides fade over --dur-2. Only cards in view are checked, collected once per drag. card-lift.js holds Alt for its exact-placement check. Helper agent (9a42462), merged and re-checked here. Tests: board-snap.js (new) 9/9; slide-arrange 12/12 with the shared guide colour; card-lift 5, chrome 15, polish 18.
 

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Board: a Picture tool on the rail (press I) to add a picture from your device or a picture link. (#113)
 - Board: cards snap to each other with thin guide lines while you drag (hold Alt to turn it off). (#112)
 - Board: an Arrange menu for selected cards — align, distribute, tidy into a grid, same width. (#111)
 - Slides: arrange tools — multi-select, align, distribute, order, group, lock, duplicate, nudge, and smart guides. (#95)
