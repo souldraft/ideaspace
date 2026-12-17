@@ -203,12 +203,13 @@ function drawDeck() {
   }), h('button', { class: 'btn dkadd', type: 'button', onclick: () => addSlide() }, '＋ New slide'));
   // the slide itself
   const slide = deckSlide();
-  const canvas = slideCanvas(deck, slide, { cls: 'edit' });
+  const canvas = slideCanvas(deck, slide, { cls: 'edit' }), selIds = dkSelIds(), many = selIds.length > 1;
   canvas.querySelectorAll('.dki').forEach(el => {
     const it = slide.items.find(x => x.id === el.dataset.id), stt = statusOf(it);
     if (stt === 'changed' || stt === 'missing') el.append(h('span', { class: 'dkbadge ' + stt }, STATUS_TEXT[stt]));
-    if (it.id === DK.sel) { el.classList.add('sel'); el.append(h('span', { class: 'dkrz', title: 'Drag to resize' })); }
-    if (it.own && (it.own.type === 'text' || it.own.type === 'heading' || it.own.type === 'sticky') && it.id === DK.sel && !deck.frozen) {
+    if (it.locked) { el.classList.add('locked'); el.title = 'Locked: unlock it to move'; }
+    if (selIds.includes(it.id)) { el.classList.add('sel'); if (many) el.classList.add('msel'); else if (!it.locked) el.append(h('span', { class: 'dkrz', title: 'Drag to resize' })); }
+    if (it.own && (it.own.type === 'text' || it.own.type === 'heading' || it.own.type === 'sticky') && it.id === DK.sel && !many && !deck.frozen) {
       const ta = h('textarea', { class: 'dkedit', 'aria-label': 'Text', placeholder: 'Type here' }); ta.value = it.own.text || '';
       const body = el.querySelector('.dkc'); ta.style.cssText = body.style.cssText; body.replaceWith(ta);
       ta.addEventListener('input', () => { it.own.text = ta.value; queueDeckSave();
@@ -228,7 +229,7 @@ function drawDeck() {
   wrap.append(h('div', { class: 'dkbody' }, strip, stage, sidePanel(slide)));
   strip.scrollTop = stripTop;
   const selIt = DK.sel && slide.items.find(x => x.id === DK.sel);
-  if (selIt && !deck.frozen && DK.tool === 'select') box.append(dkItemBar(selIt));
+  if (selIt && !deck.frozen && DK.tool === 'select') box.append(many ? dkMultiBar() : dkItemBar(selIt));
   fitStage();
 }
 /** #93/#94: the slim bar over the selected slide item. Text and headings get: colour ▾ | Aa ▾ (font, size) B I U
@@ -269,6 +270,7 @@ function dkItemBar(it) {
       it.ref && stt === 'changed' ? ['refresh', 'Update from source', () => updateItems([it])] : null,
       it.ref ? ['link', 'Open the source', () => openSource(it)] : null,
       it.ref ? ['edit', 'Detach (make it this deck’s own)', () => detachItem(it)] : null,
+      ['layout', 'Arrange…', () => dkArrangeMenu()], ['duplicate', 'Duplicate  (Ctrl+D)', () => dkDuplicate()],
       'hr', ['trash', 'Remove from slide', () => removeItem(it), { danger: true }]] });
 }
 function dkPlaceBar() {
@@ -412,29 +414,167 @@ async function openSource(it) {
   await setTool('board'); const c = S.cards[it.ref.part]; if (!c) return; goToCard(c); setTimeout(() => select(c.id), 120);
 }
 
+/* --- #95 arrange: multi-select, align, distribute, order, group, lock, duplicate, smart guides --- */
+/** The selected ids, the primary (DK.sel, the one the bar and typing follow) first. DK.multi only counts while DK.sel is the
+ *  item it was made with, so code that sets DK.sel directly (add, undo, …) gets a plain single selection. */
+function dkSelIds() {
+  if (!DK.sel) return [];
+  return DK.multiFor === DK.sel && DK.multi ? [DK.sel, ...DK.multi.filter(x => x !== DK.sel)] : [DK.sel];
+}
+function dkSelItems(slide = deckSlide()) { const ids = new Set(dkSelIds()); return slide ? slide.items.filter(x => ids.has(x.id)) : []; }
+function dkSelect(ids) { ids = [...new Set(ids)]; DK.sel = ids.length ? ids[ids.length - 1] : null; DK.multi = ids.filter(x => x !== DK.sel); DK.multiFor = DK.sel; }
+/** ids plus every item grouped with one of them (the clicked ones last, so the last stays the primary). */
+function dkWithGroup(slide, ids) {
+  const gs = new Set(slide.items.filter(x => ids.includes(x.id) && x.group).map(x => x.group));
+  return [...slide.items.filter(x => x.group && gs.has(x.group) && !ids.includes(x.id)).map(x => x.id), ...ids];
+}
+const dkBox = its => { const l = Math.min(...its.map(i => i.x)), t = Math.min(...its.map(i => i.y)); return { x: l, y: t, w: Math.max(...its.map(i => i.x + i.w)) - l, h: Math.max(...its.map(i => i.y + i.h)) - t }; };
+/** One arrange action on the selection: a single undo step. Locked items stay where they are (they still count as anchors). */
+function dkArrange(what) {
+  const slide = deckSlide(), its = dkSelItems(slide); if (!slide || !its.length || DK.deck.frozen) return;
+  const mv = its.filter(x => !x.locked), [CW, CH] = DECK_PX[DK.deck.size] || DECK_PX['16:9'];
+  const b = its.length > 1 ? dkBox(its) : { x: 0, y: 0, w: CW, h: CH }; // one item lines up with the slide
+  const sel = new Set(its);
+  const acts = {
+    left: () => mv.forEach(i => { i.x = b.x; }), hcentre: () => mv.forEach(i => { i.x = Math.round(b.x + (b.w - i.w) / 2); }), right: () => mv.forEach(i => { i.x = b.x + b.w - i.w; }),
+    top: () => mv.forEach(i => { i.y = b.y; }), middle: () => mv.forEach(i => { i.y = Math.round(b.y + (b.h - i.h) / 2); }), bottom: () => mv.forEach(i => { i.y = b.y + b.h - i.h; }),
+    dh: () => dkSpread(its, 'x', 'w'), dv: () => dkSpread(its, 'y', 'h'),
+    front: () => { slide.items = [...slide.items.filter(x => !sel.has(x)), ...slide.items.filter(x => sel.has(x))]; },
+    back: () => { slide.items = [...slide.items.filter(x => sel.has(x)), ...slide.items.filter(x => !sel.has(x))]; },
+    forward: () => { const a = slide.items; for (let i = a.length - 2; i >= 0; i--) if (sel.has(a[i]) && !sel.has(a[i + 1])) [a[i], a[i + 1]] = [a[i + 1], a[i]]; },
+    backward: () => { const a = slide.items; for (let i = 1; i < a.length; i++) if (sel.has(a[i]) && !sel.has(a[i - 1])) [a[i], a[i - 1]] = [a[i - 1], a[i]]; },
+    group: () => { const g = uid(); its.forEach(i => { i.group = g; }); },
+    ungroup: () => its.forEach(i => { delete i.group; }),
+    lock: () => its.forEach(i => { i.locked = true; }),
+    unlock: () => its.forEach(i => { delete i.locked; })
+  };
+  if (!acts[what]) return;
+  if (what === 'group' && its.length < 2) return;
+  if ((what === 'dh' || what === 'dv') && its.length < 3) return;
+  const ids = dkSelIds();
+  commit(() => { acts[what](); dkSelect([...ids].reverse()); });
+  const say = { group: 'Grouped.', ungroup: 'Ungrouped.', lock: its.length > 1 ? 'Locked: they stay put.' : 'Locked: it stays put.', unlock: 'Unlocked.' }[what];
+  if (say) toast(say);
+}
+/** Equal gaps between 3+ items along one axis: the first and last stay, the rest are spread (rounded, so gaps differ by ≤ 1px). */
+function dkSpread(its, p, s) {
+  const a = [...its].sort((m, n) => m[p] - n[p]); if (a.length < 3) return;
+  const first = a[0], last = a[a.length - 1], room = (last[p] + last[s]) - first[p] - a.reduce((t, i) => t + i[s], 0), gap = room / (a.length - 1);
+  let at = first[p] + first[s] + gap;
+  for (const i of a.slice(1, -1)) { if (!i.locked) i[p] = Math.round(at); at += i[s] + gap; }
+}
+function dkDuplicate() {
+  const slide = deckSlide(), its = dkSelItems(slide); if (!its.length || DK.deck.frozen) return;
+  const gmap = new Map(), copies = its.map(i => { const c = structuredClone(i); c.id = uid(); c.x += 16; c.y += 16; delete c.locked;
+    if (c.group) { if (!gmap.has(c.group)) gmap.set(c.group, uid()); c.group = gmap.get(c.group); } return c; });
+  commit(() => { slide.items.push(...copies); dkSelect(copies.map(c => c.id)); });
+}
+function dkRemoveSel() {
+  const its = dkSelItems(); if (!its.length) return; const gone = new Set(its);
+  commit(() => { const s = deckSlide(); s.items = s.items.filter(x => !gone.has(x)); DK.sel = null; });
+  dropLinksFor(its); toast(its.length > 1 ? `Removed ${its.length} items. Ctrl+Z brings them back.` : 'Removed. Ctrl+Z brings it back.');
+}
+function dkArrangeList() {
+  const its = dkSelItems(), n = its.length, one = n === 1;
+  const grouped = its.some(i => i.group), locked = its.some(i => i.locked), a = w => () => dkArrange(w);
+  return [
+    ['alignL', one ? 'Align left (to the slide)' : 'Align left', a('left')], ['alignC', one ? 'Centre across the slide' : 'Align centre', a('hcentre')], ['alignR', one ? 'Align right (to the slide)' : 'Align right', a('right')],
+    ['alignL', one ? 'Align top (to the slide)' : 'Align top', a('top'), { cls: 'dkrot' }], ['alignC', one ? 'Centre down the slide' : 'Align middle', a('middle'), { cls: 'dkrot' }], ['alignR', one ? 'Align bottom (to the slide)' : 'Align bottom', a('bottom'), { cls: 'dkrot' }],
+    'hr',
+    ['layout', 'Distribute horizontally', a('dh'), { off: n < 3 }], ['layout', 'Distribute vertically', a('dv'), { off: n < 3, cls: 'dkrot' }],
+    'hr',
+    ['front', 'Bring forward', a('forward')], ['back', 'Send backward', a('backward')], ['front', 'Bring to front', a('front')], ['back', 'Send to back', a('back')],
+    'hr',
+    n > 1 ? ['layout', 'Group  (Ctrl+G)', a('group')] : null, grouped ? ['layout', 'Ungroup  (Ctrl+Shift+G)', a('ungroup')] : null,
+    locked ? ['lock', 'Unlock', a('unlock')] : ['lock', 'Lock (stops moving)', a('lock')],
+    ['duplicate', 'Duplicate  (Ctrl+D)', () => dkDuplicate()]];
+}
+function dkArrangeMenu() {
+  const b = DK.root && (DK.root.querySelector('.dkstagebox > .dknbar .tbarr') || DK.root.querySelector('.dkstagebox > .dknbar .tbmore')); if (!b) return;
+  const p = slimMenu(b, dkArrangeList()); const m = p && (p.querySelector ? p.querySelector('.menu') || p : null); if (m && m.setAttribute) m.setAttribute('aria-label', 'Arrange');
+}
+/** The bar for two or more selected items: Arrange ▾ up front, and the same list plus Remove under ···. */
+function dkMultiBar() {
+  const n = dkSelIds().length;
+  const arr = h('button', { type: 'button', class: 'tbarr', title: 'Arrange', 'aria-label': 'Arrange', 'aria-haspopup': 'menu', onclick: () => dkArrangeMenu() }, lic('layout'));
+  return slimBar({ label: `${n} items`, cls: 'dknbar dkmbar', main: [h('span', { class: 'dkmcount', 'aria-hidden': 'true' }, String(n)), arr],
+    more: () => [...dkArrangeList(), 'hr', ['trash', `Remove ${n} items`, () => dkRemoveSel(), { danger: true }]] });
+}
+const DK_SNAP = 6; // slide pixels
+/** Lines things can snap to: the slide's edges and centre, and every other item's edges and centre. */
+function dkSnapLines(slide, skip) {
+  const [CW, CH] = DECK_PX[DK.deck.size] || DECK_PX['16:9'], xs = [0, CW / 2, CW], ys = [0, CH / 2, CH];
+  for (const i of slide.items) { if (skip.has(i)) continue; xs.push(i.x, i.x + i.w / 2, i.x + i.w); ys.push(i.y, i.y + i.h / 2, i.y + i.h); }
+  return { xs, ys };
+}
+/** The nudge (≤ 6px) that lines one of [a, a+s/2, a+s] up with a line, and the lines it then meets. */
+function dkSnap1(a, s, lines) {
+  let best = null; for (const e of [a, a + s / 2, a + s]) for (const l of lines) { const d = l - e; if (Math.abs(d) <= DK_SNAP && (best === null || Math.abs(d) < Math.abs(best))) best = d; }
+  if (best === null) return { d: 0, hits: [] };
+  const n = a + best, hits = [...new Set(lines.filter(l => [n, n + s / 2, n + s].some(e => Math.abs(l - e) < 0.5)))];
+  return { d: best, hits };
+}
+function dkGuides(canvas, xs, ys) {
+  canvas.querySelectorAll('.dkguide').forEach(g => g.remove()); const t = Math.max(1, 1 / (DK.k || 1)) + 'px';
+  for (const x of xs) canvas.append(h('i', { class: 'dkguide v', 'aria-hidden': 'true', style: `left:${x}px;width:${t}` }));
+  for (const y of ys) canvas.append(h('i', { class: 'dkguide h', 'aria-hidden': 'true', style: `top:${y}px;height:${t}` }));
+}
+/** Drag on empty slide: a box that selects what it touches (Shift adds to the selection). */
+function dkMarquee(e, canvas) {
+  const r = canvas.getBoundingClientRect(), at = ev => [(ev.clientX - r.left) / DK.k, (ev.clientY - r.top) / DK.k], [x0, y0] = at(e), add = e.shiftKey, before = add ? dkSelIds() : [];
+  e.preventDefault(); let box = null, x1 = x0, y1 = y0;
+  const mv = ev => { [x1, y1] = at(ev); if (!box && Math.abs(x1 - x0) + Math.abs(y1 - y0) < 4) return;
+    if (!box) { box = h('i', { class: 'dkmarq', 'aria-hidden': 'true' }); canvas.append(box); }
+    box.style.cssText = `left:${Math.min(x0, x1)}px;top:${Math.min(y0, y1)}px;width:${Math.abs(x1 - x0)}px;height:${Math.abs(y1 - y0)}px`; };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
+    if (!box) { if (DK.sel && !add) { DK.sel = null; drawDeck(); } return; }
+    box.remove(); const l = Math.min(x0, x1), t = Math.min(y0, y1), rr = Math.max(x0, x1), b = Math.max(y0, y1), slide = deckSlide();
+    const hit = slide.items.filter(i => i.x < rr && i.x + i.w > l && i.y < b && i.y + i.h > t).map(i => i.id);
+    dkSelect(dkWithGroup(slide, [...before, ...hit.filter(x => !before.includes(x))])); drawDeck(); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
+}
+
 /* --- pointer: select, move, resize (in slide pixels) --- */
 function stagePointer(e, canvas) {
   if (e.button !== 0 || e.target.closest('textarea')) return;
   if (railPointer(e, canvas)) return;
   const el = e.target.closest('.dki'), slide = deckSlide();
-  if (!el) { if (DK.sel) { DK.sel = null; drawDeck(); } return; }
+  if (!el) { if (DK.tool === 'select' && !DK.deck.frozen && slide) return dkMarquee(e, canvas); if (DK.sel) { DK.sel = null; drawDeck(); } return; }
   const it = slide.items.find(x => x.id === el.dataset.id); if (!it) return;
   const resize = e.target.classList.contains('dkrz');
-  if (DK.sel !== it.id) { DK.sel = it.id; drawDeck(); }
+  if (e.shiftKey && !resize) { // #95: Shift-click adds or takes away (with its group)
+    e.preventDefault(); const ids = dkSelIds(), mates = dkWithGroup(slide, [it.id]);
+    dkSelect(ids.includes(it.id) ? ids.filter(x => !mates.includes(x)).reverse() : [...ids.filter(x => !mates.includes(x)).reverse(), ...mates]); drawDeck(); return;
+  }
+  const wasIn = dkSelIds().includes(it.id);
+  if (!wasIn) { dkSelect(dkWithGroup(slide, [it.id])); drawDeck(); }
   e.preventDefault();
-  const live = DK.root.querySelector(`.dkcanvas.edit .dki[data-id="${CSS.escape(it.id)}"]`) || el;
+  const sel = dkSelItems(slide), movers = resize ? [it] : sel.filter(x => !x.locked), skip = new Set(sel);
+  const liveOf = i => DK.root.querySelector(`.dkcanvas.edit .dki[data-id="${CSS.escape(i.id)}"]`);
+  const lives = new Map(movers.map(i => [i, liveOf(i) || el])), live = lives.get(it) || el;
   const sx = e.clientX, sy = e.clientY, o = { x: it.x, y: it.y, w: it.w, h: it.h }, [CW, CH] = DECK_PX[DK.deck.size];
+  const orig = new Map(movers.map(i => [i, { x: i.x, y: i.y }])), B = movers.length ? dkBox(movers) : null, lines = dkSnapLines(slide, skip);
+  const cv = DK.root.querySelector('.dkcanvas.edit');
   let moved = false, snap = null;
   const mv = ev => {
-    const dx = (ev.clientX - sx) / DK.k, dy = (ev.clientY - sy) / DK.k;
+    let dx = (ev.clientX - sx) / DK.k, dy = (ev.clientY - sy) / DK.k;
     if (!moved && Math.abs(dx) + Math.abs(dy) < 3) return;
+    if (!movers.length) return; // locked: it stays put
     if (!moved) { moved = true; snap = JSON.stringify(DK.deck); }
-    if (resize) { const r = o.w / o.h; it.w = Math.max(20, Math.round(o.w + dx)); it.h = it.ref || (it.own && it.own.type === 'image') ? Math.round(it.w / r) : Math.max(20, Math.round(o.h + dy)); }
-    else { it.x = Math.round(Math.max(-it.w + 20, Math.min(CW - 20, o.x + dx))); it.y = Math.round(Math.max(-it.h + 20, Math.min(CH - 20, o.y + dy))); }
-    live.style.left = it.x + 'px'; live.style.top = it.y + 'px'; live.style.width = it.w + 'px'; live.style.height = it.h + 'px';
+    if (resize) { const r = o.w / o.h; it.w = Math.max(20, Math.round(o.w + dx)); it.h = it.ref || (it.own && it.own.type === 'image') ? Math.round(it.w / r) : Math.max(20, Math.round(o.h + dy));
+      live.style.width = it.w + 'px'; live.style.height = it.h + 'px'; return; }
+    let gx = [], gy = [];
+    if (!ev.altKey) { const sxn = dkSnap1(B.x + dx, B.w, lines.xs), syn = dkSnap1(B.y + dy, B.h, lines.ys); dx += sxn.d; dy += syn.d; gx = sxn.hits; gy = syn.hits; } // hold Alt: no snapping
+    if (cv) dkGuides(cv, gx, gy);
+    for (const i of movers) { const q = orig.get(i), l = lives.get(i);
+      i.x = Math.round(Math.max(-i.w + 20, Math.min(CW - 20, q.x + dx))); i.y = Math.round(Math.max(-i.h + 20, Math.min(CH - 20, q.y + dy)));
+      if (l) { l.style.left = i.x + 'px'; l.style.top = i.y + 'px'; } }
   };
-  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (cv) cv.querySelectorAll('.dkguide').forEach(g => g.remove());
     if (moved) { DK.undo.push(snap); DK.redo.length = 0; queueDeckSave(); drawDeck(); return; }
+    // a plain click on one item of a bigger selection (not its own group) picks just that item
+    if (wasIn && dkSelIds().length > 1 && dkWithGroup(slide, [it.id]).length < dkSelIds().length) { dkSelect(dkWithGroup(slide, [it.id])); drawDeck(); }
+    if (dkSelIds().length > 1) return;
     // a click (no drag) on a text, heading or sticky types in it, so the next keys are text, not tool shortcuts
     if (!resize && it.own && ['text', 'heading', 'sticky'].includes(it.own.type) && !DK.deck.frozen) { const ta = DK.root.querySelector('.dkedit'); if (ta) { ta.focus({ preventScroll: true }); const n = ta.value.length; ta.setSelectionRange(n, n); } } };
   addEventListener('pointermove', mv); addEventListener('pointerup', up);
@@ -453,8 +593,15 @@ function deckKey(e) {
   }
   if (e.key === 'Escape' && DK.tool !== 'select') { DK.tool = 'select'; drawDeck(); return true; }
   if (e.key === 'Escape' && DK.sel) { DK.sel = null; drawDeck(); return true; }
-  if (it && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); removeItem(it); return true; }
-  if (it && e.key.startsWith('Arrow')) { e.preventDefault(); const st = e.shiftKey ? 10 : 1; commit(() => { if (e.key === 'ArrowLeft') it.x -= st; if (e.key === 'ArrowRight') it.x += st; if (e.key === 'ArrowUp') it.y -= st; if (e.key === 'ArrowDown') it.y += st; }); return true; }
+  if (it && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); if (dkSelIds().length > 1) dkRemoveSel(); else removeItem(it); return true; }
+  if (it && e.key.startsWith('Arrow')) { e.preventDefault(); const st = e.shiftKey ? 10 : 1, mv = dkSelItems().filter(x => !x.locked); // #95: locked items stay put
+    if (mv.length) commit(() => mv.forEach(x => { if (e.key === 'ArrowLeft') x.x -= st; if (e.key === 'ArrowRight') x.x += st; if (e.key === 'ArrowUp') x.y -= st; if (e.key === 'ArrowDown') x.y += st; }));
+    else toast('Locked: unlock it to move.'); return true; }
+  if (mod && !e.altKey && slide && !DK.deck.frozen) { // #95: Ctrl+D duplicate, Ctrl+G group, Ctrl+Shift+G ungroup, Ctrl+A everything on the slide
+    if (k === 'd' && it) { e.preventDefault(); dkDuplicate(); return true; }
+    if (k === 'g' && it) { e.preventDefault(); dkArrange(e.shiftKey ? 'ungroup' : 'group'); return true; }
+    if (k === 'a' && slide.items.length) { e.preventDefault(); dkSelect(slide.items.map(x => x.id)); drawDeck(); return true; }
+  }
   if (!it && slide && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp')) { e.preventDefault(); DK.slide = Math.max(0, Math.min(DK.deck.slides.length - 1, DK.slide + (e.key === 'ArrowDown' || e.key === 'PageDown' ? 1 : -1))); drawDeck(); return true; }
   return false;
 }
