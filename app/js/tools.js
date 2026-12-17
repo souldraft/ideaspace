@@ -426,6 +426,11 @@ function slimMenu(anchor, items) {
     const [icon, text, fn, o = {}] = x;
     menu.append(h('button', { type: 'button', class: 'mitem' + (o.danger ? ' danger' : '') + (o.cls ? ' ' + o.cls : ''), role: 'menuitem', disabled: o.off || null, onclick: () => { if (p) p.remove(); fn(); } }, il(icon, text)));
   }
+  menu.addEventListener('keydown', e => { // #95: Esc closes (back to its button); ↑ ↓ walk the items
+    const bs = [...menu.querySelectorAll('button:not([disabled])')], i = bs.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (p) p.remove(); if (anchor && anchor.isConnected) anchor.focus({ preventScroll: true }); }
+    else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && bs.length) { e.preventDefault(); e.stopPropagation(); bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus({ preventScroll: true }); }
+  });
   p = popover(anchor, menu); const f = menu.querySelector('button:not([disabled])'); if (f) f.focus({ preventScroll: true }); return p;
 }
 function slimBar({ label, colour, main = [], more, cls = '' }) {

@@ -50,7 +50,7 @@
   --shadow:var(--elev-1);--shadow-hi:var(--elev-3);   /* old names, kept */
   /* Colour roles: --accent (ember) only for the main action (Present), the active tab, the keyboard focus ring and
      the text caret. Selection uses ink, not ember. */
-  --sel-bg:rgba(20,17,15,.08);--sel-ring:rgba(20,17,15,.35);--placeholder:rgba(106,97,87,.7);
+  --guide:#c2185b;--sel-bg:rgba(20,17,15,.08);--sel-ring:rgba(20,17,15,.35);--placeholder:rgba(106,97,87,.7);
   --focus-ring:0 0 0 2px var(--bg),0 0 0 4px var(--c-ember);
   /* Eight warm card tints (used by #88). Card text is ink on paper in both themes; each passes 4.5:1 with ink. */
   --tint-1:#FBF7EF;--tint-2:#F6E7C8;--tint-3:#F5D9C4;--tint-4:#F2D3D0;--tint-5:#E6DCEB;--tint-6:#D8E4EE;--tint-7:#D5E8DF;--tint-8:#E4E6CF;
@@ -64,7 +64,7 @@ body.dark{
   --elev-2:0 1px 3px rgba(0,0,0,.3),0 8px 20px rgba(0,0,0,.33),0 24px 50px rgba(0,0,0,.3);
   --elev-3:0 2px 6px rgba(0,0,0,.35),0 16px 40px rgba(0,0,0,.45),0 40px 80px rgba(0,0,0,.35);
   --shadow:var(--elev-1);--shadow-hi:var(--elev-3);   /* the aliases are resolved here, so they follow the dark values */
-  --sel-bg:rgba(243,236,223,.08);--sel-ring:rgba(243,236,223,.35);--placeholder:rgba(185,176,162,.7);
+  --guide:#ff7ab0;--sel-bg:rgba(243,236,223,.08);--sel-ring:rgba(243,236,223,.35);--placeholder:rgba(185,176,162,.7);
   --hi:inset 0 1px 0 rgba(243,236,223,.06);
   background:var(--bg);color:var(--ink);
 }
@@ -1602,3 +1602,14 @@ html:root body[data-motion="reduce"] .tourring{animation:none}
 .dkthsw{display:inline-block;width:16px;height:16px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--line2);background:var(--c-paper);vertical-align:middle}
 .dkthsw.dkth-walnut{background:var(--c-walnut)}
 .dkthsw.dkth-plain{background:var(--c-text)}
+
+/* #95 Slides arrange: multi-select, marquee, smart guides, locked items */
+.dkcanvas.edit .dki.msel{outline:2px dashed var(--c-ember);outline-offset:1px}
+.dkcanvas.edit .dki.locked{cursor:default}
+.dkcanvas.edit .dki.locked.sel{outline-style:dotted}
+.dkguide{position:absolute;pointer-events:none;background:var(--guide);z-index:40}
+.dkguide.v{top:0;bottom:0}
+.dkguide.h{left:0;right:0}
+.dkmarq{position:absolute;pointer-events:none;z-index:40;border:1px solid var(--guide);background:var(--sel-bg)}
+.ctbmenu .dkrot .lic{transform:rotate(90deg)}
+.dkmbar .dkmcount{min-width:24px;padding:0 6px;font-size:var(--fs-s);font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:center}
