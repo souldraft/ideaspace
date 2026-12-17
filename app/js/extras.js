@@ -27,6 +27,11 @@ function toggleTheme(on = !document.body.classList.contains('dark')) {
   const b = $('#themeBtn'); if (b) b.textContent = on ? '☀️' : '🌙';
   applyCanvasBg(); drawConns(); drawMinimap();
 }
+/** #81: Light ↔ Dark from a button: the new theme spreads from it in a circle (a crossfade when motion is reduced). */
+function themeSwitch(on = !document.body.classList.contains('dark'), from) {
+  if (on === document.body.classList.contains('dark')) return Promise.resolve();
+  return revealChange(() => toggleTheme(on), from);
+}
 const BG_PATS = [['dots', 'Dots'], ['grid', 'Grid'], ['lines', 'Lines'], ['plain', 'Plain'], ['paper', 'Paper'], ['grain', 'Grain']];
 /** Canvas colours: one set for dark boards, one for light boards (the same position in each set "matches"). */
 const BG_COLOURS = {
@@ -104,8 +109,8 @@ function openBgPicker(anchor, { customOpen = false, tone = null, again = false }
       h('button', { class: 'pbtn', type: 'button', title: 'New boards, and boards without their own choice, use this', onclick: () => { S.bgDefault = { pat: bg.pat, tone: bg.tone, colour: bg.colour }; save(); applyCanvasBg(); toast('Default canvas for all boards saved'); reopen(); } }, isDefault ? '✓ Used for all boards' : 'Use for all boards'),
       h('button', { class: 'pbtn', type: 'button', disabled: !bg.own, title: 'Go back to the workspace default', onclick: () => { const o = Object.assign({}, S.boardBg[cur]); delete o.pat; delete o.tone; delete o.colour; delete o.color; S.boardBg[cur] = o; save(); applyCanvasBg(); reopen(); } }, 'Reset board')),
     h('div', { class: 'bgtheme' }, h('span', {}, 'App theme'),
-      h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? ' on' : ''), type: 'button', onclick: () => { toggleTheme(true); reopen(); } }, 'Dark'),
-      h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? '' : ' on'), type: 'button', onclick: () => { toggleTheme(false); reopen(); } }, 'Light'))), { instant: again });
+      h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? ' on' : ''), type: 'button', onclick: e => { themeSwitch(true, e.currentTarget).then(reopen); } }, 'Dark'),
+      h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? '' : ' on'), type: 'button', onclick: e => { themeSwitch(false, e.currentTarget).then(reopen); } }, 'Light'))), { instant: again });
   const first = customOpen ? pop.querySelector('.bghex') : pop.querySelector('.bgcol.on') || pop.querySelector('.bgcol'); first && first.focus();
   pop.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); pop.remove(); anchor && anchor.focus && anchor.focus(); return; }
@@ -324,7 +329,7 @@ function openPalette() {
     ['📄', 'Make a Page from this board', () => pageFromBoard()], ['🧠', 'Make a Map from this board', () => mapFromBoard()], ['☰', 'Make an Outline from this board', () => outlineFromBoard()],
     ['⇩', 'Export (PDF, PNG, Word, Markdown…)', openExport], ['📤', 'Share this board as a link', shareBoard], ['🕘', 'Version history', openHistory],
     ['▣', 'Group the selection', groupSelection, 'Ctrl+G'], ['🌳', 'Arrange the mind map (both sides)', () => arrangeSelected('both')], ['➡️', 'Arrange as a tree →', () => arrangeSelected('right')], ['⬇️', 'Arrange as a tree ↓', () => arrangeSelected('down')],
-    ['🌙', 'Dark mode on / off', () => toggleTheme()], ['🎨', 'Canvas background', () => openBgPicker($('#bgBtn'))], ['🗺', 'Minimap on / off', () => toggleMinimap()],
+    ['🌙', 'Dark mode on / off', () => themeSwitch()], ['🎨', 'Canvas background', () => openBgPicker($('#bgBtn'))], ['🗺', 'Minimap on / off', () => toggleMinimap()],
     ['🖌️', 'Style the selected card', () => { if (selected) openStyle(selected); else toast('Select a card first, then press its palette button.'); }],
     ['⤢', 'Zoom to fit', zoomFit], ['↶', 'Undo', undo, 'Ctrl+Z'], ['✨', 'Templates', () => $('#tplTool').click()], ['⚙️', 'Settings', openSettings], ['❓', 'How to use', openHowTo],
     ...S.spaces.flatMap(sp => [['🗂', 'Go to ' + sp.name, () => openBoard(sp.id)], ...boardTree(null, sp.id).map(b => ['📁', 'Go to ' + b.title + '  ·  ' + sp.name, () => openBoard(b.id)])]),

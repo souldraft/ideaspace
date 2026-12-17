@@ -49,8 +49,8 @@ function openSettings() {
     return h('div', { class: 'swrow motionrow', role: 'group', 'aria-label': 'Motion' }, b('device', 'Match my device'), b('reduce', 'Reduced'), b('full', 'Full')); };
   const themeRow = () => { const dark = document.body.classList.contains('dark');
     return h('div', { class: 'swrow themerow', role: 'group', 'aria-label': 'Theme' },
-      h('button', { class: 'pbtn' + (dark ? ' on' : ''), 'aria-pressed': String(dark), onclick: e => { toggleTheme(true); e.currentTarget.parentNode.replaceWith(themeRow()); } }, 'Dark (default)'),
-      h('button', { class: 'pbtn' + (dark ? '' : ' on'), 'aria-pressed': String(!dark), onclick: e => { toggleTheme(false); e.currentTarget.parentNode.replaceWith(themeRow()); } }, 'Light — warm paper')); };
+      h('button', { class: 'pbtn' + (dark ? ' on' : ''), 'aria-pressed': String(dark), onclick: e => { const row = e.currentTarget.parentNode; themeSwitch(true, e.currentTarget).then(() => { const n = themeRow(); row.replaceWith(n); n.querySelector('.on').focus(); }); } }, 'Dark (default)'),
+      h('button', { class: 'pbtn' + (dark ? '' : ' on'), 'aria-pressed': String(!dark), onclick: e => { const row = e.currentTarget.parentNode; themeSwitch(false, e.currentTarget).then(() => { const n = themeRow(); row.replaceWith(n); n.querySelector('.on').focus(); }); } }, 'Light — warm paper')); };
   const body = h('div', {},
     h('h4', {}, 'Theme'),
     themeRow(),
@@ -70,7 +70,7 @@ function openSettings() {
     h('h4', {}, 'Install as an app'),
     h('p', {}, 'Chrome / Edge: press “⬇ Install app” at the top (or the install icon in the address bar). Windows: you can also download Ideaspace.exe from the website.'),
     h('h4', {}, 'Appearance'),
-    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('button', { class: 'btn', onclick: () => toggleTheme() }, '🌙 Dark / ☀️ light'), h('button', { class: 'btn', onclick: e => openBgPicker(e.target) }, '🎨 Canvas background'),
+    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('button', { class: 'btn', onclick: e => themeSwitch(undefined, e.currentTarget) }, '🌙 Dark / ☀️ light'), h('button', { class: 'btn', onclick: e => openBgPicker(e.target) }, '🎨 Canvas background'),
       ),
     h('h4', {}, 'Writing'),
     h('label', { style: 'display:flex;gap:10px;align-items:flex-start;cursor:pointer' },

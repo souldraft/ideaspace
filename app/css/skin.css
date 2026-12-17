@@ -1384,3 +1384,9 @@ html:root body .fchip.sv-error .fdot{background:#d43b2a}
 /* #80: the small "Exported ✓" / "Saved ✓" label under an icon button */
 .donetip{position:fixed;z-index:2147480500;transform:translateX(-50%);padding:4px 10px;border-radius:var(--r-pill);background:var(--ink);color:var(--bg);font:600 12px/1.4 var(--font-ui);white-space:nowrap;pointer-events:none;box-shadow:var(--elev-2,0 2px 8px rgba(0,0,0,.2))}
 .donetip.up{transform:translate(-50%,-100%)}
+
+/* #81: theme switch. The new theme is revealed in a circle from the button (the clip-path is animated from JS);
+   reduced motion: a plain crossfade in --dur-3. */
+html.vt-reveal::view-transition-old(root),html.vt-reveal::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.vt-reveal::view-transition-new(root){z-index:2}
+html.vt-fade::view-transition-old(root),html.vt-fade::view-transition-new(root){animation-duration:var(--dur-3);animation-timing-function:linear}

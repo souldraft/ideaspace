@@ -80,6 +80,24 @@
     if (document.startViewTransition && motionOK()) { try { return document.startViewTransition(update); } catch {} }
     update(); return null;
   }
+  /** #81: change the whole page with a circle that spreads from a point (the button clicked), --dur-5 --ease-in-out,
+   *  through a view transition: the new look is drawn inside a growing circle over the old one. Reduced motion:
+   *  a plain crossfade in --dur-3. Without view transitions: just the change. Returns a promise that resolves once
+   *  update() has run (so callers can redraw what depends on it). */
+  function revealChange(update, from) {
+    const de = document.documentElement;
+    if (!document.startViewTransition || document.hidden) { update(); return Promise.resolve(); }
+    const calm = !motionOK(), r = from && from.getBoundingClientRect && from.getBoundingClientRect();
+    const x = r && r.width ? r.left + r.width / 2 : innerWidth / 2, y = r && r.height ? r.top + r.height / 2 : innerHeight / 2;
+    de.classList.add(calm ? 'vt-fade' : 'vt-reveal');
+    let t; try { t = document.startViewTransition(update); } catch { de.classList.remove('vt-fade', 'vt-reveal'); update(); return Promise.resolve(); }
+    if (!calm) t.ready.then(() => {
+      const R = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
+      de.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: dur(5), easing: ease('in-out'), pseudoElement: '::view-transition-new(root)' });
+    }).catch(() => {});
+    t.finished.catch(() => {}).then(() => de.classList.remove('vt-fade', 'vt-reveal'));
+    return t.updateCallbackDone.catch(() => {});
+  }
   /** #69: a menu, popover or panel grows from what opened it: scale from .96 with its transform-origin at the
    *  trigger (a rect: the button, or a 1px box at the pointer), --dur-3 --ease-out. Reduced: a short fade. */
   function growFrom(el, from) {
@@ -114,5 +132,5 @@
     raf = requestAnimationFrame(step);
     return { cancel };
   }
-  Object.assign(window, { motionOK, dur, enter, exit, flip, viewChange, screenIn, growFrom, shrinkOut, glide, setMotionPref, motionPref: pref, applyMotion });
+  Object.assign(window, { motionOK, dur, enter, exit, flip, viewChange, revealChange, screenIn, growFrom, shrinkOut, glide, setMotionPref, motionPref: pref, applyMotion });
 })();
