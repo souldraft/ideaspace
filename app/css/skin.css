@@ -1556,3 +1556,26 @@ html:root body #toolView{opacity:1!important;background:var(--bg)}
 
 /* #106: empty hub — one primary start button, then a quieter one */
 .tvempty .tvemptyacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+
+/* #107: calm start screen (quiet storage line, no warning box) and the 1-minute tour's coach marks */
+#startScreen .stquiet{margin:18px 0 0;font-size:var(--fs-s);color:var(--muted);background:none;border:0;padding:0}
+#startScreen .stbox{position:relative}
+.coach{position:fixed;z-index:2147480300;width:240px;box-sizing:border-box;padding:12px 14px 10px;border-radius:var(--r-m);background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:var(--elev-2,0 6px 20px rgba(0,0,0,.25));font:400 var(--fs-m)/1.45 var(--font-ui)}
+.coach .coarrow{position:absolute;top:-6px;width:12px;height:12px;background:inherit;border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.coach[data-side=above] .coarrow{top:auto;bottom:-6px;transform:rotate(225deg)}
+.coach[data-side=right] .coarrow{transform:rotate(-45deg)}
+.coach .cohead{display:flex;align-items:baseline;gap:8px}
+.coach .cohead b{font-weight:600;font-size:var(--fs-m)}
+.coach .costep{margin-left:auto;font-size:var(--fs-s);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.coach p{margin:6px 0 8px;font-size:13px;color:var(--ink)}
+.coach .codots{display:flex;gap:5px;margin-bottom:8px}
+.coach .codots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.coach .codots i.on{background:var(--ink)}
+.coach .cobtns{display:flex;align-items:center;gap:6px}
+.coach .cobtns .btn{min-height:28px;height:28px;padding:0 10px;font-size:13px}
+.coach .cobtns .cnext{margin-left:auto}
+.coach .cobtns .cskip,.coach .cobtns .comore{background:none;border-color:transparent;color:var(--muted);padding:0 4px}
+html:root body .tourring{outline:2px solid var(--sel-ring);outline-offset:3px;animation:tourRing var(--dur-3) var(--ease-out)}
+@keyframes tourRing{from{outline-color:transparent}}
+html:root body[data-motion="reduce"] .tourring{animation:none}
+@media (prefers-reduced-motion: reduce){html:root body:not([data-motion="full"]) .tourring{animation:none}}

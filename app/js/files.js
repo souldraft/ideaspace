@@ -220,7 +220,7 @@ const FILE_LABELS = { saved: 'Saved to file', saving: 'Saving…', perm: 'Needs 
 function renderFileChip() {
   const chip = $('#fileChip'); if (!chip || !S) return;
   const root = fileLinkOf(cur), st = root ? FILES.status.get(root) || 'dirty' : null, rec = root && FILES.links.get(root);
-  const label = root ? (['saved', 'saving', 'dirty'].includes(st) && rec && rec.name ? rec.name : FILE_LABELS[st]) : cur === 'unsorted' ? '' : store.desktop ? 'Saved in the app' : 'Browser only'; // autosaving: the file's name
+  const label = root ? (['saved', 'saving', 'dirty'].includes(st) && rec && rec.name ? rec.name : FILE_LABELS[st]) : cur === 'unsorted' ? '' : store.desktop ? 'Saved in the app' : 'Saved here'; // #107 (was “Browser only”); autosaving: the file's name
   chip.hidden = !label;
   const ss = typeof SAVE_STATE === 'object' ? SAVE_STATE : { at: 0, failed: false, slow: 0 }; // #78: the save dot
   const cls = 'pill fchip' + (st ? ' st-' + st : '') + (ss.failed ? ' sv-error' : ss.at ? ' sv-saved' : '') + (ss.slow ? ' sv-saving' : '');
@@ -228,7 +228,7 @@ function renderFileChip() {
   const name = chip.querySelector('.fname'); // #78: this runs after every save, so only touch what changed
   if (!name || !chip.querySelector('.fdot')) { chip.textContent = ''; chip.append(h('span', { class: 'fdot' }), h('span', { class: 'fname' }, label)); }
   else if (name.textContent !== label) name.textContent = label;
-  chip.title = root ? `${FILE_LABELS[st]} — ${(rec || {}).name || ''} (${linkWhat(root)})${FILES.note.get(root) ? '\n' + FILES.note.get(root) : ''}` : store.desktop ? 'Saved in Ideaspace’s file on this PC (boards.json). Click for more.' : 'Saved in this browser’s storage. Click to save it to a file or download a backup.';
+  chip.title = root ? `${FILE_LABELS[st]} — ${(rec || {}).name || ''} (${linkWhat(root)})${FILES.note.get(root) ? '\n' + FILES.note.get(root) : ''}` : store.desktop ? 'Saved in Ideaspace’s file on this PC (boards.json). Click for more.' : 'Saved here: in this browser’s storage on this computer, not uploaded anywhere. Click to save it to a file or download a backup.';
   if (ss.failed) chip.title = 'Not saved: your browser storage is full or blocked. Export a backup now.\n' + chip.title;
   else if (ss.at) chip.title = `Saved · ${new Date(ss.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}\n` + chip.title;
   chip.setAttribute('aria-label', chip.title);
@@ -238,7 +238,7 @@ function openFileMenu(anchor) {
   const item = (label, fn, sub) => h('button', { class: 'fmi', onclick: () => { pop.remove(); fn(); } }, h('b', {}, label), sub ? h('span', {}, sub) : null);
   const head = root
     ? h('div', { class: 'fmh' }, h('b', {}, !st || st === 'saved' ? 'Autosaving to a file' : FILE_LABELS[st]), h('span', {}, `${rec.name} · ${linkWhat(root)}`), FILES.note.get(root) ? h('p', {}, FILES.note.get(root)) : null)
-    : h('div', { class: 'fmh' }, h('b', {}, store.desktop ? 'Saved in the app' : 'Browser only'), h('p', {}, store.desktop ? 'Saved in Ideaspace’s file on this PC (boards.json).' : 'Saved in this browser’s storage, which can be cleared unexpectedly. Save to a file regularly to avoid losing your work.'));
+    : h('div', { class: 'fmh' }, h('b', {}, store.desktop ? 'Saved in the app' : 'Saved here, in this browser'), h('p', {}, store.desktop ? 'Saved in Ideaspace’s file on this PC (boards.json).' : 'Saved in this browser’s storage, which can be cleared unexpectedly. Save to a file regularly to avoid losing your work.'));
   const items = [];
   if (root && st === 'perm') items.push(item(`Allow saving to ${rec.name}`, () => checkFile(rec, true), 'Your browser asks once per visit.'));
   if (root && st === 'error' && rec.blocked) items.push(item('Save my version to the file', async () => { rec.blocked = null; await FILES.put(rec); writeFile(root, { force: true, ask: true }); }, 'Replaces what is in the file now.'));
@@ -272,29 +272,31 @@ function startNotice() {
   return store.desktop ? 'Your boards are saved in Ideaspace’s file on this PC (boards.json), with a backup copy; maps, outlines, pages and decks are in tools.json beside it. You can also keep a board in a file of its own.'
     : 'Your boards are saved in this browser’s storage. Browser storage can be cleared unexpectedly. Save to a file regularly to avoid losing your work.';
 }
-function closeStart() { const s = $('#startScreen'); if (s) { s.remove(); document.removeEventListener('keydown', startKeys); } }
-function startKeys(e) { if (e.key === 'Escape' && $('#startScreen') && !document.querySelector('.modal-bg')) closeStart(); }
-function openStart() {
-  closeStart();
+function closeStart(byUser) { const s = $('#startScreen'); if (s) { s.remove(); document.removeEventListener('keydown', startKeys); }
+  // #107: the first time, closing the start screen (✕ or Esc) on the welcome board starts the tour once
+  if (byUser === true && START_FIRST) { START_FIRST = false; let done = true; try { done = !!localStorage.getItem('ideaspace.tourDone'); } catch {} if (!done && typeof startTour === 'function') setTimeout(startTour, 250); } }
+function startKeys(e) { if (e.key === 'Escape' && $('#startScreen') && !document.querySelector('.modal-bg')) closeStart(true); }
+let START_FIRST = false;
+function openStart(first) {
+  closeStart(); START_FIRST = first === true;
   try { localStorage.setItem('ideaspace.seenStart', '1'); } catch {}
-  const persistLine = h('p', { class: 'stpersist' });
+  // #107: lead with what to do; the storage note is one quiet line at the bottom (the strong warning is the backup nag)
+  const quiet = store.desktop ? 'Saved in the app on this PC. Download a backup any time in Settings.' : 'Saved in this browser. Download a backup any time in Settings.';
   const scr = h('div', { id: 'startScreen', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Ideaspace start' },
     h('div', { class: 'stbox' },
-      h('button', { class: 'stx', 'aria-label': 'Close the start screen', title: 'Close (Esc)', onclick: closeStart }, '✕'),
       h('div', { class: 'stlogo' }, h('i', { innerHTML: $('#logo i') ? $('#logo i').innerHTML : '' })),
       h('h1', {}, 'Ideaspace'),
       h('p', { class: 'sttag' }, TAGLINE),
-      h('p', { class: 'stnote' }, startNotice()),
-      persistLine,
       h('div', { class: 'stbtns' },
         h('button', { class: 'btn pri', onclick: () => newBoardDialog() }, '＋ New board'),
-        h('button', { class: 'btn', onclick: openBoardFile }, 'Open file'),
-        h('button', { class: 'btn', onclick: () => { closeStart(); openHowTo(); } }, 'How to use')),
-      h('div', { class: 'hmlists' })));
+        h('button', { class: 'btn', onclick: openBoardFile }, 'Open a file'),
+        h('button', { class: 'btn sttour', onclick: () => { START_FIRST = false; closeStart(); startTour(); } }, 'Take the 1-minute tour')),
+      h('div', { class: 'hmlists' }),
+      h('p', { class: 'stquiet' }, quiet),
+      h('button', { class: 'stx', 'aria-label': 'Close the start screen', title: 'Close (Esc)', onclick: () => closeStart(true) }, '✕'))); // last in the DOM, top right on screen
   document.body.append(scr); document.addEventListener('keydown', startKeys);
   if (typeof refreshHomeLists === 'function') refreshHomeLists(); // #87: Pinned and Recent
   setTimeout(() => { const b = scr.querySelector('.stbtns .btn'); b && b.focus(); }, 30);
-  showPersistState(persistLine);
 }
 async function showPersistState(el) {
   if (store.desktop || !navigator.storage || !navigator.storage.persisted) return;
@@ -364,6 +366,6 @@ function checkBackupNag() {
 function afterStart() {
   initFiles();
   let first = false; try { first = !localStorage.getItem('ideaspace.seenStart'); } catch {}
-  if (first) { try { localStorage.setItem('saveme.seenHowTo', '1'); } catch {} setTimeout(openStart, 300); }
+  if (first) { try { localStorage.setItem('saveme.seenHowTo', '1'); } catch {} setTimeout(() => openStart(true), 300); }
   checkBackupNag();
 }
