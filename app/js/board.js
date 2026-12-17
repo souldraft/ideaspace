@@ -396,24 +396,33 @@ function addConn(from, to, o = {}) {
 function deleteConn(id) { delete S.conns[id]; selConn = null; save(); drawConns(); }
 function selectConn(id) { if (id && selected) select(null); selConn = id || null; drawConns(); }
 async function editConnLabel(k) { const t = await ask('Label for this line', 'e.g. leads to, depends on, handover', k.label || ''); if (t != null) { k.label = t.slice(0, 80); save(); drawConns(); } }
+/* #93: shared bits for the slim bars (connector, multi-select): a popover from a bar button, a ··· menu item */
+let BAR_POP = null;
+function barPop(anchor, body) { if (BAR_POP) BAR_POP.remove(); BAR_POP = popover(anchor, body); const f = BAR_POP.querySelector('button.on, button, select'); f && f.focus({ preventScroll: true }); return BAR_POP; }
+function barClose() { if (BAR_POP) { BAR_POP.remove(); BAR_POP = null; } }
+const barItem = (icon, label, fn, cls = '') => h('button', { type: 'button', class: 'mitem ' + cls, role: 'menuitem', onclick: () => { barClose(); fn(); } }, il(icon, label));
+const barCaret = () => h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, '▾');
 function connToolbar(k, mid) {
+  /* #93: [Label] | [arrow ▾] [line ▾] [colour ▾] | [···: Swap, Remove bend, Delete last] */
   const set = (key, val) => { k[key] = val; save(); drawConns(); };
+  const HEADS = [['end', '→', 'Arrow'], ['both', '↔', 'Arrows both ways'], ['none', '—', 'Plain line (mind map)']], h0 = HEADS.find(x => x[0] === (k.head || 'end')) || HEADS[0];
+  const SHAPES = [['curved', '∿', 'Curved'], ['straight', '⟋', 'Straight'], ['elbow', '⌐', 'Elbow (right angles)']], shNow = k.straight ? 'straight' : k.elbow ? 'elbow' : 'curved', s0 = SHAPES.find(x => x[0] === shNow);
+  const opt = (on, txt, title, fn) => h('button', { type: 'button', class: on ? 'on' : '', title, 'aria-label': title, 'aria-pressed': String(on), onclick: () => { barClose(); fn(); } }, txt);
+  const row = (...els) => h('div', { class: 'dotrow' }, ...els);
+  const headB = h('button', { type: 'button', title: 'Arrow: ' + h0[2], 'aria-label': 'Arrow: ' + h0[2], 'aria-haspopup': 'true', onclick: () => barPop(headB, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Arrow' }, row(...HEADS.map(([v, t, n]) => opt((k.head || 'end') === v, t, n, () => set('head', v)))))) }, h0[1], barCaret());
+  const lineB = h('button', { type: 'button', title: 'Line: ' + s0[2] + (k.dash ? ', dashed' : ''), 'aria-label': 'Line style', 'aria-haspopup': 'true', onclick: () => barPop(lineB, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Line style' },
+    row(...SHAPES.map(([v, t, n]) => opt(shNow === v, t, n, () => { if (v === 'curved') { k.elbow = false; set('straight', false); } else if (v === 'straight') { k.elbow = false; set('straight', true); } else { k.straight = false; delete k.bend; set('elbow', true); } }))),
+    row(opt(!k.dash, '—', 'Solid', () => set('dash', false)), opt(!!k.dash, '┄', 'Dashed', () => set('dash', true))))) }, s0[1], k.dash ? '┄' : '', barCaret());
+  const col = k.color || LINE_COLORS[0];
+  const colB = h('button', { type: 'button', class: 'tbcol', title: 'Colour', 'aria-label': 'Colour', 'aria-haspopup': 'true', onclick: () => barPop(colB, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Colour' }, row(...LINE_COLORS.map(c2 => h('button', { type: 'button', class: 'dot' + (col === c2 ? ' on' : ''), style: `background:${c2}`, title: 'Colour', 'aria-label': 'Colour ' + c2, 'aria-pressed': String(col === c2), onclick: () => { barClose(); set('color', c2); } }))))) }, h('span', { class: 'cdot', style: `background:${col}` }));
+  const more = h('button', { type: 'button', class: 'tbmore', title: 'More', 'aria-label': 'More actions', 'aria-haspopup': 'menu', onclick: () => barPop(more, h('div', { class: 'menu ctbmenu', role: 'menu', 'aria-label': 'More actions' },
+    barItem('refresh', 'Swap direction', () => { [k.from, k.to] = [k.to, k.from]; save(); drawConns(); }),
+    k.bend ? barItem('refresh', 'Remove the bend', () => { delete k.bend; save(); drawConns(); }) : null,
+    h('hr'), barItem('trash', 'Delete line', () => deleteConn(k.id), 'danger'))) }, lic('more'));
   const tb = h('div', { class: 'ctb free', style: `left:${mid.x}px;top:${mid.y - 16}px` },
-    h('button', { title: 'Add a label', onclick: () => editConnLabel(k) }, k.label ? il('edit', 'Label') : '+ Label'),
-    h('span', { class: 'tsep' }),
-    h('button', { class: k.head === 'end' ? 'on' : '', title: 'Arrow', onclick: () => set('head', 'end') }, '→'),
-    h('button', { class: k.head === 'both' ? 'on' : '', title: 'Arrows both ways', onclick: () => set('head', 'both') }, '↔'),
-    h('button', { class: k.head === 'none' ? 'on' : '', title: 'Plain line (mind map)', onclick: () => set('head', 'none') }, '—'),
-    h('button', { class: k.dash ? 'on' : '', title: 'Dashed', onclick: () => set('dash', !k.dash) }, '┄'),
-    h('button', { class: !k.straight && !k.elbow ? 'on' : '', title: 'Curved', onclick: () => { k.elbow = false; set('straight', false); } }, '∿'),
-    h('button', { class: k.straight ? 'on' : '', title: 'Straight', onclick: () => { k.elbow = false; set('straight', true); } }, '⟋'),
-    h('button', { class: k.elbow && !k.straight ? 'on' : '', title: 'Elbow (right angles)', onclick: () => { k.straight = false; delete k.bend; set('elbow', true); } }, '⌐'),
-    h('span', { class: 'tsep' }),
-    ...LINE_COLORS.map(col => h('button', { class: 'dot' + ((k.color || LINE_COLORS[0]) === col ? ' on' : ''), style: `background:${col}`, title: 'Colour', onclick: () => set('color', col) })),
-    h('span', { class: 'tsep' }),
-    h('button', { title: 'Swap direction', onclick: () => { [k.from, k.to] = [k.to, k.from]; if (k.bend) k.bend = { dx: k.bend.dx, dy: k.bend.dy }; save(); drawConns(); } }, '⇄'),
-    k.bend ? h('button', { title: 'Remove the bend', onclick: () => { delete k.bend; save(); drawConns(); } }, '↺') : null,
-    h('button', { title: 'Delete line', onclick: () => deleteConn(k.id) }, lic('trash')));
+    h('button', { type: 'button', title: 'Add a label', onclick: () => editConnLabel(k) }, k.label ? il('edit', 'Label') : '+ Label'),
+    h('span', { class: 'tsep', 'aria-hidden': 'true' }), headB, lineB, colB,
+    h('span', { class: 'tsep', 'aria-hidden': 'true' }), more);
   tb.addEventListener('pointerdown', e => e.stopPropagation());
   return tb;
 }
@@ -897,14 +906,18 @@ function applyMsel() {
   canvas().querySelectorAll('.card').forEach(el => el.classList.toggle('msel', msel.has(el.dataset.id)));
   let bar = $('#mselbar');
   if (msel.size < 2) { bar && bar.remove(); return; }
-  const fresh = h('div', { id: 'mselbar', class: 'float' },
+  /* #93: [N selected] [Group] | [··· Lock, Move to, Send to Slides, Delete last] [✕] */
+  const mselMore = () => { const ids = [...msel], allLocked = ids.every(id => S.cards[id] && S.cards[id].locked);
+    const b = h('button', { type: 'button', class: 'fbtn tbmore', title: 'More', 'aria-label': 'More actions', 'aria-haspopup': 'menu', onclick: () => barPop(b, h('div', { class: 'menu ctbmenu', role: 'menu', 'aria-label': 'More actions' },
+      h('label', { class: 'mrow' }, h('span', {}, 'Move to'), moveSelect(ids)),
+      barItem(allLocked ? 'lockOn' : 'lock', allLocked ? 'Unlock' : 'Lock', () => lockMany(ids)),
+      typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL ? barItem('slides', 'Send to Slides', () => openSendToSlides(ids), 'sendsl') : null,
+      h('hr'), barItem('trash', 'Delete', () => trashMany(ids), 'danger'))) }, lic('more')); return b; };
+  const fresh = h('div', { id: 'mselbar', class: 'float slimbar' },
     h('b', {}, msel.size + ' selected'),
     h('button', { class: 'fbtn', title: 'Put them in a named group that moves together (Ctrl+G)', onclick: () => groupSelection() }, '▣ Group'),
-    h('button', { class: 'fbtn', title: 'Lock or unlock them', onclick: () => lockMany([...msel]) }, [...msel].every(id => S.cards[id] && S.cards[id].locked) ? il('lockOn', 'Unlock') : il('lock', 'Lock')),
-    moveSelect([...msel]),
-    typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL ? h('button', { class: 'fbtn sendsl', title: 'Make a slide from these cards (in Slides)', onclick: () => openSendToSlides([...msel]) }, il('slides', 'Send to Slides')) : null,
-    h('button', { class: 'fbtn', title: 'Move them to trash (Delete)', onclick: () => trashMany([...msel]) }, lic('trash')),
-    h('button', { class: 'fbtn', title: 'Clear the selection (Esc)', onclick: () => setMsel([]) }, '✕'));
+    h('span', { class: 'tsep', 'aria-hidden': 'true' }), mselMore(),
+    h('button', { class: 'fbtn', title: 'Clear the selection (Esc)', 'aria-label': 'Clear the selection', onclick: () => setMsel([]) }, '✕'));
   bar ? bar.replaceWith(fresh) : $('main').append(fresh);
 }
 const GROUP_COLORS = ['#d0e4ff', '#d3f2d8', '#fff0b3', '#ffdede', '#e6dcff', '#e4e1dc'];

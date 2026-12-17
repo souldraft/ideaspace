@@ -1520,3 +1520,10 @@ body[data-motion="reduce"] #stylePanel.stcompact{animation:none!important;transi
 html:root body #stylePanel.stcompact .shead .stmore{background:none;border:0;color:inherit;text-decoration:none;border-radius:var(--r-s)}
 html:root body #stylePanel.stcompact .shead .stmore:hover{background:rgba(243,236,223,.12)}
 html:root body #stylePanel.stcompact .tcsw.on{box-shadow:0 0 0 2px rgba(243,236,223,.9);outline:0}
+
+/* #93: the multi-select bar in the slim style — 28 px buttons, 4 px gaps, one row */
+html:root body #mselbar.slimbar{gap:4px;padding:4px 6px;align-items:center;flex-wrap:nowrap;white-space:nowrap}
+html:root body #mselbar.slimbar>b{padding:0 6px;font-size:13px;font-weight:500}
+html:root body #mselbar.slimbar .fbtn{height:28px;min-height:28px;min-width:28px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+html:root body #mselbar.slimbar .lic{width:16px;height:16px}
+html:root body #mselbar.slimbar .tsep{width:1px;align-self:stretch;margin:4px 2px;background:var(--line)}
