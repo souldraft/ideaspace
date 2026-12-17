@@ -12,7 +12,7 @@ function runSearch() {
       rec.length ? h('div', { class: 'rsep' }, 'Recent boards') : null,
       ...rec.map(id => h('div', { class: 'res', onclick: () => { box.hidden = true; $('#q').value = ''; openBoard(id); } }, h('span', {}, '▦'), h('div', { class: 'rt' }, boardTitle(id))))));
   }
-  hits.forEach(c => box.append(h('div', { class: 'res', onclick: () => goToCard(c) }, h('span', {}, ICON_OF[c.type]), h('div', { style: 'min-width:0' }, h('div', { class: 'rt' }, label(c)), h('div', { class: 'rp' }, path(c.board).map(boardTitle).join(' › '))))));
+  hits.forEach(c => box.append(h('div', { class: 'res', onclick: () => goToCard(c) }, h('span', { 'aria-hidden': 'true' }, typeIcon(c.type)), h('div', { style: 'min-width:0' }, h('div', { class: 'rt' }, label(c)), h('div', { class: 'rp' }, path(c.board).map(boardTitle).join(' › '))))));
   if (more.length) { if (hits.length) box.append(h('div', { class: 'rsep' }, 'In other tools')); box.append(...more); }
   box.hidden = false;
 }
@@ -33,7 +33,7 @@ function openTrash() {
     list.innerHTML = '';
     const items = Object.values(S.cards).filter(c => c.trashed).sort((a, b) => b.trashed - a.trashed);
     if (!items.length) list.append(h('p', {}, 'Trash is empty.'));
-    items.forEach(c => list.append(h('div', { class: 'trow' }, h('span', {}, ICON_OF[c.type]), h('span', { class: 'tl' }, label(c)),
+    items.forEach(c => list.append(h('div', { class: 'trow' }, h('span', { 'aria-hidden': 'true' }, typeIcon(c.type)), h('span', { class: 'tl' }, label(c)),
       h('button', { class: 'btn', onclick: () => { delete c.trashed; const p = c.board; if (!isRoot(p) && !(S.cards[p] && alive(S.cards[p]))) c.board = firstSpace(); save(); fill(); render(); } }, 'Restore'),
       h('button', { class: 'btn', onclick: () => { if (!confirm('Delete forever? This cannot be undone.')) return; purge([c.id, ...descendants(c.id)]); save(); fill(); } }, 'Delete'))));
     if (items.length) list.append(h('div', { class: 'mact' }, h('button', { class: 'btn', onclick: () => { if (!confirm(`Permanently delete all ${items.length} item(s) in the trash? This cannot be undone.`)) return; items.forEach(c => purge([c.id, ...descendants(c.id)])); save(); fill(); } }, 'Empty trash')));
@@ -43,7 +43,7 @@ function openTrash() {
 function purge(ids) { ids.forEach(x => delete S.cards[x]); for (const k of Object.values(S.conns)) if (ids.includes(k.from) || ids.includes(k.to)) delete S.conns[k.id]; }
 function openSettings() {
   const isFile = location.protocol === 'file:';
-  const bm = h('a', { class: 'bmk', href: bookmarkletCode(), title: 'Drag me to your bookmarks bar', onclick: e => { e.preventDefault(); toast('Drag this button onto your bookmarks bar'); } }, '📌 Ideaspace');
+  const bm = h('a', { class: 'bmk', href: bookmarkletCode(), title: 'Drag me to your bookmarks bar', onclick: e => { e.preventDefault(); toast('Drag this button onto your bookmarks bar'); } }, ...il('pinOn', 'Ideaspace'));
   const motionRow = () => { const cur = motionPref(); // #56
     const b = (v, label) => h('button', { class: 'pbtn' + (cur === v ? ' on' : ''), 'aria-pressed': String(cur === v), onclick: e => { setMotionPref(v); e.currentTarget.parentNode.replaceWith(motionRow()); } }, label);
     return h('div', { class: 'swrow motionrow', role: 'group', 'aria-label': 'Motion' }, b('device', 'Match my device'), b('reduce', 'Reduced'), b('full', 'Full')); };
@@ -66,11 +66,11 @@ function openSettings() {
     h('h4', {}, 'Link previews'),
     h('label', { style: 'display:flex;gap:10px;align-items:flex-start;cursor:pointer' },
       h('input', { type: 'checkbox', checked: previewsOn(), style: 'width:18px;height:18px;margin-top:3px;flex:none', onchange(e) { localStorage.setItem('saveme.previews', e.target.checked ? 'on' : 'off'); toast(e.target.checked ? 'Link previews are on' : 'Link previews are off'); } }),
-      h('span', {}, 'Show a picture and description for links you add by hand. To get them, Ideaspace sends the link’s web address (only that) to microlink.io' + (store.desktop ? ' when the desktop app can’t find a picture itself' : '') + '. Links saved with the 📌 button don’t need this.')),
+      h('span', {}, 'Show a picture and description for links you add by hand. To get them, Ideaspace sends the link’s web address (only that) to microlink.io' + (store.desktop ? ' when the desktop app can’t find a picture itself' : '') + '. Links saved with the Ideaspace bookmark button don’t need this.')),
     h('h4', {}, 'Install as an app'),
     h('p', {}, 'Chrome / Edge: press “⬇ Install app” at the top (or the install icon in the address bar). Windows: you can also download Ideaspace.exe from the website.'),
     h('h4', {}, 'Appearance'),
-    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('button', { class: 'btn', onclick: e => themeSwitch(undefined, e.currentTarget) }, '🌙 Dark / ☀️ light'), h('button', { class: 'btn', onclick: e => openBgPicker(e.target) }, '🎨 Canvas background'),
+    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('button', { class: 'btn', onclick: e => themeSwitch(undefined, e.currentTarget) }, ...il('moon', 'Dark / light')), h('button', { class: 'btn', onclick: e => openBgPicker(e.target) }, ...il('palette', 'Canvas background')),
       ),
     h('h4', {}, 'Writing'),
     h('label', { style: 'display:flex;gap:10px;align-items:flex-start;cursor:pointer' },
@@ -78,12 +78,12 @@ function openSettings() {
       h('span', {}, h('b', {}, 'Spellcheck'), ' — underline spelling mistakes as you type. It uses your browser’s own spellchecker; if you turned on your browser’s enhanced (online) spell check, the browser may send what you type to its maker.')),
     h('h4', {}, 'Version history'),
     h('p', {}, 'A copy of everything is kept every hour you work, for 30 days, on this device.'),
-    h('button', { class: 'btn', onclick: () => { document.querySelector('.modal-bg').remove(); openHistory(); } }, '🕘 Open version history'),
+    h('button', { class: 'btn', onclick: () => { document.querySelector('.modal-bg').remove(); openHistory(); } }, ...il('history', 'Open version history')),
     h('h4', {}, 'Backup'),
     h('p', {}, 'Your boards are stored in this browser only. Export a backup to move them to another browser or computer.'),
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
-      h('button', { class: 'btn', onclick: exportData }, '⬇ Export backup'),
-      h('button', { class: 'btn', onclick: () => $('#importIn').click() }, '⬆ Import backup')),
+      h('button', { class: 'btn', onclick: exportData }, ...il('download', 'Export backup')),
+      h('button', { class: 'btn', onclick: () => $('#importIn').click() }, ...il('upload', 'Import backup'))),
     h('p', { id: 'usage', style: 'font-size:12.5px;margin-top:10px' }),
     storageSection());
   modal('Settings', body, [h('button', { class: 'btn pri', onclick: () => document.querySelector('.modal-bg').remove() }, 'Done')]);
@@ -116,14 +116,14 @@ function openHowTo() {
       h('li', {}, 'Add Frames ', K('F'), ' — each frame is a slide. Put anything inside: shapes, notes, pictures, links.'),
       h('li', {}, 'Press ▶ Present. Use ', K('←'), ' ', K('→'), ' or click to move, ', K('Esc'), ' to stop. ⎙ PDF (or ⇩ Export) saves the slides as a PDF.'),
       h('li', {}, h('b', {}, '▦ Slides'), ' (top bar) holds your decks: a strip of slides, text and pictures, speaker notes, transitions, ▶ Present. A slide that shows a card from a board says “Source changed” when the card is edited — ↻ Update from source, Detach, or ❄ Freeze deck. (In the Windows app, the board’s Slides panel in the ⋯ menu shows every slide like Keynote: click to go there, drag to reorder, ⧉ duplicate, ＋ New slide, ⇶ Tidy lines them up.) While presenting board slides (frames): G shows all slides, type a number + Enter to jump, B blanks the screen.'), h('li', {}, 'Press ', K('?'), ' (when you’re not typing) for every keyboard shortcut, by screen.'),
-      h('li', {}, 'Select cards and press ', h('b', {}, '▣ Group'), ' (Ctrl+G) for a named, coloured group — Phase 1, Session 1, anything. Drag its title bar to move everything in it. ', h('b', {}, '🔓 Lock'), ' stops a card or group from moving or changing.'),
+      h('li', {}, 'Select cards and press ', h('b', {}, ...il('group', 'Group')), ' (Ctrl+G) for a named, coloured group — Phase 1, Session 1, anything. Drag its title bar to move everything in it. ', h('b', {}, ...il('lock', 'Lock')), ' stops a card or group from moving or changing.'),
       h('li', {}, h('b', {}, '📄 Page view'), ' (⋯ menu) shows the board as a document you can write in — like Notion. Every block is still a card on the board.'),
       h('li', {}, K('Ctrl'), '+', K('K'), ' opens all commands and boards. ', K('Ctrl'), '+', K('F'), ' finds on this board. ', K('Ctrl'), '+', K('D'), ' duplicates.'),
       h('li', {}, 'Write #tags in notes (#idea, #later) and filter with #️⃣ Tags at the bottom. Notes understand Markdown: # heading, - list, [ ] task, **bold**.'),
       h('li', {}, 'Paste a list → a to-do list; paste a table from Excel → a grid of notes; paste a YouTube link → a video that plays in the card.'),
       h('li', {}, '🌳 Arrange (on a connected card) tidies a mind map. 🎨 changes the canvas — background colour, pattern and light or dark theme — 🗺 shows the minimap, 🕘 version history is in ⚙ Settings, and 📤 Share packs a board into a link.'),
       h('li', {}, 'Click a line and drag its round handle to bend it any way you like (double-click the handle to reset).'),
-      h('li', {}, h('b', {}, '⇩ Export'), ' (top right) saves the board as a PDF, picture or SVG — or as a Word, web page, Markdown or text document.'),
+      h('li', {}, h('b', {}, ...il('download', 'Export')), ' (top right) saves the board as a PDF, picture or SVG — or as a Word, web page, Markdown or text document.'),
       h('li', {}, 'Short on ideas? Templates has a pitch deck, mind map, project plan and more.')),
     h('h4', {}, '5. Save from any website'),
     h('ol', {},
@@ -242,7 +242,7 @@ async function openRepos() {
   const list = h('div', { class: 'repos' }, h('p', { class: 'muted' }, 'Loading projects from GitHub…'));
   modal('My projects on GitHub', h('div', {},
     h('p', {}, 'Everything I build is free and open source. Pick one to open it on GitHub.'), list,
-    h('a', { class: 'btn', href: LINKS.github, target: '_blank', rel: 'noopener', style: 'display:inline-flex;text-decoration:none;margin-top:6px' }, 'See my profile on GitHub ↗')));
+    h('a', { class: 'btn', href: LINKS.github, target: '_blank', rel: 'noopener', style: 'display:inline-flex;text-decoration:none;margin-top:6px' }, ...il('external', 'See my profile on GitHub'))));
   let repos;
   try { repos = JSON.parse(sessionStorage.getItem('ideaspace.repos') || 'null'); } catch {}
   if (!repos) {
@@ -313,7 +313,7 @@ async function openUpdates() {
   const action = store.desktop
     ? h('div', {}, h('a', { class: 'btn pri', href: `https://github.com/${GH_USER}/ideaspace/releases/latest/download/Ideaspace.exe`, target: '_blank', rel: 'noopener', style: 'display:inline-flex;text-decoration:none' }, '⬇ Download Ideaspace ' + ups[0].tag),
         h('p', { class: 'muted' }, 'Open the downloaded Ideaspace.exe and choose Yes to update the installed copy — it closes the old one for you. Your boards stay where they are.'))
-    : h('button', { class: 'btn pri', onclick: () => { close(); installWebUpdate(); } }, '⟳ Update now to ' + ups[0].tag);
+    : h('button', { class: 'btn pri', onclick: () => { close(); installWebUpdate(); } }, ...il('refresh', 'Update now to ' + ups[0].tag));
   area.replaceChildren(
     h('p', {}, `You have Ideaspace ${APP_VERSION}. ${ups.length === 1 ? 'A new version is' : ups.length + ' new versions are'} ready:`),
     ...ups.map(u => h('div', { class: 'rel' }, h('h4', {}, u.name), h('div', { class: 'when' }, new Date(u.date).toLocaleDateString()), mdLite(u.notes))),
@@ -378,7 +378,7 @@ function openSupport(startTab) {
     h('div', { class: 'lbl' }, 'YOUR EMAIL ', h('span', {}, SUPPORT_EMAIL ? 'we reply here' : 'optional — note: GitHub issues are public')), email,
     h('div', { class: 'lbl' }, 'WHAT HAPPENED ', h('span', {}, 'what you did, what you expected, what you saw')), what,
     h('div', { class: 'lbl' }, 'SCREENSHOT ', h('span', {}, 'optional')),
-    h('div', { class: 'shotrow' }, h('button', { class: 'btn', onclick: () => fileIn.click() }, '📎 Attach image…'), shotName, fileIn),
+    h('div', { class: 'shotrow' }, h('button', { class: 'btn', onclick: () => fileIn.click() }, ...il('image', 'Attach image…')), shotName, fileIn),
     h('label', { class: 'agree plain' }, details, h('span', {}, 'Include app details (version, browser, screen size)')),
     h('p', { class: 'muted' }, `Your support ID ${sid} is sent with the message. GitHub issues are public — please don’t include passwords or private details.`),
     err, send);
@@ -390,7 +390,7 @@ function openSupport(startTab) {
     holder.replaceChildren(which === 'tip' ? tip.body : body);
     if (which === 'tip') tip.draw(); else setTimeout(() => what.focus(), 50);
   };
-  tabs.append(h('button', { dataset: { t: 'help' }, onclick: () => show('help') }, '💬 Get help'), h('button', { dataset: { t: 'tip' }, onclick: () => show('tip') }, '🍵 Tip the developer'));
+  tabs.append(h('button', { dataset: { t: 'help' }, onclick: () => show('help') }, ...il('help', 'Get help')), h('button', { dataset: { t: 'tip' }, onclick: () => show('tip') }, ...il('heart', 'Tip the developer')));
   modal('Support', h('div', {}, tabs, holder));
   show(startTab === 'tip' ? 'tip' : 'help');
 }

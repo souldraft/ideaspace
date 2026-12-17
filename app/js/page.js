@@ -89,7 +89,7 @@ function drawPage() {
     if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); pgAddAt(0, 'p'); } });
   wrap.classList.toggle('pgwide', doc.width === 'wide');
   PG.chromeId = PG.focusId;
-  wrap.append(pgRail(), h('button', { class: 'tvback', type: 'button', onclick: () => pgLeave() }, '← All pages'), title,
+  wrap.append(pgRail(), h('button', { class: 'tvback', type: 'button', onclick: () => pgLeave() }, ...il('arrowL', 'All pages')), title,
     h('div', { class: 'pgmeta' }, h('span', { class: 'tvblurb' }, `${plural(doc.blocks.length, 'block')} · Enter new block · “/” for block types · “# ” heading · “- ” list · “[ ] ” to-do · Alt+Shift+↑↓ move`)),
     pgBar(), pgPanel());
   const paper = h('div', { class: 'pgpaper' }); pgPaint(paper, doc.background); wrap.append(paper);
@@ -147,7 +147,7 @@ function pgEditor(b) {
   if (b.type === 'divider') return h('hr', { class: 'pghr' });
   if (b.type === 'image') {
     const src = pgImgSrc(b.src);
-    if (!src) return h('div', { class: 'pgimgpick' }, h('button', { class: 'btn', type: 'button', onclick: () => pgPickPicture(b) }, '🖼 Choose a picture…'), h('span', { class: 'tvblurb' }, 'PNG, JPEG, GIF or WebP, kept in this page.'));
+    if (!src) return h('div', { class: 'pgimgpick' }, h('button', { class: 'btn', type: 'button', onclick: () => pgPickPicture(b) }, ...il('image', 'Choose a picture…')), h('span', { class: 'tvblurb' }, 'PNG, JPEG, GIF or WebP, kept in this page.'));
     const cap = h('input', { class: 'pgcap', value: b.caption || '', placeholder: 'Caption', maxLength: 300, 'aria-label': 'Caption' });
     cap.addEventListener('input', () => { pgTyping(); if (cap.value) b.caption = cap.value; else delete b.caption; pgQueue(); });
     const alt = h('input', { class: 'pgcap pgalt', value: b.alt || '', placeholder: 'Describe the picture for screen readers', maxLength: 400, 'aria-label': 'Picture description' });

@@ -410,18 +410,18 @@ let BAR_POP = null;
 function barPop(anchor, body) { if (BAR_POP) BAR_POP.remove(); BAR_POP = popover(anchor, body); const f = BAR_POP.querySelector('button.on, button, select'); f && f.focus({ preventScroll: true }); return BAR_POP; }
 function barClose() { if (BAR_POP) { BAR_POP.remove(); BAR_POP = null; } }
 const barItem = (icon, label, fn, cls = '') => h('button', { type: 'button', class: 'mitem ' + cls, role: 'menuitem', onclick: () => { barClose(); fn(); } }, il(icon, label));
-const barCaret = () => h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, '▾');
+const barCaret = () => h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, lic('caret'));
 function connToolbar(k, mid) {
   /* #93: [Label] | [arrow ▾] [line ▾] [colour ▾] | [···: Swap, Remove bend, Delete last] */
   const set = (key, val) => { k[key] = val; save(); drawConns(); };
-  const HEADS = [['end', '→', 'Arrow'], ['both', '↔', 'Arrows both ways'], ['none', '—', 'Plain line (mind map)']], h0 = HEADS.find(x => x[0] === (k.head || 'end')) || HEADS[0];
-  const SHAPES = [['curved', '∿', 'Curved'], ['straight', '⟋', 'Straight'], ['elbow', '⌐', 'Elbow (right angles)']], shNow = k.straight ? 'straight' : k.elbow ? 'elbow' : 'curved', s0 = SHAPES.find(x => x[0] === shNow);
-  const opt = (on, txt, title, fn) => h('button', { type: 'button', class: on ? 'on' : '', title, 'aria-label': title, 'aria-pressed': String(on), onclick: () => { barClose(); fn(); } }, txt);
+  const HEADS = [['end', lic('arrowR'), 'Arrow'], ['both', lic('wide'), 'Arrows both ways'], ['none', lic('lineSolid'), 'Plain line (mind map)']], h0 = HEADS.find(x => x[0] === (k.head || 'end')) || HEADS[0];
+  const SHAPES = [['curved', lic('curve'), 'Curved'], ['straight', lic('lineStraight'), 'Straight'], ['elbow', lic('elbow'), 'Elbow (right angles)']], shNow = k.straight ? 'straight' : k.elbow ? 'elbow' : 'curved', s0 = SHAPES.find(x => x[0] === shNow);
+  const opt = (on, txt, title, fn) => h('button', { type: 'button', class: on ? 'on' : '', title, 'aria-label': title, 'aria-pressed': String(on), onclick: () => { barClose(); fn(); } }, txt && txt.nodeType ? txt.cloneNode(true) : txt);
   const row = (...els) => h('div', { class: 'dotrow' }, ...els);
-  const headB = h('button', { type: 'button', title: 'Arrow: ' + h0[2], 'aria-label': 'Arrow: ' + h0[2], 'aria-haspopup': 'true', onclick: () => barPop(headB, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Arrow' }, row(...HEADS.map(([v, t, n]) => opt((k.head || 'end') === v, t, n, () => set('head', v)))))) }, h0[1], barCaret());
+  const headB = h('button', { type: 'button', title: 'Arrow: ' + h0[2], 'aria-label': 'Arrow: ' + h0[2], 'aria-haspopup': 'true', onclick: () => barPop(headB, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Arrow' }, row(...HEADS.map(([v, t, n]) => opt((k.head || 'end') === v, t, n, () => set('head', v)))))) }, h0[1].cloneNode(true), barCaret());
   const lineB = h('button', { type: 'button', title: 'Line: ' + s0[2] + (k.dash ? ', dashed' : ''), 'aria-label': 'Line style', 'aria-haspopup': 'true', onclick: () => barPop(lineB, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Line style' },
     row(...SHAPES.map(([v, t, n]) => opt(shNow === v, t, n, () => { if (v === 'curved') { k.elbow = false; set('straight', false); } else if (v === 'straight') { k.elbow = false; set('straight', true); } else { k.straight = false; delete k.bend; set('elbow', true); } }))),
-    row(opt(!k.dash, '—', 'Solid', () => set('dash', false)), opt(!!k.dash, '┄', 'Dashed', () => set('dash', true))))) }, s0[1], k.dash ? '┄' : '', barCaret());
+    row(opt(!k.dash, lic('lineSolid'), 'Solid', () => set('dash', false)), opt(!!k.dash, lic('lineDash'), 'Dashed', () => set('dash', true))))) }, s0[1].cloneNode(true), k.dash ? lic('lineDash') : '', barCaret());
   const col = k.color || LINE_COLORS[0];
   const colB = h('button', { type: 'button', class: 'tbcol', title: 'Colour', 'aria-label': 'Colour', 'aria-haspopup': 'true', onclick: () => barPop(colB, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Colour' }, row(...LINE_COLORS.map(c2 => h('button', { type: 'button', class: 'dot' + (col === c2 ? ' on' : ''), style: `background:${c2}`, title: 'Colour', 'aria-label': 'Colour ' + c2, 'aria-pressed': String(col === c2), onclick: () => { barClose(); set('color', c2); } }))))) }, h('span', { class: 'cdot', style: `background:${col}` }));
   const more = h('button', { type: 'button', class: 'tbmore', title: 'More', 'aria-label': 'More actions', 'aria-haspopup': 'menu', onclick: () => barPop(more, h('div', { class: 'menu ctbmenu', role: 'menu', 'aria-label': 'More actions' },
@@ -679,7 +679,7 @@ function cardEl(c) {
       const cb = h('input', { type: 'checkbox', checked: !!it.d });
       // #109: a one-row text area that wraps and grows, so long tasks never get cut at the card edge; Enter still adds a task
       const tx = h('textarea', { class: 'plain tdx', rows: 1, placeholder: 'Task', 'aria-label': 'Task', spellcheck: document.body.spellcheck }); tx.value = it.t || '';
-      const row = h('div', { class: 'td-item' + (it.d ? ' done' : '') }, cb, tx, h('button', { class: 'x', title: 'Remove', onclick: () => { c.items.splice(idx, 1); save(); rerender(c.id); } }, '✕'));
+      const row = h('div', { class: 'td-item' + (it.d ? ' done' : '') }, cb, tx, h('button', { class: 'x', title: 'Remove', onclick: () => { c.items.splice(idx, 1); save(); rerender(c.id); } }, lic('close')));
       cb.addEventListener('change', () => { it.d = cb.checked; row.classList.toggle('done', it.d); save(); });
       tx.addEventListener('input', () => { if (/\n/.test(tx.value)) tx.value = tx.value.replace(/\s*\n+\s*/g, ' '); it.t = tx.value; grow(tx); save(); });
       tx.addEventListener('keydown', e => {
@@ -728,7 +728,7 @@ function cardEl(c) {
     if (c.type !== 'frame') el.append(h('div', { class: 'grip', title: 'Drag to move', 'aria-hidden': 'true' }));
   }
   if (c.type !== 'board' && !c.locked) el.append(h('div', { class: 'rz', title: 'Resize' }));
-  if (c.locked) { el.classList.add('locked'); el.querySelectorAll('textarea, input').forEach(i => i.readOnly = true); if (c.type !== 'frame') el.append(h('span', { class: 'lockb', title: 'Locked' }, '🔒')); }
+  if (c.locked) { el.classList.add('locked'); el.querySelectorAll('textarea, input').forEach(i => i.readOnly = true); if (c.type !== 'frame') el.append(h('span', { class: 'lockb', title: 'Locked' }, lic('lock'))); }
   styleCard(el, c);
   if (selected === c.id) el.append(toolbar(c));
   return el;
@@ -781,14 +781,14 @@ function toolbar(c) {
   // main actions per kind
   if (c.type === 'board') {
     tb.append(h('button', { type: 'button', title: 'Open this board', onclick: () => openBoard(c.id) }, 'Open'));
-    const ib = h('button', { onclick: () => { const ex = tb.querySelector('.icons'); if (ex) return ex.remove(); tb.append(h('div', { class: 'icons' }, ICONS.map(ic => h('button', { onclick: () => { c.icon = ic; save(); rerender(c.id); } }, ic)))); } }, c.icon + ' ▾');
+    const ib = h('button', { onclick: () => { const ex = tb.querySelector('.icons'); if (ex) return ex.remove(); tb.append(h('div', { class: 'icons' }, ICONS.map(ic => h('button', { onclick: () => { c.icon = ic; save(); rerender(c.id); } }, ic)))); } }, c.icon, lic('caret'));
     tb.append(ib, colourBtn(c.color, 'Colour', () => [drow(null, tintDots(String(c.color || '').toUpperCase(), 2, pickTint(2, col => upd('color', col))))]));
   }
   if (c.type === 'note') tb.append(colourBtn(NOTE_COLORS[c.color || 'white'], 'Colour', () => [drow(null, tintDots(c.color || 'white', 0, pickTint(0, k => upd('color', k))))]));
   if (c.type === 'draw') tb.append(colourBtn(c.color, 'Colour', () => [drow(null, dots(INK, c.color, v => upd('color', v), 'Colour'))]));
   if (c.type === 'shape') {
     const KINDS = [['rect', '▭', 'Rectangle'], ['diamond', '◇', 'Diamond'], ['ellipse', '◯', 'Ellipse'], ['text', 'T', 'Text only']], k0 = KINDS.find(k => k[0] === (c.kind || 'rect')) || KINDS[0];
-    const kb = h('button', { type: 'button', title: 'Shape: ' + k0[2], 'aria-label': 'Shape: ' + k0[2], 'aria-haspopup': 'true', onclick: () => openPop(kb, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Shape' }, drow(null, KINDS.map(([k, ic, t]) => h('button', { type: 'button', class: c.kind === k ? 'on' : '', title: t, 'aria-label': t, 'aria-pressed': String(c.kind === k), onclick: () => { closePop(); if (k !== 'text' && !c.h) c.h = 100; upd('kind', k); } }, ic))))) }, k0[1], h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, '▾'));
+    const kb = h('button', { type: 'button', title: 'Shape: ' + k0[2], 'aria-label': 'Shape: ' + k0[2], 'aria-haspopup': 'true', onclick: () => openPop(kb, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Shape' }, drow(null, KINDS.map(([k, ic, t]) => h('button', { type: 'button', class: c.kind === k ? 'on' : '', title: t, 'aria-label': t, 'aria-pressed': String(c.kind === k), onclick: () => { closePop(); if (k !== 'text' && !c.h) c.h = 100; upd('kind', k); } }, ic))))) }, k0[1], h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, lic('caret')));
     tb.append(kb, colourBtn(c.stroke, 'Colours', () => [drow('Line and text', dots(INK.slice(0, 5), c.stroke, v => upd('stroke', v), 'Line colour')), c.kind !== 'text' ? drow('Fill', dots(FILLS, c.fill, v => upd('fill', v), 'Fill')) : null]), sep(),
       h('button', { type: 'button', class: c.bold ? 'on' : '', title: 'Bold', 'aria-label': 'Bold', 'aria-pressed': String(!!c.bold), onclick: () => upd('bold', !c.bold) }, h('b', {}, 'B')),
       h('button', { type: 'button', title: 'Text size', 'aria-label': 'Text size', onclick: () => { const z = [14, 16, 20, 28, 40]; upd('fs', z[(z.indexOf(c.fs) + 1) % z.length] || 16); } }, 'Aa'));
@@ -798,23 +798,23 @@ function toolbar(c) {
       h('button', { type: 'button', title: 'Remove the group box (keeps everything in it)', onclick: () => ungroup(c) }, 'Ungroup'));
   } else if (c.type === 'frame') {
     const SZ = [['16:9', 960, 540], ['4:3', 800, 600], ['1:1', 700, 700], ['A4', 842, 595]], s0 = SZ.find(z => c.w === z[1] && c.h === z[2]);
-    const szb = h('button', { type: 'button', title: 'Frame size', 'aria-label': 'Frame size', 'aria-haspopup': 'true', onclick: () => openPop(szb, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Frame size' }, drow(null, SZ.map(([t, w, hh]) => h('button', { type: 'button', class: c.w === w && c.h === hh ? 'on' : '', title: 'Frame size ' + t, onclick: () => { closePop(); c.w = w; c.h = hh; save(); rerender(c.id); } }, t))))) }, s0 ? s0[0] : 'Size', h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, '▾'));
-    tb.append(h('button', { type: 'button', title: 'Present from this frame', onclick: () => present(c.id) }, '▶ Present'),
-      h('button', { type: 'button', title: 'Earlier slide', 'aria-label': 'Earlier slide', onclick: () => moveFrameOrder(c, -1) }, '◀'), h('span', { class: 'tbslide' }, 'Slide ' + slideNo(c)), h('button', { type: 'button', title: 'Later slide', 'aria-label': 'Later slide', onclick: () => moveFrameOrder(c, 1) }, '▶'), szb);
+    const szb = h('button', { type: 'button', title: 'Frame size', 'aria-label': 'Frame size', 'aria-haspopup': 'true', onclick: () => openPop(szb, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Frame size' }, drow(null, SZ.map(([t, w, hh]) => h('button', { type: 'button', class: c.w === w && c.h === hh ? 'on' : '', title: 'Frame size ' + t, onclick: () => { closePop(); c.w = w; c.h = hh; save(); rerender(c.id); } }, t))))) }, s0 ? s0[0] : 'Size', h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, lic('caret')));
+    tb.append(h('button', { type: 'button', title: 'Present from this frame', onclick: () => present(c.id) }, ...il('present', 'Present')),
+      h('button', { type: 'button', title: 'Earlier slide', 'aria-label': 'Earlier slide', onclick: () => moveFrameOrder(c, -1) }, lic('chevL')), h('span', { class: 'tbslide' }, 'Slide ' + slideNo(c)), h('button', { type: 'button', title: 'Later slide', 'aria-label': 'Later slide', onclick: () => moveFrameOrder(c, 1) }, lic('chevR')), szb);
   }
   if (c.type === 'link' && safeUrl(c.url)) tb.append(
-    h('button', { type: 'button', title: 'View the page inside Ideaspace', onclick: () => openViewer(c.url, c.title) }, '👁 View'),
-    h('button', { type: 'button', title: 'Open in your browser', onclick: () => openExternal(c.url) }, 'Open ↗'));
+    h('button', { type: 'button', title: 'View the page inside Ideaspace', onclick: () => openViewer(c.url, c.title) }, ...il('eye', 'View')),
+    h('button', { type: 'button', title: 'Open in your browser', onclick: () => openExternal(c.url) }, ...il('external', 'Open')));
   // text controls (they stay while you type: .tb-text / .tb-keep)
   if (['note', 'todo', 'link'].includes(c.type)) {
     if (tb.children.length) tb.append(sep());
   tb.append(h('button', { class: 'tbstyle tb-keep' + (styleFor === c.id ? ' on' : ''), title: 'Style: font, size, colour, layers…', 'aria-label': 'Style', 'aria-haspopup': 'dialog', 'aria-expanded': String(styleFor === c.id), onpointerdown: e => { if (c.type !== 'board') e.preventDefault(); }, onclick: () => { if (selected !== c.id) select(c.id); toggleStyle(); } }, lic('palette')));
     const sb = tb.lastChild; sb.classList.add('tb-text'); sb.title = 'Text style: font, size, colour'; sb.setAttribute('aria-label', 'Text style');
-    sb.replaceChildren('Aa', h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, '▾'));
+    sb.replaceChildren('Aa', h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, lic('caret')));
     if (c.type === 'note') {
       const AL = [['left', 'Left', 'alignL'], ['center', 'Centre', 'alignC'], ['right', 'Right', 'alignR']], a0 = AL.find(x => x[0] === (c.align || 'left')) || AL[0];
       const restyle = () => { const el = canvas().querySelector(`.card[data-id="${CSS.escape(c.id)}"]`); if (el) { styleCard(el, c); el.querySelectorAll('textarea').forEach(grow); } save(); queueOverlays(); };
-      const al = h('button', Object.assign({ type: 'button', class: 'tb-text', title: 'Align: ' + a0[1], 'aria-label': 'Align text: ' + a0[1], 'aria-haspopup': 'true' }, keep), lic(a0[2]), h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, '▾'));
+      const al = h('button', Object.assign({ type: 'button', class: 'tb-text', title: 'Align: ' + a0[1], 'aria-label': 'Align text: ' + a0[1], 'aria-haspopup': 'true' }, keep), lic(a0[2]), h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, lic('caret')));
       al.onclick = () => openPop(al, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Align' }, drow(null, AL.map(([v, t, ic]) => h('button', Object.assign({ type: 'button', class: (c.align || 'left') === v ? 'on' : '', title: t, 'aria-label': 'Align ' + t, 'aria-pressed': String((c.align || 'left') === v), onclick: () => { closePop(); c.align = v; restyle(); al.title = 'Align: ' + t; al.setAttribute('aria-label', 'Align text: ' + t); al.firstChild.replaceWith(lic(ic)); } }, keep), lic(ic))))));
       tb.append(al);
     }
@@ -830,7 +830,7 @@ function toolbar(c) {
     const m = h('div', { class: 'menu ctbmenu', role: 'menu', 'aria-label': 'More actions' });
     const sel = moveSelect([c.id]); m.append(h('label', { class: 'mrow' }, h('span', {}, 'Move to'), sel));
     if (!['frame', 'draw'].includes(c.type) && Object.values(S.conns).some(k => k.from === c.id || k.to === c.id))
-      [['both', 'Arrange as a mind map'], ['right', 'Arrange as a tree →'], ['down', 'Arrange as a tree ↓']].forEach(([v, t]) => m.append(mi('layout', t, () => arrangeMap(c.id, v))));
+      [['both', 'Arrange as a mind map'], ['right', 'Arrange as a tree, to the right'], ['down', 'Arrange as a tree, downwards']].forEach(([v, t]) => m.append(mi('layout', t, () => arrangeMap(c.id, v))));
     if (c.kind === 'group') m.append(mi('download', 'Save as template', () => saveGroupTemplate(c)));
     if (c.kind === 'group' && typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL) m.append(mi('slides', 'Send to Slides', () => openSendToSlides([c.id], { groupId: c.id })));
     if (c.type === 'link') {
@@ -925,10 +925,10 @@ function applyMsel() {
       h('hr'), barItem('trash', 'Delete', () => trashMany(ids), 'danger'))) }, lic('more')); return b; };
   const fresh = h('div', { id: 'mselbar', class: 'float slimbar' },
     h('b', {}, msel.size + ' selected'),
-    h('button', { class: 'fbtn', title: 'Put them in a named group that moves together (Ctrl+G)', onclick: () => groupSelection() }, '▣ Group'),
+    h('button', { class: 'fbtn', title: 'Put them in a named group that moves together (Ctrl+G)', onclick: () => groupSelection() }, ...il('group', 'Group')),
     arrangeBtn(),
     h('span', { class: 'tsep', 'aria-hidden': 'true' }), mselMore(),
-    h('button', { class: 'fbtn', title: 'Clear the selection (Esc)', 'aria-label': 'Clear the selection', onclick: () => setMsel([]) }, '✕'));
+    h('button', { class: 'fbtn', title: 'Clear the selection (Esc)', 'aria-label': 'Clear the selection', onclick: () => setMsel([]) }, lic('close')));
   bar ? bar.replaceWith(fresh) : $('main').append(fresh);
 }
 const GROUP_COLORS = ['#d0e4ff', '#d3f2d8', '#fff0b3', '#ffdede', '#e6dcff', '#e4e1dc'];
@@ -1318,9 +1318,9 @@ function openViewer(url, title) {
     h('div', { class: 'vbar' },
       h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.style.visibility = 'hidden'; } }),
       h('div', { class: 'vt' }, h('b', {}, title || hostOf(url)), h('span', {}, url)),
-      h('button', { class: 'btn', title: 'Wider / narrower', onclick: () => panel.classList.toggle('wide') }, '⤢'),
-      h('button', { class: 'btn', onclick: () => openExternal(url) }, 'Open in browser ↗'),
-      h('button', { class: 'btn', title: 'Close (Esc)', onclick: closeViewer }, '✕')),
+      h('button', { class: 'btn', title: 'Wider / narrower', onclick: () => panel.classList.toggle('wide') }, lic('fit')),
+      h('button', { class: 'btn', onclick: () => openExternal(url) }, ...il('external', 'Open in browser')),
+      h('button', { class: 'btn', title: 'Close (Esc)', onclick: closeViewer }, lic('close'))),
     h('div', { class: 'vnote' }, 'Some websites (Google, YouTube, banks, social media…) don’t allow being shown inside other apps. If the page stays blank, use “Open in browser ↗”.'),
     frame);
   document.body.append(panel);

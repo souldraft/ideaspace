@@ -83,7 +83,7 @@ function openTemplates() {
     S.myTemplates.slice().sort((a, b) => b.created - a.created).forEach(t => mine.append(h('div', { class: 'tcard mine', role: 'button', tabindex: 0, onclick: () => { close(); t.kind === 'group' ? useGroupTemplate(t) : useMyTemplate(t); } },
       h('div', { class: 'tact' },
         h('span', { title: 'Rename', onclick: async e => { e.stopPropagation(); const n = await ask('Rename template', 'Name', t.title); if (n) { t.title = n.slice(0, 60); save(); fillMine(); } } }, '✎'),
-        h('span', { title: 'Delete template', onclick: e => { e.stopPropagation(); if (confirm(`Delete the template “${t.title}”? Boards you already made from it stay.`)) { S.myTemplates = S.myTemplates.filter(x => x !== t); save(); fillMine(); } } }, '🗑')),
+        h('span', { title: 'Delete template', onclick: e => { e.stopPropagation(); if (confirm(`Delete the template “${t.title}”? Boards you already made from it stay.`)) { S.myTemplates = S.myTemplates.filter(x => x !== t); save(); fillMine(); } } }, lic('trash'))),
       h('div', { class: 'ti' }, t.icon || '⭐'), h('b', {}, t.title), h('small', {}, `${t.cards.length} card${t.cards.length === 1 ? '' : 's'} · saved ${new Date(t.created).toLocaleDateString()}`))));
   };
   TEMPLATES.forEach(t => grid.append(h('button', { class: 'tcard', onclick: () => { close(); useTemplate(t); } }, h('div', { class: 'ti' }, t.icon), h('b', {}, t.title), h('small', {}, t.desc))));
@@ -147,5 +147,5 @@ function openGrowth() {
     h('h4', {}, 'Last 6 months'), heat,
     top.length ? h('h4', {}, 'Sites you save from most') : null,
     top.length ? h('div', {}, top.map(([s0, v]) => h('div', { class: 'trow' }, h('span', { class: 'tl' }, s0), h('b', {}, String(v))))) : null);
-  modal('📈 Your growth', body, [h('button', { class: 'btn pri', onclick: () => document.querySelector('.modal-bg').remove() }, 'Close')]);
+  modal('Your growth', body, [h('button', { class: 'btn pri', onclick: () => document.querySelector('.modal-bg').remove() }, 'Close')]);
 }

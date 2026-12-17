@@ -70,7 +70,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await ev(() => [...document.querySelectorAll('.mpbar .vbtn')].find(x => /Radial/.test(x.textContent)).click()); await sleep(200);
     const r = await ev(() => MP.doc.direction);
     await ev(() => [...document.querySelectorAll('.mpbar .vbtn')].find(x => /Right/.test(x.textContent)).click()); await sleep(100);
-    if (!(f.kind === 'flow' && f.arrows === 4 && f.dirs === '→ Right|↓ Down' && r === 'radial')) throw new Error(JSON.stringify({ f, r })); return true; });
+    if (!(f.kind === 'flow' && f.arrows === 4 && f.dirs === 'Right|Down' /* #101: icons, not arrow glyphs */ && r === 'radial')) throw new Error(JSON.stringify({ f, r })); return true; });
   await check('Drag an idea to place it; Layout puts it back', async () => {
     await settled(); // #74: ideas glide after a change; grab one once it is still
     const id = await idOf('Hostel'), box = await ev(id => { const r = document.querySelector(`.mpnode[data-id="${id}"]`).getBoundingClientRect(); return { x: r.x + 20, y: r.y + 10 }; }, id);

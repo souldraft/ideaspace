@@ -53,7 +53,7 @@ function drawOutline() {
   title.addEventListener('focus', () => olPush()); title.addEventListener('input', () => { doc.title = title.value; olQueue(); });
   title.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); if (!doc.items.length) olInsert(0, { depth: 0 }); else olFocus(doc.items[0].id, 0); } });
   const done = doc.items.filter(i => i.kind === 'todo'), nDone = done.filter(i => i.done).length;
-  wrap.append(h('button', { class: 'tvback', type: 'button', onclick: () => olLeave() }, '← All outlines'), title,
+  wrap.append(h('button', { class: 'tvback', type: 'button', onclick: () => olLeave() }, ...il('arrowL', 'All outlines')), title,
     h('p', { class: 'tvblurb olkeys' }, `${plural(doc.items.length, 'line')}${done.length ? ` · ${nDone} of ${done.length} done` : ''} · Enter new line · Tab / Shift+Tab indent · “[ ] ” to-do · “# ” heading · #word tag · Alt+Shift+↑↓ move`));
   wrap.append(olBar());
   const closed = olClosed(), list = h('div', { class: 'ollist', role: 'tree', 'aria-label': doc.title || 'Outline' });
@@ -89,7 +89,7 @@ function olRow(it, i, kids, isClosed) {
     : h('span', { class: 'olbullet', 'aria-hidden': 'true' }, it.kind === 'heading' ? '' : '•');
   const uses = SLIDES_TOOL ? backlinkChip(it.id) : null;
   const row = h('div', { class: 'olrow ol-' + it.kind + (it.done ? ' done' : '') + (it.id === OL.focusId ? ' cur' : ''), role: 'treeitem', 'aria-level': it.depth + 1, 'data-id': it.id, style: `--d:${it.depth}` },
-    kids ? h('button', { class: 'oltog', type: 'button', 'aria-expanded': String(!isClosed), title: isClosed ? 'Show the lines under it' : 'Hide the lines under it', onclick: () => { const s = olClosed(); isClosed ? s.delete(it.id) : s.add(it.id); olSetClosed(s); drawOutline(); const tg = OL.root.querySelector(`.olrow[data-id="${CSS.escape(it.id)}"] .oltog`); if (tg) tg.focus(); } }, isClosed ? '▸' : '▾') : h('span', { class: 'oltog' }),
+    kids ? h('button', { class: 'oltog', type: 'button', 'aria-expanded': String(!isClosed), title: isClosed ? 'Show the lines under it' : 'Hide the lines under it', 'aria-label': isClosed ? 'Show the lines under it' : 'Hide the lines under it', onclick: () => { const s = olClosed(); isClosed ? s.delete(it.id) : s.add(it.id); olSetClosed(s); drawOutline(); const tg = OL.root.querySelector(`.olrow[data-id="${CSS.escape(it.id)}"] .oltog`); if (tg) tg.focus(); } }, lic(isClosed ? 'chevR' : 'chevD')) : h('span', { class: 'oltog' }),
     marker, ta,
     it.due ? h('span', { class: 'oldue', title: 'Due' }, new Date(it.due + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })) : null,
     ...(it.tags || []).slice(0, 4).map(t => h('span', { class: 'otag' }, '#' + t)),

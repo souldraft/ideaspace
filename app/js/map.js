@@ -181,16 +181,16 @@ function drawMap() {
   title.addEventListener('focus', () => mpPush()); title.addEventListener('input', () => { doc.title = title.value; mpQueue(); });
   title.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); mpFocus(MP.sel); } });
   const seg = (on, text, t, fn) => h('button', { class: 'vbtn' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), title: t, onclick: fn }, text);
-  const dirs = doc.kind === 'flow' ? [['right', '→ Right'], ['down', '↓ Down']] : [['right', '→ Right'], ['down', '↓ Down'], ['radial', '◎ Radial']];
+  const dirs = doc.kind === 'flow' ? [['right', 'Right', 'arrowR'], ['down', 'Down', 'arrowD']] : [['right', 'Right', 'arrowR'], ['down', 'Down', 'arrowD'], ['radial', 'Radial', 'radial']];   // #101
   const bar = h('div', { class: 'mpbar' },
     h('span', { class: 'mpkind' }, doc.kind === 'flow' ? 'Flow' : 'Mind map'),
-    h('div', { class: 'seg', role: 'group', 'aria-label': 'Direction' }, ...dirs.map(([d2, t]) => seg(L.dir === d2, t, d2 === 'radial' ? 'Radial: the ideas around the centre idea' : '', () => mpChange(() => { doc.direction = d2; for (const x of Object.values(doc.nodes)) { delete x.x; delete x.y; } })))), // choosing a layout arranges every idea in it (Undo brings back where they were)
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'Direction' }, ...dirs.map(([d2, t, ic]) => seg(L.dir === d2, il(ic, t), d2 === 'radial' ? 'Radial: the ideas around the centre idea' : '', () => mpChange(() => { doc.direction = d2; for (const x of Object.values(doc.nodes)) { delete x.x; delete x.y; } })))), // choosing a layout arranges every idea in it (Undo brings back where they were)
     h('span', { style: 'flex:1' }),
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Zoom' },
       h('button', { class: 'vbtn', type: 'button', 'aria-label': 'Zoom out', onclick: () => mpZoom(MP.k / 1.2) }, '−'),
       h('button', { class: 'vbtn mpk', type: 'button', title: 'Fit the map', onclick: () => mpZoom(0) }, Math.round(MP.k * 100) + '%'),
       h('button', { class: 'vbtn', type: 'button', 'aria-label': 'Zoom in', onclick: () => mpZoom(MP.k * 1.2) }, '+')));
-  wrap.append(h('button', { class: 'tvback', type: 'button', onpointerdown: e => e.preventDefault() /* keep the idea being typed from redrawing the map under the click */, onclick: () => mpLeave() }, '← All maps'), title,
+  wrap.append(h('button', { class: 'tvback', type: 'button', onpointerdown: e => e.preventDefault() /* keep the idea being typed from redrawing the map under the click */, onclick: () => mpLeave() }, ...il('arrowL', 'All maps')), title,
     h('p', { class: 'tvblurb mpkeys' }, `${plural(n, 'idea')} · Tab new idea · Enter next to it · F2 or type to edit · Delete · arrows move · Space fold · drag to place · Esc, then a letter, picks a tool`), bar, mpRail());
   const W = L.W + MP_PAD * 2, H = L.H + MP_PAD * 2, boxes = new Map();
   for (const [id, p] of L.pos) boxes.set(id, { x: p.x + MP_PAD, y: p.y + MP_PAD, w: p.w, h: p.h });

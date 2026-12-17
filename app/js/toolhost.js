@@ -118,7 +118,7 @@ function renderToolDoc(wrap, info, d) {
   let t = 0; title.addEventListener('input', () => { clearTimeout(t); t = setTimeout(async () => { const n = await toolStore().putToolDoc(info.store, { ...d, title: title.value }); if (n) Object.assign(d, n); }, 400); });
   title.addEventListener('keydown', e => { if (e.key === 'Enter') title.blur(); });
   wrap.append(
-    h('button', { class: 'tvback', type: 'button', onclick: () => { toolDocOpen = null; renderTool(); } }, '← All ' + info.plural.toLowerCase()),
+    h('button', { class: 'tvback', type: 'button', onclick: () => { toolDocOpen = null; renderTool(); } }, ...il('arrowL', 'All ' + info.plural.toLowerCase())),
     title,
     h('p', { class: 'tvblurb' }, info.count(d) + ' · edited ' + fmtWhen(d.updatedAt)),
     h('div', { class: 'tvsoon' }, h('b', {}, `This ${info.one} can’t be opened here`),

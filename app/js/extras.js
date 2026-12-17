@@ -250,7 +250,7 @@ function renderStyle() {
       h('div', { class: 'stdiv' }),
       h('button', { class: 'pbtn sdel', title: 'Delete (Delete key) — you can undo it', onclick: () => trashCard(c.id) }, il('trash', 'Delete'))));
   const fresh = h('div', { id: 'stylePanel', class: 'float' + (styleFull ? '' : ' stcompact') + (p ? ' shown' : ''), role: 'dialog', 'aria-label': 'Text style' }, h('div', { class: 'shead' }, h('b', {}, 'Text style'), styleFull ? null : h('button', { type: 'button', class: 'stmore', title: 'More options (opacity, layers, actions)', 'aria-label': 'More options', onclick: () => { styleFull = true; renderStyle(); } }, lic('more')),
-    h('button', { class: 'sx', title: 'Close (Esc)', 'aria-label': 'Close the style panel', onclick: () => closeStyle(true) }, '✕')), body);
+    h('button', { class: 'sx', title: 'Close (Esc)', 'aria-label': 'Close the style panel', onclick: () => closeStyle(true) }, lic('close'))), body);
   fresh.addEventListener('pointerdown', e => e.stopPropagation());
   p ? p.replaceWith(fresh) : $('main').append(fresh);
   placeStylePanel();
@@ -313,7 +313,7 @@ function openFind() {
   const close = () => { bar.remove(); clear(); };
   inp.addEventListener('input', run);
   inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); } else if (e.key === 'Escape') close(); });
-  bar = h('div', { id: 'findbar', class: 'float' }, h('span', {}, lic('search')), inp, cnt, h('button', { class: 'fbtn', title: 'Previous (Shift+Enter)', onclick: () => step(-1) }, '▲'), h('button', { class: 'fbtn', title: 'Next (Enter)', onclick: () => step(1) }, '▼'), h('button', { class: 'fbtn', title: 'Close (Esc)', onclick: close }, '✕'));
+  bar = h('div', { id: 'findbar', class: 'float' }, h('span', {}, lic('search')), inp, cnt, h('button', { class: 'fbtn', title: 'Previous (Shift+Enter)', onclick: () => step(-1) }, lic('chevU')), h('button', { class: 'fbtn', title: 'Next (Enter)', onclick: () => step(1) }, lic('chevD')), h('button', { class: 'fbtn', title: 'Close (Esc)', onclick: close }, lic('close')));
   $('main').append(bar); inp.focus();
 }
 
@@ -322,18 +322,18 @@ function openPalette() {
   if ($('#palette')) return;
   const tool = t => () => { const p = viewCenter(); addCard(t, p.x, p.y, {}, { centre: true }); };
   const cmds = [
-    ['📝', 'New note', tool('note'), 'N'], ['☑️', 'New to-do list', tool('todo')], ['🔗', 'New link', tool('link')], ['🗂', 'New board', tool('board')], ['🖼️', 'Add an image', tool('image')],
-    ['🏠', 'Start screen', () => openStart()], ['🗂', 'New board… (choose where to save it)', () => newBoardDialog()], ['📂', 'Open file… (.ideaspace.json)', () => openBoardFile()], ['💾', 'Save this board to a file…', () => saveBoardAs()], ['⬇️', 'Download this board (.ideaspace.json)', () => downloadBoardFile()],
-    ...(SLIDES_TOOL ? [['🎞️', 'New deck (Slides)', () => setTool('slides').then(() => newToolDoc())], ['▶️', 'Present', () => presentBoard()]]
-      : [['🎞️', 'New slide', () => newSlide()], ['▶️', 'Present', () => presentBoard()], ['▦', 'Slides panel', () => toggleSlides()]]),
-    ['🧭', 'Go to Maps', () => setTool('map')], ['🧭', 'Go to Outlines', () => setTool('outline')], ['🧭', 'Go to Pages', () => setTool('page')], ['🧭', 'Go to Slides', () => setTool('slides')],
-    ['📄', 'Make a Page from this board', () => pageFromBoard()], ['🧠', 'Make a Map from this board', () => mapFromBoard()], ['☰', 'Make an Outline from this board', () => outlineFromBoard()],
-    ['⇩', 'Export (PDF, PNG, Word, Markdown…)', openExport], ['📤', 'Share this board as a link', shareBoard], ['🕘', 'Version history', openHistory],
-    ['▣', 'Group the selection', groupSelection, 'Ctrl+G'], ['🌳', 'Arrange the mind map (both sides)', () => arrangeSelected('both')], ['➡️', 'Arrange as a tree →', () => arrangeSelected('right')], ['⬇️', 'Arrange as a tree ↓', () => arrangeSelected('down')],
-    ['🌙', 'Dark mode on / off', () => themeSwitch()], ['🎨', 'Canvas background', () => openBgPicker($('#bgBtn'))], ['🗺', 'Minimap on / off', () => toggleMinimap()],
-    ['🖌️', 'Style the selected card', () => { if (selected) openStyle(selected); else toast('Select a card first, then press its palette button.'); }],
-    ['⤢', 'Zoom to fit', zoomFit], ['↶', 'Undo', undo, 'Ctrl+Z'], ['✨', 'Templates', () => $('#tplTool').click()], ['⚙️', 'Settings', openSettings], ['❓', 'How to use (the 1-minute tour)', () => startTour()], ['💡', 'Tips: how Ideaspace works', openHowTo], ['⌨', 'Keyboard shortcuts', () => openShortcuts(), '?'], ['◎', 'Focus mode (hide the bars)', () => setFocusMode(true), 'Ctrl+.'], ['★', 'Pin or unpin this on Home', () => pinHere()], ['⌂', 'Home: pinned and recent', () => openStart()],
-    ['🔎', 'Find on this board', () => openFind(), 'Ctrl+F'], ['↷', 'Redo', redo, 'Ctrl+Y'], ['🔍', 'Search everything', () => $('#q').focus()],
+    ['note', 'New note', tool('note'), 'N'], ['todo', 'New to-do list', tool('todo')], ['link', 'New link', tool('link')], ['board', 'New board', tool('board')], ['image', 'Add an image', tool('image')],
+    ['home', 'Start screen', () => openStart()], ['board', 'New board… (choose where to save it)', () => newBoardDialog()], ['folder', 'Open file… (.ideaspace.json)', () => openBoardFile()], ['save', 'Save this board to a file…', () => saveBoardAs()], ['download', 'Download this board (.ideaspace.json)', () => downloadBoardFile()],
+    ...(SLIDES_TOOL ? [['slides', 'New deck (Slides)', () => setTool('slides').then(() => newToolDoc())], ['present', 'Present', () => presentBoard()]]
+      : [['slides', 'New slide', () => newSlide()], ['present', 'Present', () => presentBoard()], ['slides', 'Slides panel', () => toggleSlides()]]),
+    ['compass', 'Go to Maps', () => setTool('map')], ['compass', 'Go to Outlines', () => setTool('outline')], ['compass', 'Go to Pages', () => setTool('page')], ['compass', 'Go to Slides', () => setTool('slides')],
+    ['page', 'Make a Page from this board', () => pageFromBoard()], ['map', 'Make a Map from this board', () => mapFromBoard()], ['list', 'Make an Outline from this board', () => outlineFromBoard()],
+    ['download', 'Export (PDF, PNG, Word, Markdown…)', openExport], ['share', 'Share this board as a link', shareBoard], ['history', 'Version history', openHistory],
+    ['group', 'Group the selection', groupSelection, 'Ctrl+G'], ['tree', 'Arrange the mind map (both sides)', () => arrangeSelected('both')], ['arrowR', 'Arrange as a tree, to the right', () => arrangeSelected('right')], ['arrowD', 'Arrange as a tree, downwards', () => arrangeSelected('down')],
+    ['moon', 'Dark mode on / off', () => themeSwitch()], ['palette', 'Canvas background', () => openBgPicker($('#bgBtn'))], ['minimap', 'Minimap on / off', () => toggleMinimap()],
+    ['brush', 'Style the selected card', () => { if (selected) openStyle(selected); else toast('Select a card first, then press its palette button.'); }],
+    ['fit', 'Zoom to fit', zoomFit], ['undo', 'Undo', undo, 'Ctrl+Z'], ['sparkle', 'Templates', () => $('#tplTool').click()], ['settings', 'Settings', openSettings], ['help', 'How to use (the 1-minute tour)', () => startTour()], ['tip', 'Tips: how Ideaspace works', openHowTo], ['keyboard', 'Keyboard shortcuts', () => openShortcuts(), '?'], ['focus', 'Focus mode (hide the bars)', () => setFocusMode(true), 'Ctrl+.'], ['star', 'Pin or unpin this on Home', () => pinHere()], ['⌂', 'Home: pinned and recent', () => openStart()],
+    ['search', 'Find on this board', () => openFind(), 'Ctrl+F'], ['redo', 'Redo', redo, 'Ctrl+Y'], ['search', 'Search everything', () => $('#q').focus()],
   ];
   // #83: one list in three groups — Commands, Go to (boards, spaces, maps, outlines, pages, decks), Cards (what you
   // wrote) — with a small fuzzy match, recent picks first when the box is empty, and rows that are kept and reused
@@ -341,14 +341,14 @@ function openPalette() {
   const items = [];
   cmds.forEach(c => items.push({ key: 'cmd:' + c[1], group: 'Commands', icon: c[0], text: c[1], hay: c[1], run: c[2], kbd: c[3] }));
   S.spaces.forEach(sp => {
-    items.push({ key: 'b:' + sp.id, group: 'Go to', icon: '🗂', text: sp.name, sub: 'Space', hay: 'space board ' + sp.name, run: () => openBoard(sp.id) });
-    boardTree(null, sp.id).forEach(bd => items.push({ key: 'b:' + bd.id, group: 'Go to', icon: '📁', text: bd.title, sub: 'Board · ' + sp.name, hay: 'board ' + bd.title + ' ' + sp.name, run: () => openBoard(bd.id) }));
+    items.push({ key: 'b:' + sp.id, group: 'Go to', icon: 'board', text: sp.name, sub: 'Space', hay: 'space board ' + sp.name, run: () => openBoard(sp.id) });
+    boardTree(null, sp.id).forEach(bd => items.push({ key: 'b:' + bd.id, group: 'Go to', icon: 'folder', text: bd.title, sub: 'Board · ' + sp.name, hay: 'board ' + bd.title + ' ' + sp.name, run: () => openBoard(bd.id) }));
   });
   const addDocs = () => {
     const d = typeof TS !== 'undefined' && TS.docs; if (!d || items.some(x => x.doc)) return false;
     [['maps', 'map', 'Map'], ['outlines', 'outline', 'Outline'], ['pages', 'page', 'Page'], ['decks', 'slides', 'Deck']].forEach(([k, tool, name]) => (d[k] || []).forEach(doc => {
       const t = doc.title || 'Untitled ' + name.toLowerCase();
-      items.push({ key: 'd:' + tool + ':' + doc.id, doc: true, group: 'Go to', icon: TS_ICON[tool], text: t, sub: name, hay: name + ' ' + (tool === 'slides' ? 'slides ' : '') + t, run: () => openToolHit(tool, doc.id, null) });
+      items.push({ key: 'd:' + tool + ':' + doc.id, doc: true, group: 'Go to', icon: TS_LIC[tool], text: t, sub: name, hay: name + ' ' + (tool === 'slides' ? 'slides ' : '') + t, run: () => openToolHit(tool, doc.id, null) });
     }));
     return true;
   };
@@ -375,7 +375,7 @@ function openPalette() {
       if (c.trashed || c.type === 'board' || c.kind === 'group' || !alive(c)) continue;
       const t = (cardText(c) || '').replace(/\s+/g, ' ').trim(); if (!t) continue;
       const sc = score(words, t, false); if (!sc) continue;
-      out.push({ key: 'c:' + c.id, group: 'Cards', icon: ICON_OF[c.type] || '▫', text: t.length > 70 ? t.slice(0, 70) + '…' : t, sub: boardTitle(c.board), sc, run: () => goToCard(c) });
+      out.push({ key: 'c:' + c.id, group: 'Cards', icon: LIC_OF[c.type] || 'card', text: t.length > 70 ? t.slice(0, 70) + '…' : t, sub: boardTitle(c.board), sc, run: () => goToCard(c) });
       if (out.length > 200) break;
     }
     return out.sort((a, b) => b.sc - a.sc).slice(0, 8);
@@ -387,7 +387,7 @@ function openPalette() {
     let r = rows.get(it.key);
     if (!r) {
       const i = rows.size;
-      r = h('button', { class: 'pitem2', type: 'button', role: 'option', id: 'popt' + i, tabindex: '-1' }, h('span', { class: 'pi', 'aria-hidden': 'true' }, it.icon), h('span', { class: 'ptx' }, h('span', {}, it.text), it.sub ? h('small', {}, it.sub) : null), it.kbd ? h('kbd', {}, it.kbd) : null);
+      r = h('button', { class: 'pitem2', type: 'button', role: 'option', id: 'popt' + i, tabindex: '-1' }, h('span', { class: 'pi', 'aria-hidden': 'true' }, iconOf(it.icon)), h('span', { class: 'ptx' }, h('span', {}, it.text), it.sub ? h('small', {}, it.sub) : null), it.kbd ? h('kbd', {}, it.kbd) : null);
       r.addEventListener('mousemove', () => { const n = shown.indexOf(r._it); if (n >= 0 && n !== at) { at = n; mark(); } });
       r.addEventListener('click', () => run(shown.indexOf(r._it)));
       rows.set(it.key, r);
@@ -419,7 +419,7 @@ function openPalette() {
   inp.addEventListener('keydown', e => { e.stopPropagation();
     if (e.key === 'ArrowDown') { e.preventDefault(); at = Math.min(shown.length - 1, at + 1); mark(); } else if (e.key === 'ArrowUp') { e.preventDefault(); at = Math.max(0, at - 1); mark(); }
     else if (e.key === 'Enter') { e.preventDefault(); run(at); } else if (e.key === 'Escape') close(); });
-  const box = h('div', { class: 'palette' }, h('div', { class: 'pin' }, '⌘', inp), list, h('div', { class: 'phint' }, '↑ ↓ to choose · Enter to run · Esc to close'));
+  const box = h('div', { class: 'palette' }, h('div', { class: 'pin' }, '⌘', inp), list, h('div', { class: 'phint' }, ...il('arrowU', '↓ to choose · Enter to run · Esc to close')));
   const bg = h('div', { class: 'modal-bg', id: 'palette', onpointerdown: e => { if (e.target === bg) close(); } }, box);
   document.body.append(bg); draw(); inp.focus();
   // #69's dialog motion (chrome.js) plays its entrance: it watches for every .modal-bg, this one included
@@ -538,7 +538,7 @@ function mdHtml(t) {
 const ytId = u => { const m = (u || '').match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : null; };
 function ytBox(id) {
   const box = h('div', { class: 'yt' }, h('img', { src: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload: sizeCanvas }),
-    h('button', { class: 'ytplay', title: 'Play here', onclick: e => { e.stopPropagation(); box.innerHTML = ''; box.append(h('iframe', { src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin' })); } }, '▶'));
+    h('button', { class: 'ytplay', title: 'Play here', onclick: e => { e.stopPropagation(); box.innerHTML = ''; box.append(h('iframe', { src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin' })); } }, lic('present')));
   return box;
 }
 
@@ -609,7 +609,7 @@ async function openHistory() {
     list.append(h('div', { class: 'hrow' }, h('div', {}, h('b', {}, d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })), h('small', {}, `${s.cards} cards${s.why ? ' · saved ' + s.why : ''}`)),
       h('div', { class: 'hbtns' }, h('button', { class: 'btn', title: 'Bring back only the board you are on', onclick: restoreBoard }, 'Restore this board'), h('button', { class: 'btn', onclick: restoreAll }, 'Restore all'))));
   });
-  const close = modal('🕘 Version history', h('div', {}, h('p', { style: 'margin-top:0' }, `A copy of everything is kept every hour you work, for 30 days, on this device. Restoring “${boardTitle(cur)}” only changes this board — and you can undo it.`), list),
+  const close = modal('Version history', h('div', {}, h('p', { style: 'margin-top:0' }, `A copy of everything is kept every hour you work, for 30 days, on this device. Restoring “${boardTitle(cur)}” only changes this board — and you can undo it.`), list),
     [h('button', { class: 'btn pri', onclick: () => close() }, 'Done')]);
   if (store.v2 && ENGINE) { list.before(recentChanges(() => close())); if (snaps.length) list.prepend(h('h4', { style: 'margin:4px 0 6px' }, 'Hourly copies')); }
 }
@@ -652,7 +652,7 @@ async function shareBoard() {
   const url = SHARE_BASE + '#share=' + b64u(packed);
   const box = h('input', { class: 'inp', readOnly: true, value: url, onfocus() { this.select(); } });
   const copy = btn => (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => doneFlash(btn, 'Copied ✓'), () => { box.focus(); document.execCommand('copy'); doneFlash(btn, 'Copied ✓'); }); // #80
-  const close = modal('📤 Share “' + boardTitle(cur) + '”', h('div', {},
+  const close = modal('Share “' + boardTitle(cur) + '”', h('div', {},
     h('p', { style: 'margin-top:0' }, `The whole board (${plural(cards.length, 'card')}) is packed inside this link. Nothing is uploaded — whoever opens it gets their own copy to add to their Ideaspace.`),
     box,
     dropped ? h('p', { class: 'warn' }, `${plural(dropped, 'picture')} from your computer ${dropped === 1 ? 'is' : 'are'} left out to keep the link short. Use ⇩ Export → Web page to send pictures too.`) : null,
@@ -670,7 +670,7 @@ async function receiveShare(code) {
       (d.conns || []).forEach(k => { if (map[k.from] && map[k.to]) { const id = uid(); S.conns[id] = Object.assign({}, k, { id, from: map[k.from], to: map[k.to] }); } });
       save(); close(); openBoard(b.id); setTimeout(() => { showContent(); toast(`“${d.title}” added to your Ideaspace`); }, 120);
     };
-    const close = modal('📨 A board was shared with you', h('p', {}, `“${d.title || 'Shared board'}” — ${plural(d.cards.length, 'card')}. Add a copy to your Ideaspace? It stays on this device.`),
+    const close = modal('A board was shared with you', h('p', {}, `“${d.title || 'Shared board'}” — ${plural(d.cards.length, 'card')}. Add a copy to your Ideaspace? It stays on this device.`),
       [h('button', { class: 'btn', onclick: () => close() }, 'No thanks'), h('button', { class: 'btn pri', onclick: add }, 'Add to my Ideaspace')]);
   } catch (e) { console.warn(e); toast('That share link is broken or incomplete.'); }
 }

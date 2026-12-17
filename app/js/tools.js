@@ -212,7 +212,7 @@ function renderSlides() {
       h('div', { class: 'sno' }, i + 1),
       h('div', { class: 'sbody' }, slideThumb(f, 150, src), h('div', { class: 'sttl' }, f.title || 'Slide ' + (i + 1)),
         h('div', { class: 'sact' },
-          h('button', { title: 'Present from this slide', onclick: () => present(f.id) }, '▶'),
+          h('button', { title: 'Present from this slide', onclick: () => present(f.id) }, lic('present')),
           h('button', { title: 'Duplicate slide', onclick: () => duplicateSlide(f) }, lic('duplicate')),
           h('button', { title: 'Delete slide (and what is on it)', onclick: () => deleteSlide(f) }, lic('trash')))));
     item.addEventListener('dragstart', e => { dragId = f.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'slide'); item.classList.add('dragging'); });
@@ -229,13 +229,13 @@ function renderSlides() {
   });
   box.innerHTML = '';
   box.append(h('div', { class: 'shead' }, h('b', {}, 'Slides'), h('span', { class: 'scount' }, frames.length || ''),
-      h('button', { class: 'sx', title: 'Close', onclick: () => toggleSlides(false) }, '✕')),
+      h('button', { class: 'sx', title: 'Close', onclick: () => toggleSlides(false) }, lic('close'))),
     frames.length ? list : h('div', { class: 'sempty' }, 'No slides yet.', h('br'), 'A slide is a frame on your board — everything inside it is shown when you present.'),
     slideNotesBox(frames),
     h('div', { class: 'sfoot' },
       h('button', { class: 'snew', onclick: () => newSlide() }, '＋ New slide'),
-      frames.length > 1 ? h('button', { class: 'stidy', title: 'Line the slides up in order, with what is on them', onclick: tidySlides }, '⇶ Tidy') : null,
-      frames.length ? h('button', { class: 'splay', title: 'Present from the first slide', onclick: () => present() }, '▶ Play') : null));
+      frames.length > 1 ? h('button', { class: 'stidy', title: 'Line the slides up in order, with what is on them', onclick: tidySlides }, ...il('grid', 'Tidy')) : null,
+      frames.length ? h('button', { class: 'splay', title: 'Present from the first slide', onclick: () => present() }, ...il('present', 'Play')) : null));
 }
 const SLIDE_FX = [['', 'Same as the show'], ['move', 'Move (zoom)'], ['dissolve', 'Dissolve'], ['push', 'Push'], ['none', 'None']];
 /** Speaker notes and transition for the selected slide (in the Slides panel). */
@@ -376,9 +376,9 @@ function present(startId, { whole = false } = {}) {
     ov.append(grid);
   };
   const ov = h('div', { id: 'present', class: notesPane.hidden ? '' : 'withnotes' }, stage, notesPane, prog, h('div', { class: 'pbar' },
-    h('button', { title: 'Previous (←)', onclick: () => go(i - 1) }, '◀'), num, h('button', { title: 'Next (→ or Space)', onclick: () => go(i + 1) }, '▶'),
-    h('i', { class: 'psep' }), h('button', { title: 'All slides (G)', onclick: toggleGrid }, '▦'), h('button', { title: 'Speaker notes and next slide (S)', 'aria-label': 'Presenter view', onclick: toggleNotes }, '🗒'), fxSel, clock,
-    h('i', { class: 'psep' }), h('button', { title: 'Save the slides as a PDF', onclick: () => printSlides(slides) }, '⎙ PDF'), h('button', { title: 'Stop presenting (Esc)', onclick: () => close() }, '✕')));
+    h('button', { title: 'Previous (←)', onclick: () => go(i - 1) }, lic('chevL')), num, h('button', { title: 'Next (→ or Space)', onclick: () => go(i + 1) }, lic('chevR')),
+    h('i', { class: 'psep' }), h('button', { title: 'All slides (G)', onclick: toggleGrid }, lic('grid')), h('button', { title: 'Speaker notes and next slide (S)', 'aria-label': 'Presenter view', onclick: toggleNotes }, lic('note')), fxSel, clock,
+    h('i', { class: 'psep' }), h('button', { title: 'Save the slides as a PDF', onclick: () => printSlides(slides) }, ...il('page', 'PDF')), h('button', { title: 'Stop presenting (Esc)', onclick: () => close() }, lic('close'))));
   const key = e => {
     if (e.target === fxSel) return;
     e.stopPropagation();

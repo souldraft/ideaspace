@@ -47,7 +47,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
 
   await check('Each command with a shortcut shows it on the right (Undo Ctrl+Z, Find Ctrl+F)', async () => {
     await open(); await p.keyboard.type('undo'); await sleep(150);
-    const u = await ev(() => { const r = [...document.querySelectorAll('#plist .pitem2')].find(e => /^↶Undo/.test(e.textContent)); return r && r.querySelector('kbd') && r.querySelector('kbd').textContent; });
+    const u = await ev(() => { const r = [...document.querySelectorAll('#plist .pitem2')].find(e => /^Undo/.test(e.textContent.trim()) /* #101: a line icon, not ↶ */); return r && r.querySelector('kbd') && r.querySelector('kbd').textContent; });
     await ev(() => { const i = document.querySelector('#palette input'); i.value = 'find'; i.dispatchEvent(new Event('input')); }); await sleep(150);
     const f = await ev(() => { const r = [...document.querySelectorAll('#plist .pitem2')].find(e => /Find on this board/.test(e.textContent)); return r && r.querySelector('kbd') && r.querySelector('kbd').textContent; });
     await p.keyboard.press('Escape'); await sleep(200);
