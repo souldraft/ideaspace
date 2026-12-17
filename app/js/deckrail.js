@@ -135,8 +135,8 @@ function deckStrip() {
     layout, fx,
     h('span', { class: 'dkgap' }),
     b('dkfreeze', 'snow', d.frozen ? 'Unfreeze deck' : 'Freeze deck', d.frozen ? 'Check sources again' : 'Keep this deck exactly as it is: sources are no longer checked', () => commit(dd => { dd.frozen = !dd.frozen; }), { 'aria-pressed': String(!!d.frozen) }),
-    b('dkexport', 'download', 'Export', 'PDF or web page', async () => { if (DK.saveT) await saveDeck(); openDeckExport(DK.deck); }, { disabled: noSlide }),
-    b('pri dkplay', 'play', 'Present', 'Present from this slide', () => presentDeck(d, DK.slide), { disabled: noSlide }));
+    b('dkexport', 'download', 'Export', noSlide ? 'Add a slide to export' : 'PDF or web page', async () => { if (DK.saveT) await saveDeck(); openDeckExport(DK.deck); }, { disabled: noSlide }),
+    b('pri dkplay', 'play', 'Present', noSlide ? 'Add a slide to present' : 'Present from this slide', () => presentDeck(d, DK.slide), { disabled: noSlide }));
   dkFitStrip(bar);
   return bar;
 }
