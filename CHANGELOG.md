@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- **Calmer start on slow computers:** a “Still opening your boards…” note instead of a false error page.
 - **Keyboard shortcuts:** press ? for every shortcut, by screen, searchable; the help text and tooltips now match the keys.
 - **Command palette (Ctrl+K):** finds commands, boards, maps, outlines, pages, decks and card text, with loose typing and your recent picks first.
 - **Undo:** one Undo takes back one step again, even when saving is slow.
