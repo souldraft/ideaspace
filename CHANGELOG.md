@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- **Drag things in:** pictures, text files, links or text dragged onto the board show “Drop to add” and become the right cards where you drop them; updates always fetch fresh files.
 - **Theme switch:** Light and Dark spread in a circle from the button you pressed (a soft fade with reduced motion).
 - **Buttons say they worked:** “Copied ✓”, “Exported ✓” and “Saved ✓” show for a moment after Copy link, Export and Save to a file.
 - **Collaborate:** smooth pointers, resting name tags, faces next to Collaborate, join and leave messages for everyone, a tick when you're let in.
