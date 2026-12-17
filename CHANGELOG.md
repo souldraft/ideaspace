@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Long to-do tasks wrap inside the card instead of being cut off at its edge. (#109)
 - Lines, multi-selections, Map ideas, Slides items and Page blocks get the same slim bar as cards: a few buttons, popovers, ··· with Delete last. (#93)
 - Text style is now a small popover under Aa (font, size, colour, align) instead of a tall side panel. (#92)
 - Slim card toolbar: one short row (colour, Aa, align, ···) instead of a long bar; everything else is in the ··· menu, Delete last. (#91)

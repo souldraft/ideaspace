@@ -113,7 +113,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 106 | Empty hubs: one start button, "make it from this board" first | UX | P1 | Todo |  |  |
 | 107 | Calm first run: welcome, storage note, 3-step tour | UX | P1 | Todo |  |  |
 | 108 | Disabled buttons look disabled | UI | P2 | Todo |  |  |
-| 109 | To-do text cut off at the card edge | Bug | P2 | Todo |  |  |
+| 109 | To-do text cut off at the card edge | Bug | P2 | Done | 2.9.2 (sw 83) | d5e4976 |
 | 110 | Card bar never covers other cards | UI | P1 | Todo |  |  |
 | 111 | Board arrange: align, distribute, tidy for selected cards | Feature | P1 | Todo |  |  |
 | 112 | Snap and smart guides when moving cards | Feature | P1 | Todo |  |  |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#109:** To-do task text is now a one-row text area that wraps (overflow-wrap:anywhere) and grows; Enter still adds a task, newlines from paste become spaces; the checkbox lines up with the first line. Follow-on: new cards from the rail now prefer a free spot fully in view (freeNear view rectangle) before the nearest free spot anywhere. polish's 143 % check now accepts 'mostly in view' when the view has no free room (the welcome to-do is taller now its text wraps). Tests: todo-wrap.js (new) 5/5 at 1366 and 500 wide; polish 18/18, placement 6/6, typing 9/9, note-headings 33/33, baseline 20/20.
 
 - **#93:** Same slim pattern for the other selection bars. Connector: [Label] | [arrow ▾] [line ▾] [colour ▾] | [··· Swap, Remove bend, Delete line]. Multi-select: [N selected] [Group] | [··· Move to, Lock, Send to Slides, Delete] [✕]. Map: new bar over the selected idea (colour ▾, + Add; ··· Edit, Fold, Send to Slides, Delete). Slides: new bar over the selected item (Bring to front; ··· Update from source, Open source, Detach, Remove from slide). Page: align became one button with a popover; Move up/down and Duplicate in ···, plus a new Delete block last. Shared helpers slimBar/slimMenu/placeSlimBar in tools.js, barPop/barItem in board.js. Page bar still has 7 top-level controls (type, align, link, ···, undo, redo, settings): not cut. Tests: chrome.js +3 (15/15), tool-bars.js (new) 5/5, pagetools 21/21, map, slides, page, send, links, connector-motion, editing, polish, toolbars, baseline pass. Map/Page/Slides half built by a helper agent on wip/93-tool-bars and re-checked here.
 
