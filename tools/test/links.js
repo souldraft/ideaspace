@@ -39,7 +39,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.arg
   await check('↻ Preview tries again (shows “Getting…”), then says no preview was found and offers Try again', async () => {
     const id = await p.evaluate(() => selected);
     await p.evaluate(() => { window.__realGet = getPreview; getPreview = u => new Promise(r => setTimeout(() => r(null), 500)); });
-    await p.evaluate(id => [...document.querySelectorAll(`.card[data-id="${id}"] .ctb button`)].find(x => /Preview/.test(x.textContent)).click(), id); await sleep(150);
+    await p.evaluate(id => (document.querySelector(`.card[data-id="${id}"] .ctb .tbmore`).click(), [...document.querySelectorAll('.ctbmenu .mitem')].find(x => /Preview/.test(x.textContent)).click()), id); await sleep(150);
     const busy = await p.evaluate(id => [...document.querySelectorAll(`.card[data-id="${id}"] .ctb button, .card[data-id="${id}"] .lk-wait`)].some(x => /Getting/.test(x.textContent)), id);
     await sleep(700);
     const t = await p.evaluate(() => document.querySelector('#toast').textContent);
@@ -47,14 +47,14 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.arg
   await check('↻ Preview, when the page does have one: the picture, description and the page’s own title appear', async () => {
     const id = await p.evaluate(() => selected);
     await p.evaluate(() => { getPreview = async () => ({ title: 'My First Trip to Norway — Example Shop', desc: 'Fjords and ferries.', img: 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' }); });
-    await p.evaluate(id => [...document.querySelectorAll(`.card[data-id="${id}"] .ctb button`)].find(x => /Preview/.test(x.textContent)).click(), id); await sleep(500);
+    await p.evaluate(id => (document.querySelector(`.card[data-id="${id}"] .ctb .tbmore`).click(), [...document.querySelectorAll('.ctbmenu .mitem')].find(x => /Preview/.test(x.textContent)).click()), id); await sleep(500);
     const r = await p.evaluate(id => { const el = document.querySelector(`.card[data-id="${id}"]`); return { img: !!el.querySelector('.lk-img'), desc: (el.querySelector('.lk-desc') || {}).textContent, title: el.querySelector('.lk-title').textContent }; }, id);
     await p.evaluate(() => { getPreview = window.__realGet; });
     if (!(r.img && r.desc === 'Fjords and ferries.' && r.title === 'My First Trip to Norway — Example Shop')) throw new Error(JSON.stringify(r)); return true; });
   await check('Rename changes the title shown on the card', async () => {
     const id = await p.evaluate(() => selected);
     await p.evaluate(id => { select(id); }, id); await sleep(200);
-    const bb = await p.evaluate(id => { const x = [...document.querySelectorAll(`.card[data-id="${id}"] .ctb button`)].find(x => /Rename/.test(x.textContent)); const r = x.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, id);
+    const bb = await p.evaluate(id => { document.querySelector(`.card[data-id="${id}"] .ctb .tbmore`).click(); const x = [...document.querySelectorAll('.ctbmenu .mitem')].find(x => /Rename/.test(x.textContent)); /* #91: in ··· */ const r = x.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, id);
     await p.mouse.click(bb.x, bb.y); await sleep(300);
     await p.evaluate(() => document.querySelector('.modal input').select()); await p.keyboard.type('Norway notes'); await p.keyboard.press('Enter'); await sleep(300);
     return p.evaluate(id => document.querySelector(`.card[data-id="${id}"] .lk-title`).textContent === 'Norway notes', id); });
