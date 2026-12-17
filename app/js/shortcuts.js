@@ -14,6 +14,7 @@ const SHORTCUTS = [
   ['Board', [
     ['Ctrl+Z / Ctrl+Y', 'Undo / redo'],
     ['N', 'New note'],
+    ['I', 'Picture: choose a file or paste a picture link'],
     ['R / D / O', 'Rectangle / diamond / ellipse'],
     ['T', 'Text'],
     ['F', 'Frame (a slide)'],

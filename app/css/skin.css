@@ -1619,3 +1619,12 @@ html:root body[data-motion="reduce"] .tourring{animation:none}
 #snapguides.out{opacity:0}
 #snapguides .sguide{position:absolute;display:block;background:var(--guide)}
 #snapguides .sgap{position:absolute;display:block;padding:1px 5px;border-radius:var(--r-xs);background:var(--guide);color:var(--bg);font:500 11px/16px var(--font-ui);white-space:nowrap}
+
+/* #113 Picture tool: the link box beside the rail */
+.picpop{position:fixed;z-index:60;width:280px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;background:var(--raised);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:var(--elev-2)}
+.picpop .pichead{font-size:var(--fs-s);font-weight:600;color:var(--ink)}
+.picpop .picrow{display:flex;gap:6px}
+.picpop .picrow .inp{flex:1;min-width:0;height:32px}
+.picpop .picadd{height:32px;padding:0 12px}
+.picpop .picerr{margin:0;font-size:var(--fs-s);color:var(--ink)}
+@media (max-width:560px){.picpop{width:calc(100vw - 24px)}}
