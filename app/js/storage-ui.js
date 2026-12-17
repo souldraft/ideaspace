@@ -103,10 +103,14 @@ function moveStrip(v, d = 0) {
   if (Array.isArray(v)) return v.map(x => moveStrip(x, d + 1));
   const o = {}; for (const [k, x] of Object.entries(v)) if (!MOVE_SECRET.test(k)) o[k] = moveStrip(x, d + 1); return o;
 }
-/** The old address (souldraft.github.io), or ?moving for tests. */
-function onOldAddress() { try { return /(^|\.)github\.io$/i.test(location.hostname) || new URLSearchParams(location.search).has('moving'); } catch { return false; } }
+/** The domain move (VISION 0a) is on hold (Shiva, 18 Dec 2026): set DOMAIN_MOVE to true when getideaspace.com is about to go live.
+ *  Until then the banner and the start-screen line show only with ?moving (old address) or ?moved (new address), for the tests. */
+const DOMAIN_MOVE = false;
+function moveFlag(f) { try { return new URLSearchParams(location.search).has(f); } catch { return false; } }
+/** The old address (souldraft.github.io) once the move is on, or ?moving for tests. */
+function onOldAddress() { try { return (DOMAIN_MOVE && /(^|\.)github\.io$/i.test(location.hostname)) || moveFlag('moving'); } catch { return false; } }
 /** Nothing of yours here yet (only the welcome board): the start screen offers the import. */
-function moveImportWanted() { try { return Object.values(S.cards).filter(c => !c.trashed).length <= 6; } catch { return false; } }
+function moveImportWanted() { if (!DOMAIN_MOVE && !moveFlag('moved')) return false; try { return Object.values(S.cards).filter(c => !c.trashed).length <= 6; } catch { return false; } }
 /** Everything in one file: the boards with their pictures (as S keeps them) plus maps, outlines, pages, decks and their links,
  *  with any picture a document refers to by "asset:" written in, so the file is complete on its own. */
 async function fullBackupData() {

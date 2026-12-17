@@ -39,6 +39,7 @@ Bug #90 (owner's choice); safety #9–#11, #13; Add menu #39/#41 (decision 001, 
 ## Questions for Shiva
 - VISION 11.1, the orange rule: the app still uses orange only where #99/#58 left it; confirm selected tabs/tools must never be orange, then #99 follows it everywhere.
 - VISION 5c says the storage chip shows "Browser only" until saved to a file, but #107 (from the master plan v1.1) renamed it "Saved here". Which wording?
+- Domain move ON HOLD (Shiva, 18 Dec): the #121 banner is off (DOMAIN_MOVE = false in app/js/storage-ui.js). To move: set it true, release, let people download backups, then do VISION 0b.
 - VISION 0a: after #121 is live at the old address, download your own backup and check it opens at the new address before switching the domain (0b step 2). The bookmarklet still points at the old address; per 0c it stays unchanged until you decide.
 - Row numbers: before the plan arrived, two bug fixes were added as #91 (Undo taking back several steps) and #92 (false "couldn't open" on slow starts), and committed with those numbers. The plan gives #91 and #92 to other rows and says never renumber, so the plan's rows keep #91–#118 and the two bug rows were moved to #119 and #120 (each row says which number its commit used). Tell me if you'd rather have it the other way.
 

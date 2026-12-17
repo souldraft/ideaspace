@@ -2,6 +2,10 @@
 
 Newest first, plain English, with tracker row numbers (see docs/TRACKER.md). The detailed, user-facing list stays in the root CHANGELOG.md.
 
+## 18 Dec 2026 — domain move on hold (#121, sw step2-99)
+
+The getideaspace.com move is on hold, so the "We are moving" banner and the start-screen import line are switched off (DOMAIN_MOVE = false in storage-ui.js; set it to true just before the move). Backup of everything and Import backup keep working from the save menu. Tests: domain-backup 11/11 (uses ?moving and ?moved).
+
 ## 17 Dec 2026
 - **Phones and tablets (#103).** On narrow screens every button is big enough to tap (44 px), toolbars stay on one line, menus open as sheets from the bottom, and a long press on a card opens its menu. Tests: devices.js (new) 12/12; toolbars, topbar, bar-place, typing; design check 0 small targets at 390 and 768. Commit bc4921b.
 - **Getting ready for the move to getideaspace.com (#121).** At the old address a banner offers one backup file with every board, picture, map, outline, page and deck; at the new address an empty start screen offers Import backup. Tests: domain-backup.js (new) 11/11; savefile, save-location, migration, storage-upgrade, first-run, check-sw. Commit ae70779.

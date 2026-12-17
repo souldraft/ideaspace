@@ -76,7 +76,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kA
 
   // ---- the new address: empty, import from the start screen ----
   await wipe();
-  p = await open(APP, false);
+  p = await open(APP + '?moved', false);   // the move is on hold (DOMAIN_MOVE false): ?moved stands in for getideaspace.com
   await check('The empty start screen says "Moving from the old address? Import your backup here." with an Import backup button', async () => {
     if (!(await p.$('#startScreen'))) await p.evaluate(() => openStart());
     const st = await p.evaluate(() => { const m = document.querySelector('#startScreen .stmove'); return m && { text: m.textContent, btn: m.querySelector('button').textContent.trim() }; });
