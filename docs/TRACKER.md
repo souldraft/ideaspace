@@ -90,7 +90,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 83 | Command palette upgrade | Idea | P2 | Done | 2.9.2 (sw step2-74) | 53ea46b |
 | 84 | Shortcut sheet on "?"; fix help text that says Share is Ctrl+K | UX | P2 | Done | 2.9.2 (sw step2-74) | 53ea46b |
 | 85 | Focus mode | Idea | P2 | Done | 2.9.2 (sw step2-76) | 6113569 |
-| 86 | Side peek panel | Idea | P2 | Todo |  |  |
+| 86 | Side peek panel | Idea | P2 | Done | 2.9.2 (sw step2-77) | c55b094 |
 | 87 | Recent and pinned boards on Home | Idea | P2 | Todo |  |  |
 | 88 | Card colour palette and typography pass | UX | P2 | Todo |  |  |
 | 89 | Quality gate: reduced motion, big-board speed, before/after screenshots | Miss | P0 | Todo |  |  |
@@ -99,6 +99,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 92 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#86:** app/js/peek.js (new): openPeek(id) and closePeek(). The panel (#peek, role=complementary; a div, because the app's aside style centres content) sits under the top bar on the right. body.peekopen sets #wrap right:var(--peek-w), so the board gets narrower and nothing is covered; #rightbar and #minimap move with it. It slides in with a translateX animation over dur(4) (none with reduced motion), and the board's width change uses --dur-4. Width: 40% of the window, clamped to 320–720 px; drag the left edge (a role=separator grip) or use the arrow keys on it; saved in localStorage ideaspace.peekWidth. Under 760 px it covers the screen instead. Content: note → a textarea; link → title and web address (only http/https accepted); each keystroke writes the card, save() and rerender(id). Image, to-do and other cards show their content as text, never HTML. Board → a scaled map of its cards from #62's bpvMini plus 'Open board'. Esc (capture; Esc while typing in the board itself is left to the board) or × closes it and focus goes back to the card. Opening: Alt+click (Option+click) on a card in board.js's pointer-up, when it didn't move, and 'Open in side peek' in the card's right-click menu, with a new 'peek' icon. Not Shift+click as the prompt suggested: Shift+click is multi-select and the tests rely on it (decision 010, with how to switch). Shortcut sheet: Board 'Alt+click'.
 
 - **#85:** app/js/focus.js (new): setFocusMode(on) toggles body.focusmode. skin.css fades header, #tools, .trail, #spaces, #minimap, #zoompill, #bottombar, #rightbar and #penbar to opacity 0 over --dur-4, then visibility:hidden and pointer-events:none, so they can't be clicked or reached with Tab. Nothing moves: the board stays where it was (decision 009 option A; B, sliding the bars away, and C, also widening the work area, were rejected). Coming back, the bars fade in with an opacity-only animation, because the zoom pill and rail are centred with their own transform. An 'Exit focus' button (#focusPill) sits at the top centre and fades to 30% after 2 s (.rest), coming back on hover or keyboard focus. Keys: a capture keydown toggles on Ctrl+. (also Cmd+.), and Esc exits when not typing and no dialog, menu or presentation is open. Esc while typing in a card only ends typing. Also in the ··· menu (#focusBtn), the palette ('Focus mode', Ctrl+.) and the shortcut sheet (Everywhere). It works on all five screens because it hides the shared bars and each tool's rail (.trail).
 
