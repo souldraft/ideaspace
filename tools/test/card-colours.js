@@ -21,7 +21,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   await sleep(600);
   // #91: the dots live in the bar's colour popover
   const openCol = async () => { await ev(() => document.querySelector('#canvas .card.sel > .ctb .tbcol').click()); await sleep(250); };
-  const dots = async () => { await openCol(); const d = await ev(() => [...document.querySelectorAll('.ctbpop .dot')].map(d => [d.getAttribute('aria-label'), d.getAttribute('aria-pressed')])); await p.keyboard.press('Escape'); await sleep(150); return d; };
+  const dots = async () => { await openCol(); const d = await ev(() => [...document.querySelectorAll('.ctbpop .dot')].map(d => [d.getAttribute('aria-label'), d.getAttribute('aria-pressed')])); await ev(() => { const m = document.querySelector('.ctbpop'); if (m) (m.closest('.pop') || m).remove(); }); await sleep(100); return d; }; // not Esc: Esc also clears the selection
   const pick = async name => { await openCol(); await ev(n => [...document.querySelectorAll('.ctbpop .dot')].find(x => x.title === n).click(), name); };
 
   await check('A note’s colour dots are the 8 named tints (Paper is on), and picking Sage colours the note', async () => {
