@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- One calm set of six text sizes across the interface; labels in sentence case. (#98)
 - Clearer buttons: one main button per dialog, plain-text Cancel, red deletes last. (#102)
 - Developer tools: npm run audit takes screenshots of every screen and runs a design check (contrast, tap sizes, type scale). (#97)
 - Board: a Picture tool on the rail (press I) to add a picture from your device or a picture link. (#113)

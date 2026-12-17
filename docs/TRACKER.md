@@ -102,7 +102,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 95 | Slides arrange tools: multi-select, align, distribute, guides, group, lock | Feature | P1 | Done | 2.9.2 (sw 91) | 6fa166b |
 | 96 | Slides empty deck start, layouts and themes | UI | P2 | Done | 2.9.2 (sw 90) | 8e0fbca |
 | 97 | Screenshot audit set and design lint | Testing | P1 | Done | 2.9.2 (sw 93) | 7ef2cc0 |
-| 98 | Type scale: six text sizes | UI | P1 | Todo |  |  |
+| 98 | Type scale: six text sizes | UI | P1 | Done | 2.9.2 (sw 95) | 1d9e1f4 |
 | 99 | Colour roles, contrast fixes and four shadow levels | UI | P1 | Todo |  |  |
 | 100 | Spacing scale and control heights | UI | P2 | Todo |  |  |
 | 101 | One icon set | UI | P2 | Todo |  |  |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#98:** Six size tokens with line heights: --fs-xs 12/16, --fs-s 13/18, --fs-m 15/22, --fs-l 18/24, --fs-xl 24/30, --fs-2xl 32/38 (--lh-*); old names kept as aliases (--fs-s/m/xl now mean 13/15/24; the two old 32px uses moved to --fs-2xl). 239 interface font sizes in app.css/skin.css (incl. font shorthands) now use the nearest token; user content (slide items, outline/page headings, card text and markdown, board tile emoji, mini board previews) untouched. Weights 400/500/600 (41 changed). 17 groups of section labels: sentence case, no letter-spacing. Inline 12.5px in panels.js, savepopup.js, storage-ui.js → var(--fs-s). The logo is 24px (was 22). Before/after pictures in docs/screens/type-before|type-after (type-shots.js). design-lint user-content allow-list fixed (.oltext). Helper agent on wip/98-type, merged and re-checked here. Tests: design-lint font sizes 189 → 0; chrome 15, buttons, controls 19, slide-arrange 12, board-arrange 10 (merged); agent: typing, topbar, quiet-bar, first-run, slide-text, tools-shell, editing, polish, baseline, toolbars, note-headings.
 
 - **#102:** Four button styles: primary (.btn.pri, filled accent, at most one per dialog/panel/bar), secondary (.btn), tertiary (.btn.tert, text only — new), danger (.btn.danger, red text; filled red .danger.pri only for a final confirm — new). Cancel / Close / No thanks beside a main button are now tertiary (core.js ask/askUrl, files.js New board, extras.js Share and Add-to-my-Ideaspace). Delete forever / Empty trash (panels.js), map Delete (map.js), Remove from slide / Delete slide (slides.js) get the danger style. The audit states already showed one main button per dialog (the counts in the plan were across different steps of the same dialog). controls.js rail order now includes Picture (#113 follow-up). Tests: buttons.js (new): fails on the old code (Share, New board, ask dialogs), passes now; polish 18, controls 19, map 20, slides 17, baseline 20, savefile 15, home-recent 8, first-run 8, deck-start 4.
 
