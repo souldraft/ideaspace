@@ -85,7 +85,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 78 | Save status dot: saving, saved, not saved | UX | P1 | Done | 2.9.2 (sw step2-68) | c3ddad3 |
 | 79 | Collaborate polish: smooth cursors, avatar stack, join toasts, PIN paste | UX | P2 | Done | 2.9.2 (sw step2-69) | d29b870 |
 | 80 | Button success states and undo toast after delete | UX | P2 | Done | 2.9.2 (sw step2-70) | 5070d1c |
-| 81 | Theme switch reveal | Idea | P2 | Todo |  |  |
+| 81 | Theme switch reveal | Idea | P2 | Done | 2.9.2 (sw step2-71) | 7b0b64b |
 | 82 | Drop zone for files and links dragged in | Idea | P2 | Todo |  |  |
 | 83 | Command palette upgrade | Idea | P2 | Todo |  |  |
 | 84 | Shortcut sheet on "?"; fix help text that says Share is Ctrl+K | UX | P2 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#81:** motion.js revealChange(update, from): starts a view transition; with full motion the html element gets .vt-reveal (old and new root snapshots unanimated, new on top) and, once ready, the new snapshot's clip-path is animated from circle(0 at the button's centre) to a circle reaching the farthest window corner, over dur(5) with ease('in-out'); with reduced motion .vt-fade gives the browser's own crossfade at --dur-3; without view transitions (or a hidden tab) the change just happens. Returns update-done, so menus redraw after the theme changes. extras.js themeSwitch(on, from): does nothing if that theme is already on, else revealChange(() => toggleTheme(on), from). Used by the canvas menu's Dark/Light, Settings → Theme (focus now stays on the chosen button), the How to use Dark/light button and the command palette (from the window centre). Startup and other non-click theme setting still use toggleTheme directly, with no animation. viewChange() itself is not used: it does nothing under reduced motion, but the spec wants a crossfade there.
 
 - **#80:** core.js doneFlash(btn, text, ms=1500): a button with words only (Copy link, the tip dialog's copy buttons) crossfades its text to 'Copied ✓' (opacity out/in 120 ms each, none when motion is reduced), keeps its width (min-width) so nothing jumps, is aria-live polite while it shows, then crossfades back; a second click restarts the 1.5 s. An icon button gets a .donetip label (role=status) under it, or above it near the bottom of the screen, for 1.5 s. If the button is hidden or gone it falls back to a toast. Wired: panels.js copyText (tips), extras.js shareBoard Copy link (was a toast), export.js rows → 'Exported ✓' on whatever opened Export (the ··· button when it came from the ··· menu, which closes), filesets.js Save to a file → 'Saved ✓' by the save status chip (both the download path and the keep-saving path). Deleting several cards already showed 'N cards deleted' with Undo (8 s, longer than the spec's 6 s; kept) and Undo already brought them back with #68's pop-in, so that part needed no change, only a test.
 
