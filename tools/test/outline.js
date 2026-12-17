@@ -17,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   const stored = () => ev(async () => (await store.v2.toolDocs('outlines'))[0]);
 
   await check('New outline: the title is focused; Enter starts the first line', async () => {
-    await p.click('#viewSwitch [data-tool-tab="outline"]'); await sleep(300); await p.click('#toolView .tvnew'); await sleep(500);
+    await p.click('#viewSwitch [data-tool-tab="outline"]'); await sleep(300); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(500);
     const t = await ev(() => document.activeElement.classList.contains('oldoctitle'));
     await p.keyboard.type('Trip plan'); await k('Enter'); await sleep(200);
     return t && await ev(() => document.activeElement.classList.contains('oltext') && OL.doc.items.length === 1); });

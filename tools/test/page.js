@@ -21,7 +21,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   const openPage = async () => { await p.click('#viewSwitch [data-tool-tab="page"]'); await sleep(300); await p.click('#toolView .tvopen'); await sleep(700); };
 
   await check('New page: title focused, a template chooser (Blank, Portfolio, Presentation, Notes, SOP)', async () => {
-    await p.click('#viewSwitch [data-tool-tab="page"]'); await sleep(300); await p.click('#toolView .tvnew'); await sleep(700);
+    await p.click('#viewSwitch [data-tool-tab="page"]'); await sleep(300); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(700);
     const r = await ev(() => ({ t: document.activeElement.classList.contains('pgdoctitle'), cards: [...document.querySelectorAll('.pgtplcard b')].map(x => x.textContent).join() }));
     await shot('page-chooser.png');
     return r.t && r.cards === 'Blank,Portfolio,Presentation,Notes,SOP'; });

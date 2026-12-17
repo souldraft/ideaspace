@@ -11,7 +11,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const tab = async t => { await p.click(`#viewSwitch [data-tool-tab="${t}"]`); await sleep(500); };
   const count = st => p.evaluate(st => store.tools.toolDocs(st).then(d => d.length), st);
-  const newDoc = async () => { await p.click('.tvnew'); await sleep(600); };
+  const newDoc = async () => { await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(600); };
   const back = async () => { await p.click('.tvback'); await sleep(600); };
 
   await check('New Page: Enter in the title goes to the body (a text block, typing lands there)', async () => {

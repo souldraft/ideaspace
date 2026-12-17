@@ -10,7 +10,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const ev = (f, ...a) => p.evaluate(f, ...a), k = async (key, n = 1) => { for (let i = 0; i < n; i++) await p.keyboard.press(key); };
   await p.waitForSelector('#viewSwitch [data-tool-tab="page"]', { timeout: 30000 }); await p.click('#viewSwitch [data-tool-tab="page"]');
-  await p.waitForSelector('#toolView .tvnew', { timeout: 30000 }); await p.click('#toolView .tvnew'); await sleep(700);
+  await p.waitForSelector('#toolView .tvnew, #toolView .tvemptynew', { timeout: 30000 }); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(700);
   const blank = await ev(() => !!document.querySelector('#toolView .pgchooser, #toolView .pgdoctitle')); if (!blank) throw new Error('no page');
   await ev(() => { const t = document.querySelector('.pgdoctitle'); t.focus(); }); await p.keyboard.type('Motion'); await k('Enter'); await sleep(300);
   await p.keyboard.type('One'); await k('Enter'); await p.keyboard.type('Two'); await k('Enter'); await p.keyboard.type('Three'); await sleep(600);

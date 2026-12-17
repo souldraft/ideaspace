@@ -106,7 +106,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const r = await ev(async () => ({ decks: (await store.v2.toolDocs('decks')).length, frames: framesOf(cur).length, slides: (await store.v2.toolDocs('decks'))[0].slides.length }));
     if (!(r.decks === 1 && r.frames === 0 && r.slides === 4)) throw new Error(JSON.stringify(r)); return true; });
   await check('New deck from the list starts with one empty slide', async () => {
-    await p.click('#viewSwitch [data-tool-tab="slides"]'); await sleep(300); await p.click('#toolView .tvnew'); await sleep(700);
+    await p.click('#viewSwitch [data-tool-tab="slides"]'); await sleep(300); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(700);
     const r = await ev(() => ({ n: document.querySelectorAll('.dkslide').length, empty: !$('.dkcanvas.edit .dki') }));
     await shot('slides-new.png');
     if (!(r.n === 1 && r.empty)) throw new Error(JSON.stringify(r)); return true; });

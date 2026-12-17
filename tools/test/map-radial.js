@@ -14,7 +14,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.arg
     const pts = kids.map(box), ang = pts.map(q => Math.atan2(q.y - c.y, q.x - c.x)).sort((a, b) => a - b), d = pts.map(q => Math.hypot(q.x - c.x, q.y - c.y));
     let gap = 0; for (let i = 0; i < ang.length; i++) gap = Math.max(gap, ((ang[(i + 1) % ang.length] - ang[i]) + 2 * Math.PI) % (2 * Math.PI) || 2 * Math.PI);
     return { n: kids.length, spread: 2 * Math.PI - gap, dmin: Math.min(...d), dmax: Math.max(...d), xs: new Set(pts.map(q => Math.round(q.x / 10))).size }; });
-  await p.click('#viewSwitch [data-tool-tab="map"]'); await sleep(300); await p.click('#toolView .tvnew'); await sleep(700);
+  await p.click('#viewSwitch [data-tool-tab="map"]'); await sleep(300); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(700);
   await p.keyboard.type('Centre'); await p.keyboard.press('Tab'); await p.keyboard.type('A');
   for (const t of ['B', 'C', 'D', 'E', 'F']) { await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); await p.keyboard.type(t); }
   await p.keyboard.press('Enter'); await sleep(300);

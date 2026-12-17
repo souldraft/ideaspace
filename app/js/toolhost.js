@@ -14,6 +14,18 @@ const TOOL_INFO = {
     fresh: () => ({ size: '16:9', frozen: false, slides: [{ id: uid(), title: '', items: [] }] }), count: d => plural((d.slides || []).length, 'slide') },
 };
 /** What each hub says when it has nothing in it yet. */
+/* #106: the empty hub leads with "Make a … from this board" when the board you were on has cards */
+function fromBoardAction(t) {
+  const board = typeof cur !== 'undefined' && cur ? cur : null; // the board you were on (a board card or a space's root)
+  const cards = board ? children(board).filter(k => !k.trashed && !['frame', 'draw'].includes(k.type)) : [];
+  if (!cards.length) return null;
+  const one = { map: 'map', outline: 'outline', page: 'page', slides: 'slide' }[t];
+  if (t === 'map' && typeof mapFromBoard === 'function') return { label: 'Make a map from this board', run: () => mapFromBoard() };
+  if (t === 'outline' && typeof outlineFromBoard === 'function') return { label: 'Make an outline from this board', run: () => outlineFromBoard() };
+  if (t === 'page' && typeof pageFromBoard === 'function') return { label: 'Make a page from this board', run: () => pageFromBoard() };
+  if (t === 'slides' && typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL && typeof openSendToSlides === 'function') return { label: 'Make a slide from this board', run: () => openSendToSlides(cards.map(k => k.id)) };
+  return one ? null : null;
+}
 const TOOL_EMPTY = {
   map: ['No maps yet', 'A map grows from one central idea: add ideas around it with Tab and Enter.'],
   outline: ['No outlines yet', 'An outline is a list of lines you indent with Tab: a draft, a schedule or notes.'],
@@ -81,11 +93,13 @@ async function renderTool() {
   docs.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   wrap.append(h('div', { class: 'tvhead' },
     h('div', {}, h('h1', { class: 'tvtitle' }, info.plural), h('p', { class: 'tvblurb' }, info.blurb)),
-    h('button', { class: 'btn pri tvnew', type: 'button', onclick: () => newToolDoc() }, '＋ New ' + info.one)));
+    docs.length ? h('button', { class: 'btn pri tvnew', type: 'button', onclick: () => newToolDoc() }, '＋ New ' + info.one) : null)); // #106: empty → only the start buttons below
   if (!docs.length) {
-    const E = TOOL_EMPTY[tool];
+    const E = TOOL_EMPTY[tool], from = fromBoardAction(tool);
     wrap.append(h('div', { class: 'tvempty' }, emptyArt(tool), h('b', {}, E[0]), h('p', {}, tool === 'slides' && !SLIDES_TOOL ? 'Slides you made on a board are on that board: open them from Board → ⋯ → Slides.' : E[1]),
-      h('button', { class: 'btn pri tvemptynew', type: 'button', onclick: () => newToolDoc() }, '＋ New ' + info.one)));
+      h('div', { class: 'tvemptyacts' },
+        from ? h('button', { class: 'btn pri tvfromboard', type: 'button', onclick: from.run }, from.label) : null,
+        h('button', { class: 'btn tvemptynew' + (from ? '' : ' pri'), type: 'button', onclick: () => newToolDoc() }, 'Start an empty ' + info.one))));
   } else {
     wrap.append(h('div', { class: 'tvgrid', role: 'list' }, ...docs.map(d => h('div', { class: 'tvcard', role: 'listitem' },
       h('button', { class: 'tvopen', type: 'button', onclick: () => screenChange('next', () => { toolDocOpen = d.id; return renderTool(); }) },

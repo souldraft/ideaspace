@@ -10,10 +10,10 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const art = sel => p.evaluate(sel => { const s = document.querySelector(sel + ' svg.eart'); if (!s) return null; const cs = getComputedStyle(s), acc = s.querySelector('.acc');
     return { w: Math.round(s.getBoundingClientRect().width), stroke: cs.stroke, sw: cs.strokeWidth, acc: acc && getComputedStyle(acc).stroke, anim: cs.animationName }; }, sel);
-  await check('The empty Map hub shows a drawing, one sentence and a “New map” button that makes a map', async () => {
+  await check('The empty Map hub shows a drawing, one sentence and a “Start an empty map” button that makes a map', async () => {
     await p.click('#viewSwitch [data-tool-tab="map"]'); await sleep(700);
     const a = await art('.tvempty'), r = await p.evaluate(() => { const e = document.querySelector('.tvempty'); if (!e) return null; const t = e.querySelector('p').textContent.trim(); return { sentences: t.split(/[.!?](\s|$)/).filter(x => x && x.trim()).length, btn: e.querySelector('.tvemptynew').textContent }; });
-    if (!(a && a.w === 120 && a.sw === '1.5px' && /241, 90, 36/.test(a.acc) && a.anim === 'erise' && r && r.sentences === 1 && /New map/.test(r.btn))) throw new Error(JSON.stringify({ a, r }));
+    if (!(a && a.w === 120 && a.sw === '1.5px' && /241, 90, 36/.test(a.acc) && a.anim === 'erise' && r && r.sentences === 1 && /Start an empty map/.test(r.btn) /* #106 */)) throw new Error(JSON.stringify({ a, r }));
     await p.click('.tvemptynew'); await sleep(900); const made = await p.evaluate(() => !document.querySelector('.tvempty') && !!document.querySelector('.mpnode'));
     await p.click('#viewSwitch [data-tool-tab="board"]'); await sleep(600); return made; });
   await check('An empty board shows a drawing, one sentence and “Add your first card”, which adds a note', async () => {

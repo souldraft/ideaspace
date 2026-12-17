@@ -27,7 +27,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await p.evaluate(() => { const dt = new DataTransfer(); dt.setData('text/plain', 'pasted'); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true })); }); await sleep(200);
     return p.evaluate(n0 => Object.keys(S.cards).length === n0 && !document.querySelector('.addmenu'), n0); });
   await check('New map: saved in the maps store, opens on its central idea; the title field renames it', async () => {
-    await p.click('#toolView .tvnew'); await sleep(500);
+    await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(500);
     const focused = await p.evaluate(() => document.activeElement.classList.contains('mpedit'));
     await p.keyboard.press('Escape'); await p.focus('#toolView .tvdoctitle'); await p.keyboard.type('Launch flow'); await sleep(700);
     await shot('tool-map-open.png');
@@ -39,7 +39,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     return p.evaluate(() => [...document.querySelectorAll('#toolView .tvopen b')].map(x => x.textContent).join() === 'Launch flow'); });
   await check('Each tool has its own documents (an outline is not a map)', async () => {
     await tab('outline'); const empty = await p.evaluate(() => !!$('#toolView .tvempty') && $('#toolView .tvtitle').textContent === 'Outlines');
-    await p.click('#toolView .tvnew'); await sleep(300); await p.keyboard.type('Week plan'); await sleep(700);
+    await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(300); await p.keyboard.type('Week plan'); await sleep(700);
     await tab('page'); const pg = await p.evaluate(() => $('#toolView .tvtitle').textContent === 'Pages' && !!$('#toolView .tvempty'));
     await tab('slides'); const sl = await p.evaluate(() => /make one here|on that board/i.test($('#toolView .tvempty').textContent));
     await shot('tool-slides-empty.png');

@@ -1553,3 +1553,6 @@ html:root body :is(#presentBtn,#shareBtn).tboff :is(.lic,svg){color:var(--muted)
 html:root body :is(button,.btn,.pbtn,.fbtn,.hbtn,.pgbb,.xrow,.vbtn,.dksb):is(:disabled,[aria-disabled=true]):hover{background:transparent!important}
 /* #105: the tool screen is solid from the first frame; only its content animates (toolhost.js screenChange) */
 html:root body #toolView{opacity:1!important;background:var(--bg)}
+
+/* #106: empty hub — one primary start button, then a quieter one */
+.tvempty .tvemptyacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
