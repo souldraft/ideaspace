@@ -21,11 +21,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const c = await centre(todo); await p.mouse.click(c.x, c.y); await sleep(300);
     return ev(id => selected === id && !document.querySelector('#stylePanel') && !!document.querySelector('.card.sel > .ctb .tbstyle'), todo);
   });
-  await check('The palette button opens a compact popover beside the card, inside the view', async () => {
+  await check('The palette button opens a compact popover hanging from it, inside the view', async () => {
     await p.click('.card.sel > .ctb .tbstyle'); await sleep(300); await shot('polish-style.png');
     return ev(id => { const s = $('#stylePanel'), btn = document.querySelector('.card.sel > .ctb .tbstyle'); if (!s) return false;
       const a = s.getBoundingClientRect(), r = document.querySelector(`.card[data-id="${id}"]`).getBoundingClientRect();
-      return (a.left >= r.right || a.right <= r.left) && a.top >= 0 && a.bottom <= innerHeight && a.width <= 240 && btn.classList.contains('on') && btn.getAttribute('aria-expanded') === 'true' && s.contains(document.activeElement); }, todo);
+      const bb = btn.getBoundingClientRect(); /* #92: hangs from the Aa button */ return (a.top >= bb.bottom - 1 || a.bottom <= bb.top + 1) && Math.abs(a.left - bb.left) < 60 && a.top >= 0 && a.bottom <= innerHeight && a.width <= 240 && btn.classList.contains('on') && btn.getAttribute('aria-expanded') === 'true' && s.contains(document.activeElement); }, todo);
   });
   await check('Esc closes it and puts the focus back on the palette button; the card stays selected', async () => {
     await p.keyboard.press('Escape'); await sleep(200);
@@ -38,8 +38,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await ev(id => select(id), note); await sleep(200);
     return open && shut && (await ev(() => !$('#stylePanel')));
   });
-  await check('Layers and Actions: every icon has a word under it and a label', async () => {
-    await ev(id => { select(id); openStyle(id); }, todo); await sleep(200);
+  await check('More options → Layers and Actions: every icon has a word under it and a label', async () => {
+    await ev(id => { select(id); openStyle(id); $('#stylePanel .stmore').click(); }, todo); await sleep(200); /* #92: under More options */
     const r = await ev(() => [...document.querySelectorAll('#stylePanel .sts')].filter(s => /Layers|Actions/i.test(s.querySelector('label').textContent))
       .flatMap(s => [...s.querySelectorAll('.strow .pbtn')]).map(btn => [btn.querySelector('.pcap') && btn.querySelector('.pcap').textContent, btn.getAttribute('aria-label'), btn.title]));
     await shot('polish-layers.png'); await ev(() => closeStyle());

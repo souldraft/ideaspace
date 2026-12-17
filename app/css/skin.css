@@ -1517,3 +1517,6 @@ html:root body #stylePanel.stcompact:not(.shown){animation:stRise var(--dur-2) v
 body[data-motion="reduce"] #stylePanel.stcompact{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion: reduce){body:not([data-motion="full"]) #stylePanel.stcompact{animation:none!important;transition:none!important}}
 @media (max-width:720px){html:root body #stylePanel.stcompact{left:8px!important;right:8px;top:auto!important;bottom:0;width:auto;max-height:none;height:auto;border-radius:var(--r-l) var(--r-l) 0 0;padding-bottom:env(safe-area-inset-bottom)}}
+html:root body #stylePanel.stcompact .shead .stmore{background:none;border:0;color:inherit;text-decoration:none;border-radius:var(--r-s)}
+html:root body #stylePanel.stcompact .shead .stmore:hover{background:rgba(243,236,223,.12)}
+html:root body #stylePanel.stcompact .tcsw.on{box-shadow:0 0 0 2px rgba(243,236,223,.9);outline:0}
