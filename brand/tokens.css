@@ -7,7 +7,9 @@
   --c-ember:#F15A24;--c-brass:#C9A25F;--c-sea:#6FB3A8;
   --font-ui:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --font-title:"Instrument Serif",Georgia,"Times New Roman",serif;
-  --fs-s:12px;--fs-m:14px;--fs-l:18px;--fs-xl:32px;          /* the four sizes */
+  /* #98 type scale: six sizes, each with its line height. --fs-s/-m/-l/-xl keep their names (now 13/15/18/24). */
+  --fs-xs:12px;--fs-s:13px;--fs-m:15px;--fs-l:18px;--fs-xl:24px;--fs-2xl:32px;
+  --lh-xs:16px;--lh-s:18px;--lh-m:22px;--lh-l:24px;--lh-xl:30px;--lh-2xl:38px;
   --sp:8px;
   /* #55 design tokens (decision 003). Corners: one scale; an inner corner = outer corner minus the padding between. */
   --r-xs:6px;--r-s:8px;--r-m:12px;--r-l:18px;--r-pill:999px;
