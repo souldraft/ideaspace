@@ -440,6 +440,8 @@ function initApp() {
     addFromText(dt.getData('text/uri-list').split('\n').find(l => l && !l.startsWith('#')) || dt.getData('text/plain'), p);
   });
   if (typeof initDropZone === 'function') initDropZone(); // #82 (guarded: a half-updated offline copy must still start)
+  $('#picTool') && $('#picTool').addEventListener('click', () => picLinkPop($('#picTool'))); // #113: the file picker opens (data-tool); a link box waits beside it
+  $('#fileIn').addEventListener('change', () => { const p = $('.picpop'); p && p._close(); });
   document.addEventListener('paste', e => {
     if (document.body.classList.contains('toolmode')) return;
     if (document.querySelector('.modal-bg') || e.target.closest && e.target.closest('textarea, input')) return;
@@ -477,6 +479,7 @@ function initApp() {
     if (mod || e.altKey) return;
     const keyTool = { n: 'note', r: 'rect', d: 'diamond', o: 'ellipse', t: 'text', f: 'frame' }[k];
     if (keyTool) { e.preventDefault(); const p = viewCenter(); addCard(keyTool, p.x, p.y, {}, { centre: true }); }
+    if (k === 'i' && $('#picTool')) { e.preventDefault(); $('#picTool').click(); } // #113: the Picture tool
     if (k === 'p') { e.preventDefault(); setMode(mode === 'pen' ? null : 'pen'); }
     if (k === 'v') { e.preventDefault(); setMode(null); } // #84: V selects, as in the other tools (the Select tool's tooltip promised it)
   });

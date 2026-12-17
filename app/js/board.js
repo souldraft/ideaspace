@@ -1078,7 +1078,7 @@ function freeNear(board, x, y, w, h, skip, isFrame, view) {
 }
 function addCard(type, x, y, props = {}, opts = {}) {
   if (SHAPE_KINDS.includes(type)) { props = Object.assign({ kind: type }, props); type = 'shape'; }
-  if (type === 'image' && !props.src) { pendingImagePos = opts.centre ? null : { x, y }; $('#fileIn').click(); return; }
+  if (type === 'image' && !props.src) { pendingImagePos = opts.centre ? null : { x, y }; pendingImageCentre = !!opts.centre; $('#fileIn').click(); return; }
   if (type === 'link' && !props.url) {
     askUrl('Add a link', 'Paste a web address (https://…)').then(u => {
       if (!u) return;
@@ -1182,15 +1182,32 @@ function openViewer(url, title) {
 function viewerKey(e) { if (e.key === 'Escape' && $('#viewer')) { e.stopPropagation(); closeViewer(); } }
 function closeViewer() { const v = $('#viewer'); if (v) v.remove(); document.removeEventListener('keydown', viewerKey, true); }
 function viewCenter() { const w = $('#wrap'); return { x: (w.scrollLeft + w.clientWidth / 2) / zoom - 140, y: (w.scrollTop + w.clientHeight / 2) / zoom - 80 }; } // where a ~280×160 card is centred
-let pendingImagePos = null, pendingImageFrom = null;
+let pendingImagePos = null, pendingImageFrom = null, pendingImageCentre = false;
+/** #113: the picture's height at 280 wide, read from the picture itself, so a picture from the rail can be placed whole in view. */
+const picSize = src => new Promise(res => { const i = new Image(); i.onload = () => res(i.width && i.height ? Math.round(280 * i.height / i.width) : 160); i.onerror = () => res(160); i.src = src; });
 async function addImages(files, pos) {
+  const centre = pendingImageCentre && !pos; pendingImageCentre = false; // #113: from the Picture tool: the middle of the view
   let { x, y } = pos || viewCenter();
+  const made = [];
   for (const f of files) {
     if (!f.type.startsWith('image/')) continue;
-    try { const src = await resizeImage(f); const n = makeCard('image', cur, { x, y, src, w: 280 }); if (pendingImageFrom && S.cards[pendingImageFrom]) addConn(pendingImageFrom, n.id, connStyleFrom(pendingImageFrom)); x += 30; y += 30; }
+    try { const src = await resizeImage(f); const n = makeCard('image', cur, { x, y, src, w: 280 }); made.push(n); if (pendingImageFrom && S.cards[pendingImageFrom]) addConn(pendingImageFrom, n.id, connStyleFrom(pendingImageFrom)); x += 30; y += 30; }
     catch { toast('Could not read ' + f.name); }
   }
-  pendingImageFrom = null; save(); render();
+  pendingImageFrom = null;
+  if (centre && made.length) await placePicsInView(made);
+  save(); render();
+}
+/** #113: pictures from the rail land in the middle of what you see, whole if they fit, at any zoom; the first is selected. */
+async function placePicsInView(made) {
+  const w = $('#wrap'), vx = w.scrollLeft / zoom, vy = w.scrollTop / zoom, vw = w.clientWidth / zoom, vh = w.clientHeight / zoom;
+  for (let i = 0; i < made.length; i++) {
+    const n = made[i], ph = (await picSize(n.src)) + 36; // + the caption line
+    const want = { x: vx + vw / 2 - 140 + i * 30, y: vy + vh / 2 - ph / 2 + i * 30 };
+    const at = freeNear(cur, want.x, want.y, 280, ph, n.id, false, { x: vx + 8, y: vy + 8, w: vw - 16, h: vh - 16 });
+    n.x = Math.max(0, Math.round(at.x)); n.y = Math.max(0, Math.round(at.y));
+  }
+  setMsel([]); selected = made[0].id;
 }
 /** #82: files dropped from outside: pictures become image cards, text files (.txt, .md, .csv…) notes with their words;
  *  anything else is named in one short message. All start at the drop point, a little apart. */
@@ -1229,6 +1246,31 @@ function initDropZone() {
     if (ok) dropZone(true);
   });
   document.addEventListener('dragleave', e => { if (!e.relatedTarget && (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= innerWidth || e.clientY >= innerHeight)) dropZone(false); });
+}
+/** #113: the Picture tool's link box. The file picker opens with the click; this small box beside the rail
+ *  takes a picture link (https://….png and the like) instead. Esc, a click elsewhere or choosing a file closes it. */
+function picLinkPop(btn) {
+  const old = $('.picpop'); if (old) old._close();
+  const inp = h('input', { class: 'inp', type: 'url', placeholder: 'https://…/picture.png', autocomplete: 'off', spellcheck: false, 'aria-label': 'Picture link', maxLength: 2000 });
+  const msg = h('p', { class: 'picerr coerr', role: 'alert', hidden: true });
+  const pop = h('div', { class: 'picpop', role: 'dialog', 'aria-label': 'Add a picture' },
+    h('label', { class: 'pichead' }, 'Or paste a picture link'), h('div', { class: 'picrow' }, inp, h('button', { class: 'btn pri picadd', type: 'button', onclick: () => ok() }, 'Add')), msg);
+  const close = () => { pop.remove(); btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', away, true); };
+  const away = e => { if (!pop.contains(e.target) && !btn.contains(e.target)) close(); };
+  pop._close = close;
+  const ok = () => {
+    const r = normUrl(inp.value);
+    const bad = r.error || (!/\.(png|jpe?g|gif|webp|svg|avif|bmp)(\?.*)?$/i.test(r.url));
+    if (bad) { msg.textContent = r.error || 'That link isn’t a picture. Use a link that ends in .png, .jpg, .gif, .webp or .svg.'; msg.hidden = false; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
+    close(); checkpoint(); const p = viewCenter(); addCard('image', p.x, p.y, { src: r.url, w: 280 }, { centre: true });
+  };
+  inp.addEventListener('input', () => { if (!msg.hidden) { msg.hidden = true; inp.removeAttribute('aria-invalid'); } });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); btn.focus(); } });
+  document.body.append(pop); btn.setAttribute('aria-expanded', 'true');
+  const b = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(innerWidth - pw - 8, b.right + 8)) + 'px';
+  pop.style.top = Math.max(8, Math.min(innerHeight - ph - 8, b.top)) + 'px';
+  setTimeout(() => document.addEventListener('pointerdown', away, true), 0);
 }
 function addFromText(text, pos) {
   text = (text || '').replace(/\r/g, '').trim(); if (!text) return;

@@ -1587,3 +1587,12 @@ html:root body .tourring{outline:2px solid var(--sel-ring);outline-offset:3px;an
 @keyframes tourRing{from{outline-color:transparent}}
 html:root body[data-motion="reduce"] .tourring{animation:none}
 @media (prefers-reduced-motion: reduce){html:root body:not([data-motion="full"]) .tourring{animation:none}}
+
+/* #113 Picture tool: the link box beside the rail */
+.picpop{position:fixed;z-index:60;width:280px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;background:var(--raised);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:var(--elev-2)}
+.picpop .pichead{font-size:var(--fs-s);font-weight:600;color:var(--ink)}
+.picpop .picrow{display:flex;gap:6px}
+.picpop .picrow .inp{flex:1;min-width:0;height:32px}
+.picpop .picadd{height:32px;padding:0 12px}
+.picpop .picerr{margin:0;font-size:var(--fs-s);color:var(--ink)}
+@media (max-width:560px){.picpop{width:calc(100vw - 24px)}}
