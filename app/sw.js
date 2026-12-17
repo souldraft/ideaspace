@@ -1,6 +1,6 @@
 // Ideaspace offline support: keeps a copy of the app so it opens without internet.
 // Your boards are not stored here; they live in the browser's own storage.
-const CACHE = 'ideaspace-2.9.2-step2-71';
+const CACHE = 'ideaspace-2.9.2-step2-72';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './css/app.css',
@@ -53,7 +53,8 @@ const SHELL = [
 // tools/check-sw.mjs fails the tests if a file in app/css or app/js is missing here.
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // #82: fetch fresh copies (cache: 'reload'), so a new version never mixes in files the browser cached from the old one
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

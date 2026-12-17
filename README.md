@@ -34,6 +34,7 @@
 - **Collaborate:** other people's pointers glide smoothly and their name tags rest when they stop; faces of the people in the session sit next to Collaborate; everyone sees who joins and leaves; a tick shows when you're let in.
 - **Buttons that say they worked:** Copy link turns into “Copied ✓”, and Export or Save to a file shows “Exported ✓” / “Saved ✓” for a moment.
 - **Theme switch:** choosing Light or Dark spreads the new look in a circle from the button you pressed (a soft fade if you prefer reduced motion).
+- **Drag things in:** drag pictures, text files, links or text from another app or your desktop onto the board; “Drop to add” shows where they'll land, and each becomes the right card at that spot.
 - **Save status at a glance:** the dot in the top bar is green-grey when saved (hover for the time), red if saving failed, and pulses softly only during a slow save; the save menu shows when you last downloaded a backup.
 - **Reduced motion respected:** ⚙ Settings → Motion, or your device setting. With reduced motion nothing slides or zooms; changes are short fades.
 

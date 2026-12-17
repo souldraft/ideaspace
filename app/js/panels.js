@@ -380,12 +380,13 @@ function initApp() {
   });
   wrap.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
   wrap.addEventListener('drop', e => {
-    e.preventDefault();
+    e.preventDefault(); if (typeof dropZone === "function") dropZone(false);
     const p = canvasPos(e), dt = e.dataTransfer, tool = dt.getData('text/x-saveme-tool');
     if (tool) return addCard(tool, p.x - 40, p.y - 20);
-    if (dt.files && dt.files.length) return addImages([...dt.files], p);
+    if (dt.files && dt.files.length) return (typeof addDroppedFiles === "function" ? addDroppedFiles : addImages)([...dt.files], p);
     addFromText(dt.getData('text/uri-list').split('\n').find(l => l && !l.startsWith('#')) || dt.getData('text/plain'), p);
   });
+  if (typeof initDropZone === 'function') initDropZone(); // #82 (guarded: a half-updated offline copy must still start)
   document.addEventListener('paste', e => {
     if (document.body.classList.contains('toolmode')) return;
     if (document.querySelector('.modal-bg') || e.target.closest && e.target.closest('textarea, input')) return;

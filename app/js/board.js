@@ -1127,6 +1127,44 @@ async function addImages(files, pos) {
   }
   pendingImageFrom = null; save(); render();
 }
+/** #82: files dropped from outside: pictures become image cards, text files (.txt, .md, .csv…) notes with their words;
+ *  anything else is named in one short message. All start at the drop point, a little apart. */
+async function addDroppedFiles(files, pos) {
+  const imgs = files.filter(f => f.type.startsWith('image/')), texts = files.filter(f => !f.type.startsWith('image/') && (f.type.startsWith('text/') || /\.(txt|md|markdown|csv|tsv|json)$/i.test(f.name)));
+  const other = files.filter(f => !imgs.includes(f) && !texts.includes(f));
+  let { x, y } = pos || viewCenter();
+  if (imgs.length) { await addImages(imgs, { x, y }); x += 30 * imgs.length; y += 30 * imgs.length; }
+  for (const f of texts.slice(0, 20)) {
+    if (f.size > 200000) { toast(`${f.name} is too long for a note`); continue; }
+    try { const t = (await f.text()).replace(/\r/g, '').trim(); if (t) { makeCard('note', cur, { x: Math.round(x), y: Math.round(y), text: t.slice(0, 20000) }); x += 30; y += 30; } } catch { toast('Could not read ' + f.name); }
+  }
+  if (texts.length) { save(); render(); }
+  if (other.length) toast(other.length === 1 ? `${other[0].name} can’t go on a board: drop pictures, text files, links or text.` : `${other.length} files can’t go on a board: drop pictures, text files, links or text.`);
+}
+/** #82: dragging files, pictures, links or text in from outside shows “Drop to add” over the board (a dashed ember
+ *  border 12px in, fading in over --dur-2). Drags that start inside the app don't show it. It hides on drop, on
+ *  leaving the window, or when the drag stops arriving (Escape, a drop elsewhere). */
+let DZ = null;
+function dropZone(on) {
+  if (on) {
+    if (!DZ) { DZ = h('div', { id: 'dropZone', 'aria-hidden': 'true' }, h('span', {}, 'Drop to add')); document.body.append(DZ); }
+    const r = $('#wrap').getBoundingClientRect();
+    Object.assign(DZ.style, { left: r.left + 12 + 'px', top: r.top + 12 + 'px', width: Math.max(0, r.width - 24) + 'px', height: Math.max(0, r.height - 24) + 'px' });
+    DZ.classList.add('on'); clearTimeout(DZ.t); DZ.t = setTimeout(() => dropZone(false), 450);
+  } else if (DZ) { clearTimeout(DZ.t); DZ.classList.remove('on'); }
+}
+function initDropZone() {
+  let inside = false;
+  document.addEventListener('dragstart', () => { inside = true; });
+  document.addEventListener('dragend', () => { inside = false; dropZone(false); });
+  document.addEventListener('drop', () => { inside = false; dropZone(false); });
+  const outsideThing = dt => dt && [...dt.types].some(t => t === 'Files' || t === 'text/uri-list' || t === 'text/plain') && ![...dt.types].includes('text/x-saveme-tool');
+  document.addEventListener('dragover', e => {
+    const ok = !inside && outsideThing(e.dataTransfer) && !document.body.classList.contains('toolmode') && !document.querySelector('.modal-bg') && !!$('#wrap') && !$('#wrap').hidden;
+    if (ok) dropZone(true);
+  });
+  document.addEventListener('dragleave', e => { if (!e.relatedTarget && (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= innerWidth || e.clientY >= innerHeight)) dropZone(false); });
+}
 function addFromText(text, pos) {
   text = (text || '').replace(/\r/g, '').trim(); if (!text) return;
   const { x, y } = pos || viewCenter();
