@@ -387,12 +387,12 @@ html:root body.copying .card.dragging{outline:2px dashed var(--c-sea);outline-of
 /* floating selection bar */
 html:root body .ctb{gap:2px;padding:4px;border-radius:var(--r-m);border:1px solid var(--line);background:color-mix(in srgb,var(--c-walnut) 94%,transparent);color:var(--c-text);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow-hi),var(--hi);font:500 13px var(--font-ui)}
-html:root body .ctb button{color:var(--c-text);min-height:32px;min-width:32px;padding:0 10px;border-radius:var(--r-s);transition:background var(--dur-3) var(--ease)}
+html:root body .ctb button{color:var(--c-text);min-height:28px;height:28px;min-width:28px;padding:0 6px;border-radius:var(--r-s);transition:background var(--dur-3) var(--ease)}
 html:root body .ctb button:hover{background:rgba(243,236,223,.10)}
-html:root body .ctb button.on{background:var(--c-ember);color:#14110F}
+html:root body .ctb button.on{background:var(--sel-bg);box-shadow:inset 0 0 0 1px var(--sel-ring);color:var(--c-text)}
 html:root body .ctb button.dot{min-width:20px;min-height:20px;width:20px;height:20px;padding:0;margin:0 2px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
 html:root body .ctb button.dot.on{box-shadow:0 0 0 2px var(--c-walnut),0 0 0 4px var(--c-ember)}
-html:root body .ctb select{height:32px;border-radius:var(--r-s);background:rgba(243,236,223,.08);color:var(--c-text);border:none}
+html:root body .ctb select{height:28px;border-radius:var(--r-s);background:rgba(243,236,223,.08);color:var(--c-text);border:none}
 html:root body .ctb .tsep{width:1px;height:20px;margin:0 4px;background:rgba(243,236,223,.16)}
 html:root body .ctb button.tdel{color:#F0A194}
 html:root body .ctb button.tdel:hover{background:rgba(229,138,123,.18)}
@@ -935,7 +935,7 @@ html:root body #stylePanel .shead b{font-size:18px}
 #stylePanel .pbtn.capd:hover .pcap,#stylePanel .pbtn.capd.on .pcap{color:inherit}
 #stylePanel .strow:has(.capd){flex-wrap:nowrap;gap:4px}
 /* the palette button on the card's bar shows when the popover is open */
-html:root body .ctb .tbstyle.on{background:var(--c-ember);color:#14110F}
+html:root body .ctb .tbstyle.on{background:var(--sel-bg);box-shadow:inset 0 0 0 1px var(--sel-ring);color:var(--c-text)}
 /* typing: only the text controls stay on the bar */
 html:root body .ctb>.tb-text{display:none}
 html:root body .card.typing>.ctb>:not(.tb-text):not(.tb-keep){display:none}
@@ -1467,3 +1467,27 @@ body.peekopen #minimap{right:calc(16px + var(--peek-w,0px))}
 html:root body .tvtitle,html:root body #startScreen h1{font-family:var(--font-title);font-weight:400;font-size:var(--fs-xl);line-height:1.1}
 html:root body #canvas .card:is(.note,.link,.image) textarea:not(.nhead):not(.nsub){font-family:var(--font-ui);font-size:var(--fs-m);line-height:1.45}
 html:root body #canvas .card .meta,#zoompill,.tvcard span,.hmrow small,#startScreen small{font-variant-numeric:tabular-nums}
+
+/* #91: slim card bar — 28 px buttons, 4 px gaps, one row; selection tint for on-states (the bar is walnut in both
+   themes, so it sets light versions of --sel-bg / --sel-ring for itself). Colours, align and sizes open popovers. */
+html:root body .ctb{--sel-bg:rgba(243,236,223,.16);--sel-ring:rgba(243,236,223,.5);gap:4px;padding:4px;align-items:center;flex-wrap:nowrap;white-space:nowrap}
+html:root body .ctb .tsep{margin:0 2px}
+html:root body .ctb .lic{width:16px;height:16px}
+.ctb .tbcol{display:inline-grid;place-items:center}
+.ctb .cdot{display:block;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28),0 0 0 1px rgba(243,236,223,.35)}
+.ctb .tbcaret{font-size:10px;margin-left:3px;opacity:.75}
+.ctb .tbslide{padding:0 4px;font-variant-numeric:tabular-nums}
+.ctbpop{padding:8px}
+.ctbpop .dotrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:268px}
+.ctbpop .dotrow+.dotrow{margin-top:8px}
+.ctbpop .dlab{width:100%;font-size:12px;color:var(--muted)}
+.ctbpop button{min-width:28px;min-height:28px;border-radius:var(--r-s)}
+.ctbpop button.dot{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid transparent;background-clip:padding-box!important}
+.ctbpop button.dot.on{box-shadow:0 0 0 2px var(--ink)}
+.ctbpop button.on:not(.dot){background:var(--sel-bg);box-shadow:inset 0 0 0 1px var(--sel-ring)}
+.ctbmenu{min-width:220px}
+.ctbmenu .mrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px;font-size:13px}
+.ctbmenu .mrow select,.ctbmenu .mrow input[type=range]{max-width:130px}
+.ctbmenu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.ctbmenu .mitem.danger{color:#B3261E}
+body.dark .ctbmenu .mitem.danger{color:#F0A194}
