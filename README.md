@@ -45,6 +45,17 @@
 - **Save status at a glance:** the dot in the top bar is green-grey when saved (hover for the time), red if saving failed, and pulses softly only during a slow save; the save menu shows when you last downloaded a backup.
 - **Reduced motion respected:** ⚙ Settings → Motion, or your device setting. With reduced motion nothing slides or zooms; changes are short fades.
 
+🧭 **Easier to use, everywhere (18 Dec 2026):**
+- **Slim card bar and a small text-style pop-up:** editing tools appear only while you edit, never cover other cards, and look the same in every tool.
+- **Slides you can really use:** a text bar for bold, size, colour and lists; align, distribute and layer tools; layouts and themes; a clear first step in a new deck.
+- **Board power tools:** align and tidy selected cards, snap lines while you drag, and a Picture tool on the left rail.
+- **One details panel:** Board, Map and Slides share one panel on the right with the same order: Content, Look, Arrange, Links, then Delete.
+- **Tidy menus and short hints:** icons line up, labels never wrap, and each tool's header shows one hint for the next step (press ? for every shortcut).
+- **Calm first minutes:** a short three-step tour, one clear start button in every empty tool, and no see-through screen changes; documents grow out of their tile when you open them.
+- **One design system:** six text sizes, one icon set, named colour roles with readable contrast in light and dark, and one main button per dialog.
+- **Phones and tablets:** buttons big enough to tap, menus that open from the bottom, and a long press on a card opens its menu.
+- **Moving to getideaspace.com:** at the old address a banner offers one backup file with every board, picture, map, outline, page and deck; at the new address, an empty start screen offers Import backup.
+
 Full list in the [changelog](CHANGELOG.md).
 
 ## Why
