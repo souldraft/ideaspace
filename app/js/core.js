@@ -528,3 +528,23 @@ function bookmarkletCode() {
   // Reads the page's title, preview picture (og:image) and description, then opens the Save window.
   return `javascript:(function(){var d=document,E=encodeURIComponent,q=function(s){var e=d.querySelector(s);return e?(e.getAttribute('content')||''):''};var i=q('meta[property="og:image"]')||q('meta[property="og:image:url"]')||q('meta[name="twitter:image"]')||q('meta[name="twitter:image:src"]');try{if(i)i=new URL(i,location.href).href}catch(x){i=''}var ds=q('meta[property="og:description"]')||q('meta[name="description"]')||q('meta[name="twitter:description"]');if(!ds){var p=d.querySelector('article p,main p,p');ds=p?p.innerText:''}var u='${base}?save=1&url='+E(location.href)+'&title='+E(d.title||q('meta[property="og:title"]'))+'&text='+E(String(getSelection()).slice(0,1500))+'&img='+E(i.slice(0,1500))+'&desc='+E(ds.slice(0,500));var w=window.open(u,'saveme','width=460,height=700,left='+Math.max(0,screen.width-500)+',top=60');if(!w)location.href=u;})();`;
 }
+
+/* #80: a button says it worked. A button with words crossfades to "Copied ✓" (or the word given) for 1.5 s, then back;
+   an icon button (or the status chip) gets a small label under it for 1.5 s. Both are announced to screen readers. */
+function doneFlash(btn, text, ms = 1500) {
+  if (!btn || !btn.isConnected || !btn.getClientRects().length) return toast(text); // the button has gone (a closed menu): a short message instead
+  const fade = (el, out) => typeof motionOK === 'function' && motionOK() ? el.animate(out ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'ease-out' }).finished.catch(() => {}) : Promise.resolve();
+  if (!btn.querySelector('*') && btn.textContent.trim()) { // words only: swap them
+    if (btn._done) { clearTimeout(btn._done.t); } else btn._done = { was: btn.textContent, w: btn.style.minWidth };
+    const d = btn._done; btn.style.minWidth = Math.max(btn.offsetWidth, parseFloat(d.w) || 0) + 'px'; btn.setAttribute('aria-live', 'polite');
+    fade(btn, true).then(() => { btn.textContent = text; fade(btn, false); });
+    d.t = setTimeout(() => fade(btn, true).then(() => { btn.textContent = d.was; btn.style.minWidth = d.w; btn.removeAttribute('aria-live'); btn._done = null; fade(btn, false); }), ms);
+    return;
+  }
+  document.querySelectorAll('.donetip').forEach(t => { if (t._for === btn) t.remove(); });
+  const r = btn.getBoundingClientRect(), up = r.bottom + 40 > innerHeight;
+  const tip = h('div', { class: 'donetip' + (up ? ' up' : ''), role: 'status' }, text); tip._for = btn;
+  tip.style.left = Math.round(Math.min(innerWidth - 60, Math.max(60, r.left + r.width / 2))) + 'px'; tip.style.top = Math.round(up ? r.top - 6 : r.bottom + 6) + 'px';
+  document.body.append(tip); fade(tip, false);
+  setTimeout(() => fade(tip, true).then(() => tip.remove()), ms);
+}

@@ -174,6 +174,7 @@ function openSaveDialog() {
       close();
       downloadBlob(new Blob([payloadText(scope ? setPayload(scope) : boardFilePayload(board))], { type: 'application/json' }), name);
       markExported(scope ? scope.type === 'all' ? 'all' : scope.space : board);
+      doneFlash($('#fileChip'), 'Saved ✓'); // #80
       return toast(`Downloaded ${name}. Open it later with Open file.`);
     }
     let handle; // the save window opens straight from this click, as browsers require
@@ -182,7 +183,7 @@ function openSaveDialog() {
     close();
     const key = scope ? setKey(scope) : board;
     const ok = scope ? await linkSetToFile(scope, handle) : await linkBoardToFile(board, handle);
-    if (ok) toast(`Autosaving to ${handle.name}`, 'Stop', () => moveToBrowserOnly(key), 9000);
+    if (ok) { doneFlash($('#fileChip'), 'Saved ✓'); toast(`Autosaving to ${handle.name}`, 'Stop', () => moveToBrowserOnly(key), 9000); } // #80
   };
   const close = modal('Save to a file', body, [h('button', { class: 'btn', onclick: () => close() }, 'Cancel'), okBtn]);
   fill();

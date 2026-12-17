@@ -574,13 +574,13 @@ async function shareBoard() {
   const packed = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
   const url = SHARE_BASE + '#share=' + b64u(packed);
   const box = h('input', { class: 'inp', readOnly: true, value: url, onfocus() { this.select(); } });
-  const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link copied — paste it anywhere.'), () => { box.focus(); document.execCommand('copy'); toast('Link copied'); });
+  const copy = btn => (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => doneFlash(btn, 'Copied ✓'), () => { box.focus(); document.execCommand('copy'); doneFlash(btn, 'Copied ✓'); }); // #80
   const close = modal('📤 Share “' + boardTitle(cur) + '”', h('div', {},
     h('p', { style: 'margin-top:0' }, `The whole board (${plural(cards.length, 'card')}) is packed inside this link. Nothing is uploaded — whoever opens it gets their own copy to add to their Ideaspace.`),
     box,
     dropped ? h('p', { class: 'warn' }, `${plural(dropped, 'picture')} from your computer ${dropped === 1 ? 'is' : 'are'} left out to keep the link short. Use ⇩ Export → Web page to send pictures too.`) : null,
     url.length > 30000 ? h('p', { class: 'warn' }, `This is a long link (${Math.round(url.length / 1000)}k characters). Some chat apps cut long links — if it doesn’t open, send ⇩ Export → Web page instead.`) : null),
-    [h('button', { class: 'btn', onclick: () => close() }, 'Close'), h('button', { class: 'btn pri', onclick: () => { copy(); } }, 'Copy link')]);
+    [h('button', { class: 'btn', onclick: () => close() }, 'Close'), h('button', { class: 'btn pri', onclick: e => { copy(e.currentTarget); } }, 'Copy link')]);
 }
 async function receiveShare(code) {
   try {

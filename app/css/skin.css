@@ -1380,3 +1380,7 @@ html:root body .fchip.sv-error .fdot{background:#d43b2a}
 @media (max-width:720px){.coface:nth-child(n+2):not(.more){display:none}}
 .coaccepted{display:flex;align-items:center;gap:10px;margin:4px 0;font-weight:600}
 .coptick{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#2E8B57;color:#fff;font:700 16px/1 var(--font-ui)}
+
+/* #80: the small "Exported ✓" / "Saved ✓" label under an icon button */
+.donetip{position:fixed;z-index:2147480500;transform:translateX(-50%);padding:4px 10px;border-radius:var(--r-pill);background:var(--ink);color:var(--bg);font:600 12px/1.4 var(--font-ui);white-space:nowrap;pointer-events:none;box-shadow:var(--elev-2,0 2px 8px rgba(0,0,0,.2))}
+.donetip.up{transform:translate(-50%,-100%)}

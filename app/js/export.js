@@ -6,6 +6,8 @@ function downloadBlob(blob, name) {
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 function openExport() {
+  let from = document.activeElement && document.activeElement.closest && document.activeElement.closest('button') || $('#exportBtn'); // #80: what opened Export says “Exported ✓”
+  if (from && from.closest('#moreMenu')) from = $('#moreBtn'); // from the ··· menu: on the ··· button, which stays in view
   if (cur === 'unsorted' && !children('unsorted').length) return toast('Nothing to export here yet');
   if (!children(cur).length) return toast('This board is empty — add something first.');
   const subs = h('input', { type: 'checkbox', checked: localStorage.getItem('ideaspace.exportSubs') === '1' });
@@ -13,7 +15,7 @@ function openExport() {
   const hasSubs = children(cur).some(c => c.type === 'board');
   const hasFrames = framesOf(cur).length > 0;
   let close;
-  const row = (icon, title, sub, fn, disabled) => h('button', { class: 'xrow', disabled: !!disabled, onclick: async () => { close(); try { await fn(); } catch (e) { console.error(e); toast('Sorry, that export didn’t work: ' + (e.message || e)); } } },
+  const row = (icon, title, sub, fn, disabled) => h('button', { class: 'xrow', disabled: !!disabled, onclick: async () => { close(); try { await fn(); doneFlash(from, 'Exported ✓'); } catch (e) { console.error(e); toast('Sorry, that export didn’t work: ' + (e.message || e)); } } },
     h('span', { class: 'xi' }, icon), h('span', {}, h('b', {}, title), sub ? h('small', {}, sub) : null));
   const name = safeName(boardTitle(cur));
   close = modal('Export “' + boardTitle(cur) + '”', h('div', { class: 'xmenu' },
