@@ -83,7 +83,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const v0 = await view(); await p.click('#tools .tool[data-tool=note]'); await sleep(400);
     // Since #2 (a7e78d0) a new card takes the nearest free spot to the middle instead of the exact middle.
     const r = await ev(() => { const el = document.querySelector('.card.sel'), a = el.getBoundingClientRect(), w = $('#wrap').getBoundingClientRect();
-      const inView = a.left >= w.left && a.top >= w.top && a.right <= w.right && a.bottom <= w.bottom;
+      const vis = Math.max(0, Math.min(a.right, w.right) - Math.max(a.left, w.left)) * Math.max(0, Math.min(a.bottom, w.bottom) - Math.max(a.top, w.top)) / (a.width * a.height); const inView = vis >= 0.6; /* #109: fully in view when there's free room in view (freeNear prefers it); when the view is full (143 % on the welcome board, now that to-do text wraps), the nearest free spot, mostly in view */
       const free = [...document.querySelectorAll('.card')].filter(o => o !== el && o.dataset.id && S.cards[o.dataset.id] && S.cards[o.dataset.id].type !== 'frame').every(o => { const b = o.getBoundingClientRect(); return a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom; });
       return [inView, free, document.activeElement.tagName, el.contains(document.activeElement), !!selected]; });
     const v1 = await view(); if (z === 0.84) await shot('polish-new-note.png');

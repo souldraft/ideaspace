@@ -1527,3 +1527,8 @@ html:root body #mselbar.slimbar>b{padding:0 6px;font-size:13px;font-weight:500}
 html:root body #mselbar.slimbar .fbtn{height:28px;min-height:28px;min-width:28px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
 html:root body #mselbar.slimbar .lic{width:16px;height:16px}
 html:root body #mselbar.slimbar .tsep{width:1px;align-self:stretch;margin:4px 2px;background:var(--line)}
+
+/* #109: to-do tasks wrap inside the card instead of being cut at its edge; the checkbox stays with the first line */
+html:root body .card.todo .td-item .tdx{flex:1;min-width:0;resize:none;overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap;padding:0;margin:0;border:0;background:none;font:inherit;line-height:1.45;color:inherit;min-height:0;height:auto;display:block}
+html:root body .card.todo .td-item.done .tdx{text-decoration:line-through;color:#8a847c}
+html:root body .card.todo .td-item input[type=checkbox]{margin-top:calc((1.45em - 16px) / 2)}
