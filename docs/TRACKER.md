@@ -96,7 +96,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 89 | Quality gate: reduced motion, big-board speed, before/after screenshots | Miss | P0 | Todo |  |  |
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 | 91 | Slim contextual card toolbar | UI | P1 | Done | 2.9.2 (sw 80) | 9557f6a |
-| 92 | Compact Style popover on demand | UI | P1 | Todo |  |  |
+| 92 | Compact Style popover on demand | UI | P1 | Done | 2.9.2 (sw 81) | 3f2500c |
 | 93 | Same compact bar for connector, multi-select, Map, Page, Slides items | UI | P2 | Todo |  |  |
 | 94 | Slides text toolbar | Feature | P1 | Todo |  |  |
 | 95 | Slides arrange tools: multi-select, align, distribute, guides, group, lock | Feature | P1 | Todo |  |  |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#92:** Text style popover hangs from Aa: header 'Text style', Font (four Aa/</> in their own fonts), Size S M L XL, Colour (24 px dots, two rows), Align (line icons); labels beside rows, no boxes; ··· More options opens the old full panel (candidate to remove later). 212 × 202 px. The plan's 'labels above, 12 px gaps, 9 dots in one row, ≤220 px' can't all fit, so labels went beside rows and colours wrap; see decision 013. Tests: chrome.js +5 checks (12/12); polish 18/18, controls 19/19, note-headings, baseline, toolbars pass.
 
 - **#91:** One slim card bar: [colour ▾] | [Aa ▾] [align ▾] | [··· More] plus each kind's main actions; colours, align, shape kind and frame size in popovers; ··· holds Move to, Arrange, template, Send to Slides, Preview again, Rename, Hand-drawn, Duplicate, Copy link, Lock, layers, Opacity, Delete last. On-state uses --sel-bg/--sel-ring, never ember. Only shapes have B; italic isn't stored anywhere (no I). Decision 013 (the plan's 005 was taken). Tests: chrome.js 7/7 (new); editing, card-colours, links, send, polish, toolbars updated and passing.
 

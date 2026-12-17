@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Text style is now a small popover under Aa (font, size, colour, align) instead of a tall side panel. (#92)
 - Slim card toolbar: one short row (colour, Aa, align, ···) instead of a long bar; everything else is in the ··· menu, Delete last. (#91)
 - **Card colours:** 8 named warm tints for notes and board cards; calmer type on cards.
 - **Pinned and Recent on Home:** pin your favourites; see the last boards, maps, outlines, pages and decks you opened, with previews.

@@ -3,6 +3,7 @@
 Newest first, plain English, with tracker row numbers (see docs/TRACKER.md). The detailed, user-facing list stays in the root CHANGELOG.md.
 
 ## 17 Dec 2026
+- **Compact Text style popover (#92).** Aa on a card's bar now opens a small Text style box right under it, with Font (each choice shown in its own font), Size, Colour and Align, instead of the tall Style panel beside the card. It closes on Escape or a click elsewhere. Opacity, layers, Duplicate, Lock and Delete are in the card's ··· menu; the old full panel is still one click away under ··· in the box. Tests: chrome.js 12/12, polish, controls, note-headings, baseline, toolbars. Commit 3f2500c.
 - **Slim card toolbar (#91).** Click a card and its bar is now one short row: a colour button, Aa for text style, align, and ··· for everything else (Move to, Duplicate, Copy link, Lock, layers, Opacity, Delete last). Each kind keeps its main action: Open for boards, View for links, Present for frames, Ungroup for groups. A locked card shows a lock you can click to unlock, and a link says “Getting the preview…” while it reloads. Tests: chrome.js (new) 7/7; editing, card-colours, links, send, polish, toolbars, open-links, zoom, quiet-bar, note-headings, topbar, side-peek, home-recent, typing, baseline pass; perf run. Commit 9557f6a.
 
 ## 16 Dec 2026
