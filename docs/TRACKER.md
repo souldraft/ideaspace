@@ -37,7 +37,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 30 | First-run tour and starter boards (thesis, investigation, blog post) | Idea | P1 | Todo |  |  |
 | 31 | Research Inbox board for the bookmarklet and extension | Idea | P2 | Later |  |  |
 | 32 | Board to Outline grouped by connections | Idea | P2 | Later |  |  |
-| 33 | Visible save status and last backup time | UX | P1 | Todo |  |  |
+| 33 | Visible save status and last backup time | UX | P1 | Done | 2.9.2 (sw step2-68) | c3ddad3 (with #78) |
 | 34 | Playwright tests for editing, stacking, share round trip, backup import, two-browser collaboration | Miss | P0 | Todo |  |  |
 | 35 | Split the 283 KB single file into modules | Miss | P2 | Later |  |  |
 | 36 | Phone and tablet layout, large boards (200+ cards), image and video cards, version history restore | Miss | P1 | Todo (not tested) |  |  |
@@ -82,7 +82,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 75 | Outline expand, collapse and reorder motion | UX | P2 | Done | 2.9.2 (sw step2-64) | 264b6e1 |
 | 76 | Page block insert, "/" menu and drag reorder motion | UX | P2 | Done | 2.9.2 (sw step2-65) | 5ce24db |
 | 77 | Present glides between frames; transition picker with preview | UX | P2 | Done | 2.9.2 (sw step2-66) | 155d887 |
-| 78 | Save status dot: saving, saved, not saved | UX | P1 | Todo |  |  |
+| 78 | Save status dot: saving, saved, not saved | UX | P1 | Done | 2.9.2 (sw step2-68) | c3ddad3 |
 | 79 | Collaborate polish: smooth cursors, avatar stack, join toasts, PIN paste | UX | P2 | Todo |  |  |
 | 80 | Button success states and undo toast after delete | UX | P2 | Todo |  |  |
 | 81 | Theme switch reveal | Idea | P2 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#78:** core.js: SAVE_STATE {at, failed, slow, pulse} and saveDot(phase). saveNow() records when a save worked or failed. A save still running after 0.8 s adds .sv-saving to #fileChip and pulses its .fdot (opacity 1 → .35 → 1, 1 s × 2, so 2 s at most; cancelled when the save ends); with reduced motion the dot is a steady amber. The chip is redrawn only when what it shows changes (failed on/off, or the saved minute), not after every save: redrawing after every save, and a 250 ms pulse threshold, made the slow test machine sluggish enough to break quiet-bar's menu clicks (traced: the How to use window opened late). files.js renderFileChip(): classes sv-saved / sv-error / sv-saving; it keeps the same dot element and only changes the label text when it differs; the tooltip starts with 'Saved · hh:mm' or 'Not saved: …'. openFileMenu(): a 'Last backup: …' line (or 'No backup downloaded yet.') from the export log. skin.css: dot colours (saved #7E9C86, saving #e0a100, not saved #d43b2a as the #13 banner). Ties #33 (visible save status and last backup time).
 
 - **#77:** Board Present (tools.js present()) already glided frame to frame with the 'Move' transition (CSS transition on the canvas, --dur-5, the #70 curve) and had a thin progress bar and the #65 empty screen. Added: the progress bar is a progressbar with aria-valuetext 'Frame n of N'; with reduced motion Move and Push become Dissolve (a fade), and the transition select's title says so. Deck Present (slides.js presentDeck): with reduced motion a slide's Fade, Slide or Zoom plays as a fade instead of a cut. Deck transition picker (deckrail.js openFxMenu): a 112×63 preview where the next slide (ember) arrives over this one, looping every 1.8 s, following the option you point at or focus (fxPreview); with reduced motion the preview fades and a line says every transition plays as a fade. skin.css: .dkfxprev, .dkfxnote. Note: --paper is a gradient, so the preview mixes with --bg.
 

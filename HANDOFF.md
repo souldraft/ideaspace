@@ -3,24 +3,24 @@
 Last updated 16 Dec 2026. Branch in use: `feature/editing-collab` (pushed to GitHub, and `feature/core-model` moved up to match). Rows 55–89 (look and motion plan, file ui-motion-prompts-2026-12-16.md) and #90 added. Read docs/TRACKER.md first; row numbers are permanent.
 
 ## Done (checked with browser tests)
-#2 new cards in free space · #3 Map Radial · #4 typing vs shortcuts · #5 add-link box · #6 link cards, Preview, Rename · #7 empty items not kept · #8 hub empty states · #14 New Page / New Outline · #15 slide heading names the slide · #16 map centre idea grows · #17 top bar stays put (decision 002) · #9 share links capped and checked · #13 Not saved banner · #10 one safe opener · #11 Markdown quotes · #18 Live chip in the top bar, below dialogs · #23 board always has room to pan · #26 Page “/” and “[ ] ” in lists · #55 design tokens (decision 003) · #56 motion helper and Settings → Motion (decision 004) · #21 live collaboration (seen working) · #1 tracker, changelog, decision log, this file, ROADMAP.md · #57 quieter top bar · #58 one accent job · #59 one shadow and corner scale · #60 hover, press and focus states · #61 placeholders, scrollbars, floating islands · #62 board card previews · #63 rail panels beside their button · #64 link and image cards · #65 empty states (and #25) · #66 sliding tab and rail highlight · #67 smooth screen change · #68 cards enter and leave · #69 menus, popovers, dialogs and toasts · #70 camera glide (works; its 500-card speed check passes 6 of 9 runs, see In progress) · #71 pick up and drop · #72 connectors · #73 zoom into a board · #74 Map glide · #75 Outline motion · #76 Page motion · #77 Present and transition previews.
+#2 new cards in free space · #3 Map Radial · #4 typing vs shortcuts · #5 add-link box · #6 link cards, Preview, Rename · #7 empty items not kept · #8 hub empty states · #14 New Page / New Outline · #15 slide heading names the slide · #16 map centre idea grows · #17 top bar stays put (decision 002) · #9 share links capped and checked · #13 Not saved banner · #10 one safe opener · #11 Markdown quotes · #18 Live chip in the top bar, below dialogs · #23 board always has room to pan · #26 Page “/” and “[ ] ” in lists · #55 design tokens (decision 003) · #56 motion helper and Settings → Motion (decision 004) · #21 live collaboration (seen working) · #1 tracker, changelog, decision log, this file, ROADMAP.md · #57 quieter top bar · #58 one accent job · #59 one shadow and corner scale · #60 hover, press and focus states · #61 placeholders, scrollbars, floating islands · #62 board card previews · #63 rail panels beside their button · #64 link and image cards · #65 empty states (and #25) · #66 sliding tab and rail highlight · #67 smooth screen change · #68 cards enter and leave · #69 menus, popovers, dialogs and toasts · #70 camera glide (works; its 500-card speed check passes 6 of 9 runs, see In progress) · #71 pick up and drop · #72 connectors · #73 zoom into a board · #74 Map glide · #75 Outline motion · #76 Page motion · #77 Present and transition previews · #78 Save status dot.
 
 ## In progress
-Batch 6 rows done (#74–#77); full run next. #70's 500-card speed check is not steady; needs a stronger model or a GPU machine. #90 needs the owner's choice.
+Batch 7 (feedback and delight, #78–#82), tag before-delight. #78 done. #70's 500-card speed check is not steady; needs a stronger model or a GPU machine. #90 needs the owner's choice. Asked the owner whether to merge feature/editing-collab into main (the live site).
 
 ## Left (see ROADMAP.md)
 Bug #90 (owner's choice); safety #9–#11, #13; Add menu #39/#41 (decision 001, design C); older Batch 4 (connector toolbar, alignment guides, polish) and Batch 5 (minimap, zoom shortcuts).
 
 ## Next 3 rows
-1. #78 (Batch 7, feedback and delight)
-2. #79 (Batch 7)
-3. #80 (Batch 7)
+1. #79 Collaborate polish (smooth cursors, avatars, join toasts, PIN boxes)
+2. #80 Button success states and Undo for deletes
+3. #81 Theme switch reveal
 
 ## How to test
 Serve the repo (`python -m http.server 8765`), then in tools/: `node test/<suite>.js http://localhost:8765/app/` (needs puppeteer-core and Chrome). Suites are listed in tools/package.json `test:browser`.
 
 ## Going back
-Tags: `before-tracker` (before the tracker commit), `before-tabbar` (before #17), `before-share-caps` (before #9), `before-livechip` (before #18), `before-boxselect` (before #23), `before-pagelists` (before #26), `before-foundation` (before Batch 1 of the look and motion plan), `before-motion` (before #56), `before-calm-chrome` (before Batch 2), `before-cards-panels` (before Batch 3), before-core-motion, before-core-motion, before-core-motion, before-core-motion, before-canvas-feel, before-tools-motion. Restore: `git checkout before-tracker` (look) or `git reset --hard before-tracker` (on a new branch).
+Tags: `before-tracker` (before the tracker commit), `before-tabbar` (before #17), `before-share-caps` (before #9), `before-livechip` (before #18), `before-boxselect` (before #23), `before-pagelists` (before #26), `before-foundation` (before Batch 1 of the look and motion plan), `before-motion` (before #56), `before-calm-chrome` (before Batch 2), `before-cards-panels` (before Batch 3), before-core-motion, before-core-motion, before-core-motion, before-core-motion, before-canvas-feel, before-tools-motion, before-delight. Restore: `git checkout before-tracker` (look) or `git reset --hard before-tracker` (on a new branch).
 
 ## Full test run (16 Dec 2026, after Batch 5 and Batch 6, #70–#77)
 - Unit tests: 98 of 99 in the run. The one failure was mine: the #77 preview box used a 6 px corner, which is not one of the app's corner sizes; it now uses --r-xs. Rerun: 99/99. Service-worker file list: OK (44 files).
