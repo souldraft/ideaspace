@@ -165,7 +165,12 @@ function coHandle(from, m, tag) {
   if (m.k === 'welcome') return coWelcome(m);
   if (m.k === 'state') { if (s.state === 'knocking') return; return coState(m); }
   if (m.k === 'signal') return coSignal(h, m);
-  if (m.k === 'people') { s.people = coPeopleIn(m.list); const me = s.people.find(x => x.id === s.me); if (me) s.color = me.color; coUi(); coDecorate(); coDrawCursors(); return; }
+  if (m.k === 'people') { const was = new Map((s.people || []).filter(x => x.id !== s.me && !x.away).map(x => [x.id, x])); s.people = coPeopleIn(m.list); // #79: joins and leaves, for guests too
+    const now = s.people.filter(x => x.id !== s.me && !x.away);
+    now.filter(x => !was.has(x.id) && !(s.people.find(y => y.away && y.name === x.name))).forEach(x => toast(`${x.name} joined${x.viewer ? ' as a viewer' : ''}`));
+    [...was.values()].filter(x => !now.some(y => y.id === x.id) && !s.people.some(y => y.away && y.name === x.name)).forEach(x => toast(`${x.name} left`));
+    for (const x of s.people) { const o = was.get(x.id); if (o && o.cur) x.cur = o.cur; } // keep their pointer
+    const me = s.people.find(x => x.id === s.me); if (me) s.color = me.color; coUi(); coDecorate(); coDrawCursors(); return; }
   if (m.k === 'role') { s.viewer = m.role === 'viewer'; coViewerUi(); toast(s.viewer ? 'The host made you a viewer: you can look, not change.' : 'The host made you an editor: you can change things now.'); coUi(); return; }
   if (m.k === 'keep') { s.keep = m.v !== false; coUi(); return; }
   if (m.k === 'patch') { if (s.state === 'knocking') { s.early.push(m); return; } return coQueue(m); }
@@ -428,11 +433,14 @@ function coDrawCursors() {
     let el = cv.querySelector(`.co-cursor[data-who="${CSS.escape(o.id)}"]`);
     if (!el) { el = h('div', { class: 'co-cursor', dataset: { who: o.id }, 'aria-hidden': 'true' }); el.innerHTML = '<svg width="18" height="20" viewBox="0 0 18 20"><path d="M1 1l15 8-6.5 1.6L6.6 18z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>'; el.append(h('span', {})); cv.append(el); }
     el.style.setProperty('--co', o.color); el.querySelector('path').setAttribute('fill', o.color); el.lastChild.textContent = o.name;
-    el.style.transform = `translate(${o.cur.x}px, ${o.cur.y}px)`;
+    if (el._t !== o.cur.t) { // #79: a new position glides over about the time between updates (80 ms direct, up to 320 ms through the relay), so it never stops and starts
+      if (el._t) el.style.transitionDuration = Math.max(80, Math.min(320, o.cur.t - el._t)) + 'ms';
+      el._t = o.cur.t; el.style.transform = `translate(${o.cur.x}px, ${o.cur.y}px)`; }
+    el.classList.toggle('idle', Date.now() - o.cur.t > 3000); // the name tag fades after 3 s without moving, and comes back when it moves
   }
   cv.querySelectorAll('.co-cursor').forEach(el => { if (!seen.has(el.dataset.who)) el.remove(); });
 }
-setInterval(() => { if (CO.s) coDrawCursors(); }, 2000);
+setInterval(() => { if (CO.s) coDrawCursors(); }, 1000);
 
 /* ---------- viewers: can look, select and move around; can't change anything ---------- */
 const coViewing = () => !!(CO.s && CO.s.role === 'guest' && CO.s.viewer && coLive() && coShared().has(cur));
@@ -533,8 +541,10 @@ function coWelcome(m) {
   const first = coRoots()[0]; if (first) openBoard(first);
   for (const p of s.early.splice(0)) coQueue(p);
   toast(s.viewer ? `You’re in ${s.hostName}’s session as a viewer: you can look, not change.` : `You’re in ${s.hostName}’s session. Edits show for everyone as you make them.`);
-  if (CO.dlg) CO.dlg.close();
   coUi(); coViewerUi(); coStatus(); coFlash();
+  const d = CO.dlg; // #79: the PIN was right and the host let you in: a tick, then the dialog closes (after coUi, which redraws the dialog)
+  if (d && d.body && d.body.isConnected) { d.body.replaceChildren(h('p', { class: 'coaccepted', role: 'status' }, h('span', { class: 'coptick', 'aria-hidden': 'true' }, '✓'), 'You’re in. Opening the board…')); setTimeout(() => { if (CO.dlg === d) d.close(); }, 700); }
+  else if (d) d.close();
 }
 function coEnd() {
   const s = CO.s; if (!s) return;
@@ -598,8 +608,24 @@ function coUi(error) {
   const btn = $('#collabBtn'), s = CO.s, n = s && coLive() ? (s.role === 'host' ? coGuests().length + 1 : (s.people || []).filter(x => !x.away).length) : 0;
   if (btn) { btn.classList.toggle('live', !!(s && coLive())); btn.setAttribute('aria-pressed', String(!!s)); btn.dataset.count = n > 1 ? String(n) : '';
     btn.setAttribute('aria-label', s && coLive() ? `Collaborate — live session, ${coPl(n, 'person', 'people')}` : 'Collaborate'); }
-  if (CO.dlg && CO.dlg.body.isConnected) coDialogBody(CO.dlg.body, error);
+  if (CO.dlg && CO.dlg.body.isConnected && !CO.dlg.body.querySelector('.coaccepted')) coDialogBody(CO.dlg.body, error); // #79: the “You’re in” tick stays until the dialog closes
   if (typeof coLiveUi === 'function') coLiveUi();
+  coFaces();
+}
+/* #79: the people in the session, stacked next to Collaborate: up to 3 faces (first letter, ringed in their colour), then +N. */
+function coFaces() {
+  const btn = $('#collabBtn'); if (!btn) return;
+  const s = CO.s, list = s && coLive() ? (s.role === 'host' ? coPeopleList() : (s.people || [])).filter(x => x.id !== s.me) : [];
+  let el = document.getElementById('coFaces');
+  const sig = list.map(x => x.id + x.name + x.color + (x.away ? 1 : 0)).join('|');
+  if (!list.length) { if (el) el.remove(); return; }
+  if (el && el.dataset.sig === sig) return;
+  const fresh = !el; if (!el) { el = h('div', { id: 'coFaces', class: 'cofaces', role: 'group' }); btn.before(el); }
+  const had = new Set([...el.querySelectorAll('.coface[data-who]')].map(f => f.dataset.who));
+  el.dataset.sig = sig; el.setAttribute('aria-label', 'In this session: ' + list.map(x => x.name + (x.away ? ' (reconnecting)' : '')).join(', '));
+  el.replaceChildren(...list.slice(0, 3).map(x => h('span', { class: 'coface' + (x.away ? ' away' : ''), 'data-who': x.id, style: `--co:${CO_COLORS.includes(x.color) ? x.color : CO_COLORS[0]}`, title: x.name + (x.viewer ? ' (viewer)' : '') + (x.away ? ' (reconnecting)' : ''), 'aria-hidden': 'true' }, (x.name || '?').trim().charAt(0).toUpperCase() || '?')),
+    list.length > 3 ? h('span', { class: 'coface more', title: list.slice(3).map(x => x.name).join(', '), 'aria-hidden': 'true' }, '+' + (list.length - 3)) : null);
+  if (typeof motionOK === 'function' && motionOK()) el.querySelectorAll('.coface[data-who]').forEach(f => { if (fresh || !had.has(f.dataset.who)) f.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: dur(3), easing: getComputedStyle(document.documentElement).getPropertyValue('--ease-spring').trim() || 'ease-out' }); });
 }
 function openCollab(join) {
   const body = h('div', { class: 'cobody' });

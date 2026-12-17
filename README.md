@@ -31,6 +31,7 @@
 - **Map, Outline and Page:** ideas, lines and blocks glide to their new places instead of jumping; new ones grow or fade in where they are, so typing is never disturbed.
 - **Present and Slides:** frame-to-frame glides with a thin progress bar, and a small looping preview of each slide transition.
 - **Menus and messages:** menus grow from the button that opened them, and messages stack instead of replacing each other.
+- **Collaborate:** other people's pointers glide smoothly and their name tags rest when they stop; faces of the people in the session sit next to Collaborate; everyone sees who joins and leaves; a tick shows when you're let in.
 - **Save status at a glance:** the dot in the top bar is green-grey when saved (hover for the time), red if saving failed, and pulses softly only during a slow save; the save menu shows when you last downloaded a backup.
 - **Reduced motion respected:** ⚙ Settings → Motion, or your device setting. With reduced motion nothing slides or zooms; changes are short fades.
 

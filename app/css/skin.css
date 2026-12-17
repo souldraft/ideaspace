@@ -1371,3 +1371,12 @@ html:root body .toastcopy button{background:none;border:none;font-weight:700;cur
 html:root body .fchip.sv-saved:not([class*=" st-"]):not(.sv-saving) .fdot{background:#7E9C86}
 html:root body .fchip.sv-saving:not(.sv-error) .fdot{background:#e0a100}
 html:root body .fchip.sv-error .fdot{background:#d43b2a}
+
+/* #79: Collaborate polish: resting name tags, faces next to Collaborate, the PIN tick */
+.co-cursor span{transition:opacity var(--dur-3) ease}.co-cursor.idle span{opacity:0}
+.cofaces{display:inline-flex;align-items:center;padding-left:6px;margin-right:2px;flex:none}
+.coface{width:26px;height:26px;margin-left:-6px;border-radius:50%;display:inline-grid;place-items:center;font:600 12px/1 var(--font-ui);color:var(--ink);background:var(--raised2,var(--bg));border:2px solid var(--bg);box-shadow:0 0 0 2px var(--co);cursor:default}
+.coface.more{box-shadow:none;background:var(--hover);font-size:11px}.coface.away{opacity:.5}
+@media (max-width:720px){.coface:nth-child(n+2):not(.more){display:none}}
+.coaccepted{display:flex;align-items:center;gap:10px;margin:4px 0;font-weight:600}
+.coptick{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#2E8B57;color:#fff;font:700 16px/1 var(--font-ui)}
