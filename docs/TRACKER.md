@@ -89,7 +89,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 82 | Drop zone for files and links dragged in | Idea | P2 | Done | 2.9.2 (sw step2-72) | b21305c |
 | 83 | Command palette upgrade | Idea | P2 | Done | 2.9.2 (sw step2-74) | 53ea46b |
 | 84 | Shortcut sheet on "?"; fix help text that says Share is Ctrl+K | UX | P2 | Done | 2.9.2 (sw step2-74) | 53ea46b |
-| 85 | Focus mode | Idea | P2 | Todo |  |  |
+| 85 | Focus mode | Idea | P2 | Done | 2.9.2 (sw step2-76) | 6113569 |
 | 86 | Side peek panel | Idea | P2 | Todo |  |  |
 | 87 | Recent and pinned boards on Home | Idea | P2 | Todo |  |  |
 | 88 | Card colour palette and typography pass | UX | P2 | Todo |  |  |
@@ -99,6 +99,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 92 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#85:** app/js/focus.js (new): setFocusMode(on) toggles body.focusmode. skin.css fades header, #tools, .trail, #spaces, #minimap, #zoompill, #bottombar, #rightbar and #penbar to opacity 0 over --dur-4, then visibility:hidden and pointer-events:none, so they can't be clicked or reached with Tab. Nothing moves: the board stays where it was (decision 009 option A; B, sliding the bars away, and C, also widening the work area, were rejected). Coming back, the bars fade in with an opacity-only animation, because the zoom pill and rail are centred with their own transform. An 'Exit focus' button (#focusPill) sits at the top centre and fades to 30% after 2 s (.rest), coming back on hover or keyboard focus. Keys: a capture keydown toggles on Ctrl+. (also Cmd+.), and Esc exits when not typing and no dialog, menu or presentation is open. Esc while typing in a card only ends typing. Also in the ··· menu (#focusBtn), the palette ('Focus mode', Ctrl+.) and the shortcut sheet (Everywhere). It works on all five screens because it hides the shared bars and each tool's rail (.trail).
 
 - **#92:** boot.js: the 8 s storage watchdog used to call showFatal(), which empties the page, whenever the app hadn't started, even if storage had answered and loading was just slow (a busy machine took 20–29 s here). Now bootStage records 'open' → 'load' (after store.open()) → 'done'. At 8 s a #bootSlow note (role=status, Try again button) is added without touching the page. It says storage is slow and suggests closing other Ideaspace tabs if store.open() hasn't answered, or that the computer is busy if it has. The error page only comes if store.open() still hasn't answered at 30 s (checked every 4 s; a storage upgrade in progress still gets more time). The note is removed when the app starts. Errors during start still go straight to the error page as before. Found while tools-shell failed 10/11 on a loaded machine: the probe showed the error page at 20 s on one start and a normal start at 29 s on the next.
 

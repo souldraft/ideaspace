@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- **Focus mode:** Ctrl+. hides every bar so only your work shows; Esc brings them back.
 - **Calmer start on slow computers:** a “Still opening your boards…” note instead of a false error page.
 - **Keyboard shortcuts:** press ? for every shortcut, by screen, searchable; the help text and tooltips now match the keys.
 - **Command palette (Ctrl+K):** finds commands, boards, maps, outlines, pages, decks and card text, with loose typing and your recent picks first.
