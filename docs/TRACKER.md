@@ -95,8 +95,36 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 88 | Card colour palette and typography pass | UX | P2 | Done | 2.9.2 (sw step2-79) | a806e17 |
 | 89 | Quality gate: reduced motion, big-board speed, before/after screenshots | Miss | P0 | Todo |  |  |
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
-| 91 | One Undo can take back several steps: a save waiting behind a slow one records the board as it is when it runs, so later changes join its step | Bug | P1 | Done | 2.9.2 (sw step2-73) | b83f9e1 |
-| 92 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
+| 91 | Slim contextual card toolbar | UI | P1 | Todo |  |  |
+| 92 | Compact Style popover on demand | UI | P1 | Todo |  |  |
+| 93 | Same compact bar for connector, multi-select, Map, Page, Slides items | UI | P2 | Todo |  |  |
+| 94 | Slides text toolbar | Feature | P1 | Todo |  |  |
+| 95 | Slides arrange tools: multi-select, align, distribute, guides, group, lock | Feature | P1 | Todo |  |  |
+| 96 | Slides empty deck start, layouts and themes | UI | P2 | Todo |  |  |
+| 97 | Screenshot audit set and design lint | Testing | P1 | Todo |  |  |
+| 98 | Type scale: six text sizes | UI | P1 | Todo |  |  |
+| 99 | Colour roles, contrast fixes and four shadow levels | UI | P1 | Todo |  |  |
+| 100 | Spacing scale and control heights | UI | P2 | Todo |  |  |
+| 101 | One icon set | UI | P2 | Todo |  |  |
+| 102 | Button hierarchy | UI | P2 | Todo |  |  |
+| 103 | Phone and tablet pass | UI | P2 | Todo |  |  |
+| 104 | CSS clean-up: layers, fewer overrides | Engineering | P3 | Todo |  |  |
+| 105 | Screen change without see-through | Motion | P1 | Todo |  |  |
+| 106 | Empty hubs: one start button, "make it from this board" first | UX | P1 | Todo |  |  |
+| 107 | Calm first run: welcome, storage note, 3-step tour | UX | P1 | Todo |  |  |
+| 108 | Disabled buttons look disabled | UI | P2 | Todo |  |  |
+| 109 | To-do text cut off at the card edge | Bug | P2 | Todo |  |  |
+| 110 | Card bar never covers other cards | UI | P1 | Todo |  |  |
+| 111 | Board arrange: align, distribute, tidy for selected cards | Feature | P1 | Todo |  |  |
+| 112 | Snap and smart guides when moving cards | Feature | P1 | Todo |  |  |
+| 113 | Picture tool on the board rail | Feature | P2 | Todo |  |  |
+| 114 | One inspector pattern for Board, Map, Page and Slides | UI | P2 | Todo |  |  |
+| 115 | Menu clean-up: one icon style, even hover, aligned labels | UI | P2 | Todo |  |  |
+| 116 | Shortcut sheet instead of long hint lines | UI | P3 | Todo |  |  |
+| 117 | Opening a document grows from its tile | Motion | P3 | Todo |  |  |
+| 118 | Website as a scroll story: real app pictures and clips, pinned scenes, calm fallback | Website | P2 | Todo |  |  |
+| 119 | One Undo can take back several steps: a save waiting behind a slow one records the board as it is when it runs, so later changes join its step (committed as #91, before master plan v1.1 gave #91 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-73) | b83f9e1 |
+| 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
 

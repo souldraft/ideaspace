@@ -1,20 +1,28 @@
 # Handoff
 
-Last updated 16 Dec 2026. Branch in use: `feature/editing-collab` (pushed to GitHub, and `feature/core-model` moved up to match). Rows 55–89 (look and motion plan, file ui-motion-prompts-2026-12-16.md) and #90 added. Read docs/TRACKER.md first; row numbers are permanent.
+Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to GitHub, and `feature/core-model` moved up to match). Rows 55–89 (look and motion plan, file ui-motion-prompts-2026-12-16.md) and #90 added. Read docs/TRACKER.md first; row numbers are permanent.
 
 ## Done (checked with browser tests)
 #2 new cards in free space · #3 Map Radial · #4 typing vs shortcuts · #5 add-link box · #6 link cards, Preview, Rename · #7 empty items not kept · #8 hub empty states · #14 New Page / New Outline · #15 slide heading names the slide · #16 map centre idea grows · #17 top bar stays put (decision 002) · #9 share links capped and checked · #13 Not saved banner · #10 one safe opener · #11 Markdown quotes · #18 Live chip in the top bar, below dialogs · #23 board always has room to pan · #26 Page “/” and “[ ] ” in lists · #55 design tokens (decision 003) · #56 motion helper and Settings → Motion (decision 004) · #21 live collaboration (seen working) · #1 tracker, changelog, decision log, this file, ROADMAP.md · #57 quieter top bar · #58 one accent job · #59 one shadow and corner scale · #60 hover, press and focus states · #61 placeholders, scrollbars, floating islands · #62 board card previews · #63 rail panels beside their button · #64 link and image cards · #65 empty states (and #25) · #66 sliding tab and rail highlight · #67 smooth screen change · #68 cards enter and leave · #69 menus, popovers, dialogs and toasts · #70 camera glide (works; its 500-card speed check passes 6 of 9 runs, see In progress) · #71 pick up and drop · #72 connectors · #73 zoom into a board · #74 Map glide · #75 Outline motion · #76 Page motion · #77 Present and transition previews · #78 Save status dot · #79 Collaborate polish · #80 Button success states · #81 Theme switch reveal · #82 Drop zone · #91 Undo merges steps when saves queue up · #83 Command palette upgrade · #84 Shortcut sheet and help fix · #92 False 'couldn’t open' on slow starts · #85 Focus mode · #86 Side peek · #87 Recent and pinned on Home · #88 Card colours and type.
 
 ## In progress
-Batch 8 (premium features, #83–#88) is built; tag before-premium; on local branch b8-work in a second folder. Next: one full test run for Batches 7 and 8 together. main was last merged at 5264d10 (#79).
+Master plan v1.1 (17 Dec 2026) is now the plan: docs/VISION.md and docs/plan/MASTER-PLAN.md were added from it, and rows #91–#118 are in docs/TRACKER.md. Batch order: 10 → 15 → 11 → 16 → 12 → 13 → 17 → 14 → 18 → 7 → 8 → 9. Batches 7 and 8 were already done before the plan arrived, so the work goes on at Batch 10 (#91). #89 (Batch 9, quality gate) now comes last; its two new test scripts (tools/test/motion.js, tools/test/perf-gate.js) are written but not run yet. Tag before-quality-gate is set at 48e5cfc. No CNAME file in the repo yet, so the domain task (VISION.md section 0) waits until GitHub adds it.
 
 ## Left (see ROADMAP.md)
 Bug #90 (owner's choice); safety #9–#11, #13; Add menu #39/#41 (decision 001, design C); older Batch 4 (connector toolbar, alignment guides, polish) and Batch 5 (minimap, zoom shortcuts).
 
 ## Next 3 rows
-1. Full test run (Batches 7 and 8)
-2. #89 Quality gate
-3. #70 500-card check
+1. #91 Slim contextual card toolbar (Batch 10, tag before-editing-chrome)
+2. #92 Compact Style popover on demand
+3. #93 Same compact bar for connector, multi-select, Map, Page, Slides items
+
+## Notes on overlaps with the master plan
+- #88 (done before the plan) already moved card titles to --fs-l and notes to 14 px at 1.45. The plan now puts type in #98 (six sizes, --fs-m becomes 15 px), so #98 will revisit these sizes.
+- #84 (done) already made the ? shortcut sheet from one table, with search; #116 only needs the short Map hint line.
+- #86 side peek opens with Alt+click, not Shift+click (Shift+click is multi-select; decision 010).
+
+## Questions for Shiva
+- Row numbers: before the plan arrived, two bug fixes were added as #91 (Undo taking back several steps) and #92 (false "couldn't open" on slow starts), and committed with those numbers. The plan gives #91 and #92 to other rows and says never renumber, so the plan's rows keep #91–#118 and the two bug rows were moved to #119 and #120 (each row says which number its commit used). Tell me if you'd rather have it the other way.
 
 ## How to test
 Serve the repo (`python -m http.server 8765`), then in tools/: `node test/<suite>.js http://localhost:8765/app/` (needs puppeteer-core and Chrome). Suites are listed in tools/package.json `test:browser`.
