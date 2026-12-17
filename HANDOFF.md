@@ -12,7 +12,9 @@ Master plan v1.1 (17 Dec 2026) is now the plan: docs/VISION.md and docs/plan/MAS
 Bug #90 (owner's choice); safety #9–#11, #13; Add menu #39/#41 (decision 001, design C); older Batch 4 (connector toolbar, alignment guides, polish) and Batch 5 (minimap, zoom shortcuts).
 
 ## Next 3 rows
-1. #91 Slim contextual card toolbar (Batch 10, tag before-editing-chrome)
+1. #91 Slim contextual card toolbar: HALF DONE, on branch wip/91-slim-toolbar (commit a8f0511), not on feature/editing-collab yet.
+   - Done there: toolbar(c) in board.js rewritten as one slim row ([colour ▾] | [Aa ▾] [align ▾] | [··· More], plus each kind's main actions: board Open + icon, link View + Open ↗, frame Present + slide order + size ▾, group Ungroup); colour, align, shape kind and frame size open small popovers (24 px dots in 28 px targets); ··· holds Move to, Arrange, Save as template, Send to Slides, Preview again, Rename, Hand-drawn, Duplicate, Copy link, Lock, the four layer moves, Opacity, backlink chip, then Delete last; new cardLayer(c, how); new icons more, alignL/C/R, refresh; CSS 28 px buttons, 4 px gaps, on-state uses --sel-bg/--sel-ring (never ember). New test tools/test/chrome.js 7/7.
+   - Left: (a) run the suites that click the old bar and update their selectors where the action moved into ··· or a popover (toolbars, polish, editing, links, open-links, send, zoom, card-colours, quiet-bar, note-headings, topbar, side-peek, home-recent); (b) the link card's bar shows no "Aa" Text style button (check why); (c) B and I: notes don't store bold or italic, so only shapes have B and there's no I anywhere (say so in decision 005); (d) write docs/decisions/005-compact-editing-chrome.md; (e) npm run perf; (f) then merge the branch into feature/editing-collab with the usual docs.
 2. #92 Compact Style popover on demand
 3. #93 Same compact bar for connector, multi-select, Map, Page, Slides items
 

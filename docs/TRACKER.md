@@ -95,7 +95,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 88 | Card colour palette and typography pass | UX | P2 | Done | 2.9.2 (sw step2-79) | a806e17 |
 | 89 | Quality gate: reduced motion, big-board speed, before/after screenshots | Miss | P0 | Todo |  |  |
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
-| 91 | Slim contextual card toolbar | UI | P1 | Todo |  |  |
+| 91 | Slim contextual card toolbar | UI | P1 | In progress (branch wip/91-slim-toolbar) |  |  |
 | 92 | Compact Style popover on demand | UI | P1 | Todo |  |  |
 | 93 | Same compact bar for connector, multi-select, Map, Page, Slides items | UI | P2 | Todo |  |  |
 | 94 | Slides text toolbar | Feature | P1 | Todo |  |  |
