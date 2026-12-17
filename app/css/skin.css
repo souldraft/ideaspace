@@ -1395,3 +1395,21 @@ html.vt-fade::view-transition-old(root),html.vt-fade::view-transition-new(root){
 #dropZone{position:fixed;z-index:2147480000;display:grid;place-items:center;border:2px dashed var(--c-ember);border-radius:var(--r-l);background:color-mix(in srgb,var(--c-ember) 7%,transparent);pointer-events:none;opacity:0;visibility:hidden;transition:opacity var(--dur-2) var(--ease-out),visibility 0s linear var(--dur-2)}
 #dropZone.on{opacity:1;visibility:visible;transition:opacity var(--dur-2) var(--ease-out),visibility 0s}
 #dropZone span{padding:8px 16px;border-radius:var(--r-pill);background:var(--c-ember);color:#14110F;font:600 15px/1.3 var(--font-ui);box-shadow:var(--elev-2,0 2px 8px rgba(0,0,0,.2))}
+
+/* #83: command palette groups and two-line rows */
+.palette .pgroup{padding:10px 12px 4px;font:600 11px/1.2 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.palette .pitem2 .ptx{display:flex;flex-direction:column;min-width:0;flex:1;text-align:left}
+.palette .pitem2 .ptx>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.palette .pitem2 .ptx small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* #84: keyboard shortcut sheet */
+#scSheet{display:flex;flex-direction:column;gap:12px;min-width:0}
+#scSheet .scbody{max-height:58vh;overflow:auto;display:grid;gap:14px;padding-right:4px}
+#scSheet h4{margin:0 0 6px;font:600 12px/1.2 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#scSheet .scrow{display:grid;grid-template-columns:minmax(120px,40%) 1fr;gap:12px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+#scSheet .scrow[hidden],#scSheet .scsec[hidden]{display:none}
+#scSheet .sckeys{display:flex;flex-wrap:wrap;align-items:center;gap:3px}
+#scSheet kbd{display:inline-block;min-width:22px;padding:2px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:var(--r-xs);background:color-mix(in srgb,var(--ink) 5%,var(--bg));font:600 12px/1.3 var(--font-ui);text-align:center;color:var(--ink)}
+#scSheet .scor,#scSheet .scplus{color:var(--muted);font-size:12px;padding:0 2px}
+#scSheet .scwhat{color:var(--ink)}
+@media (max-width:600px){#scSheet .scrow{grid-template-columns:1fr;gap:4px}}

@@ -115,13 +115,13 @@ function openHowTo() {
     h('ol', {},
       h('li', {}, 'Add Frames ', K('F'), ' — each frame is a slide. Put anything inside: shapes, notes, pictures, links.'),
       h('li', {}, 'Press ▶ Present. Use ', K('←'), ' ', K('→'), ' or click to move, ', K('Esc'), ' to stop. ⎙ PDF (or ⇩ Export) saves the slides as a PDF.'),
-      h('li', {}, h('b', {}, '▦ Slides'), ' (top bar) holds your decks: a strip of slides, text and pictures, speaker notes, transitions, ▶ Present. A slide that shows a card from a board says “Source changed” when the card is edited — ↻ Update from source, Detach, or ❄ Freeze deck. (In the Windows app, the board’s Slides panel in the ⋯ menu shows every slide like Keynote: click to go there, drag to reorder, ⧉ duplicate, ＋ New slide, ⇶ Tidy lines them up.) While presenting: G shows all slides, type a number + Enter to jump, B blanks the screen.'),
+      h('li', {}, h('b', {}, '▦ Slides'), ' (top bar) holds your decks: a strip of slides, text and pictures, speaker notes, transitions, ▶ Present. A slide that shows a card from a board says “Source changed” when the card is edited — ↻ Update from source, Detach, or ❄ Freeze deck. (In the Windows app, the board’s Slides panel in the ⋯ menu shows every slide like Keynote: click to go there, drag to reorder, ⧉ duplicate, ＋ New slide, ⇶ Tidy lines them up.) While presenting board slides (frames): G shows all slides, type a number + Enter to jump, B blanks the screen.'), h('li', {}, 'Press ', K('?'), ' (when you’re not typing) for every keyboard shortcut, by screen.'),
       h('li', {}, 'Select cards and press ', h('b', {}, '▣ Group'), ' (Ctrl+G) for a named, coloured group — Phase 1, Session 1, anything. Drag its title bar to move everything in it. ', h('b', {}, '🔓 Lock'), ' stops a card or group from moving or changing.'),
       h('li', {}, h('b', {}, '📄 Page view'), ' (⋯ menu) shows the board as a document you can write in — like Notion. Every block is still a card on the board.'),
       h('li', {}, K('Ctrl'), '+', K('K'), ' opens all commands and boards. ', K('Ctrl'), '+', K('F'), ' finds on this board. ', K('Ctrl'), '+', K('D'), ' duplicates.'),
       h('li', {}, 'Write #tags in notes (#idea, #later) and filter with #️⃣ Tags at the bottom. Notes understand Markdown: # heading, - list, [ ] task, **bold**.'),
       h('li', {}, 'Paste a list → a to-do list; paste a table from Excel → a grid of notes; paste a YouTube link → a video that plays in the card.'),
-      h('li', {}, '🌳 Arrange (on a connected card) tidies a mind map. 🎨 changes the canvas — background colour, pattern and light or dark theme — 🗺 shows the minimap, 🕘 version history is in ⚙ Settings, and 📤 Share (Ctrl+K) packs a board into a link.'),
+      h('li', {}, '🌳 Arrange (on a connected card) tidies a mind map. 🎨 changes the canvas — background colour, pattern and light or dark theme — 🗺 shows the minimap, 🕘 version history is in ⚙ Settings, and 📤 Share packs a board into a link.'),
       h('li', {}, 'Click a line and drag its round handle to bend it any way you like (double-click the handle to reset).'),
       h('li', {}, h('b', {}, '⇩ Export'), ' (top right) saves the board as a PDF, picture or SVG — or as a Word, web page, Markdown or text document.'),
       h('li', {}, 'Short on ideas? Templates has a pitch deck, mind map, project plan and more.')),
@@ -425,6 +425,7 @@ function initApp() {
     const keyTool = { n: 'note', r: 'rect', d: 'diamond', o: 'ellipse', t: 'text', f: 'frame' }[k];
     if (keyTool) { e.preventDefault(); const p = viewCenter(); addCard(keyTool, p.x, p.y, {}, { centre: true }); }
     if (k === 'p') { e.preventDefault(); setMode(mode === 'pen' ? null : 'pen'); }
+    if (k === 'v') { e.preventDefault(); setMode(null); } // #84: V selects, as in the other tools (the Select tool's tooltip promised it)
   });
   $('#fileIn').addEventListener('change', e => { addImages([...e.target.files], pendingImagePos); e.target.value = ''; });
   window.addEventListener('focus', () => setTimeout(() => { if (!$('#fileIn').files.length) pendingImageFrom = null; }, 600));
@@ -434,7 +435,7 @@ function initApp() {
   $('#boardFileIn').addEventListener('change', e => { e.target.files[0] && importBoardFileFallback(e.target.files[0]); e.target.value = ''; });
   $('#unsortedBtn').onclick = () => openBoard('unsorted');
   $('#settingsBtn').onclick = openSettings;
-  $('#howBtn').onclick = openHowTo; $('#howTop').onclick = openHowTo; $('#supportTop').onclick = openSupport;
+  $('#howBtn').onclick = openHowTo; if ($('#keysBtn')) $('#keysBtn').onclick = () => openShortcuts(); $('#howTop').onclick = openHowTo; $('#supportTop').onclick = openSupport;
   $('#collabBtn').onclick = () => typeof openCollab === 'function' ? openCollab() : null;
   $('#ghBtn').onclick = openRepos;
   $('#updateTool').onclick = openUpdates;

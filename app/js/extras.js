@@ -331,26 +331,97 @@ function openPalette() {
     ['▣', 'Group the selection', groupSelection, 'Ctrl+G'], ['🌳', 'Arrange the mind map (both sides)', () => arrangeSelected('both')], ['➡️', 'Arrange as a tree →', () => arrangeSelected('right')], ['⬇️', 'Arrange as a tree ↓', () => arrangeSelected('down')],
     ['🌙', 'Dark mode on / off', () => themeSwitch()], ['🎨', 'Canvas background', () => openBgPicker($('#bgBtn'))], ['🗺', 'Minimap on / off', () => toggleMinimap()],
     ['🖌️', 'Style the selected card', () => { if (selected) openStyle(selected); else toast('Select a card first, then press its palette button.'); }],
-    ['⤢', 'Zoom to fit', zoomFit], ['↶', 'Undo', undo, 'Ctrl+Z'], ['✨', 'Templates', () => $('#tplTool').click()], ['⚙️', 'Settings', openSettings], ['❓', 'How to use', openHowTo],
-    ...S.spaces.flatMap(sp => [['🗂', 'Go to ' + sp.name, () => openBoard(sp.id)], ...boardTree(null, sp.id).map(b => ['📁', 'Go to ' + b.title + '  ·  ' + sp.name, () => openBoard(b.id)])]),
+    ['⤢', 'Zoom to fit', zoomFit], ['↶', 'Undo', undo, 'Ctrl+Z'], ['✨', 'Templates', () => $('#tplTool').click()], ['⚙️', 'Settings', openSettings], ['❓', 'How to use', openHowTo], ['⌨', 'Keyboard shortcuts', () => openShortcuts(), '?'],
+    ['🔎', 'Find on this board', () => openFind(), 'Ctrl+F'], ['↷', 'Redo', redo, 'Ctrl+Y'], ['🔍', 'Search everything', () => $('#q').focus()],
   ];
-  const inp = h('input', { placeholder: 'Type a command or a board name…' }), list = h('div', { class: 'plist' }); let shown = [], at = 0;
+  // #83: one list in three groups — Commands, Go to (boards, spaces, maps, outlines, pages, decks), Cards (what you
+  // wrote) — with a small fuzzy match, recent picks first when the box is empty, and rows that are kept and reused
+  // (only the highlight moves), so nothing flickers. Decision 007.
+  const items = [];
+  cmds.forEach(c => items.push({ key: 'cmd:' + c[1], group: 'Commands', icon: c[0], text: c[1], hay: c[1], run: c[2], kbd: c[3] }));
+  S.spaces.forEach(sp => {
+    items.push({ key: 'b:' + sp.id, group: 'Go to', icon: '🗂', text: sp.name, sub: 'Space', hay: 'space board ' + sp.name, run: () => openBoard(sp.id) });
+    boardTree(null, sp.id).forEach(bd => items.push({ key: 'b:' + bd.id, group: 'Go to', icon: '📁', text: bd.title, sub: 'Board · ' + sp.name, hay: 'board ' + bd.title + ' ' + sp.name, run: () => openBoard(bd.id) }));
+  });
+  const addDocs = () => {
+    const d = typeof TS !== 'undefined' && TS.docs; if (!d || items.some(x => x.doc)) return false;
+    [['maps', 'map', 'Map'], ['outlines', 'outline', 'Outline'], ['pages', 'page', 'Page'], ['decks', 'slides', 'Deck']].forEach(([k, tool, name]) => (d[k] || []).forEach(doc => {
+      const t = doc.title || 'Untitled ' + name.toLowerCase();
+      items.push({ key: 'd:' + tool + ':' + doc.id, doc: true, group: 'Go to', icon: TS_ICON[tool], text: t, sub: name, hay: name + ' ' + (tool === 'slides' ? 'slides ' : '') + t, run: () => openToolHit(tool, doc.id, null) });
+    }));
+    return true;
+  };
+  addDocs(); if (typeof toolSearchLoad === 'function') { TS.at = 0; toolSearchLoad(); if (TS.loading) TS.loading.then(() => { if (addDocs() && bg.isConnected) draw(); }); }
+  const RK = 'ideaspace.paletteRecent', recent = () => { try { return JSON.parse(localStorage.getItem(RK)) || []; } catch { return []; } };
+  const remember = key => { try { localStorage.setItem(RK, JSON.stringify([key, ...recent().filter(k => k !== key)].slice(0, 5))); } catch {} };
+  /** How well the typed words match: each word must match one word of the item (start 3, inside 2, letters in order 1). */
+  const score = (words, hay, loose = true) => {
+    const ws = hay.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean); let total = 0;
+    for (const w of words) {
+      let best = 0;
+      for (const x of ws) {
+        if (x.startsWith(w)) { best = 3; break; }
+        if (best < 2 && x.includes(w)) best = 2;
+        else if (loose && best < 1 && w.length > 1 && x[0] === w[0]) { let j = 0; for (const ch of x) if (ch === w[j]) j++; if (j === w.length) best = 1; }
+      }
+      if (!best) return 0; total += best;
+    }
+    return total;
+  };
+  const cardItems = words => {
+    const out = [];
+    for (const c of Object.values(S.cards)) {
+      if (c.trashed || c.type === 'board' || c.kind === 'group' || !alive(c)) continue;
+      const t = (cardText(c) || '').replace(/\s+/g, ' ').trim(); if (!t) continue;
+      const sc = score(words, t, false); if (!sc) continue;
+      out.push({ key: 'c:' + c.id, group: 'Cards', icon: ICON_OF[c.type] || '▫', text: t.length > 70 ? t.slice(0, 70) + '…' : t, sub: boardTitle(c.board), sc, run: () => goToCard(c) });
+      if (out.length > 200) break;
+    }
+    return out.sort((a, b) => b.sc - a.sc).slice(0, 8);
+  };
+  const inp = h('input', { placeholder: 'Type a command, a board, or words from a card…', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'plist', 'aria-autocomplete': 'list', 'aria-label': 'Command palette' });
+  const list = h('div', { class: 'plist', id: 'plist', role: 'listbox' }); let shown = [], at = 0;
+  const rows = new Map(), heads = new Map(), none = h('div', { class: 'pnone' }, 'Nothing found');
+  const rowOf = it => {
+    let r = rows.get(it.key);
+    if (!r) {
+      const i = rows.size;
+      r = h('button', { class: 'pitem2', type: 'button', role: 'option', id: 'popt' + i, tabindex: '-1' }, h('span', { class: 'pi', 'aria-hidden': 'true' }, it.icon), h('span', { class: 'ptx' }, h('span', {}, it.text), it.sub ? h('small', {}, it.sub) : null), it.kbd ? h('kbd', {}, it.kbd) : null);
+      r.addEventListener('mousemove', () => { const n = shown.indexOf(r._it); if (n >= 0 && n !== at) { at = n; mark(); } });
+      r.addEventListener('click', () => run(shown.indexOf(r._it)));
+      rows.set(it.key, r);
+    }
+    r._it = it; return r;
+  };
+  const headOf = g => heads.get(g) || (heads.set(g, h('div', { class: 'pgroup', role: 'presentation' }, g)), heads.get(g));
+  const mark = () => {
+    shown.forEach((it, i) => { const r = rows.get(it.key); r.classList.toggle('on', i === at); r.setAttribute('aria-selected', String(i === at)); });
+    const on = shown[at] && rows.get(shown[at].key); if (on) { inp.setAttribute('aria-activedescendant', on.id); on.scrollIntoView({ block: 'nearest' }); } else inp.removeAttribute('aria-activedescendant');
+  };
   const draw = () => {
-    const words = inp.value.toLowerCase().split(/\s+/).filter(Boolean);
-    shown = cmds.filter(c => words.every(w => c[1].toLowerCase().includes(w))).slice(0, 60); at = Math.min(at, Math.max(0, shown.length - 1));
-    list.innerHTML = '';
-    shown.forEach((c, i) => list.append(h('button', { class: 'pitem2' + (i === at ? ' on' : ''), onmousemove: () => { if (at !== i) { at = i; draw(); } }, onclick: () => run(i) }, h('span', { class: 'pi' }, c[0]), h('span', {}, c[1]), c[3] ? h('kbd', {}, c[3]) : null)));
-    if (!shown.length) list.append(h('div', { class: 'pnone' }, 'Nothing found'));
-    const on = list.querySelector('.on'); on && on.scrollIntoView({ block: 'nearest' });
+    const words = inp.value.toLowerCase().split(/\s+/).filter(Boolean); let groups;
+    if (!words.length) {
+      const byKey = new Map(items.map(x => [x.key, x])), rec = recent().map(k => byKey.get(k)).filter(Boolean).map(x => Object.assign({}, x, { group: 'Recent', key: 'r:' + x.key }));
+      groups = [['Recent', rec], ['Commands', items.filter(x => x.group === 'Commands')]];
+    } else {
+      const sc = x => (x.sc = score(words, x.hay)), pick = g => items.filter(x => x.group === g && sc(x)).sort((a, b) => b.sc - a.sc);
+      groups = [['Commands', pick('Commands').slice(0, 8)], ['Go to', pick('Go to').slice(0, 10)], ['Cards', cardItems(words)]];
+    }
+    shown = []; const nodes = [];
+    groups.forEach(([g, list_]) => { if (!list_.length) return; nodes.push(headOf(g)); list_.forEach(it => { shown.push(it); nodes.push(rowOf(it)); }); });
+    at = Math.min(at, Math.max(0, shown.length - 1));
+    list.replaceChildren(...(nodes.length ? nodes : [none])); mark();
   };
   const close = () => bg.remove();
-  const run = i => { const c = shown[i]; if (!c) return; close(); setTimeout(c[2], 10); };
+  const run = i => { const it = shown[i]; if (!it) return; remember(it.key.replace(/^r:/, '')); close(); setTimeout(it.run, 10); };
   inp.addEventListener('input', () => { at = 0; draw(); });
   inp.addEventListener('keydown', e => { e.stopPropagation();
-    if (e.key === 'ArrowDown') { e.preventDefault(); at = Math.min(shown.length - 1, at + 1); draw(); } else if (e.key === 'ArrowUp') { e.preventDefault(); at = Math.max(0, at - 1); draw(); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); at = Math.min(shown.length - 1, at + 1); mark(); } else if (e.key === 'ArrowUp') { e.preventDefault(); at = Math.max(0, at - 1); mark(); }
     else if (e.key === 'Enter') { e.preventDefault(); run(at); } else if (e.key === 'Escape') close(); });
-  const bg = h('div', { class: 'modal-bg', id: 'palette', onpointerdown: e => { if (e.target === bg) close(); } }, h('div', { class: 'palette' }, h('div', { class: 'pin' }, '⌘', inp), list, h('div', { class: 'phint' }, '↑ ↓ to choose · Enter to run · Esc to close')));
+  const box = h('div', { class: 'palette' }, h('div', { class: 'pin' }, '⌘', inp), list, h('div', { class: 'phint' }, '↑ ↓ to choose · Enter to run · Esc to close'));
+  const bg = h('div', { class: 'modal-bg', id: 'palette', onpointerdown: e => { if (e.target === bg) close(); } }, box);
   document.body.append(bg); draw(); inp.focus();
+  // #69's dialog motion (chrome.js) plays its entrance: it watches for every .modal-bg, this one included
 }
 
 /* --- Tags: write #idea, #todo… in a card, then filter the board by tag --- */

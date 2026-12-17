@@ -35,6 +35,8 @@
 - **Buttons that say they worked:** Copy link turns into “Copied ✓”, and Export or Save to a file shows “Exported ✓” / “Saved ✓” for a moment.
 - **Theme switch:** choosing Light or Dark spreads the new look in a circle from the button you pressed (a soft fade if you prefer reduced motion).
 - **Drag things in:** drag pictures, text files, links or text from another app or your desktop onto the board; “Drop to add” shows where they'll land, and each becomes the right card at that spot.
+- **Command palette (Ctrl+K):** finds commands, boards, maps, outlines, pages, decks and words on your cards, even with loose typing (“brd ins” finds “Inspiration”); your last picks come first.
+- **Keyboard shortcuts:** press ? for every shortcut on every screen, searchable.
 - **Save status at a glance:** the dot in the top bar is green-grey when saved (hover for the time), red if saving failed, and pulses softly only during a slow save; the save menu shows when you last downloaded a backup.
 - **Reduced motion respected:** ⚙ Settings → Motion, or your device setting. With reduced motion nothing slides or zooms; changes are short fades.
 
