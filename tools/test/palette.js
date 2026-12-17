@@ -25,7 +25,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   await check('Typing “brd ins” finds the board named “Inspiration” (under Go to), and Enter opens it', async () => {
     await p.keyboard.type('brd ins'); await sleep(200);
     const rows = await rowsText(), first = await ev(() => { const on = document.querySelector('#plist .pitem2.on'); return on && on.textContent; });
-    const gi = rows.indexOf('# Go to'), hit = rows.findIndex(r => /^📁Inspiration/.test(r));
+    const gi = rows.indexOf('# Go to'), hit = rows.findIndex(r => /^Inspiration/.test(r) /* #101: a line icon, not 📁 */);
     await p.keyboard.press('Enter'); await sleep(700); const cur_ = await ev(() => S.cards[cur] && S.cards[cur].title); // the starter content has an “Inspiration” board too
     if (!(gi >= 0 && hit > gi && /Inspiration/.test(first) && cur_ === 'Inspiration')) throw new Error(JSON.stringify({ rows, first, cur_ })); return true; });
 
