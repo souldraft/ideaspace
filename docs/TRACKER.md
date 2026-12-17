@@ -97,7 +97,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 | 91 | Slim contextual card toolbar | UI | P1 | Done | 2.9.2 (sw 80) | 9557f6a |
 | 92 | Compact Style popover on demand | UI | P1 | Done | 2.9.2 (sw 81) | 3f2500c |
-| 93 | Same compact bar for connector, multi-select, Map, Page, Slides items | UI | P2 | Todo |  |  |
+| 93 | Same compact bar for connector, multi-select, Map, Page, Slides items | UI | P2 | Done | 2.9.2 (sw 82) | d7823da |
 | 94 | Slides text toolbar | Feature | P1 | Todo |  |  |
 | 95 | Slides arrange tools: multi-select, align, distribute, guides, group, lock | Feature | P1 | Todo |  |  |
 | 96 | Slides empty deck start, layouts and themes | UI | P2 | Todo |  |  |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#93:** Same slim pattern for the other selection bars. Connector: [Label] | [arrow ▾] [line ▾] [colour ▾] | [··· Swap, Remove bend, Delete line]. Multi-select: [N selected] [Group] | [··· Move to, Lock, Send to Slides, Delete] [✕]. Map: new bar over the selected idea (colour ▾, + Add; ··· Edit, Fold, Send to Slides, Delete). Slides: new bar over the selected item (Bring to front; ··· Update from source, Open source, Detach, Remove from slide). Page: align became one button with a popover; Move up/down and Duplicate in ···, plus a new Delete block last. Shared helpers slimBar/slimMenu/placeSlimBar in tools.js, barPop/barItem in board.js. Page bar still has 7 top-level controls (type, align, link, ···, undo, redo, settings): not cut. Tests: chrome.js +3 (15/15), tool-bars.js (new) 5/5, pagetools 21/21, map, slides, page, send, links, connector-motion, editing, polish, toolbars, baseline pass. Map/Page/Slides half built by a helper agent on wip/93-tool-bars and re-checked here.
 
 - **#92:** Text style popover hangs from Aa: header 'Text style', Font (four Aa/</> in their own fonts), Size S M L XL, Colour (24 px dots, two rows), Align (line icons); labels beside rows, no boxes; ··· More options opens the old full panel (candidate to remove later). 212 × 202 px. The plan's 'labels above, 12 px gaps, 9 dots in one row, ≤220 px' can't all fit, so labels went beside rows and colours wrap; see decision 013. Tests: chrome.js +5 checks (12/12); polish 18/18, controls 19/19, note-headings, baseline, toolbars pass.
 
