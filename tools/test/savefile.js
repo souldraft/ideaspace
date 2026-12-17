@@ -64,13 +64,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
       && /Autosaving to Work\.ideaspace\.json/.test(r[0]) && /Stop/.test(r[0]) && r[1].includes('Work.ideaspace.json') && r[2] === 'saved' && r[3] === 'set:sWork';
   });
   await check('Changes anywhere in the space autosave, a board added later included; the chip shows the name inside its boards too', async () => {
-    await page.evaluate(() => { makeCard('note', 'bDraft', { x: 50, y: 90, text: 'later in draft' }); makeCard('board', 'sWork', { id: 'bNew', title: 'Newer', x: 600, y: 40 }); save(); openBoard('bPlan'); }); await sleep(1500);
+    await page.evaluate(() => { makeCard('note', 'bDraft', { x: 50, y: 90, text: 'later in draft' }); makeCard('board', 'sWork', { id: 'bNew', title: 'Newer', x: 600, y: 40 }); save(); openBoard('bPlan'); });
+    // wait for the autosave to land (under load it takes longer than a fixed pause)
+    await page.waitForFunction(async () => { if (FILES.status.get('set:sWork') !== 'saved') return false; try { const t = await (await (await (await navigator.storage.getDirectory()).getFileHandle('Work.ideaspace.json')).getFile()).text(); return /later in draft/.test(t) && /Newer/.test(t); } catch { return false; } }, { timeout: 20000, polling: 250 }).catch(() => {});
     const f = JSON.parse(await readFile(page, 'Work.ideaspace.json'));
     const t = f.spaces[0].cards.map(c => c.text || c.title);
     return t.includes('later in draft') && t.includes('Newer') && (await page.evaluate(() => $('#fileChip').textContent.includes('Work.ideaspace.json') && FILES.status.get('set:sWork') === 'saved'));
   });
   await check('Reload: the space is still linked and saved', async () => {
-    await page.reload({ waitUntil: 'load' }); await sleep(2000);
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => typeof started !== 'undefined' && started && typeof FILES !== 'undefined' && FILES.links.has('set:sWork') && FILES.status.get('set:sWork') === 'saved', { timeout: 20000, polling: 250 }).catch(() => {});
     return page.evaluate(() => { openBoard('sWork'); return FILES.links.has('set:sWork') && FILES.status.get('set:sWork') === 'saved'; });
   });
   await check('File changed outside: asks; "Keep mine" writes your version back', async () => {
