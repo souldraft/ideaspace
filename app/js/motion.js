@@ -135,5 +135,28 @@
     raf = requestAnimationFrame(step);
     return { cancel };
   }
-  Object.assign(window, { motionOK, dur, enter, exit, flip, viewChange, revealChange, screenIn, growFrom, shrinkOut, glide, setMotionPref, motionPref: pref, applyMotion });
+  /** #117: a document opens by growing from its tile (and shrinks back to it when you go back): a container
+   *  transform. The real screen (content) is in place and clickable at once; a pointer-events:none box (.tgrow) with
+   *  the tile's look moves between the tile's rectangle and the work area (--dur-4, --ease-in-out) while the content
+   *  fades in over the last 60%. Only transform and opacity animate. Reduced motion: a 120 ms fade, no transform. */
+  function tileGrow(tile, area, content, mode) {
+    if (!content || !content.animate || !tile || !area || !tile.width || !area.width) return null;
+    if (!motionOK()) return content.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'linear' });
+    const box = document.createElement('div'); box.className = 'tgrow'; box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = `left:${area.left}px;top:${area.top}px;width:${area.width}px;height:${area.height}px`;
+    document.body.append(box);
+    const small = `translate(${tile.left - area.left}px, ${tile.top - area.top}px) scale(${tile.width / area.width}, ${tile.height / area.height})`;
+    const ms = dur(4), easing = ease('in-out'), fade = [{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }];
+    box.style.willChange = 'transform, opacity';
+    let last;
+    if (mode !== 'close') { // grow to the work area, then fade the box away as the document appears (last 60%)
+      box.animate([{ transform: small }, { transform: 'none' }], { duration: ms * 0.4, easing, fill: 'forwards' });
+      last = box.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: ms, easing: 'linear', fill: 'forwards' });
+    } else { // shrink into the tile while the list appears (last 60%), then go
+      last = box.animate([{ transform: 'none', opacity: 1 }, { transform: small, opacity: 1, offset: 0.85 }, { transform: small, opacity: 0 }], { duration: ms, easing, fill: 'forwards' });
+    }
+    content.animate(fade, { duration: ms, easing: 'linear' });
+    const done = () => box.remove(); last.finished.then(done, done); return last;
+  }
+  Object.assign(window, { motionOK, dur, enter, exit, flip, viewChange, revealChange, screenIn, growFrom, shrinkOut, glide, tileGrow, setMotionPref, motionPref: pref, applyMotion });
 })();
