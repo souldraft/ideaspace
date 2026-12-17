@@ -835,7 +835,10 @@ function toolbar(c) {
   }
   // "In N decks" stays in the bar: it tells you something about the card, it isn't an action to tuck away
   if (typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL) { const bl = backlinkChip(c.id); if (bl) tb.append(bl); }
-  tb.append(sep(), more);
+  // a locked card says so in the bar (click to unlock); unlocked, Lock is in ···
+  if (c.locked) tb.append(h('button', { type: 'button', class: 'tblock', title: 'Locked — click to unlock', 'aria-label': 'Unlock', onclick: () => { c.locked = false; save(); rerender(c.id); toast('Unlocked'); } }, lic('lockOn')));
+  if (tb.children.length) tb.append(sep());
+  tb.append(more);
   tb.addEventListener('pointerdown', e => e.stopPropagation());
   return tb;
 }
