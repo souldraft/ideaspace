@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Slides: a text bar for text and headings (font, size, bold, italic, underline, colour, align, lists, line spacing). (#94)
 - A selected card's toolbar no longer sits on top of the card above or below it. (#110)
 - Empty Map, Outline, Page and Slides screens show one start button, with “Make a … from this board” first. Reduced motion keeps focus mode and the theme switch fades short. (#106)
 - Switching to Map, Outline or Slides no longer shows the board through the new screen for a moment. (#105)

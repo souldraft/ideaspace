@@ -98,7 +98,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 91 | Slim contextual card toolbar | UI | P1 | Done | 2.9.2 (sw 80) | 9557f6a |
 | 92 | Compact Style popover on demand | UI | P1 | Done | 2.9.2 (sw 81) | 3f2500c |
 | 93 | Same compact bar for connector, multi-select, Map, Page, Slides items | UI | P2 | Done | 2.9.2 (sw 82) | d7823da |
-| 94 | Slides text toolbar | Feature | P1 | Todo |  |  |
+| 94 | Slides text toolbar | Feature | P1 | Done | 2.9.2 (sw 88) | d8a88fc |
 | 95 | Slides arrange tools: multi-select, align, distribute, guides, group, lock | Feature | P1 | Todo |  |  |
 | 96 | Slides empty deck start, layouts and themes | UI | P2 | Todo |  |  |
 | 97 | Screenshot audit set and design lint | Testing | P1 | Todo |  |  |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#94:** Text and heading items on a slide get the full slim bar (dkItemBar in slides.js): colour ▾ | Aa ▾ (four board fonts, sizes 14–60 + number box) | B I U | align ▾ | list ▾ (bullets, numbering, line spacing 1.0–2.0) | Bring to front | ··· (Remove last). New optional fields under item own.style: font, b, i, u, list, lh (size stays in the existing size field). ownBody draws them, so editor, thumbnails, Present and Export match; old items get no new styles. Each change is one undo step (dkSetStyle). Ctrl+B / Ctrl+I (and Ctrl+U) while typing. tool-bars.js allows up to 10 controls for text items (spec: about 10). Built by a helper agent on wip/94-slide-text, re-checked here. Tests: slide-text.js (new) 10/10; slides 17/17, slide-title 5/5, tool-bars 5/5, send 9/9, export 10/10.
 
 - **#110:** syncOverlays() in board.js now picks the bar's side: above if that is in view and covers no other card; else below if free; else the in-view side that covers less, with a solid bar (.ctb-cover). It never covers the selected card itself; the bar is a child of the card, so it pans in the same frame. Tests: bar-place.js (new) 3/3 — fails on the old code (bar over the upper note), passes now; chrome 15, zoom 9, polish 18, editing 14, quiet-bar 7, toolbars 26, links 11, typing 9 (one load flake, 9/9 twice alone), note-headings 33, baseline 20.
 
