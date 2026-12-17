@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Moving to getideaspace.com: a backup banner at the old address and Import backup on the new start screen. (#121)
+- Colours come from named roles in light and dark; contrast fixed everywhere; a few fixed shadow levels. (#99)
 - Tidy menus: icons in one column, labels lined up, one hover colour. (#115)
 - One details panel on the right in Board, Map and Slides, same layout everywhere. (#114)
 - Opening a map, outline, page or deck grows it out of its tile. (#117)
