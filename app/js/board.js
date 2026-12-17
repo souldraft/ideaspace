@@ -754,7 +754,7 @@ function toolbar(c) {
   const keep = { onpointerdown: e => e.preventDefault() }; // keeps the caret in the text while typing
   let popEl = null;
   const closePop = () => { if (popEl) { popEl.remove(); popEl = null; } };
-  const openPop = (anchor, body) => { closePop(); popEl = popover(anchor, body); const f = popEl.querySelector('button.on, button, select, input'); f && f.focus({ preventScroll: true }); return popEl; };
+  const openPop = (anchor, body) => { closePop(); popEl = popover(anchor, body); const typing = anchor.closest('.card.typing'); if (typing) popEl.addEventListener('pointerdown', e => e.preventDefault()); else { const f = popEl.querySelector('button.on, button, select, input'); f && f.focus({ preventScroll: true }); } return popEl; }; // while typing, the caret stays in the text
   const dots = (list, curVal, fn, title) => list.map(col => h('button', { type: 'button', class: 'dot' + (curVal === col ? ' on' : ''), title: title + (col === 'none' ? ': none' : ''), 'aria-label': title + ' ' + (col === 'none' ? 'none' : col), 'aria-pressed': String(curVal === col), style: col === 'none' ? 'background:linear-gradient(135deg,#fff 45%,#e03131 47%,#e03131 53%,#fff 55%)' : `background:${col}`, onclick: () => { closePop(); fn(col); } }));
   const drow = (label, els) => h('div', { class: 'dotrow' }, label ? h('span', { class: 'dlab' }, label) : null, ...els);
   const colourBtn = (cur, title, rows) => { const b = h('button', { type: 'button', class: 'tbcol', title, 'aria-label': title, 'aria-haspopup': 'true', onclick: () => openPop(b, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': title }, ...rows())) }, h('span', { class: 'cdot', style: `background:${cur || 'transparent'}` })); return b; };
@@ -788,7 +788,7 @@ function toolbar(c) {
     h('button', { type: 'button', title: 'Open in your browser', onclick: () => openExternal(c.url) }, 'Open ↗'));
   // text controls (they stay while you type: .tb-text / .tb-keep)
   if (['note', 'todo', 'link'].includes(c.type)) {
-    tb.append(sep());
+    if (tb.children.length) tb.append(sep());
   tb.append(h('button', { class: 'tbstyle tb-keep' + (styleFor === c.id ? ' on' : ''), title: 'Style: font, size, colour, layers…', 'aria-label': 'Style', 'aria-haspopup': 'dialog', 'aria-expanded': String(styleFor === c.id), onpointerdown: e => { if (c.type !== 'board') e.preventDefault(); }, onclick: () => { if (selected !== c.id) select(c.id); toggleStyle(); } }, lic('palette')));
     const sb = tb.lastChild; sb.classList.add('tb-text'); sb.title = 'Text style: font, size, colour'; sb.setAttribute('aria-label', 'Text style');
     sb.replaceChildren('Aa', h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, '▾'));
@@ -801,7 +801,7 @@ function toolbar(c) {
     }
   if (['note', 'todo', 'link'].includes(c.type)) tb.append(h('button', { class: 'tb-text tbdone', title: 'Done typing (Esc)', onpointerdown: e => e.preventDefault(), onclick: () => { const a = document.activeElement; if (a && a.closest('.card')) a.blur(); } }, 'Done'));
   } else if (!['frame', 'draw', 'board'].includes(c.type)) { // pictures and shapes: their Style (font, size) too
-    tb.append(sep());
+    if (tb.children.length) tb.append(sep());
   tb.append(h('button', { class: 'tbstyle tb-keep' + (styleFor === c.id ? ' on' : ''), title: 'Style: font, size, colour, layers…', 'aria-label': 'Style', 'aria-haspopup': 'dialog', 'aria-expanded': String(styleFor === c.id), onpointerdown: e => { if (c.type !== 'board') e.preventDefault(); }, onclick: () => { if (selected !== c.id) select(c.id); toggleStyle(); } }, lic('palette')));
   }
   // ··· More: everything else, Delete last
