@@ -483,7 +483,7 @@ function askUrl(title, placeholder) {
     const ok = () => { const r = normUrl(inp.value); if (r.error) { msg.textContent = r.error; msg.hidden = false; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; } done(r.url); };
     inp.addEventListener('input', () => { if (!msg.hidden) { msg.hidden = true; inp.removeAttribute('aria-invalid'); } });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
-    close = modal(title, h('div', {}, inp, msg), [h('button', { class: 'btn', onclick: () => done(null) }, 'Cancel'), h('button', { class: 'btn pri', onclick: ok }, 'Add')]);
+    close = modal(title, h('div', {}, inp, msg), [h('button', { class: 'btn tert', onclick: () => done(null) }, 'Cancel'), h('button', { class: 'btn pri', onclick: ok }, 'Add')]);
     setTimeout(() => { inp.value = ''; inp.focus(); }, 30);
   });
 }
@@ -493,7 +493,7 @@ function ask(title, placeholder, value = '') {
     let close;
     const done = v => { close(); res(v); };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(inp.value.trim()); });
-    close = modal(title, inp, [h('button', { class: 'btn', onclick: () => done(null) }, 'Cancel'), h('button', { class: 'btn pri', onclick: () => done(inp.value.trim()) }, 'OK')]);
+    close = modal(title, inp, [h('button', { class: 'btn tert', onclick: () => done(null) }, 'Cancel'), h('button', { class: 'btn pri', onclick: () => done(inp.value.trim()) }, 'OK')]);
     setTimeout(() => { inp.focus(); inp.select(); }, 30);
   });
 }
