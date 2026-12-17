@@ -133,8 +133,17 @@ function syncOverlays() {
   const out = r => r.bottom < view.top || r.top > view.bottom || r.right < view.left || r.left > view.right;
   if (el && tb) {
     const r = el.getBoundingClientRect(), bh = tb.offsetHeight, bw = tb.offsetWidth, gap = 8;
-    const below = r.top - bh - gap * 2 < view.top && r.bottom + bh + gap * 2 <= view.bottom;
     let dx = 0; if (r.left < view.left + gap) dx = view.left + gap - r.left; if (r.left + dx + bw > view.right - gap) dx = Math.max(view.left + gap - r.left, view.right - gap - bw - r.left);
+    // #110: above the card if that's in view and covers no other card; else below; else the side that covers less
+    // (with a solid bar). Never over the selected card itself. The bar is part of the card, so it pans with it.
+    const upGap = el.classList.contains('frame') ? 42 : 16, x1 = r.left + dx, x2 = x1 + bw;
+    const sides = [{ below: false, top: r.top - upGap - bh, bottom: r.top - upGap }, { below: true, top: r.bottom + 10, bottom: r.bottom + 10 + bh }];
+    const others = [...cv.querySelectorAll(':scope > .card:not(.frame)')].filter(o => o !== el).map(o => o.getBoundingClientRect()).filter(o => !out(o));
+    for (const sd of sides) { sd.inView = sd.top >= view.top + 4 && sd.bottom <= view.bottom - 4;
+      sd.cover = others.reduce((a, o) => a + Math.max(0, Math.min(x2, o.right) - Math.max(x1, o.left)) * Math.max(0, Math.min(sd.bottom, o.bottom) - Math.max(sd.top, o.top)), 0); }
+    const pick = sides.find(sd => sd.inView && !sd.cover) || sides.filter(sd => sd.inView).sort((a, b) => a.cover - b.cover)[0] || sides[0];
+    const below = pick.below;
+    el.classList.toggle('ctb-cover', pick.cover > 0);
     el.classList.toggle('ctb-below', below);
     tb.style.setProperty('--ctbx', (dx / zoom).toFixed(1) + 'px');
   }

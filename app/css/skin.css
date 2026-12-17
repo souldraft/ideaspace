@@ -1556,3 +1556,6 @@ html:root body #toolView{opacity:1!important;background:var(--bg)}
 
 /* #106: empty hub — one primary start button, then a quieter one */
 .tvempty .tvemptyacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+
+/* #110: when the bar has to sit over another card, it is fully solid (no see-through) */
+html:root body .card.ctb-cover>.ctb{background:var(--c-walnut)}
