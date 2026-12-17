@@ -435,7 +435,7 @@ function initApp() {
   $('#boardFileIn').addEventListener('change', e => { e.target.files[0] && importBoardFileFallback(e.target.files[0]); e.target.value = ''; });
   $('#unsortedBtn').onclick = () => openBoard('unsorted');
   $('#settingsBtn').onclick = openSettings;
-  $('#howBtn').onclick = openHowTo; if ($('#keysBtn')) $('#keysBtn').onclick = () => openShortcuts(); $('#howTop').onclick = openHowTo; $('#supportTop').onclick = openSupport;
+  $('#howBtn').onclick = openHowTo; if ($('#keysBtn')) $('#keysBtn').onclick = () => openShortcuts(); if ($('#focusBtn')) $('#focusBtn').onclick = () => setFocusMode(true); $('#howTop').onclick = openHowTo; $('#supportTop').onclick = openSupport;
   $('#collabBtn').onclick = () => typeof openCollab === 'function' ? openCollab() : null;
   $('#ghBtn').onclick = openRepos;
   $('#updateTool').onclick = openUpdates;

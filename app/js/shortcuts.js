@@ -7,6 +7,7 @@ const SHORTCUTS = [
     ['Ctrl+K', 'All commands, boards and cards'],
     ['?', 'This list of shortcuts (when you’re not typing)'],
     ['Ctrl+F', 'Find on this board'],
+    ['Ctrl+.', 'Focus mode: hide the bars (again to come back)'],
     ['Esc', 'Close a menu or dialog; stop typing'],
   ]],
   ['Board', [

@@ -34,6 +34,7 @@ const SHELL = [
   './js/deckexport.js',
   './js/toolsearch.js',
   './js/shortcuts.js',
+  './js/focus.js',
   './js/chrome.js',
   './js/bridge.js',
   './js/model/types.js',

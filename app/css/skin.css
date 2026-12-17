@@ -1417,3 +1417,9 @@ html.vt-fade::view-transition-old(root),html.vt-fade::view-transition-new(root){
 /* #92: “Still opening your boards…” on a slow start */
 #bootSlow{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147480300;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;max-width:min(560px,92vw);padding:10px 14px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg);color:var(--ink);font:14px/1.4 var(--font-ui);box-shadow:var(--elev-2,0 2px 8px rgba(0,0,0,.2))}
 #bootSlow span{color:var(--muted)}
+
+/* #85: focus mode. The bars fade out where they are (nothing moves), then can't be clicked or reached with Tab. */
+body.focusmode :is(header, #tools, .trail, #spaces, #minimap, #zoompill, #bottombar, #rightbar, #penbar){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity var(--dur-4) var(--ease-in-out),visibility 0s linear var(--dur-4)!important}
+#focusPill{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147480200;padding:6px 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--bg);color:var(--ink);font:600 13px/1.3 var(--font-ui);box-shadow:var(--elev-2,0 2px 8px rgba(0,0,0,.2));cursor:pointer;transition:opacity var(--dur-4) var(--ease-in-out)}
+#focusPill.rest{opacity:.3}
+#focusPill.rest:hover,#focusPill.rest:focus-visible{opacity:1}
