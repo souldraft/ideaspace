@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- The website tells the story as you scroll, with real pictures from the app; calm and static on phones and with reduced motion. (#118)
 - One set of thin line icons across the app instead of mixed emoji and arrows. (#101)
 - One calm set of six text sizes across the interface; labels in sentence case. (#98)
 - Clearer buttons: one main button per dialog, plain-text Cancel, red deletes last. (#102)
