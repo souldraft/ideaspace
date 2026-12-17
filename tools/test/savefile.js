@@ -91,7 +91,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const f = JSON.parse(await readFile(page, 'Plan only.ideaspace.json')); const t = f.spaces[0].cards.map(c => c.text || c.title);
     await page.evaluate(() => openBoard('bDraft')); await sleep(300); const c1 = await page.evaluate(() => $('#fileChip').textContent);
     await page.evaluate(() => openBoard('bPlan')); await sleep(300); const chips = [c1, await page.evaluate(() => $('#fileChip').textContent)];
-    return allOff && t.includes('plan note') && !t.includes('draft note') && !t.includes('Draft') && chips[0].includes('Browser only') && chips[1].includes('Plan only.ideaspace.json');
+    return allOff && t.includes('plan note') && !t.includes('draft note') && !t.includes('Draft') && chips[0].includes('Saved here') && chips[1].includes('Plan only.ideaspace.json');
   });
   await check('Stop (in the autosave message) stops saving; the file is kept', async () => {
     await page.evaluate(() => openBoard('sWork')); await sleep(300); await page.evaluate(() => openSaveDialog()); await sleep(300);
@@ -119,7 +119,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     return page.evaluate(b0 => {
       const old = children('home').filter(c => b0.includes(c.id)), added = children('home').filter(c => !b0.includes(c.id));
       const right = Math.max(...old.map(c => c.x + (c.w || 240)));
-      return cur === 'home' && added.some(c => c.title === 'Plan') && added.every(c => c.x > right) && !FILES.links.has('set:home') && $('#fileChip').textContent.includes('Browser only');
+      return cur === 'home' && added.some(c => c.title === 'Plan') && added.every(c => c.x > right) && !FILES.links.has('set:home') && $('#fileChip').textContent.includes('Saved here');
     }, before);
   });
   await check('A damaged space file: clear error, nothing changed', async () => {

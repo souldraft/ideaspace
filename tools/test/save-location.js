@@ -42,7 +42,7 @@ const results = [];
   await check('Start screen shows on first run (logo, tagline, notice, 3 buttons, recent list)', () => page.evaluate(() => {
     const s = document.querySelector('#startScreen'); if (!s) return false;
     const t = s.innerText;
-    return t.includes(TAGLINE) && t.includes('Browser storage can be cleared unexpectedly') && s.querySelectorAll('.stbtns .btn').length === 3 && s.querySelectorAll('.strow').length >= 1;
+    return t.includes(TAGLINE) && t.includes('Saved in this browser. Download a backup any time in Settings.') && s.querySelectorAll('.stbtns .btn').length === 3 && s.querySelectorAll('.strow').length >= 1;
   }));
   await shot(page, 'start-screen.png');
   await check('Esc closes the start screen; the logo opens it again', async () => {
@@ -54,11 +54,11 @@ const results = [];
     return gone && back;
   });
 
-  await check('New board, "this browser only": created, opened, chip says Browser only', async () => {
+  await check('New board, "this browser only": created, opened, chip says Saved here' /* #107 */, async () => {
     await page.evaluate(() => newBoardDialog()); await sleep(200);
     await shot(page, 'new-board-dialog.png');
     await page.type('.nbdlg input.inp', 'Browser board'); await page.keyboard.press('Enter'); await sleep(500);
-    return page.evaluate(() => boardTitle(cur) === 'Browser board' && !fileRootOf(cur) && $('#fileChip').textContent.includes('Browser only'));
+    return page.evaluate(() => boardTitle(cur) === 'Browser board' && !fileRootOf(cur) && $('#fileChip').textContent.includes('Saved here'));
   });
 
   await check('New board, "a file on my device": file written in the board format, chip says Saved to file', async () => {
@@ -170,7 +170,7 @@ const results = [];
 
   await check('Move to browser only: unlinks, the file is kept', async () => {
     await page.evaluate(() => moveToBrowserOnly(fileRootOf(cur))); await sleep(300);
-    return page.evaluate(() => !fileRootOf(cur) && $('#fileChip').textContent.includes('Browser only')) && (await readFile(page, 'disk.ideaspace.json')) === 'not json at all';
+    return page.evaluate(() => !fileRootOf(cur) && $('#fileChip').textContent.includes('Saved here')) && (await readFile(page, 'disk.ideaspace.json')) === 'not json at all';
   });
 
   await check('Download a backup (board file) works and marks the board as backed up', async () => {

@@ -15,10 +15,10 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   const pill = () => p.evaluate(() => { const s = document.querySelector('#statusPill'), r = s.getBoundingClientRect(), L = document.querySelector('header .tbleft').getBoundingClientRect(), tabs = document.querySelector('#viewSwitch').getBoundingClientRect();
     const parts = [...s.querySelectorAll('.pill')].filter(x => !x.hidden && getComputedStyle(x).display !== 'none').map(x => { const b = x.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); const vis = [...x.childNodes].filter(n => !(n.classList && n.classList.contains('ulabel'))).map(n => n.nodeType === 3 ? n.textContent : getComputedStyle(n).display === 'none' ? '' : n.textContent).join('').trim(); return { id: x.id, text: vis, whole: x.scrollWidth <= x.clientWidth + 1, seen: !!(hit && x.contains(hit)), tip: x.title }; });
     const sameRow = tabs.top < L.bottom; return { right: Math.round(r.right), room: Math.round(sameRow ? Math.min(L.right, tabs.left) : L.right), whole: s.scrollWidth <= s.clientWidth + 1, parts }; });
-  for (const [w, where] of [[1300, 'home'], [1000, 'home'], [1000, 'a board']]) await check(`${w} px, ${where}: the status pill shows “Browser only” and the Unsorted count, whole and clickable, left of the tabs`, async () => {
+  for (const [w, where] of [[1300, 'home'], [1000, 'home'], [1000, 'a board']]) await check(`${w} px, ${where}: the status pill shows “Saved here” and the Unsorted count, whole and clickable, left of the tabs`, async () => {
     await p.setViewport({ width: w, height: 860 }); if (where === 'a board') await p.evaluate(() => { const bd = makeCard('board', cur, { x: 3000, y: 3000, title: 'Quarterly planning board' }); save(); openBoard(bd.id); }); await sleep(600);
     const r = await pill();
-    if (!(r.whole && r.right <= r.room && r.parts.length === 2 && r.parts.every(x => x.whole && x.seen) && /Browser only/.test(r.parts[0].text) && /^\d+$/.test(r.parts[1].text) && /Unsorted: \d+ thing/.test(r.parts[1].tip))) throw new Error(JSON.stringify(r)); return true; });
+    if (!(r.whole && r.right <= r.room && r.parts.length === 2 && r.parts.every(x => x.whole && x.seen) && /Saved here/.test(r.parts[0].text) && /^\d+$/.test(r.parts[1].text) && /Unsorted: \d+ thing/.test(r.parts[1].tip))) throw new Error(JSON.stringify(r)); return true; });
   await check('Clicking the left part opens the save menu; the right part opens the Unsorted board', async () => {
     await p.setViewport({ width: 1300, height: 860 }); await sleep(300);
     await p.click('#fileChip'); await sleep(300); const menu = await p.evaluate(() => !!document.querySelector('.fmh')); await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelectorAll('.pop').forEach(x => x.remove())); await sleep(150);
@@ -29,7 +29,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     const out = [];
     for (const w of [800, 390]) { await p.setViewport({ width: w, height: 820 }); await sleep(400); out.push(await pill()); }
     await p.setViewport({ width: 1300, height: 860 }); await sleep(300);
-    const ok = out.every(r => r.parts.length === 2 && r.parts[0].text === '' && /Saved in this browser/.test(r.parts[0].tip) && /^\d+$/.test(r.parts[1].text) && r.parts.every(x => x.seen));
+    const ok = out.every(r => r.parts.length === 2 && r.parts[0].text === '' && /Saved here: in this browser/.test(r.parts[0].tip) && /^\d+$/.test(r.parts[1].text) && r.parts.every(x => x.seen));
     if (!ok) throw new Error(JSON.stringify(out)); return true; });
   await check('How to use, GitHub and Support are not in the bar at 1300, 1000 or 390 px; they are in the ··· menu and work', async () => {
     const hidden = [];
@@ -37,7 +37,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     await p.setViewport({ width: 1300, height: 860 }); await sleep(250);
     await p.click('#moreBtn'); await sleep(200);
     const items = await p.evaluate(() => ['howBtn', 'ghBtn', 'supportBtn'].map(i => { const e = document.getElementById(i); return e && getComputedStyle(e).display !== 'none' && e.offsetParent !== null; }));
-    await p.click('#howBtn'); await sleep(300); const how = await p.evaluate(() => !!document.querySelector('.modal')); await p.keyboard.press('Escape'); await sleep(200);
+    await p.click('#howBtn'); await sleep(400); const how = await p.evaluate(() => !!document.querySelector('.coach')); // #107: How to use starts the tour await p.keyboard.press('Escape'); await sleep(200);
     await p.click('#moreBtn'); await sleep(200); await p.click('#supportBtn'); await sleep(300); const sup = await p.evaluate(() => !!document.querySelector('.modal')); await p.keyboard.press('Escape'); await sleep(200);
     if (!(hidden.every(Boolean) && items.every(Boolean) && how && sup)) throw new Error(JSON.stringify({ hidden, items, how, sup })); return true; });
   await check('Collaborate has no orange outline or orange icon when not live', async () => {

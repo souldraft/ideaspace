@@ -274,7 +274,7 @@ function startNotice() {
 }
 function closeStart(byUser) { const s = $('#startScreen'); if (s) { s.remove(); document.removeEventListener('keydown', startKeys); }
   // #107: the first time, closing the start screen (✕ or Esc) on the welcome board starts the tour once
-  if (byUser === true && START_FIRST) { START_FIRST = false; let done = true; try { done = !!localStorage.getItem('ideaspace.tourDone'); } catch {} if (!done && typeof startTour === 'function') setTimeout(startTour, 250); } }
+  if (byUser === true && START_FIRST) { START_FIRST = false; let done = true; try { done = !!localStorage.getItem('ideaspace.tourDone'); } catch {} if (!done && typeof startTour === 'function') setTimeout(() => { if (!$('#startScreen') && !document.querySelector('.modal-bg, .coach')) startTour(); }, 250); } } // not if something else opened meanwhile
 function startKeys(e) { if (e.key === 'Escape' && $('#startScreen') && !document.querySelector('.modal-bg')) closeStart(true); }
 let START_FIRST = false;
 function openStart(first) {
