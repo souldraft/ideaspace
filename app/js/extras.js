@@ -217,6 +217,7 @@ function styleCard(el, c) {
   });
 }
 function renderStyle() {
+  renderInsp(); // #114
   let p = $('#stylePanel'); const c = selected && S.cards[selected];
   if (!c || styleFor !== c.id || msel.size) { if (p) p.remove(); return; }
   const upd = (k, v) => { c[k] = v; save(); rerender(c.id); renderStyle(); };
@@ -249,7 +250,7 @@ function renderStyle() {
       btn(c.locked, c.locked ? 'Unlock — let it move and change again' : 'Lock — stop it moving or changing', c.locked ? lic('lockOn') : lic('lock'), () => upd('locked', !c.locked), c.locked ? 'Unlock' : 'Lock')),
       h('div', { class: 'stdiv' }),
       h('button', { class: 'pbtn sdel', title: 'Delete (Delete key) — you can undo it', onclick: () => trashCard(c.id) }, il('trash', 'Delete'))));
-  const fresh = h('div', { id: 'stylePanel', class: 'float' + (styleFull ? '' : ' stcompact') + (p ? ' shown' : ''), role: 'dialog', 'aria-label': 'Text style' }, h('div', { class: 'shead' }, h('b', {}, 'Text style'), styleFull ? null : h('button', { type: 'button', class: 'stmore', title: 'More options (opacity, layers, actions)', 'aria-label': 'More options', onclick: () => { styleFull = true; renderStyle(); } }, lic('more')),
+  const fresh = h('div', { id: 'stylePanel', class: 'float' + (styleFull ? '' : ' stcompact') + (p ? ' shown' : ''), role: 'dialog', 'aria-label': 'Text style' }, h('div', { class: 'shead' }, h('b', {}, 'Text style'), h('button', { type: 'button', class: 'stinsp', title: 'Details: open the inspector', 'aria-label': 'Open the inspector', onclick: () => { closeStyle(); openInspector(); } }, lic('eye')), styleFull ? null : h('button', { type: 'button', class: 'stmore', title: 'More options (opacity, layers, actions)', 'aria-label': 'More options', onclick: () => { styleFull = true; renderStyle(); } }, lic('more')),
     h('button', { class: 'sx', title: 'Close (Esc)', 'aria-label': 'Close the style panel', onclick: () => closeStyle(true) }, lic('close'))), body);
   fresh.addEventListener('pointerdown', e => e.stopPropagation());
   p ? p.replaceWith(fresh) : $('main').append(fresh);
@@ -673,4 +674,30 @@ async function receiveShare(code) {
     const close = modal('A board was shared with you', h('p', {}, `“${d.title || 'Shared board'}” — ${plural(d.cards.length, 'card')}. Add a copy to your Ideaspace? It stays on this device.`),
       [h('button', { class: 'btn tert', onclick: () => close() }, 'No thanks'), h('button', { class: 'btn pri', onclick: add }, 'Add to my Ideaspace')]);
   } catch (e) { console.warn(e); toast('That share link is broken or incomplete.'); }
+}
+
+/* ---------------- #114: the board's inspector (closed by default; the Style popover's eye opens it) ---------------- */
+const INSP_KIND = { note: 'Note', link: 'Link', todo: 'To-do list', image: 'Picture', board: 'Board', frame: 'Frame', shape: 'Shape', draw: 'Drawing' };
+function openInspector() { INSP_CLOSED.board = false; renderInsp(); const f = $('#boardInsp .insp-x'); f && f.focus({ preventScroll: true }); }
+function renderInsp() {
+  const p = $('#boardInsp'), c = selected && S.cards[selected];
+  if (INSP_CLOSED.board || (typeof tool !== 'undefined' && tool !== 'board') || !c || msel.size) { if (p) p.remove(); return; }
+  const btn = (label, title, fn, cls = 'btn') => h('button', { class: cls, type: 'button', title, onclick: fn }, ...label);
+  const words = String(c.type === 'todo' ? (c.title || '') : c.type === 'link' ? (c.title || c.url || '') : (c.title || c.text || '')).trim();
+  const op = h('input', { type: 'range', min: 10, max: 100, value: Math.round((c.op ?? 1) * 100), 'aria-label': 'Opacity',
+    oninput(e) { c.op = e.target.value / 100; const el = canvas().querySelector(`.card[data-id="${c.id}"]`); if (el) el.style.opacity = c.op; save(); } });
+  const fresh = inspector({ tool: 'board', cls: 'boardinsp', title: 'Selected card', sub: INSP_KIND[c.type] || 'Card', onClose: () => renderInsp(), sections: {
+    Content: [h('p', { class: 'insp-preview' }, words ? words.split('\n')[0].slice(0, 120) : 'Nothing written yet')],
+    Look: [['note', 'shape', 'todo', 'link', 'image'].includes(c.type) ? h('div', { class: 'dkbtns' }, btn(il('palette', 'Text style…'), 'Font, size, colour and alignment', () => { INSP_CLOSED.board = true; renderInsp(); openStyle(c.id); })) : null,
+      h('label', { class: 'dklab' }, 'Opacity', op)],
+    Arrange: [c.type !== 'frame' ? h('div', { class: 'dkbtns' },
+      btn(il('back', 'Back'), 'Send to back', () => cardLayer(c, 'back')), btn(il('front', 'Front'), 'Bring to front', () => cardLayer(c, 'front'))) : null,
+      h('div', { class: 'dkbtns' },
+        !['board', 'frame'].includes(c.type) ? btn(il('duplicate', 'Duplicate'), 'Duplicate (Ctrl+D)', () => duplicateCard(c.id)) : null,
+        btn(il(c.locked ? 'lockOn' : 'lock', c.locked ? 'Unlock' : 'Lock'), c.locked ? 'Let it move and change again' : 'Stop it moving or changing', () => { c.locked = !c.locked; save(); rerender(c.id); renderInsp(); }))],
+    Links: [h('div', { class: 'dkbtns' }, btn(il('link', 'Copy link'), 'Copy a link to this card', () => copyCardLink(c)), typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL && typeof backlinkChip === 'function' ? backlinkChip(c.id) : null)],
+    Danger: [h('div', { class: 'dkbtns' }, btn(il('trash', 'Delete'), 'Delete (Delete key) — you can undo it', () => trashCard(c.id), 'btn danger'))] } });
+  fresh.id = 'boardInsp';
+  fresh.addEventListener('pointerdown', e => e.stopPropagation());
+  p ? p.replaceWith(fresh) : $('main').append(fresh);
 }

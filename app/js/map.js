@@ -264,16 +264,17 @@ function mpSide() {
   const doc = MP.doc, id = MP.sel, n = id && doc.nodes[id];
   if (MP.pick && mpPickObj(MP.pick)) return mpPickSide();
   if (MP.tool === 'pen') return mpPenSide();
-  const side = h('aside', { class: 'mpside', 'aria-label': n ? 'Selected idea' : 'This map' });
-  if (!n) { side.append(h('div', { class: 'mhead' }, 'This map'), h('p', { class: 'tvblurb' }, 'Select an idea to edit it, colour it, add a note or join it to another idea.')); return side; }
-  side.append(h('div', { class: 'mhead' }, id === doc.rootId ? 'Central idea' : 'Idea'));
+  // #114: the shared inspector (Content, Look, Arrange, Links, Danger); ✕ / Esc closes it, "Details" opens it again
+  const redraw = () => { const s = MP.root && MP.root.querySelector('.mpside, .insp-collapsed[data-insp="map"]'); if (s) s.replaceWith(mpSide()); };
+  if (INSP_CLOSED.map) return inspectorTab({ tool: 'map', cls: 'mpside-off', onOpen: redraw });
+  if (!n) return inspector({ tool: 'map', cls: 'mpside', title: 'This map', onClose: redraw,
+    sections: { Content: [h('p', { class: 'tvblurb' }, 'Select an idea to edit it, colour it, add a note or join it to another idea.')] } });
   const text = h('textarea', { class: 'inp mpsidetext', rows: 2, maxLength: 2000, 'aria-label': 'Idea text', placeholder: 'New idea' }); text.value = n.text || '';
   text.addEventListener('input', () => { mpTyping(); n.text = text.value; mpQueue(); mpRedrawSoon(); });
   const note = h('textarea', { class: 'inp', rows: 3, 'aria-label': 'Note', placeholder: 'A note (shown on the idea as ✎)' }); note.value = n.note || '';
   note.addEventListener('input', () => { mpTyping(); if (note.value) n.note = note.value; else delete n.note; mpQueue(); mpRedrawSoon(); });
   const colors = h('div', { class: 'mpcolors', role: 'radiogroup', 'aria-label': 'Colour' }, ...MP_COLORS.map(([c, name]) => h('button', { class: 'mpsw' + ((n.color || '') === c ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String((n.color || '') === c), 'aria-label': name, title: name, style: `background:${c || 'var(--paper,#fff)'}`,
     onclick: () => mpChange(() => { if (c) n.color = c; else delete n.color; }, id) })));
-  side.append(h('label', { class: 'dklab' }, 'Text', text), h('label', { class: 'dklab' }, 'Note', note), h('div', { class: 'dklab' }, 'Colour', colors), mpShapeRow(n, id));
   // lines from this idea (label, remove) and joining it to another idea
   const outs = doc.edges.filter(e => e.from === id && doc.nodes[e.to]);
   const lines = h('div', { class: 'mplinks' }, h('div', { class: 'dklab' }, outs.length ? 'Lines from this idea' : 'No lines from this idea yet'));
@@ -289,12 +290,12 @@ function mpSide() {
     pick.addEventListener('change', () => { const to = pick.value; if (!to) return; mpChange(() => { doc.edges.push({ id: uid(), from: id, to }); }, id); });
     lines.append(pick);
   }
-  side.append(lines);
   const uses = SLIDES_TOOL ? backlinkChip(id) : null;
-  side.append(h('div', { class: 'dkbtns' },
-    SLIDES_TOOL ? h('button', { class: 'btn', type: 'button', onclick: () => mpOpenSend(id) }, il('slides', 'Send to Slides')) : null, uses,
-    h('button', { class: 'btn danger', type: 'button', onclick: () => mpDelete(id) }, doc.kind === 'flow' ? il('trash', 'Delete') : il('trash', 'Delete (with its branch)'))));
-  return side;
+  return inspector({ tool: 'map', cls: 'mpside', title: 'Selected idea', label: 'Selected idea', sub: id === doc.rootId ? 'Central idea' : 'Idea', onClose: redraw, sections: {
+    Content: [h('label', { class: 'dklab' }, 'Text', text), h('label', { class: 'dklab' }, 'Note', note)],
+    Look: [h('div', { class: 'dklab' }, 'Colour', colors), mpShapeRow(n, id)],
+    Links: [lines, SLIDES_TOOL ? h('div', { class: 'dkbtns' }, h('button', { class: 'btn', type: 'button', onclick: () => mpOpenSend(id) }, il('slides', 'Send to Slides')), uses) : null],
+    Danger: [h('div', { class: 'dkbtns' }, h('button', { class: 'btn danger', type: 'button', onclick: () => mpDelete(id) }, doc.kind === 'flow' ? il('trash', 'Delete') : il('trash', 'Delete (with its branch)')))] } });
 }
 let mpRedrawT = 0;
 function mpRedrawSoon() { clearTimeout(mpRedrawT); mpRedrawT = setTimeout(() => { const a = document.activeElement, inSide = a && a.closest && a.closest('.mpside'); if (!inSide) return drawMap(); mpRedrawStage(); }, 250); }
