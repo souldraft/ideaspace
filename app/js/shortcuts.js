@@ -8,6 +8,7 @@ const SHORTCUTS = [
     ['?', 'This list of shortcuts (when you’re not typing)'],
     ['Ctrl+F', 'Find on this board'],
     ['Ctrl+.', 'Focus mode: hide the bars (again to come back)'],
+    ['Alt+click', 'Open a card in the side peek (Option+click on a Mac); Esc closes it'],
     ['Esc', 'Close a menu or dialog; stop typing'],
   ]],
   ['Board', [

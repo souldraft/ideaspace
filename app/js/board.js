@@ -1291,7 +1291,8 @@ function onCanvasPointerDown(e) {
       if (target === 'trash') { c.x = ox; c.y = oy; trashCard(id); }
       else if (target && target !== c.board) moveCard(id, target);
       else { save(); sizeCanvas(); }
-    } else if (c.type === 'board' && e.target.closest('.tile')) openBoard(id);
+    } else if (e.altKey && typeof openPeek === 'function') openPeek(id); // Alt+click (Option+click): side peek, #86 (PEEK_CLICK)
+    else if (c.type === 'board' && e.target.closest('.tile')) openBoard(id);
     else { // a click on the card's text (or a title) types there, the caret where you clicked; a click elsewhere on the card
       // selects it; a double-click / double-tap anywhere on it types in its main text
       const FIELDS = 'textarea, input:not([type=checkbox])', fi = editable ? [...cardEl_.querySelectorAll(FIELDS)].indexOf(e.target) : -1;
@@ -1356,6 +1357,7 @@ function openCardMenu(id, at) {
     c.type !== 'frame' ? item('front', 'Bring to front', () => cardToFront(id)) : null,
     c.type !== 'frame' ? item('back', 'Send to back', () => cardToBack(id)) : null,
     !['board', 'frame'].includes(c.type) ? item('duplicate', 'Duplicate', () => duplicateCard(id)) : null,
+    c.type !== 'frame' && typeof openPeek === 'function' ? item('peek', 'Open in side peek', () => openPeek(id)) : null,
     item('trash', 'Delete', () => trashCard(id), 'danger'));
   const pop = popover(a, menu); a.remove();
   pop.addEventListener('keydown', e => { const list = [...pop.querySelectorAll('.cmi')], i = list.indexOf(document.activeElement);

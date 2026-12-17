@@ -35,6 +35,7 @@ const SHELL = [
   './js/toolsearch.js',
   './js/shortcuts.js',
   './js/focus.js',
+  './js/peek.js',
   './js/chrome.js',
   './js/bridge.js',
   './js/model/types.js',
