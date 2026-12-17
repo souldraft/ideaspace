@@ -99,7 +99,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 92 | Compact Style popover on demand | UI | P1 | Done | 2.9.2 (sw 81) | 3f2500c |
 | 93 | Same compact bar for connector, multi-select, Map, Page, Slides items | UI | P2 | Done | 2.9.2 (sw 82) | d7823da |
 | 94 | Slides text toolbar | Feature | P1 | Done | 2.9.2 (sw 88) | d8a88fc |
-| 95 | Slides arrange tools: multi-select, align, distribute, guides, group, lock | Feature | P1 | Todo |  |  |
+| 95 | Slides arrange tools: multi-select, align, distribute, guides, group, lock | Feature | P1 | Done | 2.9.2 (sw 91) | 6fa166b |
 | 96 | Slides empty deck start, layouts and themes | UI | P2 | Done | 2.9.2 (sw 90) | 8e0fbca |
 | 97 | Screenshot audit set and design lint | Testing | P1 | Todo |  |  |
 | 98 | Type scale: six text sizes | UI | P1 | Todo |  |  |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#95:** Slides editor (slides.js): Shift-click, drag-box and Ctrl+A multi-select (a group picks as one); 'Arrange…' in the item bar's ··· and an Arrange button when several are picked: align ×6, distribute (3+), forward/backward/front/back, group/ungroup, lock/unlock, duplicate. Ctrl+D (16px offset), Ctrl+G / Ctrl+Shift+G, arrows 1px / Shift 10px, Delete. Locked items don't move (drag, arrows, align) and lose their resize handle. Smart guides: edges and centres snap to other items and the slide centre within 6px with guide lines in a new --guide token; Alt turns snapping off. Optional item.locked, item.group only. tools.js slimMenu now closes on Esc (focus back) and ↑/↓ move through items, for every slim menu. Helper agent on wip/95-arrange; its line endings were normalised to LF before merging; re-checked here. Tests: slide-arrange.js (new) 12/12; deck-start 4, slide-text 10, slides 17, tool-bars 5 (merged); agent: slide-title, send, export, toolbars, typing, map, outline, page.
 
 - **#96:** A new deck now starts with no slides: the middle shows a small drawing, 'A deck is a set of slides. Start with a layout.' and five layout buttons with thumbnails (Title, Title and text, Two columns, Picture and text, Blank); the tool rail is hidden until the first slide. Choosing one makes the first slide in one undo step (Ctrl+Z brings the chooser back). New optional deck.theme (Paper default = old look, Walnut, Plain), from tokens only, picked from a Theme button in the deck top bar, applied in editor, thumbnails, Present and Export; body text ≥4.5:1 on each. slides.js, slide-title.js and topbar.js tests pick a layout first. Built by a helper agent on wip/96-deck-start, merged with #94 and re-checked here. Tests: deck-start.js (new) 4/4; slides 17, slide-text 10, slide-title 5, topbar 7, disabled-look 7, export 10, typing, tool-bars, empty-hubs, empty-states, send, tools-shell, present-glide, accent, empties, toolbars, screen-change, home-recent, open-links.
 

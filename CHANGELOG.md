@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Slides: arrange tools — multi-select, align, distribute, order, group, lock, duplicate, nudge, and smart guides. (#95)
 - Slides: a new deck starts with five layouts to choose from, and three deck themes (Paper, Walnut, Plain). (#96)
 - A calmer first run: New board first, one quiet storage line, “Saved here” instead of “Browser only”, and a 3-step tour. (#107)
 - Slides: a text bar for text and headings (font, size, bold, italic, underline, colour, align, lists, line spacing). (#94)
