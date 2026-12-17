@@ -83,3 +83,9 @@ Unit: 99 pass, 0 fail (5 new in tokens). Service-worker list: OK (44 files, moti
 Browser suites, pass: not-saved 6/6, baseline 20/20, bigboard 11/11, box-select 8/8, controls 19/19, desktop 9/9, editing 14/14, empties 9/9, export 10/10, links 11/11, map 20/20, map-centre 5/5, map-radial 3/3, md-quotes 7/7, migration 15/15, motion-setting 10/10, note-headings 33/33, open-links 6/6, operations 13/13, outline 23/23, page 19/19, page-lists 10/10, pagetools 21/21, placement 6/6, save-location 25/25, savefile 15/15, send 9/9, share-import 4/4, slide-title 5/5, slides 17/17, toolbars 26/26, tools-shell 11/11, topbar 7/7, typing 9/9, views 6/6, zoom 9/9.
 Also pass when run alone: storage-upgrade 6/6 (failed once in the full run with “RAIL_ICONS is not defined” after its reload; looks like a timing flake, watch it), collab 35/35 (its reduced-motion check now waits for the device change event).
 Fail: polish 17/18, the known #90.
+
+## #91 on this branch (wip/91-slim-toolbar), 17 Dec 2026
+- Passing on the new bar: chrome 7/7, editing 14/14, card-colours 5/5, open-links, zoom, quiet-bar, note-headings, topbar, side-peek, home-recent, baseline. links 10/11.
+- Still clicking the old bar: polish, send, toolbars (update them to open ··· or the colour popover).
+- links' one failure is real: "Preview again" is now in ··· (which closes on click), so nothing shows "Getting…" while the preview loads. Show it on the card itself while PV_BUSY has the card.
+- Also left: the link card's bar shows no Aa (Text style) button; decision 005; npm run perf; then merge into feature/editing-collab with tracker, changelog and handoff.
