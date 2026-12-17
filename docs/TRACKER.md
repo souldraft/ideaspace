@@ -100,7 +100,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 93 | Same compact bar for connector, multi-select, Map, Page, Slides items | UI | P2 | Done | 2.9.2 (sw 82) | d7823da |
 | 94 | Slides text toolbar | Feature | P1 | Done | 2.9.2 (sw 88) | d8a88fc |
 | 95 | Slides arrange tools: multi-select, align, distribute, guides, group, lock | Feature | P1 | Todo |  |  |
-| 96 | Slides empty deck start, layouts and themes | UI | P2 | Todo |  |  |
+| 96 | Slides empty deck start, layouts and themes | UI | P2 | Done | 2.9.2 (sw 90) | 8e0fbca |
 | 97 | Screenshot audit set and design lint | Testing | P1 | Todo |  |  |
 | 98 | Type scale: six text sizes | UI | P1 | Todo |  |  |
 | 99 | Colour roles, contrast fixes and four shadow levels | UI | P1 | Todo |  |  |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#96:** A new deck now starts with no slides: the middle shows a small drawing, 'A deck is a set of slides. Start with a layout.' and five layout buttons with thumbnails (Title, Title and text, Two columns, Picture and text, Blank); the tool rail is hidden until the first slide. Choosing one makes the first slide in one undo step (Ctrl+Z brings the chooser back). New optional deck.theme (Paper default = old look, Walnut, Plain), from tokens only, picked from a Theme button in the deck top bar, applied in editor, thumbnails, Present and Export; body text ≥4.5:1 on each. slides.js, slide-title.js and topbar.js tests pick a layout first. Built by a helper agent on wip/96-deck-start, merged with #94 and re-checked here. Tests: deck-start.js (new) 4/4; slides 17, slide-text 10, slide-title 5, topbar 7, disabled-look 7, export 10, typing, tool-bars, empty-hubs, empty-states, send, tools-shell, present-glide, accent, empties, toolbars, screen-change, home-recent, open-links.
 
 - **#107:** Start screen (files.js) leads with '＋ New board' (primary, focused first), 'Open a file', 'Take the 1-minute tour'; the storage warning box is gone, replaced by one quiet line ('Saved in this browser. Download a backup any time in Settings.'); the strong warning stays only in the backup nag (20+ cards, no backup). Top-bar chip 'Browser only' → 'Saved here' with an explaining tooltip. A 3-step tour (panels.js): Add a note → Drag this ⊕ to connect two cards → Turn this board into slides; Skip / Back / Next, Esc, a flag so it doesn't come back; 'How to use' starts it again; palette 'Tips: how Ideaspace works' keeps the old panel. Welcome note shortened to three lines. Built by a helper agent on wip/107-first-run, re-checked here. Tests: first-run.js (new) 8/8; home-recent, motion, quiet-bar, save-location 25, savefile 15, shortcut-sheet, toolbars, tools-shell, topbar, baseline, empties, polish, empty-hubs, focus-mode.
 
