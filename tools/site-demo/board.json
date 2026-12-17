@@ -1,0 +1,178 @@
+{
+  "about": "Generic demo board for the website pictures (#118). Made up: no real people, clients or projects.",
+  "space": "Personal",
+  "board": {
+    "title": "Trip to Goa",
+    "icon": "🌴"
+  },
+  "cards": [
+    {
+      "key": "goal",
+      "type": "note",
+      "x": 80,
+      "y": 80,
+      "w": 260,
+      "text": "Trip to Goa\nFive days by the sea\nKeep it slow and simple",
+      "color": "yellow"
+    },
+    {
+      "key": "beach",
+      "type": "link",
+      "x": 420,
+      "y": 60,
+      "url": "https://example.com/goa-beaches",
+      "title": "Quiet beaches in the south",
+      "desc": "A short guide to calm beaches, tide times and sunset spots.",
+      "img": "beach.jpg"
+    },
+    {
+      "key": "fort",
+      "type": "link",
+      "x": 760,
+      "y": 60,
+      "url": "https://example.com/old-fort",
+      "title": "Walk to the old fort",
+      "desc": "An easy morning walk with a view over the bay.",
+      "img": "fort.jpg"
+    },
+    {
+      "key": "food",
+      "type": "link",
+      "x": 420,
+      "y": 440,
+      "url": "https://example.com/coastal-food",
+      "title": "Coastal food to try",
+      "desc": "Fish curry, rice and something sweet after.",
+      "img": "food.jpg"
+    },
+    {
+      "key": "market",
+      "type": "link",
+      "x": 760,
+      "y": 440,
+      "url": "https://example.com/night-market",
+      "title": "Saturday night market",
+      "desc": "Spices, music and lanterns from six in the evening.",
+      "img": "market.jpg"
+    },
+    {
+      "key": "todo",
+      "type": "todo",
+      "x": 80,
+      "y": 420,
+      "w": 260,
+      "title": "Pack",
+      "items": [
+        {
+          "id": "p1",
+          "t": "Sunscreen",
+          "d": true
+        },
+        {
+          "id": "p2",
+          "t": "Swimsuit and towel",
+          "d": true
+        },
+        {
+          "id": "p3",
+          "t": "Charger for the camera",
+          "d": false
+        },
+        {
+          "id": "p4",
+          "t": "Book for the train",
+          "d": false
+        }
+      ]
+    },
+    {
+      "key": "idea",
+      "type": "note",
+      "x": 1100,
+      "y": 90,
+      "w": 230,
+      "text": "Rent bicycles for the coast road",
+      "color": "green"
+    },
+    {
+      "key": "budget",
+      "type": "note",
+      "x": 1100,
+      "y": 470,
+      "w": 230,
+      "text": "Budget\nStay, food, trains\nSave a little for gifts",
+      "color": "blue"
+    }
+  ],
+  "conns": [
+    [
+      "goal",
+      "beach"
+    ],
+    [
+      "goal",
+      "food"
+    ],
+    [
+      "beach",
+      "fort"
+    ],
+    [
+      "food",
+      "market"
+    ],
+    [
+      "fort",
+      "idea"
+    ],
+    [
+      "market",
+      "budget"
+    ]
+  ],
+  "deck": {
+    "title": "Trip to Goa",
+    "slides": [
+      {
+        "items": [
+          {
+            "id": "h",
+            "x": 90,
+            "y": 150,
+            "w": 780,
+            "h": 120,
+            "own": {
+              "type": "heading",
+              "text": "Trip to Goa",
+              "style": {
+                "size": 60,
+                "font": "serif"
+              }
+            }
+          },
+          {
+            "id": "t",
+            "x": 90,
+            "y": 300,
+            "w": 780,
+            "h": 150,
+            "own": {
+              "type": "text",
+              "text": "Five days by the sea\nQuiet beaches, old forts, good food",
+              "style": {
+                "size": 28
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "save": {
+    "url": "https://example.com/goa-beaches",
+    "title": "Quiet beaches in the south",
+    "desc": "A short guide to calm beaches, tide times and sunset spots.",
+    "img": "beach.jpg",
+    "note": "Good for day two"
+  }
+}
