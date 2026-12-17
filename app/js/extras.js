@@ -196,11 +196,11 @@ function popover(anchor, content, { instant = false } = {}) {
 const FONTS = { hand: 'var(--hand)', sans: 'inherit', mono: "ui-monospace,'Cascadia Code',Consolas,monospace", serif: "Georgia,'Times New Roman',serif" };
 // The style popover opens only from the palette button on the card's bar, for that card; it closes when the
 // selection changes, on Esc or with its ✕.
-let styleFor = null;
+let styleFor = null, styleFull = false; // #92: compact by default; "More options" shows the old full panel
 function syncPaletteBtn() { document.querySelectorAll('.ctb .tbstyle').forEach(b => { const card = b.closest('.card'), on = !!styleFor && !!card && card.dataset.id === styleFor; b.classList.toggle('on', on); b.setAttribute('aria-expanded', String(on)); }); }
 function openStyle(id) { styleFor = id || selected; renderStyle(); syncPaletteBtn(); const f = $('#stylePanel .stbody button'); f && f.focus({ preventScroll: true }); }
 function closeStyle(backToButton) {
-  if (!styleFor) return; const id = styleFor; styleFor = null; renderStyle(); syncPaletteBtn();
+  if (!styleFor) return; const id = styleFor; styleFor = null; styleFull = false; renderStyle(); syncPaletteBtn();
   if (backToButton) { const b = canvas().querySelector(`.card[data-id="${CSS.escape(id)}"] > .ctb .tbstyle`); b && b.focus({ preventScroll: true }); }
 }
 function toggleStyle() { if (styleFor && styleFor === selected) closeStyle(); else if (selected) openStyle(selected); }
@@ -232,40 +232,41 @@ function renderStyle() {
     save(); render(); select(c.id); };
   const body = h('div', { class: 'stbody' },
     text ? h('div', { class: 'sts' }, h('label', {}, 'Font'), h('div', { class: 'strow' },
-      btn(c.font === 'hand' || (!c.font && c.sketch), 'Hand-drawn', lic('edit'), () => upd('font', 'hand')), btn(!c.font && !c.sketch || c.font === 'sans', 'Normal', 'A', () => upd('font', 'sans')),
-      btn(c.font === 'mono', 'Code', '</>', () => upd('font', 'mono')), btn(c.font === 'serif', 'Serif', h('span', { style: 'font-family:Georgia' }, 'A'), () => upd('font', 'serif')))) : null,
-    text ? h('div', { class: 'sts' }, h('label', {}, 'Text size'), h('div', { class: 'strow' }, ...sizes.map(([t, v]) => btn(curSize === v, 'Text size ' + t, t, () => upd(c.type === 'shape' ? 'fs' : 'tsize', v))))) : null,
-    text || c.type === 'image' ? h('div', { class: 'sts' }, h('label', {}, 'Text colour'), h('div', { class: 'strow tcrow' },
+      btn(c.font === 'hand' || (!c.font && c.sketch), 'Font: Hand-drawn', h('span', { class: 'ff', style: 'font-family:' + FONTS.hand }, 'Aa'), () => upd('font', 'hand')), btn(!c.font && !c.sketch || c.font === 'sans', 'Font: Sans', h('span', { class: 'ff', style: 'font-family:Inter,system-ui,sans-serif' }, 'Aa'), () => upd('font', 'sans')),
+      btn(c.font === 'serif', 'Font: Serif', h('span', { class: 'ff', style: 'font-family:' + FONTS.serif }, 'Aa'), () => upd('font', 'serif')), btn(c.font === 'mono', 'Font: Code', h('span', { class: 'ff', style: 'font-family:' + FONTS.mono }, '</>'), () => upd('font', 'mono')))) : null,
+    text ? h('div', { class: 'sts' }, h('label', {}, 'Size'), h('div', { class: 'strow' }, ...sizes.map(([t, v]) => btn(curSize === v, 'Text size ' + t, t, () => upd(c.type === 'shape' ? 'fs' : 'tsize', v))))) : null,
+    text || c.type === 'image' ? h('div', { class: 'sts' }, h('label', {}, 'Colour'), h('div', { class: 'strow tcrow' },
       ...TEXT_COLORS.map(([v, n]) => h('button', { class: 'tcsw' + ((c.tcolor || '') === v ? ' on' : '') + (v ? '' : ' auto'), title: n, 'aria-label': 'Text colour: ' + n, 'aria-pressed': String((c.tcolor || '') === v), style: v ? `--sw:${v}` : '', onclick: () => { if (v) upd('tcolor', v); else { delete c.tcolor; save(); rerender(c.id); renderStyle(); } } }, v ? '' : 'A')))) : null,
     ['note', 'shape'].includes(c.type) ? h('div', { class: 'sts' }, h('label', {}, 'Align'), h('div', { class: 'strow' },
-      ...[['left', '⟸', 'Left'], ['center', '≡', 'Centre'], ['right', '⟹', 'Right']].map(([v, t, n]) => btn((c.align || (c.type === 'shape' && c.kind !== 'text' ? 'center' : 'left')) === v, n, t, () => upd('align', v))))) : null,
-    h('div', { class: 'sts' }, h('label', {}, 'Opacity ', h('span', { class: 'opv' }, Math.round((c.op ?? 1) * 100) + '%')),
+      ...[['left', lic('alignL'), 'Left'], ['center', lic('alignC'), 'Centre'], ['right', lic('alignR'), 'Right']].map(([v, t, n]) => btn((c.align || (c.type === 'shape' && c.kind !== 'text' ? 'center' : 'left')) === v, n, t, () => upd('align', v))))) : null,
+    !styleFull ? null : h('div', { class: 'sts' }, h('label', {}, 'Opacity ', h('span', { class: 'opv' }, Math.round((c.op ?? 1) * 100) + '%')),
       h('input', { type: 'range', min: 10, max: 100, value: Math.round((c.op ?? 1) * 100), oninput(e) { c.op = e.target.value / 100; const el = canvas().querySelector(`.card[data-id="${c.id}"]`); if (el) el.style.opacity = c.op; e.target.previousElementSibling.querySelector('.opv').textContent = e.target.value + '%'; save(); } })),
-    c.type !== 'frame' ? h('div', { class: 'sts' }, h('label', {}, 'Layers'), h('div', { class: 'strow' },
+    styleFull && c.type !== 'frame' ? h('div', { class: 'sts' }, h('label', {}, 'Layers'), h('div', { class: 'strow' },
       btn(false, 'Send to back', '⤓', () => layer('back'), 'Back'), btn(false, 'Send backward (one step)', '↓', () => layer('down'), 'Down'), btn(false, 'Bring forward (one step)', '↑', () => layer('up'), 'Up'), btn(false, 'Bring to front', '⤒', () => layer('front'), 'Front'))) : null,
-    h('div', { class: 'sts' }, h('label', {}, 'Actions'), h('div', { class: 'strow' },
+    !styleFull ? null : h('div', { class: 'sts' }, h('label', {}, 'Actions'), h('div', { class: 'strow' },
       !['board', 'frame'].includes(c.type) ? btn(false, 'Duplicate (Ctrl+D)', lic('duplicate'), () => duplicateCard(c.id), 'Duplicate') : null,
       btn(false, 'Copy a link to this card', lic('link'), () => copyCardLink(c), 'Copy link'),
       btn(c.locked, c.locked ? 'Unlock — let it move and change again' : 'Lock — stop it moving or changing', c.locked ? lic('lockOn') : lic('lock'), () => upd('locked', !c.locked), c.locked ? 'Unlock' : 'Lock')),
       h('div', { class: 'stdiv' }),
       h('button', { class: 'pbtn sdel', title: 'Delete (Delete key) — you can undo it', onclick: () => trashCard(c.id) }, il('trash', 'Delete'))));
-  const fresh = h('div', { id: 'stylePanel', class: 'float', role: 'dialog', 'aria-label': 'Style: ' + label(c).slice(0, 40) }, h('div', { class: 'shead' }, h('b', {}, 'Style'), h('span', { class: 'scount' }, label(c).slice(0, 22)),
+  const fresh = h('div', { id: 'stylePanel', class: 'float' + (styleFull ? '' : ' stcompact') + (p ? ' shown' : ''), role: 'dialog', 'aria-label': 'Text style' }, h('div', { class: 'shead' }, h('b', {}, 'Text style'), styleFull ? null : h('button', { type: 'button', class: 'stmore', title: 'More options (opacity, layers, actions)', 'aria-label': 'More options', onclick: () => { styleFull = true; renderStyle(); } }, lic('more')),
     h('button', { class: 'sx', title: 'Close (Esc)', 'aria-label': 'Close the style panel', onclick: () => closeStyle(true) }, '✕')), body);
   fresh.addEventListener('pointerdown', e => e.stopPropagation());
   p ? p.replaceWith(fresh) : $('main').append(fresh);
   placeStylePanel();
 }
-/** The style popover sits beside the selected card (right side, or left when there is no room), inside the view. */
+/** #92: the style popover hangs from the card's Aa (palette) button: below it, or above when there is no room; inside the view. */
 function placeStylePanel() {
   const p = $('#stylePanel'), c = selected && S.cards[selected]; if (!p || !c) return;
-  const el = canvas().querySelector(`.card[data-id="${c.id}"]`), m = $('#main').getBoundingClientRect(); if (!el) return;
-  const cr = el.getBoundingClientRect(), tb = el.querySelector('.ctb'), br = tb ? tb.getBoundingClientRect() : cr;
-  const r = { left: Math.min(cr.left, br.left), right: Math.max(cr.right + 44, br.right), top: cr.top }; // clear of the card, its "+" and its floating bar
-  const w = p.offsetWidth, ht = p.offsetHeight, gap = 16, bottom = m.height - 72; // keep above the board tabs
-  let x = r.right + gap - m.left; if (x + w > m.width - 12) x = r.left - gap - w - m.left; if (x < 84) x = Math.min(m.width - w - 12, Math.max(84, r.right + gap - m.left));
-  const y = Math.max(12, Math.min(bottom - ht, r.top - m.top));
+  if (matchMedia('(max-width: 720px)').matches) { p.style.left = p.style.top = ''; return; } // a bottom sheet there (CSS)
+  const el = canvas().querySelector(`.card[data-id="${CSS.escape(c.id)}"]`), m = $('#main').getBoundingClientRect(); if (!el) return;
+  const a = (el.querySelector(':scope > .ctb .tbstyle') || el).getBoundingClientRect(), w = p.offsetWidth, ht = p.offsetHeight, gap = 6;
+  let x = a.left - m.left; x = Math.max(12, Math.min(m.width - w - 12, x));
+  let y = a.bottom + gap - m.top; if (y + ht > m.height - 12) y = a.top - gap - ht - m.top; y = Math.max(12, y);
   p.style.left = Math.round(x) + 'px'; p.style.top = Math.round(y) + 'px';
 }
+// #92: a click outside the popover (and not on its Aa button) closes it
+document.addEventListener('pointerdown', e => { const p = $('#stylePanel'); if (p && !p.contains(e.target) && !e.target.closest('.ctb .tbstyle')) closeStyle(); }, true);
 function duplicateCard(id) { return duplicateCards([id]); }
 /**
  * Copies of these cards (offset by dx, dy), with fresh ids; lines between copied cards are copied too, lines to
