@@ -30,6 +30,12 @@ Serve the repo (`python -m http.server 8765`), then in tools/: `node test/<suite
 ## Going back
 Tags: `before-tracker` (before the tracker commit), `before-tabbar` (before #17), `before-share-caps` (before #9), `before-livechip` (before #18), `before-boxselect` (before #23), `before-pagelists` (before #26), `before-foundation` (before Batch 1 of the look and motion plan), `before-motion` (before #56), `before-calm-chrome` (before Batch 2), `before-cards-panels` (before Batch 3), before-core-motion, before-core-motion, before-core-motion, before-core-motion, before-canvas-feel, before-tools-motion, before-delight. Restore: `git checkout before-tracker` (look) or `git reset --hard before-tracker` (on a new branch).
 
+## Full test run (17 Dec 2026, after Batches 7 and 8: #78–#88, #119, #120)
+- Unit 106/106, service-worker list OK, and all 73 browser suites run one at a time on 48e5cfc (nothing else running): 736 checks passed, 1 failed.
+- The one failure was in editing.js: it listed the card right-click menu item by item and didn't know about #86's new "Open in side peek". The test was updated (the item is meant to be there) and editing now passes 14/14.
+- An earlier Batch 7 run was stopped: tests running side by side loaded the computer, and the false "couldn't open" page (#120, now fixed) made suites fail at random. This run replaces it.
+- polish.js's "at 143% a new note is in view" check failed once under load before #120 and passed 18/18 since.
+
 ## Merged to main and live (17 Dec 2026)
 - On the owner's go-ahead, feature/editing-collab was fast-forwarded into main at 5264d10 (156 commits since 2.9.2; main had nothing of its own). GitHub Pages rebuilt; the live app serves sw cache ideaspace-2.9.2-step2-69, and the website shows the "Smooth, calm motion" tile.
 - Checked on the live site in Chrome: the app loads with the new code, the service worker is active with the new cache, no console errors. (The in-app browser pane can't register service workers; that error is the pane's, not the site's.)
