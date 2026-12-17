@@ -8,7 +8,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500);
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const strip = () => p.evaluate(() => [...document.querySelectorAll('.dkslide .dkst')].map(x => x.textContent));
-  await p.click('#viewSwitch [data-tool-tab="slides"]'); await sleep(500); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(800);
+  await p.click('#viewSwitch [data-tool-tab="slides"]'); await sleep(500); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(800); await p.click('.dkstart .dkl-blank'); await sleep(500); // #96: a new deck starts with the layouts
   await check('A new slide is called “Slide 1” in the strip', async () => (await strip())[0] === 'Slide 1');
   await check('Typing a heading on the slide renames it in the strip as you type', async () => {
     await p.evaluate(() => { document.querySelector('.dklayout').click(); }); await sleep(200);

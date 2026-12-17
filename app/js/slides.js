@@ -130,7 +130,7 @@ function itemEl(it) {
 }
 function slideCanvas(deck, slide, { cls = '' } = {}) {
   const [CW, CH] = DECK_PX[deck.size] || DECK_PX['16:9'];
-  const c = h('div', { class: 'dkcanvas ' + cls, style: `width:${CW}px;height:${CH}px` });
+  const c = h('div', { class: 'dkcanvas ' + cls + (DK_THEMES[deck.theme] && deck.theme !== 'paper' ? ' dkth-' + deck.theme : ''), style: `width:${CW}px;height:${CH}px` }); // #96: the deck's theme
   if (slide.background) { c.style.background = slide.background; c.style.color = inkOn(slide.background); }
   for (const it of slide.items || []) c.append(itemEl(it));
   return c;
@@ -186,13 +186,11 @@ function drawDeck() {
         : changed ? h('button', { class: 'btn dkupall', type: 'button', onclick: () => updateItems(all.filter(i => statusOf(i) === 'changed')) }, `↻ Update ${changed} changed`) : null,
       missing && !deck.frozen ? h('span', { class: 'dkpill missing' }, `${missing} source${missing === 1 ? '' : 's'} missing`) : null,
       null));
-  wrap.append(head, deckRail());
-  if (!deck.slides.length) {
-    wrap.append(deckStrip());
-    wrap.append(h('div', { class: 'tvempty' }, h('b', {}, 'No slides yet'), h('p', {}, 'Add a slide, then put text, pictures and shapes on it. To bring cards from a board, select them there and use Send to Slides.'),
-      h('button', { class: 'btn pri', type: 'button', style: 'margin-top:16px', onclick: () => addSlide() }, '＋ New slide')));
+  if (!deck.slides.length) { // #96: no slide yet: no tool rail; pick a layout to make the first slide
+    wrap.append(head, deckStrip(), deckStart(deck));
     return;
   }
+  wrap.append(head, deckRail());
   // strip of slides
   const strip = h('div', { class: 'dkstrip', role: 'listbox', 'aria-label': 'Slides' }, ...deck.slides.map((s, i) => {
     const thumb = h('div', { class: 'dkthumb' }, slideCanvas(deck, s));

@@ -27,7 +27,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     await p.click('#redoBtn'); await sleep(300); const again = await p.evaluate(() => OL.doc.items.map(i => i.text).join('|'));
     if (!(offInList && can && before !== after && canRedo && again === before)) throw new Error(JSON.stringify({ offInList, can, before, after, canRedo, again })); return true; });
   await check('Present in Slides plays the open deck; Share explains it is for boards', async () => {
-    await tab('slides'); await p.click('.tvnew, .tvemptynew'); await sleep(700);
+    await tab('slides'); await p.click('.tvnew, .tvemptynew'); await sleep(700); await p.click('.dkstart .dkl-title'); await sleep(500); /* #96: a new deck starts with the layouts */
     await p.click('#presentBtn'); await sleep(500); const playing = await p.evaluate(() => !!document.querySelector('#dkpresent'));
     await p.keyboard.press('Escape'); await sleep(400);
     await p.click('#shareBtn'); await sleep(200); const t = await p.evaluate(() => document.querySelector('#toast').textContent);
