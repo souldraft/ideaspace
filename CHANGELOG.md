@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Board: cards snap to each other with thin guide lines while you drag (hold Alt to turn it off). (#112)
+- Board: an Arrange menu for selected cards — align, distribute, tidy into a grid, same width. (#111)
 - Slides: arrange tools — multi-select, align, distribute, order, group, lock, duplicate, nudge, and smart guides. (#95)
 - Slides: a new deck starts with five layouts to choose from, and three deck themes (Paper, Walnut, Plain). (#96)
 - A calmer first run: New board first, one quiet storage line, “Saved here” instead of “Browser only”, and a 3-step tour. (#107)
