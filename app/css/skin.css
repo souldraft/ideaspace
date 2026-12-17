@@ -1643,3 +1643,40 @@ html:root body .tool .ic svg{width:20px;height:20px;stroke-width:1.5}
 html:root body .mic{display:inline-flex;width:20px;flex:none;justify-content:center;align-items:center;margin-right:6px}
 html:root body .pi .lic,html:root body .pkicon .lic{width:16px;height:16px}
 html:root body .tbcaret .lic{width:12px;height:12px;vertical-align:-1px}
+
+/* #103 phone and tablet pass (800px and narrower: phones and portrait tablets).
+   Every control in the interface is at least 44×44px. Content that zooms with the board, a map or a slide keeps its
+   own size (it is the document, not the chrome). Colour dots keep a 24px visible dot inside a 44px hit area. */
+@media (max-width:800px){
+  html:root body :is(button,[role="button"],a.btn,select,summary):not(#canvas *):not(.dkcanvas *):not(#present .slide *):not(.mpnode){min-height:44px;min-width:44px}
+  html:root body #canvas :is(.ctb,.cplus) :is(button,select),html:root body #canvas .card>.cplus,html:root body #canvas .hintadd,html:root body :is(a.bmk,a.pgurl){min-height:44px;min-width:44px}
+  html:root body :is(a.bmk,a.pgurl){display:inline-flex;align-items:center}
+  html:root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),.inp):not(#canvas *):not(.dkcanvas *):not(#present .slide *):not(.pgbody *):not(.olrow *){min-height:44px}
+  /* colour dots: 44px to tap, 24px to see; the ring sits just outside the dot */
+  html:root body :is(.tcsw,.mpsw),html:root body #stylePanel.stcompact .tcsw{width:44px;height:44px;min-width:44px;min-height:44px;padding:10px;margin:-4px;border:0;background-clip:content-box;outline:1px solid color-mix(in srgb,var(--ink) 25%,transparent);outline-offset:-10px;box-shadow:none}
+  html:root body :is(.tcsw,.mpsw).on,html:root body #stylePanel.stcompact .tcsw.on{outline:2px solid var(--ink);outline-offset:-8px}
+  html:root body :is(.tcsw,.mpsw):focus-visible{outline:2px solid var(--c-ember);outline-offset:-8px}
+  /* checkboxes and radio buttons in the interface: a 20px box inside a 44px hit area */
+  html:root body :is(input[type="checkbox"],input[type="radio"]):not(#canvas *):not(.dkcanvas *):not(#present .slide *){appearance:none;-webkit-appearance:none;position:relative;flex:none;width:44px!important;height:44px!important;margin:-12px -6px -12px -12px!important;padding:12px;border:0;border-radius:var(--r-s);background:var(--raised) content-box;outline:1.5px solid var(--muted);outline-offset:-12px;cursor:pointer;vertical-align:middle}
+  html:root body input[type="radio"]:not(#canvas *){border-radius:50%}
+  html:root body :is(input[type="checkbox"],input[type="radio"]):not(#canvas *):checked{background-color:var(--ink);outline-color:var(--ink)}
+  html:root body input[type="checkbox"]:not(#canvas *):checked::after{content:'';position:absolute;left:19px;top:15px;width:5px;height:10px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+  html:root body input[type="radio"]:not(#canvas *):checked::after{content:'';position:absolute;inset:18px;border-radius:50%;background:var(--bg)}
+  html:root body :is(input[type="checkbox"],input[type="radio"]):focus-visible{outline:2px solid var(--c-ember);outline-offset:-12px}
+  /* toolbars stay one row; if they are wider than the screen they scroll sideways inside themselves */
+  html:root body :is(.ctb,.slimbar,#mselbar,.ibar){flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;max-width:calc((100vw - 16px) / var(--iz,1))}
+  html:root body :is(.ctb,.slimbar,#mselbar,.ibar)::-webkit-scrollbar{display:none}
+  html:root body :is(.ctb,.slimbar,#mselbar,.ibar)>*{flex:none}
+  /* Style and every ··· menu open as bottom sheets, only as tall as their content (60% at most) */
+  html:root body #stylePanel,html:root body #stylePanel.stcompact{position:fixed;left:8px!important;right:8px;top:auto!important;bottom:0;width:auto;height:auto;max-height:60vh;overflow:auto;border-radius:var(--r-l) var(--r-l) 0 0;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  html:root body .pop.sheetpop{position:fixed;left:8px!important;right:8px!important;top:auto!important;bottom:0!important;width:auto;max-width:none;height:auto;max-height:60vh;overflow:auto;border-radius:var(--r-l) var(--r-l) 0 0;padding-bottom:calc(8px + env(safe-area-inset-bottom));transform-origin:50% 100%}
+  html:root body .pop.sheetpop .menu{max-height:none;width:100%;min-width:0}
+  html:root body .pop.sheetpop .mitem{min-height:44px}
+  /* the header keeps the save status whole: its left group does not shrink; the tool tabs scroll inside themselves */
+  html:root body header{grid-template-columns:minmax(140px,1fr) minmax(0,auto) max-content}
+  html:root body header .tbleft{min-width:0;overflow:hidden}
+  html:root body header .tbcenter{min-width:0;overflow:hidden;justify-self:stretch;display:flex;justify-content:center}
+  html:root body #viewSwitch{min-width:0;max-width:100%;flex-shrink:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;flex-wrap:nowrap}
+  html:root body #viewSwitch::-webkit-scrollbar{display:none}
+  html:root body #viewSwitch>*{flex:none}
+}

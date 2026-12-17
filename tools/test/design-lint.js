@@ -1,4 +1,4 @@
-// #97: design lint. Opens the audit states (audit-states.js) at 1300 light, 1300 dark and 390 light and reports:
+// #97: design lint. Opens the audit states (audit-states.js) at 1300 light, 1300 dark and 390 light (or --widths=390,768) and reports:
 //  1. text contrast below 4.5:1 (3:1 for 18px+ or 14px+ bold);
 //  2. focus ring or control border below 3:1 against what is behind it;
 //  3. clickable elements smaller than 24×24 (44×44 at 390 wide);
@@ -11,7 +11,9 @@ const { openApp, reset, STATES, sleep } = require('./audit-states');
 const APP = process.argv.slice(2).find(a => !a.startsWith('--')) || 'http://localhost:8765/app/';
 const FAIL = process.argv.includes('--fail');
 const SCALE = [12, 13, 15, 18, 24, 32];
-const RUNS = [{ width: 1300, dark: false }, { width: 1300, dark: true }, { width: 390, dark: false }];
+const W = (process.argv.find(a => a.startsWith('--widths=')) || '').slice(9);   // #103: --widths=390,768 (light) for the device pass
+const RUNS = W ? W.split(',').map(w => ({ width: +w, dark: false })) : [{ width: 1300, dark: false }, { width: 1300, dark: true }, { width: 390, dark: false }];
+const TOUCH = w => w <= 800;   // phone and tablet widths ask for 44px targets
 
 // runs in the page: returns offenders for the current screen
 function inspect(min, scale) {
@@ -40,7 +42,11 @@ function inspect(min, scale) {
       if (!user(e)) { const px = Math.round(parseFloat(cs.fontSize) * 10) / 10; if (!scale.includes(px)) out.font.push(`${name(e)} ${px}px`); }
     }
     const click = e.matches('button, a[href], [role="button"], input:not([type="hidden"]), select, [tabindex]:not([tabindex="-1"])') && !e.matches('p a, li a, .md a') && !e.disabled;
-    if (click) { const r = e.getBoundingClientRect(); if (r.width < min - 0.5 || r.height < min - 0.5) out.target.push(`${name(e)} ${Math.round(r.width)}×${Math.round(r.height)}`);
+    // #103: content that zooms with the board, a map or a slide is the document, not the chrome, and so are text lines
+    // you type into in an outline or a page (WCAG 2.5.8's inline exception); their controls (card bar, ⊕) still count
+    const zoomed = (!!e.closest('#canvas .card') && !e.closest('.ctb, .cplus')) || !!e.closest('.mpnode, .dkcanvas, #present .slide, #present .card, .pres .slide, .lk-title')
+      || (e.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable]') && !!e.closest('.pgbody, .olrow'));
+    if (click && !zoomed) { const r = e.getBoundingClientRect(); if (r.width < min - 0.5 || r.height < min - 0.5) out.target.push(`${name(e)} ${Math.round(r.width)}×${Math.round(r.height)}`);
       const bw = parseFloat(cs.borderTopWidth), bc = parse(cs.borderTopColor);
       if (bw >= 1 && bc && bc.a > 0 && e.matches('input, select, textarea')) { const bg = bgOf(e.parentElement || e); if (bg) { const r2 = ratio(over(bc, bg), bg); if (r2 < 3) out.nontext.push(`border ${name(e)} ${r2.toFixed(2)}:1`); } } }
   }
@@ -70,11 +76,11 @@ function ringCheck() {
     const tag = `${run.width} ${run.dark ? 'dark' : 'light'}`;
     const { p, ctx, ev } = await openApp(b, APP, run);
     // focus rings on the board's own controls
-    await p.mouse.click(5, run.width <= 400 ? 400 : 500).catch(() => {});
+    await p.mouse.click(5, run.width <= 800 ? 400 : 500).catch(() => {});
     for (let i = 0; i < 14; i++) { await p.keyboard.press('Tab'); await sleep(60); const r = await ev(ringCheck); if (r && (r.none || r.ratio < 3)) add('nontext', `focus ring ${r.el} ${r.none ? 'none' : r.ratio.toFixed(2) + ':1'}`, tag); }
     for (const st of STATES) {
       try { await st.setup(p, ev, sleep); await sleep(200);
-        const o = await ev(inspect, run.width <= 400 ? 44 : 24, SCALE);
+        const o = await ev(inspect, TOUCH(run.width) ? 44 : 24, SCALE);
         for (const rule of Object.keys(o)) for (const item of o[rule]) add(rule, item, `${st.id} ${tag}`);
       } catch (e) { console.log(`(could not check ${st.id} at ${tag}: ${e.message.split('\n')[0]})`); }
       await reset(p, ev);
@@ -88,8 +94,8 @@ function ringCheck() {
   for (const rule of Object.keys(found)) {
     const m = found[rule]; total += m.size;
     console.log(`\n== ${titles[rule]}: ${m.size}`);
-    [...m.entries()].sort((a, b) => b[1].size - a[1].size).slice(0, 15).forEach(([item, where]) => console.log(`  ${item}  [${where.size} screen${where.size > 1 ? 's' : ''}, e.g. ${[...where][0]}]`));
-    if (m.size > 15) console.log(`  … and ${m.size - 15} more`);
+    [...m.entries()].sort((a, b) => b[1].size - a[1].size).slice(0, process.argv.includes("--all") ? 1e9 : 15).forEach(([item, where]) => console.log(`  ${item}  [${where.size} screen${where.size > 1 ? 's' : ''}, e.g. ${[...where][0]}]`));
+    if (m.size > 15 && !process.argv.includes("--all")) console.log(`  … and ${m.size - 15} more`);
   }
   console.log(`\n${total} distinct offenders.`);
   process.exit(FAIL && total ? 1 : 0);
