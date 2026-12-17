@@ -749,7 +749,7 @@ function toolbar(c) {
     tb.append(h('button', { onclick: () => openBoard(c.id) }, 'Open'));
     const ib = h('button', { onclick: () => { const ex = tb.querySelector('.icons'); if (ex) return ex.remove(); tb.append(h('div', { class: 'icons' }, ICONS.map(ic => h('button', { onclick: () => { c.icon = ic; save(); rerender(c.id); } }, ic)))); } }, c.icon + ' ▾');
     tb.append(ib);
-    TILE_COLORS.slice(0, 6).forEach(col => tb.append(h('button', { class: 'dot' + (c.color === col ? ' on' : ''), style: `background:${col}`, title: 'Colour', onclick: () => { c.color = col; save(); rerender(c.id); } })));
+    tb.append(...tintDots(String(c.color || '').toUpperCase(), 2, col => { c.color = col; save(); rerender(c.id); }));
   }
   const sep = () => h('span', { class: 'tsep' });
   const dots = (list, curVal, fn, title) => list.map(col => h('button', { class: 'dot' + (curVal === col ? ' on' : ''), title, style: col === 'none' ? 'background:linear-gradient(135deg,#fff 45%,#e03131 47%,#e03131 53%,#fff 55%)' : `background:${col}`, onclick: () => fn(col) }));
@@ -772,7 +772,7 @@ function toolbar(c) {
       ...[['16:9', 960, 540], ['4:3', 800, 600], ['1:1', 700, 700], ['A4', 842, 595]].map(([t, w, hh]) => h('button', { class: c.w === w && c.h === hh ? 'on' : '', title: 'Frame size', onclick: () => { c.w = w; c.h = hh; save(); rerender(c.id); } }, t)));
   }
   if (c.type === 'draw') tb.append(...dots(INK, c.color, v => upd('color', v), 'Colour'));
-  if (c.type === 'note') Object.entries(NOTE_COLORS).forEach(([k, col]) => tb.append(h('button', { class: 'dot' + (c.color === k ? ' on' : ''), style: `background:${col}`, title: k, onclick: () => { c.color = k; save(); rerender(c.id); } })));
+  if (c.type === 'note') tb.append(...tintDots(c.color || 'white', 0, k => { c.color = k; save(); rerender(c.id); }));
   if (c.type === 'link') {
     if (safeUrl(c.url)) tb.append(
       h('button', { title: 'View the page inside Ideaspace', onclick: () => openViewer(c.url, c.title) }, '👁 View'),
@@ -1400,3 +1400,12 @@ function startResize(e, el, c) {
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
 }
 function canvasPos(e) { const r = canvas().getBoundingClientRect(); return { x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom }; }
+
+/* #88: the 8 named tints as colour dots; `by` is which part of a tint is stored (0 the key for notes, 2 the colour
+   for board cards). A board card with a colour from before gets a first "Custom" dot showing it. */
+function tintDots(curVal, by, pick) {
+  const mk = (col, name, on, fn) => h('button', { class: 'dot' + (on ? ' on' : ''), type: 'button', style: `background:${col}`, title: name, 'aria-label': 'Colour: ' + name, 'aria-pressed': String(on), onclick: fn });
+  const out = CARD_TINTS.map(t => mk(t[2], t[1], String(t[by]).toUpperCase() === String(curVal).toUpperCase(), () => pick(t[by])));
+  if (by === 2 && /^#[0-9a-f]{3,8}$/i.test(curVal) && !CARD_TINTS.some(t => t[2].toUpperCase() === curVal)) out.unshift(mk(curVal, 'Custom', true, () => {}));
+  return out;
+}

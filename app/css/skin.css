@@ -267,9 +267,9 @@ body:not(.dark) .card.note,body:not(.dark) .card.todo,body:not(.dark) .card.link
 .card.note:not(.tcol) textarea,.card.note:not(.tcol) .md,.card.todo:not(.tcol) input,.card.link:not(.tcol) .lk,.card.link:not(.tcol) textarea,.card.image:not(.tcol) textarea,.card.board .bt,.card .meta{color:#14110F!important}
 .card.link:not(.tcol) .lk-desc,.card .meta,.card.link .lk-top span{color:#6A6157!important}
 .card:not(.tcol) .nhead,.card:not(.tcol) .nsub{color:#14110F}
-.card .nhead,.card.todo input.tt,.card.board input.bt{font-family:var(--font-title)!important;font-weight:400!important;font-size:22px!important;letter-spacing:0!important;line-height:1.2}
-.card.board input.bt{text-transform:none!important;font-size:20px!important}
-.card.link .lk-title{font-family:var(--font-title);font-weight:400;font-size:20px;color:#B23A0E!important;text-decoration-color:rgba(178,58,14,.35)}
+.card .nhead,.card.todo input.tt,.card.board input.bt{font-family:var(--font-title)!important;font-weight:400!important;font-size:var(--fs-l)!important;letter-spacing:0!important;line-height:1.2}
+.card.board input.bt{text-transform:none!important}
+.card.link .lk-title{font-family:var(--font-title);font-weight:400;font-size:var(--fs-l);color:#B23A0E!important;text-decoration-color:rgba(178,58,14,.35)}
 .card textarea::placeholder,.card input::placeholder,.card .nhead::placeholder,.card .nsub::placeholder{color:rgba(20,17,15,.40)!important}
 .card.link .lk-img{border-radius:calc(var(--r-l) - 1px) calc(var(--r-l) - 1px) 0 0}
 .card.image img{border-radius:calc(var(--r-l) - 6px)}
@@ -1461,3 +1461,9 @@ body.peekopen #minimap{right:calc(16px + var(--peek-w,0px))}
 .hmpin:hover{background:var(--sel-bg);color:var(--ink)}
 .hmpin.on{color:var(--c-ember)}
 .hmpin:focus-visible{outline:2px solid var(--c-ember);outline-offset:1px}
+
+/* #88: type pass (card titles: the .nhead/.tt/.bt and .lk-title rules above, now --fs-l). Screen titles at --fs-xl; card body text in Inter at
+   --fs-m, notes at line-height 1.45; counts in tabular figures so they don't jiggle as they change. */
+html:root body .tvtitle,html:root body #startScreen h1{font-family:var(--font-title);font-weight:400;font-size:var(--fs-xl);line-height:1.1}
+html:root body #canvas .card:is(.note,.link,.image) textarea:not(.nhead):not(.nsub){font-family:var(--font-ui);font-size:var(--fs-m);line-height:1.45}
+html:root body #canvas .card .meta,#zoompill,.tvcard span,.hmrow small,#startScreen small{font-variant-numeric:tabular-nums}

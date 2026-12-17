@@ -1,7 +1,11 @@
 // Ideaspace — constants, storage, model and UI helpers. Loaded as a classic script, in order, by index.html (all files share one global scope).
 'use strict';
 /* ---------- constants ---------- */
-const NOTE_COLORS = {white:'#F7F1E5',yellow:'#F7E7B4',green:'#DDEAD2',blue:'#D6E6E8',pink:'#F5DCD3',purple:'#E6DDEE'}; // warm paper tones (slice 4A skin); keys are what is stored
+/* #88: one set of 8 warm tints (skin.css --tint-1…8) for notes and board cards: [stored key, name, colour].
+   Notes store the key (old keys keep working and now show these tints); board cards store the colour itself. */
+const CARD_TINTS = [['white', 'Paper', '#FBF7EF'], ['yellow', 'Honey', '#F6E7C8'], ['apricot', 'Apricot', '#F5D9C4'], ['pink', 'Rose', '#F2D3D0'],
+  ['purple', 'Lilac', '#E6DCEB'], ['blue', 'Mist', '#D8E4EE'], ['green', 'Sage', '#D5E8DF'], ['olive', 'Olive', '#E4E6CF']];
+const NOTE_COLORS = Object.fromEntries(CARD_TINTS.map(t => [t[0], t[2]])); // keys are what is stored
 const TILE_COLORS = ['#c9a678','#efd8b6','#e2d6c6','#4f7df3','#7fb77e','#e9a6b3','#a88de2','#f0b44c','#5fc3c0','#b9b5b0'];
 const ICONS = ['🧩','🖌️','📐','🏗️','⚙️','💡','📁','🎨','📚','🔧','🧠','🚀','📷','🎵','🛒','✈️','🏠','💼','📝','⭐','❤️','🌿','☕','🎯','📊','🔌','♾️','🙂','🗂️','🧱','🛠️','🌍'];
 const GITHUB_USER = 'souldraft';
@@ -413,7 +417,7 @@ function makeCard(type, board, props = {}) {
   if (type === 'frame' && c.kind == null && typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL) c.kind = 'group'; // slides live in the Slides tool: a frame on a board is a group
   if (c.x == null) Object.assign(c, freeSpot(board));
   c.z = ++maxZ;
-  if (type === 'board') { c.title = c.title || ''; c.icon = c.icon || ICONS[Math.floor(Math.random() * ICONS.length)]; c.color = c.color || TILE_COLORS[Math.floor(Math.random() * TILE_COLORS.length)]; }
+  if (type === 'board') { c.title = c.title || ''; c.icon = c.icon || ICONS[Math.floor(Math.random() * ICONS.length)]; c.color = c.color || CARD_TINTS[Math.floor(Math.random() * CARD_TINTS.length)][2]; }
   if (type === 'todo') c.items = c.items || [];
   if (type === 'note') c.color = c.color || 'white';
   if (type === 'shape') { c.kind = c.kind || 'rect'; if (c.h == null) c.h = c.kind === 'diamond' ? 130 : 100; if (c.sketch == null) c.sketch = true; c.stroke = c.stroke || INK[0]; c.fill = c.fill || 'none'; c.fs = c.fs || (c.kind === 'text' ? 20 : 16); }
