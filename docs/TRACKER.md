@@ -105,7 +105,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 98 | Type scale: six text sizes | UI | P1 | Done | 2.9.2 (sw 95) | 1d9e1f4 |
 | 99 | Colour roles, contrast fixes and four shadow levels | UI | P1 | Todo |  |  |
 | 100 | Spacing scale and control heights | UI | P2 | Todo |  |  |
-| 101 | One icon set | UI | P2 | Todo |  |  |
+| 101 | One icon set | UI | P2 | Done | 2.9.2 (sw 96) | f0b1f1f |
 | 102 | Button hierarchy | UI | P2 | Done | 2.9.2 (sw 94) | 56e6530 |
 | 103 | Phone and tablet pass | UI | P2 | Todo |  |  |
 | 104 | CSS clean-up: layers, fewer overrides | Engineering | P3 | Todo |  |  |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#101:** lic() line icons everywhere in the interface (core.js LIC, stroke 1.5, currentColor): about 55 new icons (arrows, chevrons, caret, close, undo/redo, fit, focus, card types, home, folder, save, upload, share, history, page, map, lists, tree, moon/sun, settings, help, layers, external, template, eye, group, line styles…). fillLic() fills data-lic spans in index.html; iconOf()/typeIcon() give card-type icons in search, trash, peek and palette; h() gives icon-only buttons their title as aria-label. Emoji stay only in user content (card/board icons users pick, help text). Icon sizing block in skin.css (16px bars and menus, 20px rail). Tag before-consistency. Merged with #98 and #102 by hand in 5 files (kept icons + tert/danger + size tokens). Tests: icon-set.js (new) 0 offenders; design-lint font sizes 0; buttons, chrome 15, palette 7, map, slides 17, toolbars 26 (merged); agent: 25 suites incl. tool-bars, tools-shell, topbar, quiet-bar, shortcut-sheet, first-run, outline, page, slide-text, slide-arrange, board-arrange, picture-tool, empties, empty-hubs, send, baseline, side-peek, savefile. map.js and palette.js tests match by label now.
 
 - **#98:** Six size tokens with line heights: --fs-xs 12/16, --fs-s 13/18, --fs-m 15/22, --fs-l 18/24, --fs-xl 24/30, --fs-2xl 32/38 (--lh-*); old names kept as aliases (--fs-s/m/xl now mean 13/15/24; the two old 32px uses moved to --fs-2xl). 239 interface font sizes in app.css/skin.css (incl. font shorthands) now use the nearest token; user content (slide items, outline/page headings, card text and markdown, board tile emoji, mini board previews) untouched. Weights 400/500/600 (41 changed). 17 groups of section labels: sentence case, no letter-spacing. Inline 12.5px in panels.js, savepopup.js, storage-ui.js → var(--fs-s). The logo is 24px (was 22). Before/after pictures in docs/screens/type-before|type-after (type-shots.js). design-lint user-content allow-list fixed (.oltext). Helper agent on wip/98-type, merged and re-checked here. Tests: design-lint font sizes 189 → 0; chrome 15, buttons, controls 19, slide-arrange 12, board-arrange 10 (merged); agent: typing, topbar, quiet-bar, first-run, slide-text, tools-shell, editing, polish, baseline, toolbars, note-headings.
 

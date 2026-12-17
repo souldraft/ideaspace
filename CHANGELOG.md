@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- One set of thin line icons across the app instead of mixed emoji and arrows. (#101)
 - One calm set of six text sizes across the interface; labels in sentence case. (#98)
 - Clearer buttons: one main button per dialog, plain-text Cancel, red deletes last. (#102)
 - Developer tools: npm run audit takes screenshots of every screen and runs a design check (contrast, tap sizes, type scale). (#97)
