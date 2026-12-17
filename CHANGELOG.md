@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- **Keyboard shortcuts:** press ? for every shortcut, by screen, searchable; the help text and tooltips now match the keys.
+- **Command palette (Ctrl+K):** finds commands, boards, maps, outlines, pages, decks and card text, with loose typing and your recent picks first.
 - **Undo:** one Undo takes back one step again, even when saving is slow.
 - **Drag things in:** pictures, text files, links or text dragged onto the board show “Drop to add” and become the right cards where you drop them; updates always fetch fresh files.
 - **Theme switch:** Light and Dark spread in a circle from the button you pressed (a soft fade with reduced motion).
