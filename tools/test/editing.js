@@ -66,12 +66,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await check('A brand-new empty card goes straight into typing', async () => {
     const id = await ev(() => { const before = new Set(Object.keys(S.cards)); addAtPoint({ x: 700, y: 400 }, 'note'); return Object.keys(S.cards).find(k => !before.has(k)); });
     await sleep(300); return id && typingIn(id); });
-  await check('Right-click a card: a menu with Edit text, Bring to front, Send to back, Duplicate, Delete', async () => {
+  await check('Right-click a card: a menu with Edit text, Bring to front, Send to back, Duplicate, Open in side peek, Delete', async () => {
     await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
     const bb = await box(ids.B); await p.mouse.click(bb.x + bb.w - 30, bb.y + bb.h - 12, { button: 'right' }); await sleep(250);
     const items = await ev((x, y) => [...document.querySelectorAll('.cardmenu .cmi')].map(x => x.textContent).join('|') || ('hit: ' + document.elementFromPoint(x, y).className + ' / ' + (document.elementFromPoint(x, y).closest('.card') || {}).className), bb.x + bb.w - 30, bb.y + bb.h - 12);
     await shot('editing-2-card-menu.png');
-    if (items !== 'Edit text|Bring to front|Send to back|Duplicate|Delete') throw new Error(items);
+    if (items !== 'Edit text|Bring to front|Send to back|Duplicate|Open in side peek|Delete') throw new Error(items);
     return ev(() => document.activeElement.classList.contains('cmi')); });
   await check('Send to back puts the card under the others; Bring to front puts it back on top', async () => {
     await ev(() => [...document.querySelectorAll('.cardmenu .cmi')].find(x => x.textContent === 'Send to back').click()); await sleep(200);
