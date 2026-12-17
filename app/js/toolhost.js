@@ -178,6 +178,7 @@ function toolBarState() {
   u.disabled = !(th && th.st.undo.length); r.disabled = !(th && th.st.redo.length);
   const canPresent = tool === 'slides' && toolDocOpen && typeof DK !== 'undefined' && DK.deck && DK.deck.slides.length;
   $('#presentBtn').classList.toggle('tboff', !canPresent); $('#presentBtn').setAttribute('aria-disabled', String(!canPresent));
+  if (!canPresent) $('#presentBtn').title = tool === 'slides' && toolDocOpen ? 'Add a slide to present' : 'Present plays a deck: open one with slides in Slides'; // #108: say why
   $('#shareBtn').classList.add('tboff'); $('#shareBtn').setAttribute('aria-disabled', 'true');
 }
 { const boardUpd = updUndo; updUndo = function () { if (tool !== 'board') return toolBarState(); return boardUpd.apply(this, arguments); }; }
