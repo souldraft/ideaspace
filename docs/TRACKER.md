@@ -84,7 +84,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 77 | Present glides between frames; transition picker with preview | UX | P2 | Done | 2.9.2 (sw step2-66) | 155d887 |
 | 78 | Save status dot: saving, saved, not saved | UX | P1 | Done | 2.9.2 (sw step2-68) | c3ddad3 |
 | 79 | Collaborate polish: smooth cursors, avatar stack, join toasts, PIN paste | UX | P2 | Done | 2.9.2 (sw step2-69) | d29b870 |
-| 80 | Button success states and undo toast after delete | UX | P2 | Todo |  |  |
+| 80 | Button success states and undo toast after delete | UX | P2 | Done | 2.9.2 (sw step2-70) | 5070d1c |
 | 81 | Theme switch reveal | Idea | P2 | Todo |  |  |
 | 82 | Drop zone for files and links dragged in | Idea | P2 | Todo |  |  |
 | 83 | Command palette upgrade | Idea | P2 | Todo |  |  |
@@ -97,6 +97,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 
 ## Notes per row
+
+- **#80:** core.js doneFlash(btn, text, ms=1500): a button with words only (Copy link, the tip dialog's copy buttons) crossfades its text to 'Copied ✓' (opacity out/in 120 ms each, none when motion is reduced), keeps its width (min-width) so nothing jumps, is aria-live polite while it shows, then crossfades back; a second click restarts the 1.5 s. An icon button gets a .donetip label (role=status) under it, or above it near the bottom of the screen, for 1.5 s. If the button is hidden or gone it falls back to a toast. Wired: panels.js copyText (tips), extras.js shareBoard Copy link (was a toast), export.js rows → 'Exported ✓' on whatever opened Export (the ··· button when it came from the ··· menu, which closes), filesets.js Save to a file → 'Saved ✓' by the save status chip (both the download path and the keep-saving path). Deleting several cards already showed 'N cards deleted' with Undo (8 s, longer than the spec's 6 s; kept) and Undo already brought them back with #68's pop-in, so that part needed no change, only a test.
 
 - **#79:** collab.js. Pointers: a new position glides over the time since the last one (transition-duration = gap clamped to 80–320 ms; 80 ms on a direct connection, up to 320 ms through the relay) instead of a fixed 80 ms that stopped and started on the relay; the name tag gets .idle after 3 s without a new position (opacity 0 in --dur-3) and loses it on the next move; the check runs every 1 s (was 2 s). Guests: the 'people' message is compared with the last one, so guests also get 'Cara joined as a viewer' and 'Cara left' (not for someone reconnecting); their pointers are kept across the update. coFaces(): #coFaces before #collabBtn, up to 3 faces (first letter, 2 px ring in the person's colour, checked against CO_COLORS) and +N; redrawn only when the list changes; new faces pop in (scale .6 → 1, --dur-3 spring) unless motion is reduced; an aria-label lists the names. Let in: the dialog shows a green tick and 'You’re in. Opening the board…' for 0.7 s, then closes; coUi no longer redraws the dialog while it shows. The tick is at the let-in moment because the PIN is only known to be right when the host lets you in. PIN boxes (typing, Backspace, paste, shake) were already done in #22.
 

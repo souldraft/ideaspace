@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- **Buttons say they worked:** “Copied ✓”, “Exported ✓” and “Saved ✓” show for a moment after Copy link, Export and Save to a file.
 - **Collaborate:** smooth pointers, resting name tags, faces next to Collaborate, join and leave messages for everyone, a tick when you're let in.
 - **Save status dot:** green-grey with the time when saved, red when not, and the last backup time in the save menu.
 - Motion: **Present fades with reduced motion**, and the Slides transition menu previews each transition.
