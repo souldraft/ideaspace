@@ -1628,3 +1628,10 @@ html:root body[data-motion="reduce"] .tourring{animation:none}
 .picpop .picadd{height:32px;padding:0 12px}
 .picpop .picerr{margin:0;font-size:var(--fs-s);color:var(--ink)}
 @media (max-width:560px){.picpop{width:calc(100vw - 24px)}}
+
+/* #102 four button styles: primary (filled accent, one per dialog/panel/bar), secondary (.btn: light fill),
+   tertiary (.tert: text only), danger (.danger: red text; filled red only in a final confirm, .danger.pri) */
+html:root body .btn.tert{background:transparent;border-color:transparent;box-shadow:none;color:var(--muted)}
+html:root body .btn.tert:hover{background:var(--hover);color:var(--ink)}
+html:root body .btn.danger.pri{background:#B3392F;border-color:#B3392F;color:#fff}
+body.dark .btn.danger.pri{background:#E58A7B;border-color:#E58A7B;color:#14110F}

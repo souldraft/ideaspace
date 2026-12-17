@@ -35,8 +35,8 @@ function openTrash() {
     if (!items.length) list.append(h('p', {}, 'Trash is empty.'));
     items.forEach(c => list.append(h('div', { class: 'trow' }, h('span', {}, ICON_OF[c.type]), h('span', { class: 'tl' }, label(c)),
       h('button', { class: 'btn', onclick: () => { delete c.trashed; const p = c.board; if (!isRoot(p) && !(S.cards[p] && alive(S.cards[p]))) c.board = firstSpace(); save(); fill(); render(); } }, 'Restore'),
-      h('button', { class: 'btn', onclick: () => { if (!confirm('Delete forever? This cannot be undone.')) return; purge([c.id, ...descendants(c.id)]); save(); fill(); } }, 'Delete'))));
-    if (items.length) list.append(h('div', { class: 'mact' }, h('button', { class: 'btn', onclick: () => { if (!confirm(`Permanently delete all ${items.length} item(s) in the trash? This cannot be undone.`)) return; items.forEach(c => purge([c.id, ...descendants(c.id)])); save(); fill(); } }, 'Empty trash')));
+      h('button', { class: 'btn danger', onclick: () => { if (!confirm('Delete forever? This cannot be undone.')) return; purge([c.id, ...descendants(c.id)]); save(); fill(); } }, 'Delete'))));
+    if (items.length) list.append(h('div', { class: 'mact' }, h('button', { class: 'btn danger', onclick: () => { if (!confirm(`Permanently delete all ${items.length} item(s) in the trash? This cannot be undone.`)) return; items.forEach(c => purge([c.id, ...descendants(c.id)])); save(); fill(); } }, 'Empty trash')));
   };
   fill(); modal('Trash', list);
 }

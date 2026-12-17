@@ -293,7 +293,7 @@ function mpSide() {
   const uses = SLIDES_TOOL ? backlinkChip(id) : null;
   side.append(h('div', { class: 'dkbtns' },
     SLIDES_TOOL ? h('button', { class: 'btn', type: 'button', onclick: () => mpOpenSend(id) }, il('slides', 'Send to Slides')) : null, uses,
-    h('button', { class: 'btn', type: 'button', onclick: () => mpDelete(id) }, doc.kind === 'flow' ? il('trash', 'Delete') : il('trash', 'Delete (with its branch)'))));
+    h('button', { class: 'btn danger', type: 'button', onclick: () => mpDelete(id) }, doc.kind === 'flow' ? il('trash', 'Delete') : il('trash', 'Delete (with its branch)'))));
   return side;
 }
 let mpRedrawT = 0;

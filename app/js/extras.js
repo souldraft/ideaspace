@@ -657,7 +657,7 @@ async function shareBoard() {
     box,
     dropped ? h('p', { class: 'warn' }, `${plural(dropped, 'picture')} from your computer ${dropped === 1 ? 'is' : 'are'} left out to keep the link short. Use ⇩ Export → Web page to send pictures too.`) : null,
     url.length > 30000 ? h('p', { class: 'warn' }, `This is a long link (${Math.round(url.length / 1000)}k characters). Some chat apps cut long links — if it doesn’t open, send ⇩ Export → Web page instead.`) : null),
-    [h('button', { class: 'btn', onclick: () => close() }, 'Close'), h('button', { class: 'btn pri', onclick: e => { copy(e.currentTarget); } }, 'Copy link')]);
+    [h('button', { class: 'btn tert', onclick: () => close() }, 'Close'), h('button', { class: 'btn pri', onclick: e => { copy(e.currentTarget); } }, 'Copy link')]);
 }
 async function receiveShare(code) {
   try {
@@ -671,6 +671,6 @@ async function receiveShare(code) {
       save(); close(); openBoard(b.id); setTimeout(() => { showContent(); toast(`“${d.title}” added to your Ideaspace`); }, 120);
     };
     const close = modal('📨 A board was shared with you', h('p', {}, `“${d.title || 'Shared board'}” — ${plural(d.cards.length, 'card')}. Add a copy to your Ideaspace? It stays on this device.`),
-      [h('button', { class: 'btn', onclick: () => close() }, 'No thanks'), h('button', { class: 'btn pri', onclick: add }, 'Add to my Ideaspace')]);
+      [h('button', { class: 'btn tert', onclick: () => close() }, 'No thanks'), h('button', { class: 'btn pri', onclick: add }, 'Add to my Ideaspace')]);
   } catch (e) { console.warn(e); toast('That share link is broken or incomplete.'); }
 }

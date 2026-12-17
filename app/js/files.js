@@ -333,7 +333,7 @@ function newBoardDialog() {
     } else if (dl.checked) downloadBoardFile(b.id);
   };
   name.addEventListener('keydown', e => { if (e.key === 'Enter') create(); });
-  const close = modal('New board', body, [h('button', { class: 'btn', onclick: () => close() }, 'Cancel'), h('button', { class: 'btn pri', onclick: create }, 'Create')]);
+  const close = modal('New board', body, [h('button', { class: 'btn tert', onclick: () => close() }, 'Cancel'), h('button', { class: 'btn pri', onclick: create }, 'Create')]);
   setTimeout(() => name.focus(), 30);
 }
 

@@ -309,7 +309,7 @@ function sidePanel(slide) {
     if (extra) side.append(extra);
     side.append(h('div', { class: 'dkbtns' },
       h('button', { class: 'btn', type: 'button', onclick: () => commit(() => { const s = deckSlide(), i = s.items.indexOf(it); s.items.splice(i, 1); s.items.push(it); }) }, 'Bring to front'),
-      h('button', { class: 'btn', type: 'button', onclick: () => removeItem(it) }, il('trash', 'Remove from slide'))));
+      h('button', { class: 'btn danger', type: 'button', onclick: () => removeItem(it) }, il('trash', 'Remove from slide'))));
     return side;
   }
   const t = h('input', { class: 'inp', value: slide.title || '', maxLength: 200, 'aria-label': 'Slide title', placeholder: slideName({ items: slide.items }, DK.slide) });
@@ -322,7 +322,7 @@ function sidePanel(slide) {
     h('div', { class: 'dkbtns' },
       h('button', { class: 'btn', type: 'button', disabled: DK.slide === 0, onclick: () => moveSlide(-1) }, '↑ Earlier'),
       h('button', { class: 'btn', type: 'button', disabled: DK.slide === last, onclick: () => moveSlide(1) }, '↓ Later'),
-      h('button', { class: 'btn', type: 'button', onclick: () => deleteDeckSlide() }, il('trash', 'Delete slide'))));
+      h('button', { class: 'btn danger', type: 'button', onclick: () => deleteDeckSlide() }, il('trash', 'Delete slide'))));
   return side;
 }
 
