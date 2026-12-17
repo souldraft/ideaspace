@@ -258,6 +258,7 @@ function openFileMenu(anchor) {
 const RECENT_KEY = 'ideaspace.recent';
 function noteRecent(id) {
   if (!id || id === 'unsorted') return;
+  if (typeof noteOpened === 'function') noteOpened('board', id); // #87: Home's Recent (all kinds, with times)
   try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]').filter(x => x !== id); r.unshift(id); localStorage.setItem(RECENT_KEY, JSON.stringify(r.slice(0, 12))); } catch {}
 }
 function recentBoards() {
@@ -277,7 +278,6 @@ function openStart() {
   closeStart();
   try { localStorage.setItem('ideaspace.seenStart', '1'); } catch {}
   const persistLine = h('p', { class: 'stpersist' });
-  const recents = recentBoards();
   const scr = h('div', { id: 'startScreen', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Ideaspace start' },
     h('div', { class: 'stbox' },
       h('button', { class: 'stx', 'aria-label': 'Close the start screen', title: 'Close (Esc)', onclick: closeStart }, '✕'),
@@ -290,15 +290,9 @@ function openStart() {
         h('button', { class: 'btn pri', onclick: () => newBoardDialog() }, '＋ New board'),
         h('button', { class: 'btn', onclick: openBoardFile }, 'Open file'),
         h('button', { class: 'btn', onclick: () => { closeStart(); openHowTo(); } }, 'How to use')),
-      h('h2', {}, 'Recent'),
-      h('div', { class: 'strecent' }, ...recents.map(id => {
-        const sp = spaceById(id), c = S.cards[id], linked = FILES.links.get(id);
-        return h('button', { class: 'strow', onclick: () => { closeStart(); openBoard(id); } },
-          h('span', { class: 'sticon', 'aria-hidden': 'true' }, sp ? '🗂' : (c.icon || '📁')),
-          h('span', { class: 'stt' }, boardTitle(id), h('small', {}, sp ? 'Space · ' + countText(id) : (spaceById(path(id)[0]) || {}).name || '')),
-          linked ? h('span', { class: 'stfile', title: linked.name }, '💾 ' + linked.name) : null);
-      }))));
+      h('div', { class: 'hmlists' })));
   document.body.append(scr); document.addEventListener('keydown', startKeys);
+  if (typeof refreshHomeLists === 'function') refreshHomeLists(); // #87: Pinned and Recent
   setTimeout(() => { const b = scr.querySelector('.stbtns .btn'); b && b.focus(); }, 30);
   showPersistState(persistLine);
 }

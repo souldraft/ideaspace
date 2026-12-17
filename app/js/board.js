@@ -1358,6 +1358,7 @@ function openCardMenu(id, at) {
     c.type !== 'frame' ? item('back', 'Send to back', () => cardToBack(id)) : null,
     !['board', 'frame'].includes(c.type) ? item('duplicate', 'Duplicate', () => duplicateCard(id)) : null,
     c.type !== 'frame' && typeof openPeek === 'function' ? item('peek', 'Open in side peek', () => openPeek(id)) : null,
+    c.type === 'board' && typeof togglePin === 'function' ? item('pin', isPinned('board', id) ? 'Unpin from Home' : 'Pin to Home', () => togglePin('board', id, boardTitle(id))) : null,
     item('trash', 'Delete', () => trashCard(id), 'danger'));
   const pop = popover(a, menu); a.remove();
   pop.addEventListener('keydown', e => { const list = [...pop.querySelectorAll('.cmi')], i = list.indexOf(document.activeElement);

@@ -48,9 +48,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await check('Rename from ⋯; Move to Trash with Undo', async () => {
     await tab('map');
     await p.evaluate(() => { window.ask = async () => 'Renamed flow'; document.querySelector('#toolView .tvmore').click(); });
-    await p.evaluate(() => [...document.querySelectorAll('.tvmenu .mitem')][0].click()); await sleep(400);
+    await p.evaluate(() => [...document.querySelectorAll('.tvmenu .mitem')].find(x => x.textContent.includes('Rename')).click()); await sleep(400);
     const renamed = await p.evaluate(() => $('#toolView .tvopen b').textContent);
-    await p.evaluate(() => document.querySelector('#toolView .tvmore').click()); await p.evaluate(() => [...document.querySelectorAll('.tvmenu .mitem')][1].click()); await sleep(400);
+    await p.evaluate(() => document.querySelector('#toolView .tvmore').click()); await p.evaluate(() => [...document.querySelectorAll('.tvmenu .mitem')].find(x => x.textContent.includes('Move to Trash')).click()); await sleep(400);
     const gone = await p.evaluate(async () => !!$('#toolView .tvempty') && (await store.v2.toolDocs('maps')).length === 0 && /Undo/.test($('#toast').innerText));
     await p.evaluate(() => $('#toast button').click()); await sleep(400);
     const back = await p.evaluate(async () => (await store.v2.toolDocs('maps')).length === 1 && $('#toolView .tvopen b').textContent === 'Renamed flow');
