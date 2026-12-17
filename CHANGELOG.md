@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Empty Map, Outline, Page and Slides screens show one start button, with “Make a … from this board” first. Reduced motion keeps focus mode and the theme switch fades short. (#106)
 - Switching to Map, Outline or Slides no longer shows the board through the new screen for a moment. (#105)
 - Buttons you can't use right now look plainly disabled and say why. (#108)
 - Long to-do tasks wrap inside the card instead of being cut off at its edge. (#109)
