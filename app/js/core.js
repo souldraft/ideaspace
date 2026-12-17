@@ -293,14 +293,19 @@ function saveDot(phase) {
 }
 function saveNow(origin = 'edit') {
   clearTimeout(saveTimer); saveTimer = null; burst = false;
+  // #91: the board as it is now. Saves wait in a queue; one that ran later recorded the board as it was then, so changes
+  // made in between joined its undo step (one Undo took back several). A copy (about 10 ms on a 500-card board) keeps
+  // each step to what had happened when it was asked for.
+  let snap = null; if (ENGINE) try { snap = structuredClone(S); } catch { snap = null; }
   const run = async () => {
+    const S0 = snap || S; snap = null;
     if (!ENGINE) lastJSON = JSON.stringify(S);
     saving++;
     let slowT = setTimeout(() => { slowT = 0; saveDot('slow'); }, 800), wasSlow = false;
     const before = (SAVE_STATE.failed ? 'x' : '') + Math.floor(SAVE_STATE.at / 60000);
     try {
-      const rec = ENGINE ? await ENGINE.record(S, { origin }) : {};
-      await store.save(S, rec);
+      const rec = ENGINE ? await ENGINE.record(S0, { origin }) : {};
+      await store.save(S0, rec);
       if (origin !== 'remote' && typeof collabAfterSave === 'function') collabAfterSave(); // a live session sends what changed
       if (bc && (rec.tx || !ENGINE)) bc.postMessage(rec.tx ? { tx: rec.tx, from: TAB_ID } : 'changed');
       snapshot(); if (typeof scheduleFileWrites === 'function' && !SAVE_MODE) scheduleFileWrites();

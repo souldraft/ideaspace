@@ -30,7 +30,7 @@ function route(keepView) {
 }
 const BOARD_VIEWS = new Map(); // board id → its scroll when you went into a board inside it
 function cardScreenRect(id) {
-  const el = id && canvas().querySelector(`.card[data-id="${id}"]`); if (!el) return null;
+  const cv = canvas(), el = id && cv && cv.querySelector(`.card[data-id="${id}"]`); if (!el) return null; // #91: no board on screen (an error page): no rect
   const r = el.getBoundingClientRect(), W = $('#wrap').getBoundingClientRect();
   return r.width > 4 && r.right > W.left && r.left < W.right && r.bottom > W.top && r.top < W.bottom ? r : null; // only a card you can see
 }
