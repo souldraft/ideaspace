@@ -9,7 +9,9 @@
 const puppeteer = require('puppeteer-core');
 const { openApp, reset, STATES, sleep } = require('./audit-states');
 const APP = process.argv.slice(2).find(a => !a.startsWith('--')) || 'http://localhost:8765/app/';
-const FAIL = process.argv.includes('--fail');
+const FAIL = process.argv.includes('--fail'), ALL = process.argv.includes('--all');
+// --fail-rules=contrast,nontext: exit 1 only when those rules find something (#99 makes contrast and borders strict)
+const FAIL_RULES = ((process.argv.find(a => a.startsWith('--fail-rules=')) || '').split('=')[1] || '').split(',').filter(Boolean);
 const SCALE = [12, 13, 15, 18, 24, 32];
 const RUNS = [{ width: 1300, dark: false }, { width: 1300, dark: true }, { width: 390, dark: false }];
 
@@ -20,7 +22,11 @@ function inspect(min, scale) {
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   const over = (top, bot) => ({ r: top.r * top.a + bot.r * (1 - top.a), g: top.g * top.a + bot.g * (1 - top.a), b: top.b * top.a + bot.b * (1 - top.a), a: 1 });
   // the solid colour behind an element: blend backgrounds up the tree (images and gradients are skipped: unknown)
-  const bgOf = el => { const layers = []; for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage !== 'none' && !/gradient/.test(cs.backgroundImage)) return null;
+  // #99: the active tool tab sits on a sliding highlight (.hlpill, a sibling behind it), not on its parent's background
+  const pillBg = el => { const hp = el.closest('.haspill'); if (!hp || !el.closest('.on, .active')) return null; const pill = hp.querySelector(':scope > .hlpill'); const c = pill && parse(getComputedStyle(pill).backgroundColor); return c && c.a >= 1 ? c : null; };
+  // text on a shape card sits on the SVG shape's fill, which no CSS background shows
+  const shapeBg = el => { const c = el.closest('.card.shape'); const sh = c && c.querySelector('.shp [fill]:not([fill="none"]):not([fill="transparent"])'); const f = sh && parse(getComputedStyle(sh).fill); return f && f.a >= 1 ? f : null; };
+  const bgOf = el => { const pb = pillBg(el) || shapeBg(el); if (pb) return pb; const layers = []; for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage !== 'none' && !/gradient/.test(cs.backgroundImage)) return null;
       if (/gradient/.test(cs.backgroundImage)) { const cols = (cs.backgroundImage.match(/(rgba?\([^)]+\)|color\(srgb [^)]+\))/g) || []).map(parse).filter(Boolean);
         if (cols.length) { const g = cols.reduce((a, c) => ({ r: a.r + c.r / cols.length, g: a.g + c.g / cols.length, b: a.b + c.b / cols.length, a: a.a + c.a / cols.length }), { r: 0, g: 0, b: 0, a: 0 }); if (g.a > 0) { layers.push(g); if (g.a >= 0.99) break; } } }
       const c = parse(cs.backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= 1) break; } }
@@ -33,9 +39,10 @@ function inspect(min, scale) {
   for (const e of all) {
     const own = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
     const cs = getComputedStyle(e);
-    if (own || /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)) {
+    // range, colour, checkbox and radio inputs show no text (#99: the Opacity slider was reported at 1.17:1)
+    if (own || (/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) && !/^(range|color|checkbox|radio)$/.test(e.type))) {
       const fg = parse(cs.color), bg = bgOf(e);
-      if (fg && bg) { const size = parseFloat(cs.fontSize), bold = +cs.fontWeight >= 700, need = size >= 18 || (size >= 14 && bold) ? 3 : 4.5; const r = ratio(over(fg, bg), bg);
+      /* text made transparent on purpose (the Automatic colour swatch shows its A with ::after) is not text */ if (fg && bg && fg.a > 0) { const size = parseFloat(cs.fontSize), bold = +cs.fontWeight >= 700, need = size >= 18 || (size >= 14 && bold) ? 3 : 4.5; const r = ratio(over(fg, bg), bg);
         if (r < need) out.contrast.push(`${name(e)} ${r.toFixed(2)}:1 (needs ${need})`); }
       if (!user(e)) { const px = Math.round(parseFloat(cs.fontSize) * 10) / 10; if (!scale.includes(px)) out.font.push(`${name(e)} ${px}px`); }
     }
@@ -53,12 +60,16 @@ function ringCheck() {
   const parse = s => { if (!s) return null; let m = s.match(/rgba?\(([^)]+)\)/); if (m) { const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; } m = s.match(/color\(srgb ([^)]+)\)/); if (m) { const v = m[1].split(/[ /]+/).filter(Boolean).map(Number); return { r: v[0] * 255, g: v[1] * 255, b: v[2] * 255, a: v.length > 3 ? v[3] : 1 }; } return null; };
   const lum = c => { const f = x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  const e = document.activeElement; if (!e || e === document.body) return null;
+  const f = document.activeElement; if (!f || f === document.body) return null;
+  // typing in a card: the card's selection ring is the focus indicator (#99)
+  const e = f.matches('textarea, input, [contenteditable]') && f.closest('.card') || f;
   const cs = getComputedStyle(e); let ring = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 ? parse(cs.outlineColor) : null;
-  if (!ring && cs.boxShadow !== 'none') ring = parse(cs.boxShadow);
-  if (!ring) return { el: e.tagName.toLowerCase() + (e.id ? '#' + e.id : ''), none: true };
+  let rings = []; if (!ring && cs.boxShadow !== 'none') rings = (cs.boxShadow.match(/(rgba?\([^)]+\)|color\(srgb [^)]+\))/g) || []).map(parse).filter(c => c && c.a >= 0.5);
+  if (!ring && !rings.length) return { el: e.tagName.toLowerCase() + (e.id ? '#' + e.id : ''), none: true };
   let bg = null; for (let x = e.parentElement; x; x = x.parentElement) { const c = parse(getComputedStyle(x).backgroundColor); if (c && c.a >= 1) { bg = c; break; } }
   bg = bg || { r: 255, g: 255, b: 255 };
+  // a ring made of several layers (a gap in the page colour, then the ring): the clearest layer is what shows
+  if (!ring) ring = rings.reduce((best, c) => !best || ratio(c, bg) > ratio(best, bg) ? c : best, null);
   return { el: e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + ((e.getAttribute('aria-label') || e.title) ? ` "${(e.getAttribute('aria-label') || e.title).slice(0, 24)}"` : ''), ratio: ratio(ring, bg) };
 }
 
@@ -88,9 +99,11 @@ function ringCheck() {
   for (const rule of Object.keys(found)) {
     const m = found[rule]; total += m.size;
     console.log(`\n== ${titles[rule]}: ${m.size}`);
-    [...m.entries()].sort((a, b) => b[1].size - a[1].size).slice(0, 15).forEach(([item, where]) => console.log(`  ${item}  [${where.size} screen${where.size > 1 ? 's' : ''}, e.g. ${[...where][0]}]`));
-    if (m.size > 15) console.log(`  … and ${m.size - 15} more`);
+    [...m.entries()].sort((a, b) => b[1].size - a[1].size).slice(0, ALL ? 1e9 : 15).forEach(([item, where]) => console.log(`  ${item}  [${where.size} screen${where.size > 1 ? 's' : ''}, e.g. ${ALL ? [...where].join('; ') : [...where][0]}]`));
+    if (!ALL && m.size > 15) console.log(`  … and ${m.size - 15} more`);
   }
   console.log(`\n${total} distinct offenders.`);
-  process.exit(FAIL && total ? 1 : 0);
+  const strict = FAIL_RULES.reduce((a, r) => a + (found[r] ? found[r].size : 0), 0);
+  if (FAIL_RULES.length) console.log(strict ? `FAIL  ${strict} offender(s) in ${FAIL_RULES.join(', ')}` : `PASS  No offenders in ${FAIL_RULES.join(', ')}. 1 passed, 0 failed.`);
+  process.exit((FAIL && total) || strict ? 1 : 0);
 })();
