@@ -191,7 +191,7 @@ function drawMap() {
       h('button', { class: 'vbtn mpk', type: 'button', title: 'Fit the map', onclick: () => mpZoom(0) }, Math.round(MP.k * 100) + '%'),
       h('button', { class: 'vbtn', type: 'button', 'aria-label': 'Zoom in', onclick: () => mpZoom(MP.k * 1.2) }, '+')));
   wrap.append(h('button', { class: 'tvback', type: 'button', onpointerdown: e => e.preventDefault() /* keep the idea being typed from redrawing the map under the click */, onclick: () => mpLeave() }, ...il('arrowL', 'All maps')), title,
-    h('p', { class: 'tvblurb mpkeys' }, `${plural(n, 'idea')} · Tab new idea · Enter next to it · F2 or type to edit · Delete · arrows move · Space fold · drag to place · Esc, then a letter, picks a tool`), bar, mpRail());
+    h('p', { class: 'tvblurb mpkeys' }, `${plural(n, 'idea')} · Tab adds an idea` /* #116: one next-step hint; every key is on the ? sheet */), bar, mpRail());
   const W = L.W + MP_PAD * 2, H = L.H + MP_PAD * 2, boxes = new Map();
   for (const [id, p] of L.pos) boxes.set(id, { x: p.x + MP_PAD, y: p.y + MP_PAD, w: p.w, h: p.h });
   const stage = h('div', { class: 'mpstage tool-' + (MP.tool || 'select'), style: `width:${W}px;height:${H}px` });

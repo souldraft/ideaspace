@@ -54,7 +54,7 @@ function drawOutline() {
   title.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); if (!doc.items.length) olInsert(0, { depth: 0 }); else olFocus(doc.items[0].id, 0); } });
   const done = doc.items.filter(i => i.kind === 'todo'), nDone = done.filter(i => i.done).length;
   wrap.append(h('button', { class: 'tvback', type: 'button', onclick: () => olLeave() }, ...il('arrowL', 'All outlines')), title,
-    h('p', { class: 'tvblurb olkeys' }, `${plural(doc.items.length, 'line')}${done.length ? ` · ${nDone} of ${done.length} done` : ''} · Enter new line · Tab / Shift+Tab indent · “[ ] ” to-do · “# ” heading · #word tag · Alt+Shift+↑↓ move`));
+    h('p', { class: 'tvblurb olkeys' }, `${plural(doc.items.length, 'line')}${done.length ? ` · ${nDone} of ${done.length} done` : ''} · Tab indents` /* #116 */));
   wrap.append(olBar());
   const closed = olClosed(), list = h('div', { class: 'ollist', role: 'tree', 'aria-label': doc.title || 'Outline' });
   let hideBelow = Infinity;

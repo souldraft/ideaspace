@@ -90,7 +90,7 @@ function drawPage() {
   wrap.classList.toggle('pgwide', doc.width === 'wide');
   PG.chromeId = PG.focusId;
   wrap.append(pgRail(), h('button', { class: 'tvback', type: 'button', onclick: () => pgLeave() }, ...il('arrowL', 'All pages')), title,
-    h('div', { class: 'pgmeta' }, h('span', { class: 'tvblurb' }, `${plural(doc.blocks.length, 'block')} · Enter new block · “/” for block types · “# ” heading · “- ” list · “[ ] ” to-do · Alt+Shift+↑↓ move`)),
+    h('div', { class: 'pgmeta' }, h('span', { class: 'tvblurb' }, `${plural(doc.blocks.length, 'block')} · “/” for block types` /* #116 */)),
     pgBar(), pgPanel());
   const paper = h('div', { class: 'pgpaper' }); pgPaint(paper, doc.background); wrap.append(paper);
   if (doc.template === 'sop') paper.append(pgProps());
