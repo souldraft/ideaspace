@@ -222,10 +222,15 @@ function renderFileChip() {
   const root = fileLinkOf(cur), st = root ? FILES.status.get(root) || 'dirty' : null, rec = root && FILES.links.get(root);
   const label = root ? (['saved', 'saving', 'dirty'].includes(st) && rec && rec.name ? rec.name : FILE_LABELS[st]) : cur === 'unsorted' ? '' : store.desktop ? 'Saved in the app' : 'Browser only'; // autosaving: the file's name
   chip.hidden = !label;
-  chip.className = 'pill fchip' + (st ? ' st-' + st : '');
-  chip.textContent = '';
-  chip.append(h('span', { class: 'fdot' }), h('span', { class: 'fname' }, label));
+  const ss = typeof SAVE_STATE === 'object' ? SAVE_STATE : { at: 0, failed: false, slow: 0 }; // #78: the save dot
+  const cls = 'pill fchip' + (st ? ' st-' + st : '') + (ss.failed ? ' sv-error' : ss.at ? ' sv-saved' : '') + (ss.slow ? ' sv-saving' : '');
+  if (chip.className !== cls) chip.className = cls;
+  const name = chip.querySelector('.fname'); // #78: this runs after every save, so only touch what changed
+  if (!name || !chip.querySelector('.fdot')) { chip.textContent = ''; chip.append(h('span', { class: 'fdot' }), h('span', { class: 'fname' }, label)); }
+  else if (name.textContent !== label) name.textContent = label;
   chip.title = root ? `${FILE_LABELS[st]} — ${(rec || {}).name || ''} (${linkWhat(root)})${FILES.note.get(root) ? '\n' + FILES.note.get(root) : ''}` : store.desktop ? 'Saved in Ideaspace’s file on this PC (boards.json). Click for more.' : 'Saved in this browser’s storage. Click to save it to a file or download a backup.';
+  if (ss.failed) chip.title = 'Not saved: your browser storage is full or blocked. Export a backup now.\n' + chip.title;
+  else if (ss.at) chip.title = `Saved · ${new Date(ss.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}\n` + chip.title;
   chip.setAttribute('aria-label', chip.title);
 }
 function openFileMenu(anchor) {
@@ -242,6 +247,8 @@ function openFileMenu(anchor) {
   items.push(item('Open file…', openBoardFile, FS_OK ? 'Into this space, or as a new space.' : 'Adds a copy, into this space or as a new space.'));
   if (root) items.push(item('Stop autosaving', () => moveToBrowserOnly(root), `Keep it ${store.desktop ? 'in the app' : 'in this browser'} only. The file is kept.`));
   const dlBoard = fileRootOf(cur) || topBoardOf(cur);
+  const bk = exportLog(), bkAt = Math.max(0, ...(dlBoard ? [bk[dlBoard] || 0] : []), ...Object.values(bk).filter(Number.isFinite)); // #78: when the last backup was made
+  head.append(h('p', { class: 'fmbk' }, bkAt ? `Last backup: ${new Date(bkAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'No backup downloaded yet.'));
   items.push(item('Download a backup', () => downloadBoardFile(dlBoard || undefined), dlBoard ? 'This board as an .ideaspace.json file.' : 'Everything, as one backup file.'));
   if (!FS_OK) items.push(h('p', { class: 'fmnote' }, 'This browser can’t save straight to a file (Chrome and Edge can). Download a backup now and then to keep a copy.'));
   const pop = popover(anchor, h('div', { class: 'fmenu' }, head, ...items));

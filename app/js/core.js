@@ -276,20 +276,37 @@ function notSaved(on) {
     h('button', { class: 'btn', type: 'button', title: 'Try saving again', onclick: () => saveNow('retry') }, 'Try again'));
   document.body.append(b);
 }
+/* #78: the save dot in the status pill. SAVE_STATE.at is when the last save worked; failed while the #13 banner is up.
+   A save that takes longer than 0.8 seconds makes the dot pulse softly (opacity only, at most 2 seconds);
+   with reduced motion it is a steady amber instead. Quick saves change nothing you can see. */
+const SAVE_STATE = { at: 0, failed: false, slow: 0, pulse: null };
+function saveDot(phase) {
+  const chip = document.getElementById('fileChip'), dot = chip && chip.querySelector('.fdot');
+  if (phase === 'slow') {
+    SAVE_STATE.slow++; if (chip) chip.classList.add('sv-saving');
+    if (dot && !SAVE_STATE.pulse && typeof motionOK === 'function' && motionOK())
+      SAVE_STATE.pulse = dot.animate([{ opacity: 1 }, { opacity: .35 }, { opacity: 1 }], { duration: 1000, iterations: 2, easing: 'ease-in-out' });
+    return;
+  }
+  if (phase === 'done' && SAVE_STATE.slow) { SAVE_STATE.slow--; if (SAVE_STATE.slow) return; if (chip) chip.classList.remove('sv-saving'); if (SAVE_STATE.pulse) { SAVE_STATE.pulse.cancel(); SAVE_STATE.pulse = null; } }
+  if (typeof renderFileChip === 'function') renderFileChip();
+}
 function saveNow(origin = 'edit') {
   clearTimeout(saveTimer); saveTimer = null; burst = false;
   const run = async () => {
     if (!ENGINE) lastJSON = JSON.stringify(S);
     saving++;
+    let slowT = setTimeout(() => { slowT = 0; saveDot('slow'); }, 800), wasSlow = false;
+    const before = (SAVE_STATE.failed ? 'x' : '') + Math.floor(SAVE_STATE.at / 60000);
     try {
       const rec = ENGINE ? await ENGINE.record(S, { origin }) : {};
       await store.save(S, rec);
       if (origin !== 'remote' && typeof collabAfterSave === 'function') collabAfterSave(); // a live session sends what changed
       if (bc && (rec.tx || !ENGINE)) bc.postMessage(rec.tx ? { tx: rec.tx, from: TAB_ID } : 'changed');
       snapshot(); if (typeof scheduleFileWrites === 'function' && !SAVE_MODE) scheduleFileWrites();
-      notSaved(false);
-    } catch (e) { console.error(e); notSaved(true); }
-    finally { saving--; updUndo(); }
+      notSaved(false); SAVE_STATE.at = Date.now(); SAVE_STATE.failed = false;
+    } catch (e) { console.error(e); notSaved(true); SAVE_STATE.failed = true; }
+    finally { saving--; updUndo(); if (slowT) clearTimeout(slowT); else wasSlow = true; if (wasSlow) saveDot('done'); else if ((SAVE_STATE.failed ? 'x' : '') + Math.floor(SAVE_STATE.at / 60000) !== before) saveDot('quiet'); } // the chip is redrawn only when what it shows changes (not after every save)
   };
   return (saveChain = saveChain.then(run, run));
 }
