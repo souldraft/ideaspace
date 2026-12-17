@@ -32,7 +32,10 @@ function markTool() {
 const TOOL_ORDER = ['board', 'map', 'outline', 'page', 'slides'];
 async function screenChange(dir, update) {
   const r = await update();
-  screenIn(document.body.classList.contains('toolmode') ? $('#toolView') : $('#wrap'), dir === 'prev' ? -8 : 8);
+  // #105: #toolView itself stays fully opaque from the first frame (a see-through fade let the board show through);
+  // only its content moves in. Back on the board, #toolView is already hidden and the board area fades in.
+  const tv = $('#toolView');
+  screenIn(document.body.classList.contains('toolmode') ? (tv.querySelector(':scope > .tvwrap') || tv.firstElementChild) : $('#wrap'), dir === 'prev' ? -8 : 8);
   return r;
 }
 /** Switch tool. Board: back to the canvas (and out of any board view). Others: their document list. */
