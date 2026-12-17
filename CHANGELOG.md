@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- A calmer first run: New board first, one quiet storage line, “Saved here” instead of “Browser only”, and a 3-step tour. (#107)
 - Slides: a text bar for text and headings (font, size, bold, italic, underline, colour, align, lists, line spacing). (#94)
 - A selected card's toolbar no longer sits on top of the card above or below it. (#110)
 - Empty Map, Outline, Page and Slides screens show one start button, with “Make a … from this board” first. Reduced motion keeps focus mode and the theme switch fades short. (#106)

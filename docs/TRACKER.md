@@ -111,7 +111,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 104 | CSS clean-up: layers, fewer overrides | Engineering | P3 | Todo |  |  |
 | 105 | Screen change without see-through | Motion | P1 | Done | 2.9.2 (sw 85) | 67e1bda |
 | 106 | Empty hubs: one start button, "make it from this board" first | UX | P1 | Done | 2.9.2 (sw 86) | 8fed934 |
-| 107 | Calm first run: welcome, storage note, 3-step tour | UX | P1 | Todo |  |  |
+| 107 | Calm first run: welcome, storage note, 3-step tour | UX | P1 | Done | 2.9.2 (sw 89) | 8430afb |
 | 108 | Disabled buttons look disabled | UI | P2 | Done | 2.9.2 (sw 84) | c11027a |
 | 109 | To-do text cut off at the card edge | Bug | P2 | Done | 2.9.2 (sw 83) | d5e4976 |
 | 110 | Card bar never covers other cards | UI | P1 | Done | 2.9.2 (sw 87) | eb011a1 |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#107:** Start screen (files.js) leads with '＋ New board' (primary, focused first), 'Open a file', 'Take the 1-minute tour'; the storage warning box is gone, replaced by one quiet line ('Saved in this browser. Download a backup any time in Settings.'); the strong warning stays only in the backup nag (20+ cards, no backup). Top-bar chip 'Browser only' → 'Saved here' with an explaining tooltip. A 3-step tour (panels.js): Add a note → Drag this ⊕ to connect two cards → Turn this board into slides; Skip / Back / Next, Esc, a flag so it doesn't come back; 'How to use' starts it again; palette 'Tips: how Ideaspace works' keeps the old panel. Welcome note shortened to three lines. Built by a helper agent on wip/107-first-run, re-checked here. Tests: first-run.js (new) 8/8; home-recent, motion, quiet-bar, save-location 25, savefile 15, shortcut-sheet, toolbars, tools-shell, topbar, baseline, empties, polish, empty-hubs, focus-mode.
 
 - **#94:** Text and heading items on a slide get the full slim bar (dkItemBar in slides.js): colour ▾ | Aa ▾ (four board fonts, sizes 14–60 + number box) | B I U | align ▾ | list ▾ (bullets, numbering, line spacing 1.0–2.0) | Bring to front | ··· (Remove last). New optional fields under item own.style: font, b, i, u, list, lh (size stays in the existing size field). ownBody draws them, so editor, thumbnails, Present and Export match; old items get no new styles. Each change is one undo step (dkSetStyle). Ctrl+B / Ctrl+I (and Ctrl+U) while typing. tool-bars.js allows up to 10 controls for text items (spec: about 10). Built by a helper agent on wip/94-slide-text, re-checked here. Tests: slide-text.js (new) 10/10; slides 17/17, slide-title 5/5, tool-bars 5/5, send 9/9, export 10/10.
 
