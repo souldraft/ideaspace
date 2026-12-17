@@ -5,6 +5,22 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
 ## Done (checked with browser tests)
 #2 new cards in free space · #3 Map Radial · #4 typing vs shortcuts · #5 add-link box · #6 link cards, Preview, Rename · #7 empty items not kept · #8 hub empty states · #14 New Page / New Outline · #15 slide heading names the slide · #16 map centre idea grows · #17 top bar stays put (decision 002) · #9 share links capped and checked · #13 Not saved banner · #10 one safe opener · #11 Markdown quotes · #18 Live chip in the top bar, below dialogs · #23 board always has room to pan · #26 Page “/” and “[ ] ” in lists · #55 design tokens (decision 003) · #56 motion helper and Settings → Motion (decision 004) · #21 live collaboration (seen working) · #1 tracker, changelog, decision log, this file, ROADMAP.md · #57 quieter top bar · #58 one accent job · #59 one shadow and corner scale · #60 hover, press and focus states · #61 placeholders, scrollbars, floating islands · #62 board card previews · #63 rail panels beside their button · #64 link and image cards · #65 empty states (and #25) · #66 sliding tab and rail highlight · #67 smooth screen change · #68 cards enter and leave · #69 menus, popovers, dialogs and toasts · #70 camera glide (works; its 500-card speed check passes 6 of 9 runs, see In progress) · #71 pick up and drop · #72 connectors · #73 zoom into a board · #74 Map glide · #75 Outline motion · #76 Page motion · #77 Present and transition previews · #78 Save status dot · #79 Collaborate polish · #80 Button success states · #81 Theme switch reveal · #82 Drop zone · #91 Undo merges steps when saves queue up · #83 Command palette upgrade · #84 Shortcut sheet and help fix · #92 False 'couldn’t open' on slow starts · #85 Focus mode · #86 Side peek · #87 Recent and pinned on Home · #88 Card colours and type · #91 slim card toolbar · #92 compact Text style popover · #93 slim bars for connector, multi-select, Map, Page, Slides · #109 to-do text wraps · #108 disabled buttons look disabled · #105 screen change without see-through · #106 empty hubs · #110 card bar never covers other cards · #94 slide text toolbar · #107 calm first run · #96 empty deck start, layouts and themes · #95 Slides arrange tools · #111 board arrange · #112 snap and smart guides · #113 picture tool · #97 audit screenshots and design lint · #102 button hierarchy · #98 type scale · #101 one icon set · #118 website scroll story · #116 short header hints · #117 tile grows into the editor · #114 one inspector · #115 menu clean-up.
 
+## Where things stand (18 Dec 2026, near the weekly limit)
+
+Read docs/VISION.md (v1.2) first. Nothing merges to main while any suite is red (VISION 5).
+
+**Done and pushed to feature/editing-collab (not yet on main):** #91–#98, #101, #102, #105–#118 (Batches 10, 11, 15, 16, 17 and 18; #97, #98, #101, #102 of Batches 12–13), plus fixes: reduced-motion caps (#89 prep), zoom bar kept on screen at high zoom (#89 prep), test:browser entries given their `node test/` prefix (18 suites added since #91 had been skipped), card-colours expects 15 px (#98).
+
+**Built by helpers, on their own branches, not merged yet (check, merge, test, document):**
+- #99 colour roles, contrast and shadows — wip/99-colour
+- #103 phone and tablet pass — wip/103-devices
+- #121 domain-move backup (VISION 0a: banner, Import backup on the empty start screen, round-trip test, sw bump) — wip/121-domain-backup
+- savefile fix (fails 13/15 on b8-work even alone) — wip/fix-savefile
+- editing touch fix (fails 13/14 on b8-work even alone) — wip/fix-editing
+If a branch has no new commit, its helper stopped first: redo that piece.
+
+**Not started:** #100 spacing scale (after #99), #104 CSS clean-up (after #100), then #89 final quality gate: one full run of all 92 suites on a quiet machine (one Chrome at a time; earlier runs with 4–5 helpers in parallel gave false timeouts), `npm run audit`, then merge to main (standing yes from Shiva, 17 Dec, only when everything is green).
+
 ## In progress
 #99 colours, #103 phone and tablet, #121 domain-move backup, savefile and editing fixes (helper agents).
 
@@ -25,6 +41,9 @@ Bug #90 (owner's choice); safety #9–#11, #13; Add menu #39/#41 (decision 001, 
 - The "More options" (···) button in the Text style popover (#92) opens the old full Style panel. Once people are used to the card's ··· menu, it can go.
 
 ## Questions for Shiva
+- VISION 11.1, the orange rule: the app still uses orange only where #99/#58 left it; confirm selected tabs/tools must never be orange, then #99 follows it everywhere.
+- VISION 5c says the storage chip shows "Browser only" until saved to a file, but #107 (from the master plan v1.1) renamed it "Saved here". Which wording?
+- VISION 0a: after #121 is live at the old address, download your own backup and check it opens at the new address before switching the domain (0b step 2). The bookmarklet still points at the old address; per 0c it stays unchanged until you decide.
 - Row numbers: before the plan arrived, two bug fixes were added as #91 (Undo taking back several steps) and #92 (false "couldn't open" on slow starts), and committed with those numbers. The plan gives #91 and #92 to other rows and says never renumber, so the plan's rows keep #91–#118 and the two bug rows were moved to #119 and #120 (each row says which number its commit used). Tell me if you'd rather have it the other way.
 
 ## How to test
