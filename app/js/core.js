@@ -347,7 +347,7 @@ function applyRemoteSoon() {
 function seed() {
   const s = { cards: {}, conns: {}, spaces: [{ id: 'home', name: 'Space 1' }], v: 2, lastSave: 'unsorted' };
   const add = c => { c.id = c.id || uid(); c.z = 1; c.created = Date.now(); s.cards[c.id] = c; return c; };
-  add({ type: 'note', board: 'home', x: 70, y: 60, w: 300, color: 'yellow', text: '👋 Welcome to Ideaspace!\n\nCollect links, notes, to-dos and images on boards. Connect ideas into mind maps with the ⊕ handle, draw with shapes and the pen, and turn frames into slides with ▶ Present.\n\nOpen ⚙ Settings to get the 📌 Ideaspace button for your bookmarks bar.' });
+  add({ type: 'note', board: 'home', x: 70, y: 60, w: 300, color: 'yellow', text: '👋 Welcome to Ideaspace!\nCollect links, notes, to-dos and pictures on boards.\nDrag a card’s ⊕ to connect ideas; frames become slides.' }); // #107: three lines
   add({ type: 'board', board: 'home', x: 430, y: 70, w: 180, title: 'Ideas', icon: '💡', color: '#efd8b6' });
   add({ type: 'board', board: 'home', x: 650, y: 70, w: 180, title: 'Inspiration', icon: '🎨', color: '#c9a678' });
   add({ type: 'todo', board: 'home', x: 430, y: 290, w: 300, title: 'Getting started', items: [

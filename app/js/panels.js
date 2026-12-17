@@ -133,6 +133,59 @@ function openHowTo() {
     h('p', {}, 'Your boards stay on this device — nothing is uploaded. ', K('Ctrl+Z'), ' undoes, and ⚙ Settings → Export backup copies everything to another computer or browser.'));
   modal('How to use Ideaspace', body, [h('button', { class: 'btn pri', onclick: () => document.querySelector('.modal-bg').remove() }, 'Got it')]);
 }
+/* --- #107: the 1-minute tour — three coach marks that point at the real controls. Shown once (from the first
+   start screen); ··· → How to use starts it again; its last step links to the full tips (openHowTo). --- */
+const TOUR_KEY = 'ideaspace.tourDone';
+let TOUR = null;
+function tourSteps() {
+  const note = () => { const n = children(cur).find(k => !k.trashed && k.type === 'note') || children(cur).find(k => !k.trashed && !['frame', 'draw', 'board'].includes(k.type));
+    if (!n) return null; if (selected !== n.id) select(n.id); const el = canvas().querySelector(`.card[data-id="${CSS.escape(n.id)}"] .cnh.r`); return el; };
+  return [
+    { title: 'Add a note', text: 'Click the Note tool, then type. Cards can hold notes, links, to-dos and pictures.', at: () => $('#tools .tool[data-tool=note]') },
+    { title: 'Drag this ⊕ to connect two cards', text: 'Drop it on another card to join them with a line, or click it to add a connected idea.', at: note },
+    { title: 'Turn this board into slides', text: 'Frames on a board become slides. Open Slides to make a deck and present it.', at: () => $('#viewSwitch [data-tool-tab="slides"]') }];
+}
+function endTour(done) {
+  if (!TOUR) return; const t = TOUR; TOUR = null;
+  t.box.remove(); if (t.ring) t.ring.classList.remove('tourring'); document.removeEventListener('keydown', t.keys, true); removeEventListener('resize', t.place);
+  if (done) try { localStorage.setItem(TOUR_KEY, '1'); } catch {}
+}
+async function startTour() {
+  endTour(false); try { localStorage.setItem(TOUR_KEY, '1'); } catch {} // shown once, even if the page closes mid-tour
+  if (typeof tool !== 'undefined' && tool !== 'board' && typeof setToolNow === 'function') await setToolNow('board');
+  if (typeof closeStart === 'function') closeStart();
+  const steps = tourSteps(), box = h('div', { class: 'coach', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'coachT' });
+  TOUR = { box, i: 0, ring: null, place: () => {}, keys: e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); endTour(true); } } };
+  document.addEventListener('keydown', TOUR.keys, true);
+  document.body.append(box);
+  const show = i => {
+    if (!TOUR) return; const n = steps.length; TOUR.i = i;
+    let target = steps[i].at(); if (!target || !target.getClientRects().length) { if (i + 1 < n) return show(i + 1); return endTour(true); }
+    if (TOUR.ring) TOUR.ring.classList.remove('tourring'); TOUR.ring = target; target.classList.add('tourring');
+    box.textContent = '';
+    const last = i === n - 1, b = (cls, label, fn) => h('button', { type: 'button', class: 'btn ' + cls, onclick: fn }, label);
+    box.append(h('span', { class: 'coarrow', 'aria-hidden': 'true' }),
+      h('div', { class: 'cohead' }, h('b', { id: 'coachT' }, steps[i].title), h('span', { class: 'costep' }, `${i + 1} of ${n}`)),
+      h('p', {}, steps[i].text),
+      h('div', { class: 'codots', 'aria-hidden': 'true' }, ...steps.map((_, k) => h('i', { class: k === i ? 'on' : '' }))),
+      h('div', { class: 'cobtns' },
+        last ? b('linkbtn comore', 'More tips', () => { endTour(true); openHowTo(); }) : b('cskip', 'Skip', () => endTour(true)),
+        i ? b('cback', 'Back', () => show(i - 1)) : null,
+        b('pri cnext', last ? 'Done' : 'Next', () => last ? endTour(true) : show(i + 1))));
+    const place = () => { const r = target.getBoundingClientRect(), w = box.offsetWidth, hh = box.offsetHeight, gap = 12;
+      let side = 'below', x = r.left + r.width / 2 - w / 2, y = r.bottom + gap;
+      if (y + hh > innerHeight - 8) { if (r.top - gap - hh >= 8) { side = 'above'; y = r.top - gap - hh; } else { side = 'right'; x = r.right + gap; y = r.top + r.height / 2 - hh / 2; } }
+      x = Math.max(8, Math.min(innerWidth - w - 8, x)); y = Math.max(8, Math.min(innerHeight - hh - 8, y));
+      box.style.left = Math.round(x) + 'px'; box.style.top = Math.round(y) + 'px'; box.dataset.side = side;
+      const a = box.querySelector('.coarrow'); if (side === 'right') { a.style.left = '-6px'; a.style.top = Math.round(r.top + r.height / 2 - y - 6) + 'px'; }
+      else { a.style.top = ''; a.style.left = Math.round(Math.max(12, Math.min(w - 24, r.left + r.width / 2 - x - 6))) + 'px'; }
+      return r; };
+    removeEventListener('resize', TOUR.place); TOUR.place = place; addEventListener('resize', place);
+    const r = place(); if (typeof growFrom === 'function') growFrom(box, r);
+    box.querySelector('.cnext').focus({ preventScroll: true });
+  };
+  show(0);
+}
 /* --- Tip the developer (UPI) --- */
 let qrLib;
 function loadQr() {
@@ -435,13 +488,13 @@ function initApp() {
   $('#boardFileIn').addEventListener('change', e => { e.target.files[0] && importBoardFileFallback(e.target.files[0]); e.target.value = ''; });
   $('#unsortedBtn').onclick = () => openBoard('unsorted');
   $('#settingsBtn').onclick = openSettings;
-  $('#howBtn').onclick = openHowTo; if ($('#keysBtn')) $('#keysBtn').onclick = () => openShortcuts(); if ($('#focusBtn')) $('#focusBtn').onclick = () => setFocusMode(true); $('#howTop').onclick = openHowTo; $('#supportTop').onclick = openSupport;
+  $('#howBtn').onclick = () => startTour(); /* #107: How to use starts the tour (its last step links to the full tips) */ if ($('#keysBtn')) $('#keysBtn').onclick = () => openShortcuts(); if ($('#focusBtn')) $('#focusBtn').onclick = () => setFocusMode(true); $('#howTop').onclick = () => startTour(); $('#supportTop').onclick = openSupport;
   $('#collabBtn').onclick = () => typeof openCollab === 'function' ? openCollab() : null;
   $('#ghBtn').onclick = openRepos;
   $('#updateTool').onclick = openUpdates;
   setTimeout(checkUpdates, 4000); setInterval(checkUpdates, 6 * 3600e3);
   $('#supportBtn').onclick = openSupport;
-  try { if (localStorage.getItem('ideaspace.seenStart') && !localStorage.getItem('saveme.seenHowTo')) { localStorage.setItem('saveme.seenHowTo', '1'); setTimeout(openHowTo, 400); } } catch {}
+  try { if (localStorage.getItem('ideaspace.seenStart') && !localStorage.getItem('saveme.seenHowTo')) { localStorage.setItem('saveme.seenHowTo', '1'); if (!localStorage.getItem(TOUR_KEY)) setTimeout(startTour, 400); } } catch {}
   $('#trashTool').onclick = openTrash;
   $('#penTool').onclick = () => setMode(mode === 'pen' ? null : 'pen');
   $('#tplTool').onclick = openTemplates;
