@@ -154,7 +154,7 @@ function syncOverlays() {
   const sp = $('#stylePanel');
   if (sp && el) { const r = el.getBoundingClientRect(); sp.classList.toggle('offview', out(r)); if (typeof placeStylePanel === 'function') placeStylePanel(); }
   for (const pop of document.querySelectorAll('.pop')) {
-    const a = pop._anchor; if (!a || !cv || !cv.contains(a)) continue;
+    const a = pop._anchor; if (!a || !cv || !cv.contains(a) || pop.classList.contains('sheetpop')) continue; // #103: a sheet stays put
     if (!a.isConnected) { pop.remove(); continue; }
     const host = a.closest('.card') || a; if (out(host.getBoundingClientRect())) { pop.remove(); continue; } // its card has left the view
     const r = a.getBoundingClientRect();
@@ -1669,3 +1669,21 @@ function tintDots(curVal, by, pick) {
   if (by === 2 && /^#[0-9a-f]{3,8}$/i.test(curVal) && !CARD_TINTS.some(t => t[2].toUpperCase() === curVal)) out.unshift(mk(curVal, 'Custom', true, () => {}));
   return out;
 }
+
+/* #103: a long press (about 500 ms, finger held still) on a card selects it and opens its ··· menu. Touch and pen
+ * only, so a mouse keeps its right-click; a move of more than 8 px, lifting the finger or a second finger cancels. */
+(() => {
+  let t = 0, x0 = 0, y0 = 0, id = null;
+  const stop = () => { clearTimeout(t); t = 0; id = null; };
+  document.addEventListener('pointerdown', e => {
+    stop(); if (e.pointerType === 'mouse' || !e.isPrimary) return;
+    const card = e.target.closest && e.target.closest('#canvas .card'); if (!card || e.target.closest('.ctb, .cplus, .grip, .rz')) return;
+    id = card.dataset.id; x0 = e.clientX; y0 = e.clientY;
+    t = setTimeout(() => { const cid = id; stop(); if (!cid || !S.cards[cid]) return;
+      if (selected !== cid) select(cid);
+      requestAnimationFrame(() => { const b = canvas().querySelector(`.card[data-id="${CSS.escape(cid)}"] > .ctb .tbmore`); if (b) b.click(); });
+    }, 500);
+  }, true);
+  document.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) stop(); }, true);
+  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, stop, true);
+})();

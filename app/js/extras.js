@@ -180,7 +180,11 @@ function popover(anchor, content, { instant = false } = {}) {
   const r = anchor ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2 };
   const onRail = !!(anchor && anchor.closest && anchor.closest('#tools, .trail'));
   pop._anchor = anchor || null; pop._side = onRail ? 'right' : 'below';
-  if (onRail) {
+  // #103: on a phone or tablet a menu (···, Arrange, line options…) is a bottom sheet, only as tall as its content
+  if (!onRail && matchMedia('(max-width: 800px)').matches && pop.querySelector('[role="menu"], .mitem')) {
+    pop.classList.add('sheetpop'); pop._side = 'sheet';
+    if (!instant && typeof enter === 'function') enter(pop, { from: 'up', dur: 3 });
+  } else if (onRail) {
     pop.classList.add('railpop'); placeRailPop(pop, anchor);
     if (!instant && typeof enter === 'function') { const eo = getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim() || 'ease-out'; enter(pop, { from: 'scale', dur: 3, ease: eo }); }
   } else {
@@ -259,7 +263,7 @@ function renderStyle() {
 /** #92: the style popover hangs from the card's Aa (palette) button: below it, or above when there is no room; inside the view. */
 function placeStylePanel() {
   const p = $('#stylePanel'), c = selected && S.cards[selected]; if (!p || !c) return;
-  if (matchMedia('(max-width: 720px)').matches) { p.style.left = p.style.top = ''; return; } // a bottom sheet there (CSS)
+  if (matchMedia('(max-width: 800px)').matches) { p.style.left = p.style.top = ''; return; } // a bottom sheet there (CSS; #103: tablets too)
   const el = canvas().querySelector(`.card[data-id="${CSS.escape(c.id)}"]`), m = $('#main').getBoundingClientRect(); if (!el) return;
   const a = (el.querySelector(':scope > .ctb .tbstyle') || el).getBoundingClientRect(), w = p.offsetWidth, ht = p.offsetHeight, gap = 6;
   let x = a.left - m.left; x = Math.max(12, Math.min(m.width - w - 12, x));
