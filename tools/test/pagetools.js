@@ -77,16 +77,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await focusText(1); await sleep(100);
     await p.select('.pgbar .pgbtype', 'h3'); await sleep(150);
     const t = await ev(() => PG.doc.blocks[1].type);
-    await focusText(1); await sleep(100); await ev(() => document.querySelector('.pgbar .pgb-al-center').click()); await sleep(150);
-    const r = await ev(() => ({ a: PG.doc.blocks[1].align, css: document.querySelectorAll('.pgrow')[1].querySelector('.pgtext').style.textAlign, pressed: document.querySelector('.pgbar .pgb-al-center').getAttribute('aria-pressed'), act: document.activeElement.classList.contains('pgtext') }));
+    await focusText(1); await sleep(100); await ev(() => document.querySelector('.pgbar .pgb-align').click()); await sleep(150); await ev(() => document.querySelector('.pop .pgb-al-center').click()); await sleep(150); /* #93: align is one button with a popover */
+    const r = await ev(() => ({ a: PG.doc.blocks[1].align, css: document.querySelectorAll('.pgrow')[1].querySelector('.pgtext').style.textAlign, pressed: String(document.querySelector('.pgbar .pgb-align').getAttribute('aria-label') === 'Align: center'), act: document.activeElement.classList.contains('pgtext') }));
     return t === 'h3' && r.a === 'center' && r.css === 'center' && r.pressed === 'true' && r.act; });
   await check('Top bar: Link adds an address to a block (shown under it, opens in a new tab); Move down and Duplicate work', async () => {
     await focusText(1); await sleep(100); await ev(() => document.querySelector('.pgbar .pgb-link').click()); await sleep(200);
     await p.keyboard.type('https://example.org/plan'); await p.keyboard.press('Enter'); await sleep(200);
     const chip = await ev(() => { const a = document.querySelectorAll('.pgrow')[1].querySelector('.pgurl'); return a && [a.textContent, a.target, a.rel].join(' '); });
     const id = await ev(() => PG.doc.blocks[1].id);
-    await focusText(1); await ev(() => document.querySelector('.pgbar .pgb-down').click()); await sleep(150); const moved = await ev(id => PG.doc.blocks[2].id === id, id);
-    await ev(() => document.querySelector('.pgbar .pgb-dup').click()); await sleep(150); const dup = await ev(() => PG.doc.blocks[3].text === PG.doc.blocks[2].text && PG.doc.blocks[3].id !== PG.doc.blocks[2].id);
+    await focusText(1); await ev(() => { document.querySelector('.pgbar .pgb-more').click(); document.querySelector('.ctbmenu .pgb-down').click(); }); /* #93: in ··· */ await sleep(150); const moved = await ev(id => PG.doc.blocks[2].id === id, id);
+    await ev(() => { document.querySelector('.pgbar .pgb-more').click(); document.querySelector('.ctbmenu .pgb-dup').click(); }); await sleep(150); const dup = await ev(() => PG.doc.blocks[3].text === PG.doc.blocks[2].text && PG.doc.blocks[3].id !== PG.doc.blocks[2].id);
     return /example\.org _blank noopener/.test(chip) && moved && dup; });
   await check('Undo in the top bar undoes the last change', async () => {
     const n = await ev(() => PG.doc.blocks.length); await ev(() => document.querySelector('.pgbar .pgb-undo').click()); await sleep(150);

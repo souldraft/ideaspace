@@ -210,13 +210,30 @@ function drawDeck() {
   const stage = h('div', { class: 'dkstage' }, tools, box);
   wrap.append(h('div', { class: 'dkbody' }, strip, stage, sidePanel(slide)));
   strip.scrollTop = stripTop;
+  const selIt = DK.sel && slide.items.find(x => x.id === DK.sel);
+  if (selIt && !deck.frozen && DK.tool === 'select') box.append(dkItemBar(selIt));
   fitStage();
+}
+/** #93: the slim bar over the selected slide item: Bring to front | ··· (update, detach, open source, Remove last). */
+function dkItemBar(it) {
+  const stt = statusOf(it);
+  return slimBar({ label: 'Slide item', cls: 'dknbar',
+    main: [h('button', { type: 'button', title: 'Bring to front', 'aria-label': 'Bring to front', onclick: () => commit(() => { const s = deckSlide(), i = s.items.indexOf(it); s.items.splice(i, 1); s.items.push(it); }) }, lic('front'))],
+    more: () => [
+      it.ref && stt === 'changed' ? ['refresh', 'Update from source', () => updateItems([it])] : null,
+      it.ref ? ['link', 'Open the source', () => openSource(it)] : null,
+      it.ref ? ['edit', 'Detach (make it this deck’s own)', () => detachItem(it)] : null,
+      'hr', ['trash', 'Remove from slide', () => removeItem(it), { danger: true }]] });
+}
+function dkPlaceBar() {
+  const box = DK.root && DK.root.querySelector('.dkstagebox'), bar = box && box.querySelector(':scope > .dknbar'), el = box && box.querySelector('.dki.sel');
+  if (bar && el) placeSlimBar(bar, el, box);
 }
 function fitStage() {
   const box = DK.root && DK.root.querySelector('.dkstagebox'), c = box && box.querySelector('.dkcanvas'); if (!c) return;
   const [CW, CH] = DECK_PX[DK.deck.size] || DECK_PX['16:9'];
   const k = Math.min((box.clientWidth || CW) / CW, 1.4); DK.k = k > 0 ? k : 1;
-  c.style.transform = `scale(${DK.k})`; box.style.height = Math.round(CH * DK.k) + 'px';
+  c.style.transform = `scale(${DK.k})`; box.style.height = Math.round(CH * DK.k) + 'px'; requestAnimationFrame(dkPlaceBar);
   DK.root.querySelectorAll('.dkthumb').forEach(t => { const cc = t.firstChild; const kk = t.clientWidth / CW; cc.style.transform = `scale(${kk})`; t.style.height = Math.round(CH * kk) + 'px'; });
 }
 window.addEventListener('resize', () => { if (document.body.classList.contains('toolmode') && DK.root && DK.root.isConnected) fitStage(); });
