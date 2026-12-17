@@ -11,7 +11,7 @@ const TOOL_INFO = {
   page: { store: 'pages', plural: 'Pages', one: 'page', blurb: 'Documents: portfolio, presentation, notes, SOPs.', step: '2.8',
     fresh: () => ({ template: 'blank', props: {}, blocks: [] }), count: d => plural((d.blocks || []).length, 'block') },
   slides: { store: 'decks', plural: 'Slides', one: 'deck', blurb: 'Decks made from your boards, maps, outlines and pages.', step: '2.4',
-    fresh: () => ({ size: '16:9', frozen: false, slides: [{ id: uid(), title: '', items: [] }] }), count: d => plural((d.slides || []).length, 'slide') },
+    fresh: () => ({ size: '16:9', frozen: false, slides: [] }) /* #96: starts empty, so the layout chooser shows */, count: d => plural((d.slides || []).length, 'slide') },
 };
 /** What each hub says when it has nothing in it yet. */
 /* #106: the empty hub leads with "Make a … from this board" when the board you were on has cards */

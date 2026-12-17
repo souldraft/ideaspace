@@ -105,8 +105,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await sleep(600); await p.reload({ waitUntil: 'load' }); await sleep(1600);
     const r = await ev(async () => ({ decks: (await store.v2.toolDocs('decks')).length, frames: framesOf(cur).length, slides: (await store.v2.toolDocs('decks'))[0].slides.length }));
     if (!(r.decks === 1 && r.frames === 0 && r.slides === 4)) throw new Error(JSON.stringify(r)); return true; });
-  await check('New deck from the list starts with one empty slide', async () => {
+  await check('New deck from the list starts with the layouts (#96); Blank makes one empty slide', async () => {
     await p.click('#viewSwitch [data-tool-tab="slides"]'); await sleep(300); await p.click('#toolView .tvnew, #toolView .tvemptynew'); await sleep(700);
+    if ((await ev(() => document.querySelectorAll('.dkstart .dklayoutb').length)) !== 5) throw new Error('no layout chooser');
+    await p.click('.dkstart .dkl-blank'); await sleep(500);
     const r = await ev(() => ({ n: document.querySelectorAll('.dkslide').length, empty: !$('.dkcanvas.edit .dki') }));
     await shot('slides-new.png');
     if (!(r.n === 1 && r.empty)) throw new Error(JSON.stringify(r)); return true; });

@@ -114,6 +114,33 @@ const DK_LAYOUTS = [
   ['two', 'Two columns', (CW, CH) => [[{ type: 'heading', text: 'Title', style: { size: 48 } }, 80, 50, CW - 160, 80], [{ type: 'text', text: 'Left', style: { size: 24 } }, 80, 160, (CW - 200) / 2, CH - 220], [{ type: 'text', text: 'Right', style: { size: 24 } }, 120 + (CW - 200) / 2, 160, (CW - 200) / 2, CH - 220]]],
   ['section', 'Section header', (CW, CH) => [[{ type: 'heading', text: 'Section', style: { size: 72 } }, 80, CH - 220, CW - 160, 110], [{ type: 'shape', kind: 'line', points: [0, 500, 1000, 500], style: { color: '#F15A24', width: 4 } }, 80, CH - 100, 240, 10]]],
 ];
+/* #96: the layouts a new deck can start from (thumbnails are real slides, drawn small), and the deck themes */
+const DK_START = [['title', 'Title'], ['title-text', 'Title and text'], ['two', 'Two columns'], ['picture-text', 'Picture and text'], ['blank', 'Blank']];
+const DK_PICTEXT = (CW, CH) => [[{ type: 'heading', text: 'Title', style: { size: 48 } }, 80, 50, CW - 160, 80], [{ type: 'shape', kind: 'rect', style: { fill: '#EDE5D3', color: '#B9B0A2', width: 2 } }, 80, 160, (CW - 200) / 2, CH - 220], [{ type: 'text', text: 'Text', style: { size: 24 } }, 120 + (CW - 200) / 2, 160, (CW - 200) / 2, CH - 220]];
+function dkLayoutItems(k, CW, CH) {
+  if (k === 'blank') return [];
+  const f = k === 'picture-text' ? DK_PICTEXT : (DK_LAYOUTS.find(x => x[0] === k) || [])[2];
+  return f ? f(CW, CH).map(([own, x, y, w, hh]) => ({ id: uid(), x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(hh), own: structuredClone(own) })) : [];
+}
+function deckStart(deck) {
+  const [CW, CH] = DECK_PX[deck.size] || DECK_PX['16:9'], k = 152 / CW;
+  const pick = key => { if (deck.frozen) return toast('The deck is frozen — unfreeze it to change it.');
+    commit(d => { d.slides.push({ id: uid(), title: '', items: dkLayoutItems(key, CW, CH) }); DK.slide = 0; DK.sel = null; }); };
+  return h('div', { class: 'tvempty dkstart' }, typeof emptyArt === 'function' ? emptyArt('slides') : null,
+    h('b', {}, 'No slides yet'), h('p', {}, 'A deck is a set of slides. Start with a layout.'),
+    h('div', { class: 'dklayouts', role: 'group', 'aria-label': 'Layouts' }, ...DK_START.map(([key, label]) => {
+      const thumb = slideCanvas(deck, { id: 'preview', items: dkLayoutItems(key, CW, CH) }); thumb.style.transform = `scale(${k})`; thumb.style.transformOrigin = '0 0'; thumb.setAttribute('aria-hidden', 'true');
+      return h('button', { class: 'dklayoutb dkl-' + key, type: 'button', 'aria-label': 'Start with: ' + label, title: label, onclick: () => pick(key) },
+        h('span', { class: 'dklthumb', style: `width:${Math.round(CW * k)}px;height:${Math.round(CH * k)}px` }, thumb), h('span', { class: 'dklname' }, label)); })));
+}
+const DK_THEMES = { paper: 'Paper', walnut: 'Walnut', plain: 'Plain' };
+function openThemeMenu(anchor) {
+  const now = DK_THEMES[DK.deck.theme] ? DK.deck.theme : 'paper';
+  railPop(anchor, h('div', { role: 'menu', 'aria-label': 'Theme' }, h('div', { class: 'dkcap' }, 'The look of every slide'), ...Object.entries(DK_THEMES).map(([k, label]) => h('button', { class: 'dkopt' + (k === now ? ' on' : ''), type: 'button', role: 'menuitemradio', 'aria-checked': String(k === now), onclick: () => {
+    document.querySelectorAll('.dkpop').forEach(x => x.remove());
+    commit(d => { if (k === 'paper') delete d.theme; else d.theme = k; });
+  } }, h('span', { class: 'dkthsw dkth-' + k, 'aria-hidden': 'true' }), h('span', {}, label)))), 'Theme', { below: true });
+}
 function openLayoutMenu(anchor) {
   const icon = { title: 'title', 'title-text': 'titletext', two: 'two', section: 'section' };
   railPop(anchor, h('div', { role: 'menu', 'aria-label': 'Layout' }, h('div', { class: 'dkcap' }, 'Adds its boxes to this slide'), ...DK_LAYOUTS.map(([k, label, f]) => h('button', { class: 'dkopt', type: 'button', role: 'menuitem', onclick: () => {
@@ -134,6 +161,7 @@ function deckStrip() {
     b('dkdup', 'duplicate', 'Duplicate', why || 'Duplicate this slide', () => duplicateDeckSlide(), { disabled: !!why }),
     layout, fx,
     h('span', { class: 'dkgap' }),
+    b('dktheme', 'palette', 'Theme', 'Theme: ' + (DK_THEMES[d.theme] || 'Paper'), e => openThemeMenu(e.currentTarget), { 'aria-haspopup': 'true', disabled: d.frozen }),
     b('dkfreeze', 'snow', d.frozen ? 'Unfreeze deck' : 'Freeze deck', d.frozen ? 'Check sources again' : 'Keep this deck exactly as it is: sources are no longer checked', () => commit(dd => { dd.frozen = !dd.frozen; }), { 'aria-pressed': String(!!d.frozen) }),
     b('dkexport', 'download', 'Export', noSlide ? 'Add a slide to export' : 'PDF or web page', async () => { if (DK.saveT) await saveDeck(); openDeckExport(DK.deck); }, { disabled: noSlide }),
     b('pri dkplay', 'play', 'Present', noSlide ? 'Add a slide to present' : 'Present from this slide', () => presentDeck(d, DK.slide), { disabled: noSlide }));
