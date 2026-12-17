@@ -92,12 +92,25 @@ function snapshotBody(s) {
   }
   return el;
 }
+/* #94: the four board fonts, spelled out (the board's 'sans' is 'inherit', which would keep a heading's title font) */
+const DK_FONTS = { hand: FONTS.hand, sans: 'var(--font-ui)', serif: FONTS.serif, mono: FONTS.mono, code: FONTS.mono };
+const DK_SIZES = [14, 18, 24, 32, 44, 60], DK_LH = [1, 1.2, 1.5, 2];
 function ownBody(o) {
   const st = o.style || {}, el = h('div', { class: 'dkc dko dko-' + o.type });
   if (st.color) el.style.color = st.color;
   if (st.fill) el.style.background = st.fill;
   if (st.size) el.style.fontSize = st.size + 'px';
   if (st.align) el.style.textAlign = st.align;
+  // #94: optional text styling (old decks have none of these and render as before)
+  if (st.font && DK_FONTS[st.font]) el.style.fontFamily = DK_FONTS[st.font];
+  if (st.b) el.style.fontWeight = '700';
+  if (st.i) el.style.fontStyle = 'italic';
+  if (st.u) el.style.textDecoration = 'underline';
+  if (st.lh && [1, 1.2, 1.5, 2].includes(+st.lh)) el.style.lineHeight = String(+st.lh);
+  if ((o.type === 'text' || o.type === 'heading') && (st.list === 'bullet' || st.list === 'number')) {
+    const lines = String(o.text || '').split('\n').filter(t => t.trim());
+    el.append(h(st.list === 'number' ? 'ol' : 'ul', { class: 'dktl' }, ...lines.map(t => h('li', {}, t)))); return el;
+  }
   if (o.type === 'ink') { el.append(inkSvg(o)); el.style.background = ''; return el; }
   if (o.type === 'shape' && o.kind) { el.style.background = ''; el.style.color = ''; el.append(shapeSvgDk(o)); return el; }
   if (o.type === 'image') { const src = assetSrc(o.src); el.append(src ? h('img', { src, alt: '' }) : h('div', { class: 'dkmiss' }, 'Picture')); }
@@ -200,7 +213,11 @@ function drawDeck() {
       const body = el.querySelector('.dkc'); ta.style.cssText = body.style.cssText; body.replaceWith(ta);
       ta.addEventListener('input', () => { it.own.text = ta.value; queueDeckSave();
         if (it.own.type === 'heading') { const sb = DK.root && DK.root.querySelector('.dkslide.on'), nm = slideName(slide, DK.slide); if (sb) { sb.title = nm; const st = sb.querySelector('.dkst'); if (st) st.textContent = nm; } const ti = DK.root && DK.root.querySelector('input[aria-label="Slide title"]'); if (ti) ti.placeholder = nm; } }); // the slide's name in the strip follows its heading
-      ta.addEventListener('focus', () => pushUndo());
+      ta.addEventListener('focus', () => { if (DK.refocus) { DK.refocus = false; return; } pushUndo(); });
+      ta.addEventListener('keydown', e => { // #94: Ctrl+B / Ctrl+I while editing
+        if (!(e.ctrlKey || e.metaKey) || e.altKey || !['b', 'i', 'u'].includes(e.key.toLowerCase())) return;
+        e.preventDefault(); e.stopPropagation(); const k = e.key.toLowerCase(); dkSetStyle(it, k, !(it.own.style || {})[k], true);
+      });
     }
   });
   canvas.addEventListener('pointerdown', e => stagePointer(e, canvas));
@@ -214,11 +231,40 @@ function drawDeck() {
   if (selIt && !deck.frozen && DK.tool === 'select') box.append(dkItemBar(selIt));
   fitStage();
 }
-/** #93: the slim bar over the selected slide item: Bring to front | ··· (update, detach, open source, Remove last). */
+/** #93/#94: the slim bar over the selected slide item. Text and headings get: colour ▾ | Aa ▾ (font, size) B I U
+ *  align ▾ list ▾ (bullets, numbering, line spacing) | Bring to front | ··· (update, detach, open source, Remove last). */
+function dkSetStyle(it, k, v, keepTyping) {
+  const ta = keepTyping && DK.root && DK.root.querySelector('.dkedit'), pos = ta ? [ta.selectionStart, ta.selectionEnd] : null;
+  commit(() => { const st = { ...(it.own.style || {}) }; if (v == null || v === '' || v === false) delete st[k]; else st[k] = v; it.own.style = st; });
+  if (pos) { const n = DK.root && DK.root.querySelector('.dkedit'); if (n) { DK.refocus = true; n.focus({ preventScroll: true }); n.setSelectionRange(pos[0], pos[1]); } }
+}
+function dkTextControls(it) {
+  const st = it.own.style || {}, caret = () => h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, '▾');
+  const pop = (anchor, label, ...rows) => { const p = popover(anchor, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': label }, ...rows)); const f = p.querySelector('button.on, button'); f && f.focus({ preventScroll: true }); return p; };
+  const row = (lab, ...els) => h('div', { class: 'dotrow' }, lab ? h('span', { class: 'dlab' }, lab) : null, ...els);
+  const pick = (on, txt, label, fn, style) => h('button', { type: 'button', class: on ? 'on' : '', title: label, 'aria-label': label, 'aria-pressed': String(!!on), style: style || null, onclick: e => { const p = e.currentTarget.closest('.pop'); if (p) p.remove(); fn(); } }, txt);
+  const tog = (k, txt, label, key) => h('button', { type: 'button', class: st[k] ? 'on' : '', title: label + ' (' + key + ')', 'aria-label': label, 'aria-pressed': String(!!st[k]), onclick: () => dkSetStyle(it, k, !st[k]) }, txt);
+  const size = st.size || (it.own.type === 'heading' ? 48 : 24), font = st.font || '';
+  const aa = h('button', { type: 'button', class: 'dkaa', title: 'Font and size', 'aria-label': 'Font and size', 'aria-haspopup': 'true' }, 'Aa', caret());
+  aa.onclick = () => { const num = h('input', { class: 'inp', type: 'number', min: 8, max: 200, value: size, 'aria-label': 'Text size' });
+    num.addEventListener('change', () => { const p = num.closest('.pop'); if (p) p.remove(); dkSetStyle(it, 'size', Math.max(8, Math.min(200, +num.value || size))); });
+    pop(aa, 'Font and size',
+      row('Font', ...[['hand', 'Hand-drawn'], ['sans', 'Sans'], ['serif', 'Serif'], ['mono', 'Code']].map(([k, n]) => pick(font === k, k === 'mono' ? '</>' : 'Aa', 'Font: ' + n, () => dkSetStyle(it, 'font', k), 'font-family:' + DK_FONTS[k]))),
+      row('Size', ...DK_SIZES.map(v => pick(size === v, String(v), 'Text size ' + v, () => dkSetStyle(it, 'size', v))), num)); };
+  const AL = [['left', 'alignL', 'Left'], ['center', 'alignC', 'Centre'], ['right', 'alignR', 'Right']], a0 = AL.find(x => x[0] === (st.align || 'left')) || AL[0];
+  const al = h('button', { type: 'button', title: 'Align: ' + a0[2], 'aria-label': 'Align text: ' + a0[2], 'aria-haspopup': 'true' }, lic(a0[1]), caret());
+  al.onclick = () => pop(al, 'Align', row(null, ...AL.map(([v, ic, n]) => pick((st.align || 'left') === v, lic(ic), 'Align ' + n, () => dkSetStyle(it, 'align', v === 'left' ? null : v)))));
+  const ls = h('button', { type: 'button', title: 'Lists and line spacing', 'aria-label': 'Lists and line spacing', 'aria-haspopup': 'true' }, '☰', caret());
+  ls.onclick = () => pop(ls, 'Lists and line spacing',
+    row('List', pick(!st.list, '¶', 'No list', () => dkSetStyle(it, 'list', null)), pick(st.list === 'bullet', '•', 'Bullets', () => dkSetStyle(it, 'list', 'bullet')), pick(st.list === 'number', '1.', 'Numbering', () => dkSetStyle(it, 'list', 'number'))),
+    row('Spacing', ...DK_LH.map(v => pick((+st.lh || 0) === v, v.toFixed(1), 'Line spacing ' + v.toFixed(1), () => dkSetStyle(it, 'lh', v)))));
+  return { colour: { title: 'Text colour', cur: st.color || '', list: TEXT_COLORS, pick: v => dkSetStyle(it, 'color', v || null) },
+    main: [aa, tog('b', h('b', {}, 'B'), 'Bold', 'Ctrl+B'), tog('i', h('i', {}, 'I'), 'Italic', 'Ctrl+I'), tog('u', h('u', {}, 'U'), 'Underline', 'Ctrl+U'), al, ls] };
+}
 function dkItemBar(it) {
-  const stt = statusOf(it);
-  return slimBar({ label: 'Slide item', cls: 'dknbar',
-    main: [h('button', { type: 'button', title: 'Bring to front', 'aria-label': 'Bring to front', onclick: () => commit(() => { const s = deckSlide(), i = s.items.indexOf(it); s.items.splice(i, 1); s.items.push(it); }) }, lic('front'))],
+  const stt = statusOf(it), text = it.own && (it.own.type === 'text' || it.own.type === 'heading'), tc = text ? dkTextControls(it) : null;
+  return slimBar({ label: text ? 'Text' : 'Slide item', cls: 'dknbar' + (text ? ' dktbar' : ''), colour: tc ? tc.colour : null,
+    main: [...(tc ? tc.main : []), h('button', { type: 'button', title: 'Bring to front', 'aria-label': 'Bring to front', onclick: () => commit(() => { const s = deckSlide(), i = s.items.indexOf(it); s.items.splice(i, 1); s.items.push(it); }) }, lic('front'))],
     more: () => [
       it.ref && stt === 'changed' ? ['refresh', 'Update from source', () => updateItems([it])] : null,
       it.ref ? ['link', 'Open the source', () => openSource(it)] : null,

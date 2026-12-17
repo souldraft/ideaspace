@@ -55,7 +55,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   await sleep(900); await ev(() => { DK.sel = 'i1'; drawDeck(); }); await sleep(600);
   await check('Slides item: a slim bar over it, 40 px or less, targets 24 px or more, no ember; ··· ends with Remove from slide', async () => {
     const st = await shape('.dkstagebox > .dknbar'); const items = await moreMenu('.dkstagebox > .dknbar'); const last = items && items[items.length - 1];
-    if (!(st && st.h <= 40 && st.n <= 6 && !st.tiny.length && !st.ember && last && last[0] === 'Remove from slide' && last[1])) throw new Error(JSON.stringify({ st, items })); return true; });
+    if (!(st && st.h <= 40 && st.n <= 10 && !st.tiny.length && !st.ember && last && last[0] === 'Remove from slide' && last[1])) throw new Error(JSON.stringify({ st, items })); return true; });
 
   await b.close();
   for (const [ok, name, err] of results) console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (ok || !err ? '' : '  →  ' + err));

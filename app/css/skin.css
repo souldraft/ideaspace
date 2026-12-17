@@ -1559,3 +1559,9 @@ html:root body #toolView{opacity:1!important;background:var(--bg)}
 
 /* #110: when the bar has to sit over another card, it is fully solid (no see-through) */
 html:root body .card.ctb-cover>.ctb{background:var(--c-walnut)}
+
+/* #94: slide text — lists inside text items, and the text bar's popovers */
+.dko .dktl{margin:0;padding-left:1.3em}
+.dko .dktl li{margin:.15em 0}
+.dktbar .dkaa{font-weight:600}
+.ctbpop .dotrow input.inp[type=number]{width:64px;height:28px;padding:0 6px}
