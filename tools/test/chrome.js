@@ -75,6 +75,31 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     await ev(() => document.activeElement && document.activeElement.blur()); await sleep(200);
     if (!(st && st.labels.includes('Text style') && st.labels.some(l => /^Align/.test(l)) && !st.labels.includes('More actions'))) throw new Error(JSON.stringify(st)); return true; });
 
+  /* ---------- #92: compact Text style popover ---------- */
+  const openSt = async () => { await ev(id => { closeStyle(); select(id); }, ids.note); await sleep(250); await p.click('#canvas .card.sel > .ctb .tbstyle'); await sleep(400); };
+  await check('#92 Aa opens a Text style popover 220 px or smaller, hanging from the button; no Opacity, Layers or Delete in it', async () => {
+    await openSt();
+    const st = await ev(() => { const s = $('#stylePanel'); if (!s) return null; const r = s.getBoundingClientRect(), a = document.querySelector('#canvas .card.sel > .ctb .tbstyle').getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height), head: s.querySelector('.shead b').textContent, near: Math.abs(r.left - a.left) < 40 && (r.top >= a.bottom - 1 || r.bottom <= a.top + 1), txt: s.textContent, more: !!s.querySelector('.stmore[aria-label="More options"]') }; });
+    if (!(st && st.w <= 220 && st.h <= 220 && st.head === 'Text style' && st.near && !/Opacity|Layers|Delete/.test(st.txt) && st.more)) throw new Error(JSON.stringify(st)); return true; });
+  await check('#92 Opening it does not move or resize the board', async () => {
+    await ev(() => closeStyle()); await sleep(200);
+    const box = () => ev(() => { const r = $('#canvas').getBoundingClientRect(), m = $('#main').getBoundingClientRect(); return [r.x, r.y, r.width, r.height, m.x, m.y, m.width, m.height].map(Math.round).join(','); });
+    const before = await box(); await openSt(); const after = await box();
+    if (before !== after) throw new Error(before + ' → ' + after); return true; });
+  await check('#92 The four font buttons have four different labels and four different fonts', async () => {
+    const f = await ev(() => [...document.querySelectorAll('#stylePanel .sts')][0].querySelectorAll('.pbtn')).then(() => ev(() => [...[...document.querySelectorAll('#stylePanel .sts')][0].querySelectorAll('.pbtn')].map(b => [b.getAttribute('aria-label'), getComputedStyle(b.querySelector('.ff')).fontFamily])));
+    if (!(f.length === 4 && new Set(f.map(x => x[0])).size === 4 && new Set(f.map(x => x[1])).size === 4)) throw new Error(JSON.stringify(f)); return true; });
+  await check('#92 Escape closes it; an outside click closes it; More options shows the full panel', async () => {
+    await p.keyboard.press('Escape'); await sleep(250); const esc = await ev(() => !$('#stylePanel'));
+    await openSt(); await p.mouse.click(1200, 800); await sleep(250); const out = await ev(() => !$('#stylePanel'));
+    await openSt(); await ev(() => $('#stylePanel .stmore').click()); await sleep(250); const full = await ev(() => /Opacity/.test($('#stylePanel').textContent) && /Layers/.test($('#stylePanel').textContent));
+    await ev(() => closeStyle()); if (!(esc && out && full)) throw new Error(JSON.stringify({ esc, out, full })); return true; });
+  await check('#92 With reduced motion it appears with no animation', async () => {
+    await ev(() => setMotionPref('reduce')); await sleep(100); await openSt();
+    const an = await ev(() => { const cs = getComputedStyle($('#stylePanel')); return [cs.animationName, cs.transitionProperty, cs.transitionDuration]; });
+    await ev(() => { closeStyle(); setMotionPref('device'); });
+    if (!(an[0] === 'none' && (!/transform/.test(an[1]) || /^0s/.test(an[2])))) throw new Error(JSON.stringify(an)); return true; });
   await b.close();
   for (const [ok, name, err] of results) console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (ok || !err ? '' : '  →  ' + err));
   console.log(`${results.filter(r => r[0]).length} passed, ${results.filter(r => !r[0]).length} failed.`);

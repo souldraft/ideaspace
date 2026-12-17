@@ -45,3 +45,33 @@ tools/test/chrome.js (new, 7 checks): a note's bar has at most 6 controls and is
 ## Screenshots
 
 None saved for this row; the #89 quality gate takes before/after screens of the whole app.
+
+---
+
+# #92 — Compact Text style popover
+
+## Problem
+The Style panel was a tall box (about 700 px) beside the card with boxed sections, uppercase brass labels, look-alike font buttons (two "A"s), arrow glyphs for align, and Opacity, Layers, Duplicate, Copy link, Lock and Delete that now also live in ··· (#91).
+
+## Options considered
+- **A. Keep the full panel, restyled.** Still tall and still repeats the ··· menu. Rejected.
+- **B. Plan as written: labels above rows, 12 px gaps, all 9 colours on one row of 28 px targets, about 200 px wide, at most 220 px tall.** These can't all fit at once: 9 × 28 px is 252 px, wider than the popover, and labels above each of 4 rows plus 12 px gaps come to over 300 px tall. Rejected as written.
+- **C. Same content, laid out to fit 220 × 220.** Chosen.
+
+## Chosen (C)
+- Opens from the card's Aa button and hangs from it (below, or above when there's no room); closes on Escape, an outside click, its ✕, or when the selection changes.
+- Header "Text style" (never the card's text), 13 px/500, with a 24 px ··· "More options" and a 24 px ✕.
+- Labels sit beside their row (Font, Size, Colour, Align; sentence case, 12 px, muted); rows 8 px apart; no boxes.
+- Font: four 28 px buttons each showing "Aa" in its own font (Hand-drawn, Sans, Serif) and "</>" for Code.
+- Size S M L XL; Align with real line icons; Colour as 24 px dots in two rows (5 + 4).
+- The selected state is the selection tint, never ember.
+- Fades and rises 4 px over --dur-2 with --ease-out; no animation when Motion is Reduce or the device asks for reduced motion.
+- Under 720 px it is a bottom sheet as tall as its content, with safe-area padding.
+- ··· "More options" opens the old full panel (Opacity, Layers, Actions, Delete) so nothing is lost. **It's a candidate to remove later**, once people are used to ···.
+- Size: 212 × 202 px at 1300 px wide.
+
+## How to go back
+`git checkout before-editing-chrome -- app/js/extras.js app/css/skin.css` (before #91 and #92), or revert the #92 commits.
+
+## Tests
+chrome.js #92 checks (5): size at most 220 × 220 and hanging from Aa with no Opacity, Layers or Delete; the board doesn't move or resize; four font buttons with four labels and four font families; Escape, outside click and More options; reduced motion means no animation. Updated: polish (hangs from the button; Layers and Actions under More options), controls (Delete under More options).

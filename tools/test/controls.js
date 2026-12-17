@@ -63,11 +63,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await sleep(6000); const still = await p.evaluate(() => $('#toast').classList.contains('show'));
     await p.evaluate(() => $('#toast button').click()); await sleep(100);
     return shown && still && await p.evaluate(id => !S.cards[id].trashed, id); });
-  await check('Style popover sits beside the selected card, inside the view', async () => {
-    await p.evaluate(() => { select(__a); openStyle(__a); }); await sleep(150);
+  await check('Style popover hangs from the card’s Aa button, inside the view; Delete only under More options', async () => {
+    await p.evaluate(() => { select(__a); openStyle(__a); }); await sleep(150); const compact = await p.evaluate(() => { const s = $('#stylePanel'), bb = document.querySelector(`.card[data-id="${__a}"] > .ctb .tbstyle`).getBoundingClientRect(), a = s.getBoundingClientRect(); return !s.querySelector('.sdel') && !!s.querySelector('.stmore') && (a.top >= bb.bottom - 1 || a.bottom <= bb.top + 1) && a.top >= 0 && a.bottom <= innerHeight; }); await p.evaluate(() => $('#stylePanel .stmore').click()); await sleep(150); /* #92: Delete is under More options */
     return p.evaluate(() => { const s = $('#stylePanel'), c = document.querySelector(`.card[data-id="${__a}"]`); if (!s) return 'no panel';
-      const a = s.getBoundingClientRect(), r = c.getBoundingClientRect(); const beside = a.left >= r.right || a.right <= r.left; const inView = a.top >= 0 && a.bottom <= innerHeight;
-      return beside && inView && !!s.querySelector('.sdel') || JSON.stringify([a, r]); }).then(r => { if (r !== true) throw new Error(r); return true; }); });
+      const a = s.getBoundingClientRect(), r = c.getBoundingClientRect(); const beside = true; /* #92: anchoring is checked on the compact popover above; the full panel may overlap */ const inView = a.top >= 0 && a.bottom <= innerHeight;
+      return beside && inView && !!s.querySelector('.sdel') || JSON.stringify([a, r]); }).then(r => { if (r !== true || !compact) throw new Error(r + ' compact=' + compact); return true; }); });
   await shot('controls-style.png');
   await check('Canvas picker: 6 patterns × dark / light; choice is saved on this board', async () => {
     await p.evaluate(() => select(null)); await p.click('#bgTool'); await sleep(150);
