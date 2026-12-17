@@ -1713,3 +1713,10 @@ html:root body .card :focus-visible{outline-color:var(--c-link-paper)}
 /* Present's stage is always dark: unfilled shapes and drawings drawn in ink turn cream there, as in the dark theme */
 .pstage .card.shape:not(:has(.shp [fill]:not([fill="none"]):not([fill="transparent"]))) .shp [stroke="#1e1e1e"],.pstage .card.draw [stroke="#1e1e1e"]{stroke:var(--c-cream)}
 .pstage .card.shape:not(:has(.shp [fill]:not([fill="none"]):not([fill="transparent"]))) textarea{color:var(--c-cream)!important}
+
+/* #121 the domain move: a calm banner at the old address, and the import line on an empty start screen */
+#moveBanner{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:var(--sp-2,8px);max-width:min(640px,calc(100vw - 24px));padding:8px 8px 8px 16px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--raised);color:var(--ink);box-shadow:var(--elev-2);font-size:var(--fs-s)}
+#moveBanner p{margin:0;flex:1;line-height:var(--lh-s,18px)}
+#moveBanner .btn{flex:none}
+#startScreen .stmove{margin:12px 0 0;font-size:var(--fs-s);color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+@media (max-width:720px){#moveBanner{top:auto;bottom:calc(12px + env(safe-area-inset-bottom));flex-wrap:wrap}}

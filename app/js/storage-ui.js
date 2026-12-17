@@ -12,6 +12,7 @@ async function downloadBackup(key, name) {
 
 /** Called once the app is on screen. */
 async function storageNotices() {
+  try { moveBanner(); } catch {} // #121
   if (store.upgradeFailed) {
     modal('Your boards are safe', h('div', {},
       h('p', { style: 'margin-top:0' }, 'Ideaspace tried to upgrade how it stores your boards, but the upgrade didn’t finish. Nothing was changed: your boards are exactly as they were, in the same place.'),
@@ -91,4 +92,58 @@ async function goBackToV1() {
   await store.v2.markWentBack();
   localStorage.setItem(V1_FLAG, 'v1');
   location.reload();
+}
+
+/* ---------------- #121 The domain move (VISION 0a): back up everything at the old address, import it at the new one ---------------- */
+const MOVE_DONE = 'ideaspace.moveBannerDone';
+// the same names as model/secrets.js: API keys and other secrets never go into a backup
+const MOVE_SECRET = /^(api[-_]?key|apikey|access[-_]?token|refresh[-_]?token|token|secret|client[-_]?secret|password|passwd|authorization|auth|bearer|private[-_]?key)$/i;
+function moveStrip(v, d = 0) {
+  if (d > 60 || v === null || typeof v !== 'object') return v;
+  if (Array.isArray(v)) return v.map(x => moveStrip(x, d + 1));
+  const o = {}; for (const [k, x] of Object.entries(v)) if (!MOVE_SECRET.test(k)) o[k] = moveStrip(x, d + 1); return o;
+}
+/** The old address (souldraft.github.io), or ?moving for tests. */
+function onOldAddress() { try { return /(^|\.)github\.io$/i.test(location.hostname) || new URLSearchParams(location.search).has('moving'); } catch { return false; } }
+/** Nothing of yours here yet (only the welcome board): the start screen offers the import. */
+function moveImportWanted() { try { return Object.values(S.cards).filter(c => !c.trashed).length <= 6; } catch { return false; } }
+/** Everything in one file: the boards with their pictures (as S keeps them) plus maps, outlines, pages, decks and their links,
+ *  with any picture a document refers to by "asset:" written in, so the file is complete on its own. */
+async function fullBackupData() {
+  const out = JSON.parse(JSON.stringify(S));
+  out.backupKind = 'everything'; out.exportedAt = new Date().toISOString();
+  if (store.tools) {
+    let assets = new Map(); try { assets = await store.tools.allAssets(); } catch {}
+    const inline = v => { if (typeof v === 'string' && v.startsWith('asset:')) { const a = assets.get(v.slice(6)); return a && a.data || v; }
+      if (Array.isArray(v)) return v.map(inline); if (v && typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = inline(x); return o; } return v; };
+    const tools = {};
+    for (const st of ['maps', 'outlines', 'pages', 'decks']) { try { tools[st] = inline(await store.tools.toolDocs(st)); } catch { tools[st] = []; } }
+    try { tools.links = await store.tools.links(); } catch { tools.links = []; }
+    out.tools = tools;
+  }
+  return moveStrip(out);
+}
+async function downloadEverything() {
+  const blob = new Blob([JSON.stringify(await fullBackupData())], { type: 'application/json' });
+  if (typeof markExported === 'function') markExported('all');
+  const a = h('a', { href: URL.createObjectURL(blob), download: `ideaspace-backup-${new Date().toISOString().slice(0, 10)}.ideaspace.json` });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+/** After an import: the other tools' documents from the file (each validated by the store; nothing else is removed). */
+async function restoreTools(tools) {
+  if (!tools || typeof tools !== 'object' || !store.tools) return 0; let n = 0;
+  for (const st of ['maps', 'outlines', 'pages', 'decks']) for (const d of Array.isArray(tools[st]) ? tools[st] : []) { try { if (await store.tools.putToolDoc(st, d)) n++; } catch {} }
+  for (const l of Array.isArray(tools.links) ? tools.links : []) { try { await store.tools.putLink(l); } catch {} }
+  return n;
+}
+/** The calm banner at the old address, until it is dismissed or the backup is downloaded. */
+function moveBanner() {
+  if (!onOldAddress() || store.desktop || document.getElementById('moveBanner')) return;
+  try { if (localStorage.getItem(MOVE_DONE)) return; } catch {}
+  const done = () => { try { localStorage.setItem(MOVE_DONE, String(Date.now())); } catch {} bar.remove(); };
+  const bar = h('div', { id: 'moveBanner', role: 'region', 'aria-label': 'Ideaspace is moving' },
+    h('p', {}, 'We are moving to getideaspace.com. Download a backup of all your boards first.'),
+    h('button', { class: 'btn pri', type: 'button', onclick: async () => { await downloadEverything(); toast('Backup downloaded. Open it at getideaspace.com with Import backup.'); done(); } }, ...il('download', 'Download backup')),
+    h('button', { class: 'btn tert', type: 'button', 'aria-label': 'Hide this message', title: 'Hide this message', onclick: done }, lic('close')));
+  document.body.prepend(bar); // first in the page, so Tab reaches it first
 }
