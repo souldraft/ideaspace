@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Phones and tablets: 44 px tap targets, menus as bottom sheets, long press for a card's menu. (#103)
 - Moving to getideaspace.com: a backup banner at the old address and Import backup on the new start screen. (#121)
 - Colours come from named roles in light and dark; contrast fixed everywhere; a few fixed shadow levels. (#99)
 - Tidy menus: icons in one column, labels lined up, one hover colour. (#115)

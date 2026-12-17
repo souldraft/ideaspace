@@ -107,7 +107,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 100 | Spacing scale and control heights | UI | P2 | Todo |  |  |
 | 101 | One icon set | UI | P2 | Done | 2.9.2 (sw 96) | f0b1f1f |
 | 102 | Button hierarchy | UI | P2 | Done | 2.9.2 (sw 94) | 56e6530 |
-| 103 | Phone and tablet pass | UI | P2 | Todo |  |  |
+| 103 | Phone and tablet pass | UI | P2 | Done | 2.9.2 (sw 98) | bc4921b |
 | 104 | CSS clean-up: layers, fewer overrides | Engineering | P3 | Todo |  |  |
 | 105 | Screen change without see-through | Motion | P1 | Done | 2.9.2 (sw 85) | 67e1bda |
 | 106 | Empty hubs: one start button, "make it from this board" first | UX | P1 | Done | 2.9.2 (sw 86) | 8fed934 |
@@ -128,6 +128,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 121 | Domain move (VISION v1.2 section 0a): backup banner at the old address, Import backup on the empty start screen, round-trip test with a picture, service worker safe after the redirect | Feature | P0 | Done | 2.9.2 (sw 98) | ae70779 |
 
 ## Notes per row
+
+- **#103:** Phone and tablet pass (800px and narrower): interface controls at least 44×44 (colour dots keep a 24px dot in a 44px tap area; checkboxes and radios 44px); card and slim toolbars stay one row and scroll sideways inside themselves; Style and every ··· menu open as bottom sheets (content height, max 60%, safe-area padding); the header keeps the save pill clear of the tabs (tabs scroll inside). extras.js popover() makes menus bottom sheets at ≤800px; board.js: a 500 ms long press (touch or pen, held still) on a card opens its ···. design-lint: --widths= option; exempts content that zooms with the board, maps or slides and typed lines in outlines and pages. Helper agent on wip/103-devices, merged and re-checked here. Tests: devices.js (new) 12/12 — fails 5 on the old code; design check at 390 and 768: small targets 325 → 0, sideways 0; toolbars, topbar, bar-place, typing; agent: tool-bars 5, polish 18, chrome 15, first-run 8, baseline 20, quiet-bar 7. Re-check on the merged code: devices 12, toolbars 26, topbar 7, bar-place 3, typing 9 (one earlier run put a click-placed caret wrong once: 'worldhello'; watch it in the #89 full run); design check at 1300/390: contrast 0, focus 0, fonts 0, sideways 0, small targets 8 (left for #100).
 
 - **#121:** VISION 0a. At the old address (hostname ends github.io, or ?moving for tests) a calm banner, first in tab order: 'We are moving to getideaspace.com. Download a backup of all your boards first.' with Download backup (one .ideaspace.json: every board and picture, maps, outlines, pages, decks, links; referenced pictures embedded; anything named like a key or token left out); dismiss or download is remembered. Import backup now restores the tool documents too, each checked by the store, behind the existing 'Replace everything?' confirm. Empty start screen: 'Moving from the old address? Import your backup here.' with Import backup. sw: old caches deleted on activate as before; new: if a page starts redirecting after the move, the worker clears its caches and unregisters, and never caches redirected responses. No CNAME, links unchanged (0c waits for the switch), no network calls added. Helper agent on wip/121-domain-backup, merged here. Tests: domain-backup.js (new) 11/11 (export a board with a picture and a map, clear storage, import, identical); savefile 15, save-location 25, storage-upgrade 6, migration 15, home-recent 8, first-run 8, baseline 20, tools-shell 11, check-sw OK.
 
