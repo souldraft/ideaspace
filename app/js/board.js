@@ -926,6 +926,7 @@ function applyMsel() {
   const fresh = h('div', { id: 'mselbar', class: 'float slimbar' },
     h('b', {}, msel.size + ' selected'),
     h('button', { class: 'fbtn', title: 'Put them in a named group that moves together (Ctrl+G)', onclick: () => groupSelection() }, '▣ Group'),
+    arrangeBtn(),
     h('span', { class: 'tsep', 'aria-hidden': 'true' }), mselMore(),
     h('button', { class: 'fbtn', title: 'Clear the selection (Esc)', 'aria-label': 'Clear the selection', onclick: () => setMsel([]) }, '✕'));
   bar ? bar.replaceWith(fresh) : $('main').append(fresh);
@@ -944,6 +945,152 @@ function groupSelection() { // Dynamo-style group: a named, coloured box; everyt
 }
 function ungroup(g) { delete S.cards[g.id]; selected = null; save(); render(); toast('Group removed — the cards are still here', 'Undo', () => undo()); }
 function lockMany(ids) { const on = !ids.every(id => S.cards[id] && S.cards[id].locked); ids.forEach(id => { if (S.cards[id]) S.cards[id].locked = on; }); save(); render(); toast(on ? `${ids.length} locked — they won’t move or change` : `${ids.length} unlocked`); }
+/* #111 Arrange: align, distribute, tidy into a grid, same width. Locked cards stay put. One undo step; the cards
+   glide there with flip() (--dur-4), or jump when motion is reduced or more than 40 move. */
+function arrangeBtn() {
+  const b = h('button', { type: 'button', class: 'fbtn tbarrange', title: 'Arrange: align, distribute, tidy', 'aria-label': 'Arrange', 'aria-haspopup': 'menu', onclick: () => {
+    const n = [...msel].filter(id => S.cards[id] && !S.cards[id].locked).length, few = n < 3;
+    const it = (icon, label, how, off) => { const x = barItem(icon, label, () => arrangeCards([...msel], how)); x.dataset.arrange = how; if (off) { x.disabled = true; x.title = 'Select 3 or more cards'; } return x; };
+    barPop(b, h('div', { class: 'menu ctbmenu', role: 'menu', 'aria-label': 'Arrange' },
+      it('alignL', 'Align left', 'left'), it('alignC', 'Align centre', 'centre'), it('alignR', 'Align right', 'right'),
+      it('alignT', 'Align top', 'top'), it('alignM', 'Align middle', 'middle'), it('alignB', 'Align bottom', 'bottom'), h('hr'),
+      it('distH', 'Distribute horizontally', 'disth', few), it('distV', 'Distribute vertically', 'distv', few), h('hr'),
+      it('grid', 'Tidy into a grid', 'grid'), it('sameW', 'Same width', 'width')));
+  } }, lic('arrange'), h('span', { class: 'tblab' }, 'Arrange'));
+  return b;
+}
+function arrangePlan(ids, how) {
+  const all = ids.filter(id => S.cards[id] && !S.cards[id].trashed && S.cards[id].board === cur);
+  const rs = all.map(id => ({ id, ...(rectOf(id) || modelRect(S.cards[id])) })), free = rs.filter(r => !S.cards[r.id].locked);
+  if (free.length < 2 && !(free.length && rs.length >= 2)) return null;
+  const L = Math.min(...rs.map(r => r.x)), T = Math.min(...rs.map(r => r.y)), R = Math.max(...rs.map(r => r.x + r.w)), B = Math.max(...rs.map(r => r.y + r.h));
+  const out = new Map(); // id -> {x, y, w?}
+  const put = (r, x, y, w) => out.set(r.id, { x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)), w });
+  if (how === 'left') free.forEach(r => put(r, L, r.y));
+  else if (how === 'right') free.forEach(r => put(r, R - r.w, r.y));
+  else if (how === 'centre') free.forEach(r => put(r, (L + R) / 2 - r.w / 2, r.y));
+  else if (how === 'top') free.forEach(r => put(r, r.x, T));
+  else if (how === 'bottom') free.forEach(r => put(r, r.x, B - r.h));
+  else if (how === 'middle') free.forEach(r => put(r, r.x, (T + B) / 2 - r.h / 2));
+  else if (how === 'disth' || how === 'distv') {
+    if (rs.length < 3) return null;
+    const hz = how === 'disth', pos = r => hz ? r.x : r.y, size = r => hz ? r.w : r.h;
+    const order = [...rs].sort((a, b) => pos(a) - pos(b) || (hz ? a.y - b.y : a.x - b.x));
+    const first = order[0], last = order[order.length - 1], span = pos(last) + size(last) - pos(first);
+    const gap = (span - order.reduce((n, r) => n + size(r), 0)) / (order.length - 1);
+    let at = pos(first);
+    order.forEach((r, i) => { if (i && i < order.length - 1 && !S.cards[r.id].locked) put(r, hz ? at : r.x, hz ? r.y : at); at += size(r) + gap; });
+  } else if (how === 'grid') { // rows of up to 4, 24px gaps, reading order (y, then x)
+    const GAP = 24, order = [...free].sort((a, b) => a.y - b.y || a.x - b.x), cols = Math.min(4, order.length);
+    const fx = Math.min(...free.map(r => r.x)), fy = Math.min(...free.map(r => r.y));
+    const colW = [...Array(cols)].map((_, c) => Math.max(...order.filter((_, i) => i % cols === c).map(r => r.w)));
+    let y = fy;
+    for (let i = 0; i < order.length; i += cols) {
+      const row = order.slice(i, i + cols); let x = fx;
+      row.forEach((r, c) => { put(r, x, y); x += colW[c] + GAP; });
+      y += Math.max(...row.map(r => r.h)) + GAP;
+    }
+  } else if (how === 'width') {
+    const w = Math.max(...rs.map(r => r.w)); free.forEach(r => put(r, r.x, r.y, w));
+  } else return null;
+  return out;
+}
+function arrangeCards(ids, how) {
+  const plan = arrangePlan(ids, how);
+  if (!plan || !plan.size) return toast(how === 'disth' || how === 'distv' ? 'Select 3 or more cards to distribute them.' : 'Nothing to arrange — locked cards stay where they are.');
+  checkpoint();
+  const els = [...plan.keys()].map(id => canvas().querySelector(`.card[data-id="${id}"]`)).filter(Boolean);
+  flip(els, () => {
+    for (const [id, p] of plan) {
+      const c = S.cards[id]; c.x = p.x; c.y = p.y; if (p.w) c.w = p.w;
+      const el = canvas().querySelector(`.card[data-id="${id}"]`);
+      if (el) { el.style.left = c.x + 'px'; el.style.top = c.y + 'px'; if (p.w) el.style.width = c.w + 'px'; }
+    }
+  }, { dur: 4 });
+  save(); sizeCanvas(); drawConns(); applyMsel();
+}
+/* #112 Snap and smart guides. While a card (or a selection, or a group) is dragged, its left/centre/right and
+   top/middle/bottom line up with cards on screen within 6 screen pixels, a thin guide shows the line, and a gap
+   that matches a gap already between two cards snaps too and shows its size. Alt drags freely. Only cards on the
+   page and in view are looked at, collected once when the drag starts, so big boards stay smooth. */
+const SNAP_PX = 6;
+let SNAP = null;
+function snapStart(c, movingIds) {
+  const moving = new Set(movingIds), vr = viewRect(0), rs = [];
+  for (const id of moving) { const r = rectOf(id); if (r) rs.push(r); }
+  if (!rs.length) return (SNAP = null);
+  const bx = Math.min(...rs.map(r => r.x)), by = Math.min(...rs.map(r => r.y));
+  const box = { ox: bx - c.x, oy: by - c.y, w: Math.max(...rs.map(r => r.x + r.w)) - bx, h: Math.max(...rs.map(r => r.y + r.h)) - by };
+  const t = [];
+  for (const el of canvas().querySelectorAll('.card')) {
+    const id = el.dataset.id; if (moving.has(id) || el.classList.contains('dragging')) continue;
+    const r = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+    if (!r.w || r.x > vr.x + vr.w || r.x + r.w < vr.x || r.y > vr.y + vr.h || r.y + r.h < vr.y) continue;
+    t.push(r); if (t.length >= 300) break;
+  }
+  const gx = [], gy = []; // gaps already on the board: each card to its nearest neighbour on the right / below
+  for (const a of t) {
+    let bh = null, bv = null;
+    for (const b of t) {
+      if (b === a) continue;
+      if (b.y < a.y + a.h && b.y + b.h > a.y && b.x >= a.x + a.w && (!bh || b.x < bh.x)) bh = b;
+      if (b.x < a.x + a.w && b.x + b.w > a.x && b.y >= a.y + a.h && (!bv || b.y < bv.y)) bv = b;
+    }
+    if (bh && bh.x - a.x - a.w <= 400) gx.push(bh.x - a.x - a.w);
+    if (bv && bv.y - a.y - a.h <= 400) gy.push(bv.y - a.y - a.h);
+  }
+  let layer = canvas().querySelector('#snapguides');
+  if (layer) layer.remove();
+  layer = h('div', { id: 'snapguides', 'aria-hidden': 'true' }); canvas().append(layer);
+  return (SNAP = { box, t, gx: [...new Set(gx)], gy: [...new Set(gy)], layer });
+}
+/** Where the dragged card should go: given where the pointer puts it (x, y), returns the snapped x, y and draws the guides. */
+function snapAt(x, y, free) {
+  const S_ = SNAP; if (!S_) return { x, y };
+  S_.layer.replaceChildren();
+  if (free) return { x, y };
+  const lim = SNAP_PX / zoom, b = { x: x + S_.box.ox, y: y + S_.box.oy, w: S_.box.w, h: S_.box.h };
+  const axis = hz => {
+    const P = r => hz ? r.x : r.y, Z = r => hz ? r.w : r.h, Q = r => hz ? r.y : r.x, QZ = r => hz ? r.h : r.w;
+    const p = P(b), z = Z(b), mine = [p, p + z / 2, p + z];
+    let best = null;
+    const take = (d, info) => { if (Math.abs(d) <= lim && (!best || Math.abs(d) < Math.abs(best.d) - 0.01)) best = { d, ...info }; };
+    for (const r of S_.t) { const lines = [P(r), P(r) + Z(r) / 2, P(r) + Z(r)];
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) take(lines[j] - mine[i], { line: lines[j], kind: 'edge' }); }
+    const gaps = hz ? S_.gx : S_.gy, near = S_.t.filter(r => Q(r) < Q(b) + QZ(b) && Q(r) + QZ(r) > Q(b));
+    let before = null, after = null;
+    for (const r of near) { if (P(r) + Z(r) <= p + lim && (!before || P(r) + Z(r) > P(before) + Z(before))) before = r; if (P(r) >= p + z - lim && (!after || P(r) < P(after))) after = r; }
+    for (const g of gaps) {
+      if (before) take(P(before) + Z(before) + g - p, { kind: 'gap', g, at: P(before) + Z(before), side: 'before' });
+      if (after) take(P(after) - g - (p + z), { kind: 'gap', g, at: P(after) - g, side: 'after' });
+    }
+    if (before && after) { const g = (P(after) - P(before) - Z(before) - z) / 2; if (g > 0) take(P(before) + Z(before) + g - p, { kind: 'gap', g, at: P(before) + Z(before), side: 'both', end: P(after) - g }); }
+    return best;
+  };
+  const sx = axis(true), sy = axis(false);
+  if (sx) b.x += sx.d; if (sy) b.y += sy.d;
+  const line = (hz, at, a, z) => S_.layer.append(h('i', { class: 'sguide ' + (hz ? 'sgv' : 'sgh'), style: hz ? `left:${at}px;top:${a}px;height:${z}px;width:${1 / zoom}px` : `top:${at}px;left:${a}px;width:${z}px;height:${1 / zoom}px` }));
+  const label = (hz, at, g, q) => { const el = h('span', { class: 'sgap', style: `left:${hz ? at + g / 2 : q}px;top:${hz ? q : at + g / 2}px;transform:translate(-50%,-50%) scale(${1 / zoom})` }); el.textContent = String(Math.round(g)); S_.layer.append(el); };
+  for (const [hz, m] of [[true, sx], [false, sy]]) {
+    if (!m) continue;
+    const P = r => hz ? r.x : r.y, Z = r => hz ? r.w : r.h, Q = r => hz ? r.y : r.x, QZ = r => hz ? r.h : r.w;
+    if (m.kind === 'edge') { // one guide: from the farthest lined-up card to the dragged one
+      const hits = S_.t.filter(r => [P(r), P(r) + Z(r) / 2, P(r) + Z(r)].some(v => Math.abs(v - m.line) < 0.5)).concat([b]);
+      const a = Math.min(...hits.map(Q)), e = Math.max(...hits.map(r => Q(r) + QZ(r)));
+      line(hz, m.line, a, e - a);
+    } else {
+      const q = Q(b) + QZ(b) / 2;
+      label(hz, m.side === 'after' ? P(b) + Z(b) : m.at, m.g, q);
+      if (m.side === 'both') label(hz, m.end, m.g, q);
+    }
+  }
+  return { x: b.x - S_.box.ox, y: b.y - S_.box.oy };
+}
+function snapEnd() {
+  const S_ = SNAP; SNAP = null; if (!S_) return;
+  const layer = S_.layer; layer.classList.add('out');
+  setTimeout(() => layer.remove(), dur(2) + 20);
+}
 function groupMembers(except) {
   return [...msel].filter(id => id !== except && S.cards[id] && !S.cards[id].locked).map(id => ({ c: S.cards[id], x: S.cards[id].x, y: S.cards[id].y, el: canvas().querySelector(`.card[data-id="${id}"]`) })).filter(m => m.c);
 }
@@ -1318,7 +1465,7 @@ function onCanvasPointerDown(e) {
   let ox = c.x, oy = c.y, moved = false, target = null, members = null, copied = null;
   const wantsCopy = (e.ctrlKey || e.altKey) && !['board', 'frame'].includes(c.type); // Ctrl+drag (Option+drag on a Mac): drag a copy, leave the original
   const mv = ev => {
-    const dx = (ev.clientX - sx) / zoom, dy = (ev.clientY - sy) / zoom;
+    let dx = (ev.clientX - sx) / zoom, dy = (ev.clientY - sy) / zoom;
     if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 4) {
       moved = true;
       if (wantsCopy) { // swap the drag over to fresh copies at the same spot
@@ -1332,6 +1479,8 @@ function onCanvasPointerDown(e) {
       if (members && group) members.forEach(m => m.el && m.el.classList.add('lifted')); // #71: every selected card lifts
     }
     if (moved) {
+      if (!SNAP) snapStart(c, members && (group || c.type === 'frame') ? [id, ...members.map(m => m.c.id)] : [id]);
+      const sp = snapAt(ox + dx, oy + dy, ev.altKey); dx = sp.x - ox; dy = sp.y - oy;
       c.x = Math.max(0, Math.round(ox + dx)); c.y = Math.max(0, Math.round(oy + dy));
       cardEl_.style.left = c.x + 'px'; cardEl_.style.top = c.y + 'px';
       if (members) members.forEach(m => { m.c.x = Math.max(0, Math.round(m.x + dx)); m.c.y = Math.max(0, Math.round(m.y + dy)); if (m.el) { m.el.style.left = m.c.x + 'px'; m.el.style.top = m.c.y + 'px'; } });
@@ -1343,7 +1492,7 @@ function onCanvasPointerDown(e) {
   };
   const up = () => {
     window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-    cardEl_.classList.remove('dragging'); markDrop(null); document.body.classList.remove('copying');
+    cardEl_.classList.remove('dragging'); markDrop(null); document.body.classList.remove('copying'); snapEnd();
     const lifted = [cardEl_, ...document.querySelectorAll('#canvas .card.lifted')]; document.querySelectorAll('#canvas .card.lifted').forEach(e => e.classList.remove('lifted'));
     const fr = moved && !target ? document.querySelector('#canvas .card.fdrop') : null; markFrame(null);
     if (moved) { if (target && target !== 'trash' && target !== c.board) pulseDrop(target); else if (!target) { settleCards(lifted); if (fr) pulseDrop(fr.dataset.id); } }

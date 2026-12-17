@@ -17,9 +17,9 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   const centre = id => p.evaluate(id => { const r = document.querySelector(`#canvas .card[data-id="${id}"]`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(20, r.height / 2) }; }, id);
   const scaleOf = id => p.evaluate(id => { const el = document.querySelector(`#canvas .card[data-id="${id}"]`); const t = getComputedStyle(el).transform; return t === 'none' ? 1 : Math.round(new DOMMatrixReadOnly(t).a * 1000) / 1000; }, id);
   await check('While dragging, the card lifts (scale 1.02, shadow, grabbing); after the drop it settles to 1 and its saved x/y are where it was dropped', async () => {
-    const c = await centre(ids.a); await p.mouse.move(c.x, c.y); await p.mouse.down(); await p.mouse.move(c.x + 40, c.y + 30, { steps: 4 }); await p.mouse.move(c.x + 120, c.y + 60, { steps: 6 }); await sleep(80);
+    const c = await centre(ids.a); await p.mouse.move(c.x, c.y); await p.mouse.down(); await p.mouse.move(c.x + 40, c.y + 30, { steps: 4 }); await p.keyboard.down('Alt') /* #112: Alt drags freely (no snap), so it lands exactly where dropped */; await p.mouse.move(c.x + 120, c.y + 60, { steps: 6 }); await sleep(80);
     const during = { s: await scaleOf(ids.a), cur: await p.evaluate(id => getComputedStyle(document.querySelector(`#canvas .card[data-id="${id}"]`)).cursor, ids.a) };
-    await p.mouse.up(); await sleep(40); const settling = await p.evaluate(id => document.querySelector(`#canvas .card[data-id="${id}"]`).getAnimations().length, ids.a);
+    await p.mouse.up(); await p.keyboard.up('Alt'); await sleep(40); const settling = await p.evaluate(id => document.querySelector(`#canvas .card[data-id="${id}"]`).getAnimations().length, ids.a);
     await sleep(500); const after = await scaleOf(ids.a);
     const pos = await p.evaluate(id => { const c = S.cards[id], el = document.querySelector(`#canvas .card[data-id="${id}"]`); return { x: c.x, y: c.y, l: parseFloat(el.style.left), t: parseFloat(el.style.top) }; }, ids.a);
     if (!(during.s === 1.02 && during.cur === 'grabbing' && settling >= 1 && after === 1 && pos.x === 200 && pos.y === 140 && pos.l === pos.x && pos.t === pos.y)) throw new Error(JSON.stringify({ during, settling, after, pos })); return true; });
