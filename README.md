@@ -24,6 +24,17 @@
 
 📄 **Pages** like Notion · ⌘K **command palette** · **Ctrl+F** find on board · 🖌️ **style panel** · 🌳 **arrange** mind maps · ⌐ **elbow lines** · 🗺 **minimap** · #️⃣ **tags** · **Markdown** in notes · **smart paste** (lists, Excel tables, YouTube) · 🌙 **dark mode** and 🎨 **backgrounds** · 🕘 **version history** · 📤 **share a board as a link**. Before that: Keynote-style **slides**, **groups** and **lock**, bendable lines and **export** to PDF, PNG, SVG, Word, web page and Markdown. Full list in the [changelog](CHANGELOG.md).
 
+## Coming next (on the `feature/editing-collab` branch, not released yet)
+
+✨ **Calm, smooth motion everywhere**, small and quick, never in the way:
+- **Board:** the view glides when you fit, zoom or jump to a search result; cards lift when picked up and settle when dropped; new lines draw themselves; going into a board zooms in from its card, and Back zooms out to it.
+- **Map, Outline and Page:** ideas, lines and blocks glide to their new places instead of jumping; new ones grow or fade in where they are, so typing is never disturbed.
+- **Present and Slides:** frame-to-frame glides with a thin progress bar, and a small looping preview of each slide transition.
+- **Menus and messages:** menus grow from the button that opened them, and messages stack instead of replacing each other.
+- **Reduced motion respected:** ⚙ Settings → Motion, or your device setting. With reduced motion nothing slides or zooms; changes are short fades.
+
+Full list in the [changelog](CHANGELOG.md).
+
 ## Why
 
 Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find *visible*, next to your own notes and ideas, so you can connect it, use it, and explain it. Read the full idea in **[A second brain you can see](https://souldraft.github.io/ideaspace/blog/second-brain-you-can-see.html)**.
