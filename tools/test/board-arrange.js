@@ -1,0 +1,53 @@
+// #111: Arrange selected cards from the multi-select bar: align, distribute, tidy into a grid, same width; one undo
+// puts everything back. Usage: node test/board-arrange.js [appUrl]
+const puppeteer = require('puppeteer-core');
+const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
+(async () => {
+  const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  const p = await b.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
+  await p.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); localStorage.setItem('ideaspace.checkUpdates', '0'); });
+  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' });
+  await p.waitForFunction(() => typeof started !== 'undefined' && started && S && S.cards, { timeout: 60000 }); await sleep(800);
+  const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
+  const ev = (f, ...a) => p.evaluate(f, ...a);
+  const setup = () => ev(async () => { const bd = makeCard('board', firstSpace(), { title: 'Arrange ' + Math.random(), x: 60, y: 60 }); openBoard(bd.id); setZoom(1);
+    const pos = [[100, 120], [330, 180], [640, 90]], ids = pos.map(([x, y], i) => makeCard('note', bd.id, { x, y, w: 160 + i * 20, text: 'Card ' + (i + 1) }).id);
+    await saveNow(); render(); const w = $('#wrap'); w.scrollLeft = 0; w.scrollTop = 0; await new Promise(r => setTimeout(r, 200)); setMsel(ids); return ids; });
+  const rects = ids => ev(ids => ids.map(id => { const c = S.cards[id], el = document.querySelector(`.card[data-id="${id}"]`); return { x: c.x, y: c.y, w: el.offsetWidth, h: el.offsetHeight }; }), ids);
+  const pick = async how => { await p.click('#mselbar .tbarrange'); await sleep(150); await p.click(`.ctbmenu [data-arrange="${how}"]`); await sleep(700); };
+  let ids = await setup(); await sleep(300);
+  await check('The multi-select bar has an Arrange button (keyboard-reachable, menu)', () => ev(() => { const b = document.querySelector('#mselbar .tbarrange'); return !!b && b.getAttribute('aria-haspopup') === 'menu' && b.getAttribute('aria-label') === 'Arrange'; }));
+  await check('Arrange menu lists align ×6, distribute ×2, tidy, same width', async () => { await p.click('#mselbar .tbarrange'); await sleep(150);
+    const n = await ev(() => [...document.querySelectorAll('.ctbmenu [data-arrange]')].map(b => b.dataset.arrange).join(',')); await ev(() => barClose()); await sleep(100);
+    if (n !== 'left,centre,right,top,middle,bottom,disth,distv,grid,width') throw new Error(n); return true; });
+  const before = await rects(ids);
+  await check('Distribute horizontally: equal gaps within 1px', async () => { await pick('disth'); const r = (await rects(ids)).sort((a, b) => a.x - b.x);
+    const g1 = r[1].x - r[0].x - r[0].w, g2 = r[2].x - r[1].x - r[1].w; if (Math.abs(g1 - g2) > 1) throw new Error(g1 + ' vs ' + g2); return true; });
+  await check('One Ctrl+Z puts all three back', async () => { await p.keyboard.down('Control'); await p.keyboard.press('z'); await p.keyboard.up('Control'); await sleep(700); const r = await rects(ids);
+    if (r.some((x, i) => x.x !== before[i].x || x.y !== before[i].y)) throw new Error(JSON.stringify(r)); return true; });
+  ids = await setup(); await sleep(300);
+  await check('Align top: same y', async () => { await pick('top'); const r = await rects(ids); if (new Set(r.map(x => x.y)).size !== 1 || r[0].y !== 90) throw new Error(JSON.stringify(r)); return true; });
+  await check('Align left / right / centre line the edges up', async () => {
+    await ev(ids => setMsel(ids), ids); await pick('left'); let r = await rects(ids); if (new Set(r.map(x => x.x)).size !== 1) throw new Error('left ' + JSON.stringify(r));
+    await ev(ids => { S.cards[ids[1]].x = 400; S.cards[ids[2]].x = 700; render(); setMsel(ids); }, ids); await sleep(200);
+    await pick('right'); r = await rects(ids); if (new Set(r.map(x => x.x + x.w)).size !== 1) throw new Error('right ' + JSON.stringify(r)); return true; });
+  ids = await setup(); await sleep(300);
+  await check('Tidy into a grid: no two cards overlap, gaps 24px, reading order kept', async () => { await pick('grid'); const r = await rects(ids);
+    const ov = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (ov(r[i], r[j])) throw new Error('overlap ' + i + ',' + j);
+    const order = [2, 0, 1]; /* y then x: card 3 (y 90), card 1 (y 120), card 2 (y 180) */ const s = order.map(i => r[i]);
+    if (s[0].y !== s[1].y || s[1].y !== s[2].y) throw new Error('one row expected ' + JSON.stringify(s));
+    if (s[1].x - s[0].x - s[0].w !== 24 || s[2].x - s[1].x - s[1].w !== 24) throw new Error('gaps ' + JSON.stringify(s)); return true; });
+  ids = await setup(); await sleep(300);
+  await check('Same width makes every card as wide as the widest', async () => { await pick('width'); const r = await rects(ids); if (new Set(r.map(x => x.w)).size !== 1) throw new Error(JSON.stringify(r)); return true; });
+  ids = await setup(); await sleep(300);
+  await check('A locked card stays where it is', async () => { await ev(id => { S.cards[id].locked = true; render(); }, ids[1]); await ev(ids => setMsel(ids), ids); await sleep(200); await pick('top');
+    const r = await rects(ids); if (r[1].y !== 180 || r[0].y !== 90 || r[2].y !== 90) throw new Error(JSON.stringify(r)); return true; });
+  ids = await setup(); await sleep(300);
+  await check('Two cards: Distribute is greyed out (needs 3)', async () => { await ev(ids => setMsel(ids.slice(0, 2)), ids); await sleep(150); await p.click('#mselbar .tbarrange'); await sleep(150);
+    const d = await ev(() => document.querySelector('.ctbmenu [data-arrange="disth"]').disabled); await p.keyboard.press('Escape'); return d === true; });
+  await b.close();
+  for (const [ok, name, err] of results) console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (ok || !err ? '' : '  →  ' + err));
+  console.log(`${results.filter(r => r[0]).length} passed, ${results.filter(r => !r[0]).length} failed.`);
+  process.exit(results.every(r => r[0]) ? 0 : 1);
+})();

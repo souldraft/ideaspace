@@ -926,6 +926,7 @@ function applyMsel() {
   const fresh = h('div', { id: 'mselbar', class: 'float slimbar' },
     h('b', {}, msel.size + ' selected'),
     h('button', { class: 'fbtn', title: 'Put them in a named group that moves together (Ctrl+G)', onclick: () => groupSelection() }, '▣ Group'),
+    arrangeBtn(),
     h('span', { class: 'tsep', 'aria-hidden': 'true' }), mselMore(),
     h('button', { class: 'fbtn', title: 'Clear the selection (Esc)', 'aria-label': 'Clear the selection', onclick: () => setMsel([]) }, '✕'));
   bar ? bar.replaceWith(fresh) : $('main').append(fresh);
@@ -944,6 +945,70 @@ function groupSelection() { // Dynamo-style group: a named, coloured box; everyt
 }
 function ungroup(g) { delete S.cards[g.id]; selected = null; save(); render(); toast('Group removed — the cards are still here', 'Undo', () => undo()); }
 function lockMany(ids) { const on = !ids.every(id => S.cards[id] && S.cards[id].locked); ids.forEach(id => { if (S.cards[id]) S.cards[id].locked = on; }); save(); render(); toast(on ? `${ids.length} locked — they won’t move or change` : `${ids.length} unlocked`); }
+/* #111 Arrange: align, distribute, tidy into a grid, same width. Locked cards stay put. One undo step; the cards
+   glide there with flip() (--dur-4), or jump when motion is reduced or more than 40 move. */
+function arrangeBtn() {
+  const b = h('button', { type: 'button', class: 'fbtn tbarrange', title: 'Arrange: align, distribute, tidy', 'aria-label': 'Arrange', 'aria-haspopup': 'menu', onclick: () => {
+    const n = [...msel].filter(id => S.cards[id] && !S.cards[id].locked).length, few = n < 3;
+    const it = (icon, label, how, off) => { const x = barItem(icon, label, () => arrangeCards([...msel], how)); x.dataset.arrange = how; if (off) { x.disabled = true; x.title = 'Select 3 or more cards'; } return x; };
+    barPop(b, h('div', { class: 'menu ctbmenu', role: 'menu', 'aria-label': 'Arrange' },
+      it('alignL', 'Align left', 'left'), it('alignC', 'Align centre', 'centre'), it('alignR', 'Align right', 'right'),
+      it('alignT', 'Align top', 'top'), it('alignM', 'Align middle', 'middle'), it('alignB', 'Align bottom', 'bottom'), h('hr'),
+      it('distH', 'Distribute horizontally', 'disth', few), it('distV', 'Distribute vertically', 'distv', few), h('hr'),
+      it('grid', 'Tidy into a grid', 'grid'), it('sameW', 'Same width', 'width')));
+  } }, lic('arrange'), h('span', { class: 'tblab' }, 'Arrange'));
+  return b;
+}
+function arrangePlan(ids, how) {
+  const all = ids.filter(id => S.cards[id] && !S.cards[id].trashed && S.cards[id].board === cur);
+  const rs = all.map(id => ({ id, ...(rectOf(id) || modelRect(S.cards[id])) })), free = rs.filter(r => !S.cards[r.id].locked);
+  if (free.length < 2 && !(free.length && rs.length >= 2)) return null;
+  const L = Math.min(...rs.map(r => r.x)), T = Math.min(...rs.map(r => r.y)), R = Math.max(...rs.map(r => r.x + r.w)), B = Math.max(...rs.map(r => r.y + r.h));
+  const out = new Map(); // id -> {x, y, w?}
+  const put = (r, x, y, w) => out.set(r.id, { x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)), w });
+  if (how === 'left') free.forEach(r => put(r, L, r.y));
+  else if (how === 'right') free.forEach(r => put(r, R - r.w, r.y));
+  else if (how === 'centre') free.forEach(r => put(r, (L + R) / 2 - r.w / 2, r.y));
+  else if (how === 'top') free.forEach(r => put(r, r.x, T));
+  else if (how === 'bottom') free.forEach(r => put(r, r.x, B - r.h));
+  else if (how === 'middle') free.forEach(r => put(r, r.x, (T + B) / 2 - r.h / 2));
+  else if (how === 'disth' || how === 'distv') {
+    if (rs.length < 3) return null;
+    const hz = how === 'disth', pos = r => hz ? r.x : r.y, size = r => hz ? r.w : r.h;
+    const order = [...rs].sort((a, b) => pos(a) - pos(b) || (hz ? a.y - b.y : a.x - b.x));
+    const first = order[0], last = order[order.length - 1], span = pos(last) + size(last) - pos(first);
+    const gap = (span - order.reduce((n, r) => n + size(r), 0)) / (order.length - 1);
+    let at = pos(first);
+    order.forEach((r, i) => { if (i && i < order.length - 1 && !S.cards[r.id].locked) put(r, hz ? at : r.x, hz ? r.y : at); at += size(r) + gap; });
+  } else if (how === 'grid') { // rows of up to 4, 24px gaps, reading order (y, then x)
+    const GAP = 24, order = [...free].sort((a, b) => a.y - b.y || a.x - b.x), cols = Math.min(4, order.length);
+    const fx = Math.min(...free.map(r => r.x)), fy = Math.min(...free.map(r => r.y));
+    const colW = [...Array(cols)].map((_, c) => Math.max(...order.filter((_, i) => i % cols === c).map(r => r.w)));
+    let y = fy;
+    for (let i = 0; i < order.length; i += cols) {
+      const row = order.slice(i, i + cols); let x = fx;
+      row.forEach((r, c) => { put(r, x, y); x += colW[c] + GAP; });
+      y += Math.max(...row.map(r => r.h)) + GAP;
+    }
+  } else if (how === 'width') {
+    const w = Math.max(...rs.map(r => r.w)); free.forEach(r => put(r, r.x, r.y, w));
+  } else return null;
+  return out;
+}
+function arrangeCards(ids, how) {
+  const plan = arrangePlan(ids, how);
+  if (!plan || !plan.size) return toast(how === 'disth' || how === 'distv' ? 'Select 3 or more cards to distribute them.' : 'Nothing to arrange — locked cards stay where they are.');
+  checkpoint();
+  const els = [...plan.keys()].map(id => canvas().querySelector(`.card[data-id="${id}"]`)).filter(Boolean);
+  flip(els, () => {
+    for (const [id, p] of plan) {
+      const c = S.cards[id]; c.x = p.x; c.y = p.y; if (p.w) c.w = p.w;
+      const el = canvas().querySelector(`.card[data-id="${id}"]`);
+      if (el) { el.style.left = c.x + 'px'; el.style.top = c.y + 'px'; if (p.w) el.style.width = c.w + 'px'; }
+    }
+  }, { dur: 4 });
+  save(); sizeCanvas(); drawConns(); applyMsel();
+}
 function groupMembers(except) {
   return [...msel].filter(id => id !== except && S.cards[id] && !S.cards[id].locked).map(id => ({ c: S.cards[id], x: S.cards[id].x, y: S.cards[id].y, el: canvas().querySelector(`.card[data-id="${id}"]`) })).filter(m => m.c);
 }
