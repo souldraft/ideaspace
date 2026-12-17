@@ -25,7 +25,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   await check('Typing “brd ins” finds the board named “Inspiration” (under Go to), and Enter opens it', async () => {
     await p.keyboard.type('brd ins'); await sleep(200);
     const rows = await rowsText(), first = await ev(() => { const on = document.querySelector('#plist .pitem2.on'); return on && on.textContent; });
-    const gi = rows.indexOf('# Go to'), hit = rows.findIndex(r => /^📁Inspiration/.test(r));
+    const gi = rows.indexOf('# Go to'), hit = rows.findIndex(r => /^Inspiration/.test(r) /* #101: a line icon, not 📁 */);
     await p.keyboard.press('Enter'); await sleep(700); const cur_ = await ev(() => S.cards[cur] && S.cards[cur].title); // the starter content has an “Inspiration” board too
     if (!(gi >= 0 && hit > gi && /Inspiration/.test(first) && cur_ === 'Inspiration')) throw new Error(JSON.stringify({ rows, first, cur_ })); return true; });
 
@@ -47,7 +47,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
 
   await check('Each command with a shortcut shows it on the right (Undo Ctrl+Z, Find Ctrl+F)', async () => {
     await open(); await p.keyboard.type('undo'); await sleep(150);
-    const u = await ev(() => { const r = [...document.querySelectorAll('#plist .pitem2')].find(e => /^↶Undo/.test(e.textContent)); return r && r.querySelector('kbd') && r.querySelector('kbd').textContent; });
+    const u = await ev(() => { const r = [...document.querySelectorAll('#plist .pitem2')].find(e => /^Undo/.test(e.textContent.trim()) /* #101: a line icon, not ↶ */); return r && r.querySelector('kbd') && r.querySelector('kbd').textContent; });
     await ev(() => { const i = document.querySelector('#palette input'); i.value = 'find'; i.dispatchEvent(new Event('input')); }); await sleep(150);
     const f = await ev(() => { const r = [...document.querySelectorAll('#plist .pitem2')].find(e => /Find on this board/.test(e.textContent)); return r && r.querySelector('kbd') && r.querySelector('kbd').textContent; });
     await p.keyboard.press('Escape'); await sleep(200);

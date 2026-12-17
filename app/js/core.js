@@ -41,6 +41,8 @@ function h(tag, props = {}, ...kids) {
     else el.setAttribute(k, v);
   }
   for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  // #101: an icon-only button is named by its title for screen readers
+  if (tag === 'button' && el.title && !el.hasAttribute('aria-label') && !el.textContent.trim()) el.setAttribute('aria-label', el.title.replace(/\s*\([^)]*\)\s*$/, ''));
   return el;
 }
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : null;
@@ -75,6 +77,27 @@ function readableTitle(url) {
 const NS = 'http://www.w3.org/2000/svg';
 /** The line-icon set used on controls (no emoji): lic('trash') is an icon, il('trash', 'Delete') an icon and its words. */
 const LIC = {
+  // #101: one line-icon set for the whole interface (24-unit grid, 1.5px stroke, currentColor)
+  undo: 'M9 14L4 9l5-5|M4 9h11a5 5 0 0 1 0 10h-3', redo: 'M15 14l5-5-5-5|M20 9H9a5 5 0 0 0 0 10h3', fit: 'M4 9V4h5|M20 9V4h-5|M4 15v5h5|M20 15v5h-5',
+  close: 'M6 6l12 12|M18 6L6 18', caret: 'M8 10l4 4 4-4', chevL: 'M15 6l-6 6 6 6', chevR: 'M9 6l6 6-6 6', chevD: 'M6 9l6 6 6-6',
+  arrowR: 'M5 12h14|M13 6l6 6-6 6', arrowD: 'M12 5v14|M6 13l6 6 6-6', arrowL: 'M19 12H5|M11 6l-6 6 6 6', arrowU: 'M12 19V5|M6 11l6-6 6 6',
+  radial: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z|M12 3v3|M12 18v3|M3 12h3|M18 12h3', group: 'M4 4h16v16H4z|M8 8h5v5H8z|M11 11h5v5h-5z',
+  note: 'M5 4h14v11l-5 5H5z|M14 20v-5h5', todo: 'M4 6l2 2 3-3|M12 7h8|M4 14l2 2 3-3|M12 15h8', image: 'M4 5h16v14H4z|M4 16l5-5 4 4 3-3 4 4|M15 9h.01',
+  board: 'M4 4h7v7H4z|M13 4h7v4h-7z|M13 10h7v10h-7z|M4 13h7v7H4z', home: 'M4 11l8-7 8 7|M6 9.5V20h12V9.5', folder: 'M3 6h6l2 2h10v11H3z',
+  save: 'M5 4h11l3 3v13H5z|M8 4v5h7V4|M8 20v-6h8v6', upload: 'M12 20V9|M7 14l5-5 5 5|M5 4h14', compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z|M15.5 8.5l-2 5-5 2 2-5z',
+  page: 'M6 3h9l4 4v14H6z|M15 3v4h4|M9 12h7|M9 16h7', map: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z|M9.5 10.5L5 7|M14.5 10.5L19 7|M9.5 13.5L5 17|M14.5 13.5L19 17',
+  list: 'M9 6h11|M9 12h11|M9 18h11|M4.5 6h.01|M4.5 12h.01|M4.5 18h.01', numlist: 'M10 6h10|M10 12h10|M10 18h10|M4 5l1.5-1v5|M4 15h3l-3 3.5h3',
+  share: 'M12 15V4|M8 8l4-4 4 4|M5 12v8h14v-8', history: 'M4 12a8 8 0 1 0 2.3-5.7|M4 5v4h4|M12 8v4l3 2', tree: 'M4 12h4|M8 6v12|M8 6h4|M8 18h4|M14 4h6v4h-6z|M14 16h6v4h-6z|M8 12h6',
+  moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z|M12 2v2|M12 20v2|M2 12h2|M20 12h2|M5 5l1.5 1.5|M17.5 17.5L19 19|M5 19l1.5-1.5|M17.5 6.5L19 5',
+  minimap: 'M3 5h18v14H3z|M13 12h6v5h-6z', brush: 'M14 4l6 6-8 8-6-6z|M6 12l-2 8 8-2', sparkle: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
+  settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z|M12 2v3|M12 19v3|M2 12h3|M19 12h3|M4.9 4.9L7 7|M17 17l2.1 2.1|M4.9 19.1L7 17|M17 7l2.1-2.1',
+  help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z|M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14|M12 17h.01', tip: 'M9 18h6|M10 21h4|M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z',
+  focus: 'M4 9V4h5|M20 9V4h-5|M4 15v5h5|M20 15v5h-5|M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z', star: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z',
+  inbox: 'M3 13h5l1.5 3h5L16 13h5|M5 5h14l2 8v6H3v-6z', keyboard: 'M3 6h18v12H3z|M7 10h.01|M11 10h.01|M15 10h.01|M7 14h10', card: 'M4 6h16v12H4z|M8 10h8|M8 14h5',
+  layers: 'M12 4l9 5-9 5-9-5z|M3 14l9 5 9-5', external: 'M14 4h6v6|M20 4l-9 9|M18 14v6H4V6h6', template: 'M4 4h16v6H4z|M4 14h7v6H4z|M15 14h5v6h-5z',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z|M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', pinOn: 'M12 17v5|M8 3h8l-1 6 3 4H6l3-4z', curve: 'M4 18C8 18 8 6 12 6s4 12 8 12',
+  wide: 'M3 12h18|M7 8l-4 4 4 4|M17 8l4 4-4 4', present: 'M7 5l12 7-12 7z', chevU: 'M6 15l6-6 6 6', lineSolid: 'M4 12h16', lineDash: 'M4 12h3|M10.5 12h3|M17 12h3', lineStraight: 'M5 19L19 5', elbow: 'M5 19V8h14', heart: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
+  command: 'M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z', hash: 'M5 9h14|M5 15h14|M10 4L8 20|M16 4l-2 16', growth: 'M4 18l6-6 4 4 6-8|M15 8h5v5',
   trash: 'M4 7h16|M9 7V4h6v3|M6 7l1 13h10l1-13', lock: 'M6 11h12v9H6z|M8 11V8a4 4 0 0 1 8 0v3', lockOn: 'M6 11h12v9H6z|M8 11V8a4 4 0 0 1 8 0v3',
   palette: 'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.5-4-8-9-8z|M7.5 11h.01|M10 7h.01|M15 7.5h.01',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1|M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', duplicate: 'M8 8h11v11H8z|M5 16V5h11',
@@ -85,12 +108,17 @@ const LIC = {
   title: 'M4 6h16|M7 11h10|M9 16h6', titletext: 'M4 5h16|M4 10h16|M4 14h16|M4 18h10', two: 'M4 5h16|M4 9h7v10H4z|M13 9h7v10h-7z', section: 'M4 14h16|M4 18h7|M4 5h16v5H4z',
 };
 function lic(name) {
-  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), at = { class: 'lic lic-' + name, viewBox: '0 0 24 24', width: 16, height: 16, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), at = { class: 'lic lic-' + name, viewBox: '0 0 24 24', width: 16, height: 16, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
   for (const k in at) s.setAttribute(k, at[k]);
   for (const d of (LIC[name] || '').split('|')) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); s.append(p); }
   return s;
 }
 const il = (name, text) => [lic(name), text];
+/** #101: fill static markup's <span data-lic="name"> with the line icon (index.html can't call lic()). */
+function fillLic(root = document) { for (const e of root.querySelectorAll('[data-lic]')) if (!e.firstElementChild) e.append(lic(e.dataset.lic)); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => fillLic()); else fillLic();
+/** #101: an icon given as a line-icon name or as text (user content keeps its emoji). */
+const iconOf = v => typeof v === 'string' && LIC[v] ? lic(v) : v;
 /** True while the key goes into a text field, title, note box or rich text: then no tool shortcut may fire. */
 const isTypingTarget = t => !!(t && (t.isContentEditable || (t.closest && t.closest('textarea, select, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]), [contenteditable]:not([contenteditable=false])'))));
 function sv(tag, attrs = {}) { const e = document.createElementNS(NS, tag); for (const k in attrs) if (attrs[k] != null && attrs[k] !== '') e.setAttribute(k, attrs[k]); return e; }
@@ -400,6 +428,9 @@ function label(c) {
   if (c.type === 'draw') return 'Drawing';
   return c.type;
 }
+/** #101: the line icon for each card type, for lists in the interface (search, palette, trash, peek). */
+const LIC_OF = { note: 'note', link: 'link', todo: 'todo', board: 'board', image: 'image', shape: 'card', frame: 'group', draw: 'edit' };
+const typeIcon = t => lic(LIC_OF[t] || 'card');
 const ICON_OF = { note: '📝', link: '🔗', todo: '☑️', board: '🗂️', image: '🖼️', shape: '⬜', frame: '🖼', draw: '✏️' };
 function freeSpot(board, skip) {
   const others = children(board).filter(c => c.id !== skip);

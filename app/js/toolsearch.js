@@ -4,6 +4,7 @@
 // the device). A result opens the document at the matching line, idea, block or slide.
 // Loaded as a classic script after deckexport.js; runSearch() in panels.js calls toolHits().
 const TS = { docs: null, at: 0, loading: null };
+const TS_LIC = { outline: 'list', map: 'map', page: 'page', slides: 'slides' };   // #101
 const TS_ICON = { outline: '☰', map: '🧠', page: '📄', slides: '🎞' }, TS_NAME = { outline: 'Outline', map: 'Map', page: 'Page', slides: 'Slides' };
 
 /** Read the four tools' documents (at most every 2 s); runs the search again when they arrive. */
@@ -56,7 +57,7 @@ function toolHits(q, max = 30) {
     const i = text.toLowerCase().indexOf(q), from = Math.max(0, i - 30), snip = (from ? '…' : '') + text.slice(from, i + q.length + 50).replace(/\s+/g, ' ') + (i + q.length + 50 < text.length ? '…' : '');
     const where = TS_NAME[tool] + ' › ' + (doc.title || 'Untitled ' + (tool === 'slides' ? 'deck' : tool)) + (tool === 'slides' && part != null ? ` › slide ${part + 1}` : '');
     out.push(h('div', { class: 'res rtool', role: 'option', tabindex: '-1', onclick: () => openToolHit(tool, doc.id, part) },
-      h('span', { 'aria-hidden': 'true' }, TS_ICON[tool]), h('div', { style: 'min-width:0' }, h('div', { class: 'rt' }, snip), h('div', { class: 'rp' }, where))));
+      h('span', { 'aria-hidden': 'true' }, lic(TS_LIC[tool])), h('div', { style: 'min-width:0' }, h('div', { class: 'rt' }, snip), h('div', { class: 'rp' }, where))));
   }
   return out;
 }

@@ -179,7 +179,7 @@ function drawDeck() {
   title.addEventListener('input', () => { deck.title = title.value; queueDeckSave(); });
   title.addEventListener('keydown', e => { if (e.key === 'Enter') title.blur(); });
   const head = h('div', { class: 'dkhead' },
-    h('button', { class: 'tvback', type: 'button', onclick: () => leaveDeck() }, '← All decks'),
+    h('button', { class: 'tvback', type: 'button', onclick: () => leaveDeck() }, ...il('arrowL', 'All decks')),
     title,
     h('div', { class: 'dkhbtns' },
       deck.frozen ? h('span', { class: 'dkpill frozen', title: 'Frozen: no source is checked and nothing can be updated' }, '❄ Frozen')
@@ -238,7 +238,7 @@ function dkSetStyle(it, k, v, keepTyping) {
   if (pos) { const n = DK.root && DK.root.querySelector('.dkedit'); if (n) { DK.refocus = true; n.focus({ preventScroll: true }); n.setSelectionRange(pos[0], pos[1]); } }
 }
 function dkTextControls(it) {
-  const st = it.own.style || {}, caret = () => h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, '▾');
+  const st = it.own.style || {}, caret = () => h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, lic('caret'));
   const pop = (anchor, label, ...rows) => { const p = popover(anchor, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': label }, ...rows)); const f = p.querySelector('button.on, button'); f && f.focus({ preventScroll: true }); return p; };
   const row = (lab, ...els) => h('div', { class: 'dotrow' }, lab ? h('span', { class: 'dlab' }, lab) : null, ...els);
   const pick = (on, txt, label, fn, style) => h('button', { type: 'button', class: on ? 'on' : '', title: label, 'aria-label': label, 'aria-pressed': String(!!on), style: style || null, onclick: e => { const p = e.currentTarget.closest('.pop'); if (p) p.remove(); fn(); } }, txt);
@@ -253,7 +253,7 @@ function dkTextControls(it) {
   const AL = [['left', 'alignL', 'Left'], ['center', 'alignC', 'Centre'], ['right', 'alignR', 'Right']], a0 = AL.find(x => x[0] === (st.align || 'left')) || AL[0];
   const al = h('button', { type: 'button', title: 'Align: ' + a0[2], 'aria-label': 'Align text: ' + a0[2], 'aria-haspopup': 'true' }, lic(a0[1]), caret());
   al.onclick = () => pop(al, 'Align', row(null, ...AL.map(([v, ic, n]) => pick((st.align || 'left') === v, lic(ic), 'Align ' + n, () => dkSetStyle(it, 'align', v === 'left' ? null : v)))));
-  const ls = h('button', { type: 'button', title: 'Lists and line spacing', 'aria-label': 'Lists and line spacing', 'aria-haspopup': 'true' }, '☰', caret());
+  const ls = h('button', { type: 'button', title: 'Lists and line spacing', 'aria-label': 'Lists and line spacing', 'aria-haspopup': 'true' }, lic('list'), caret());
   ls.onclick = () => pop(ls, 'Lists and line spacing',
     row('List', pick(!st.list, '¶', 'No list', () => dkSetStyle(it, 'list', null)), pick(st.list === 'bullet', '•', 'Bullets', () => dkSetStyle(it, 'list', 'bullet')), pick(st.list === 'number', '1.', 'Numbering', () => dkSetStyle(it, 'list', 'number'))),
     row('Spacing', ...DK_LH.map(v => pick((+st.lh || 0) === v, v.toFixed(1), 'Line spacing ' + v.toFixed(1), () => dkSetStyle(it, 'lh', v)))));
@@ -297,7 +297,7 @@ function sidePanel(slide) {
       side.append(h('p', { class: 'dksrc' }, isOl ? `Point in the outline “${(od && od.title) || 'Untitled outline'}”` : isMp ? `Branch of the map “${(md && md.title) || 'Untitled map'}”` : isPg ? `Part of the page “${(pd && pd.title) || 'Untitled page'}”` : `Card on “${bname}”`),
         h('p', { class: 'dkstat ' + stt }, STATUS_TEXT[stt] + (stt === 'missing' ? (isPg ? ' — the block was deleted; the last copy is kept.' : isMp ? ' — the idea was deleted; the last copy is kept.' : isOl ? ' — the point was deleted; the last copy is kept.' : ' — the card was deleted; the last copy is kept.') : stt === 'changed' ? (isPg ? ' — that part was changed in the page.' : isMp ? ' — that branch was changed in the map.' : isOl ? ' — those lines were changed in the outline.' : ' — the card was edited on its board.') : '')),
         h('div', { class: 'dkbtns' },
-          h('button', { class: 'btn' + (stt === 'changed' ? ' pri' : ''), type: 'button', disabled: stt !== 'changed', onclick: () => updateItems([it]) }, '↻ Update from source'),
+          h('button', { class: 'btn' + (stt === 'changed' ? ' pri' : ''), type: 'button', disabled: stt !== 'changed', onclick: () => updateItems([it]) }, ...il('refresh', 'Update from source')),
           h('button', { class: 'btn', type: 'button', title: 'Make it this deck’s own copy; it no longer follows the card', onclick: () => detachItem(it) }, 'Detach'),
           n && (isOl || isMp || isPg || (!n.deletedAt && S.cards[n.id])) ? h('button', { class: 'btn', type: 'button', onclick: () => openSource(it) }, isOl ? 'Open in Outline' : isMp ? 'Open in Map' : isPg ? 'Open in Page' : 'Open on board') : null));
     }
@@ -320,8 +320,8 @@ function sidePanel(slide) {
   const last = DK.deck.slides.length - 1;
   side.append(h('div', { class: 'mhead' }, 'This slide'), h('label', { class: 'dklab' }, 'Title', t), h('label', { class: 'dklab' }, 'Speaker notes', notes),
     h('div', { class: 'dkbtns' },
-      h('button', { class: 'btn', type: 'button', disabled: DK.slide === 0, onclick: () => moveSlide(-1) }, '↑ Earlier'),
-      h('button', { class: 'btn', type: 'button', disabled: DK.slide === last, onclick: () => moveSlide(1) }, '↓ Later'),
+      h('button', { class: 'btn', type: 'button', disabled: DK.slide === 0, onclick: () => moveSlide(-1) }, ...il('arrowU', 'Earlier')),
+      h('button', { class: 'btn', type: 'button', disabled: DK.slide === last, onclick: () => moveSlide(1) }, ...il('arrowD', 'Later')),
       h('button', { class: 'btn danger', type: 'button', onclick: () => deleteDeckSlide() }, il('trash', 'Delete slide'))));
   return side;
 }
@@ -619,8 +619,8 @@ async function presentDeck(deck, from = 0) {
     h('div', { class: 'dkpbar' },
       h('button', { type: 'button', title: 'Previous (←)', 'aria-label': 'Previous slide', onclick: () => show(i - 1) }, '‹'), count,
       h('button', { type: 'button', title: 'Next (→ or Space)', 'aria-label': 'Next slide', onclick: () => show(i + 1) }, '›'),
-      h('button', { type: 'button', title: 'Speaker notes (S)', onclick: () => toggleNotes() }, '🗒 Notes'),
-      h('button', { type: 'button', title: 'Stop presenting (Esc)', onclick: () => close() }, '✕ Exit')));
+      h('button', { type: 'button', title: 'Speaker notes (S)', onclick: () => toggleNotes() }, ...il('note', 'Notes')),
+      h('button', { type: 'button', title: 'Stop presenting (Esc)', onclick: () => close() }, ...il('close', 'Exit'))));
   const fit = () => { const c = stage.querySelector('.dkcanvas'); if (!c) return; const k = Math.min(stage.clientWidth / CW, stage.clientHeight / CH); c.style.transform = `translate(-50%,-50%) scale(${k})`; };
   function show(n, first) {
     if (n < 0 || n >= deck.slides.length) return; const dir = n >= i ? 1 : -1; i = n;

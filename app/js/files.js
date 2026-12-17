@@ -293,7 +293,7 @@ function openStart(first) {
         h('button', { class: 'btn sttour', onclick: () => { START_FIRST = false; closeStart(); startTour(); } }, 'Take the 1-minute tour')),
       h('div', { class: 'hmlists' }),
       h('p', { class: 'stquiet' }, quiet),
-      h('button', { class: 'stx', 'aria-label': 'Close the start screen', title: 'Close (Esc)', onclick: () => closeStart(true) }, '✕'))); // last in the DOM, top right on screen
+      h('button', { class: 'stx', 'aria-label': 'Close the start screen', title: 'Close (Esc)', onclick: () => closeStart(true) }, lic('close')))); // last in the DOM, top right on screen
   document.body.append(scr); document.addEventListener('keydown', startKeys);
   if (typeof refreshHomeLists === 'function') refreshHomeLists(); // #87: Pinned and Recent
   setTimeout(() => { const b = scr.querySelector('.stbtns .btn'); b && b.focus(); }, 30);
@@ -359,7 +359,7 @@ function checkBackupNag() {
     h('span', {}, last ? `“${boardTitle(id)}” hasn’t been backed up for ${Math.floor((now - last) / DAY)} days.` : `“${boardTitle(id)}” is only in this browser’s storage, which can be cleared.`),
     h('button', { class: 'btn', onclick: () => isBoard ? downloadBoardFile(id) : (exportData(), markExported('all')) }, 'Download a backup'),
     FS_OK && isBoard ? h('button', { class: 'btn', onclick: () => saveBoardAs(id) }, 'Save to a file') : null,
-    h('button', { class: 'hbtn', 'aria-label': 'Remind me in a week', title: 'Remind me in a week', onclick: dismiss }, '✕')));
+    h('button', { class: 'hbtn', 'aria-label': 'Remind me in a week', title: 'Remind me in a week', onclick: dismiss }, lic('close'))));
 }
 
 /* Called once the board app has started (not in the Save popup) */

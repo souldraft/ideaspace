@@ -58,7 +58,7 @@ function openPeek(id) {
   const title = c.type === 'board' ? c.title || 'Board' : c.title || c.heading || ({ note: 'Note', link: 'Link', image: 'Picture', todo: c.title || 'To-do list' }[c.type]) || 'Card';
   const grip = h('div', { class: 'pkgrip', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Panel width', 'aria-valuemin': String(PEEK_MIN), 'aria-valuemax': String(PEEK_MAX), tabindex: '0' });
   const body = h('div', { class: 'pkbody' }, ...peekBody(c));
-  const head = h('div', { class: 'pkhead' }, h('span', { class: 'pkicon', 'aria-hidden': 'true' }, ICON_OF[c.type] || '▫'), h('b', {}, title), h('small', { class: 'muted' }, boardTitle(c.board)),
+  const head = h('div', { class: 'pkhead' }, h('span', { class: 'pkicon', 'aria-hidden': 'true' }, typeIcon(c.type)), h('b', {}, title), h('small', { class: 'muted' }, boardTitle(c.board)),
     h('button', { class: 'hbtn pkclose', type: 'button', 'aria-label': 'Close side peek', title: 'Close (Esc)', onclick: () => closePeek() }, '×'));
   const panel = h('div', { id: 'peek', role: 'complementary', 'aria-label': 'Side peek: ' + title }, grip, head, body);
   if (again) PEEK.el.replaceWith(panel); else document.body.append(panel);
