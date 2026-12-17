@@ -100,6 +100,32 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     const an = await ev(() => { const cs = getComputedStyle($('#stylePanel')); return [cs.animationName, cs.transitionProperty, cs.transitionDuration]; });
     await ev(() => { closeStyle(); setMotionPref('device'); });
     if (!(an[0] === 'none' && (!/transform/.test(an[1]) || /^0s/.test(an[2])))) throw new Error(JSON.stringify(an)); return true; });
+  /* ---------- #93: the connector and multi-select bars ---------- */
+  const slim = sel => ev(sel => { const t = document.querySelector(sel); if (!t) return null; const r = t.getBoundingClientRect();
+    const kids = [...t.children].filter(e => !e.classList.contains('tsep') && e.tagName !== 'B' && e.getClientRects().length && getComputedStyle(e).display !== 'none');
+    const small = [...t.querySelectorAll('button')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect()).filter(r => r.width < 24 || r.height < 24).length;
+    const ember = [...t.querySelectorAll('*')].map(e => getComputedStyle(e).backgroundColor).filter(c => /241, 90, 36/.test(c)).length;
+    return { h: Math.round(r.height), n: kids.length, small, ember }; }, sel);
+  const moreLast = async sel => { await ev(sel => document.querySelector(sel + ' .tbmore').click(), sel); await sleep(250);
+    const r = await ev(() => { const m = document.querySelector('.ctbmenu'); if (!m) return null; const it = [...m.querySelectorAll('.mitem')]; return { last: it.length && it[it.length - 1].textContent.trim(), danger: it.length && it[it.length - 1].classList.contains('danger') }; });
+    await ev(() => { const m = document.querySelector('.ctbmenu'); if (m) (m.closest('.pop') || m).remove(); }); return r; };
+  await check('#93 Connector bar: 40 px or less, at most 6 controls, targets 24 px+, no ember; ··· ends with Delete line', async () => {
+    const kid = await ev(ids => { const k = addConn(ids.note, ids.link); save(); drawConns(); selectConn(k); return k; }, ids); await sleep(300);
+    const st = await slim('#canvas .ctb.free'), m = await moreLast('#canvas .ctb.free');
+    if (!(st && st.h <= 40 && st.n <= 6 && !st.small && !st.ember && m && m.last === 'Delete line' && m.danger)) throw new Error(JSON.stringify({ st, m })); return true; });
+  await check('#93 Connector: the arrow, line and colour popovers change the line', async () => {
+    const kid = await ev(() => selConn);
+    await ev(() => document.querySelector('#canvas .ctb.free button[aria-label="Line style"]').click()); await sleep(200);
+    await ev(() => document.querySelector('.ctbpop button[aria-label="Dashed"]').click()); await sleep(200);
+    await ev(() => document.querySelector('#canvas .ctb.free button[aria-label^="Arrow"]').click()); await sleep(200);
+    await ev(() => document.querySelector('.ctbpop button[aria-label="Arrows both ways"]').click()); await sleep(200);
+    const k = await ev(id => ({ dash: S.conns[id].dash, head: S.conns[id].head }), kid); await ev(() => selectConn(null));
+    if (!(k.dash === true && k.head === 'both')) throw new Error(JSON.stringify(k)); return true; });
+  await check('#93 Multi-select bar: 40 px or less, at most 6 controls, targets 24 px+, no ember; ··· ends with Delete', async () => {
+    await ev(ids => { select(null); setMsel([ids.note, ids.link]); }, ids); await sleep(300);
+    const st = await slim('#mselbar'), m = await moreLast('#mselbar');
+    await ev(() => setMsel([]));
+    if (!(st && st.h <= 40 && st.n <= 6 && !st.small && !st.ember && m && m.last === 'Delete' && m.danger)) throw new Error(JSON.stringify({ st, m })); return true; });
   await b.close();
   for (const [ok, name, err] of results) console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (ok || !err ? '' : '  →  ' + err));
   console.log(`${results.filter(r => r[0]).length} passed, ${results.filter(r => !r[0]).length} failed.`);

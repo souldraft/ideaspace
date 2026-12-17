@@ -45,7 +45,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await check('Send a selection to the existing deck (chosen by default): a second slide at the end', async () => {
     await p.click('#viewSwitch [data-tool-tab="board"]'); await sleep(400);
     await ev(() => setMsel([__c, __b])); await sleep(200);
-    await ev(() => $('#mselbar .sendsl').click()); await sleep(400);
+    await ev(() => { $('#mselbar .tbmore').click(); $('.ctbmenu .sendsl').click(); }); /* #93: in ··· */ await sleep(400);
     const pre = await ev(() => $('.modal select').value !== '');
     await ev(() => { const t = [...document.querySelectorAll('.modal input')].find(i => i.getAttribute('aria-label') === 'Slide title'); t.value = 'Next'; });
     await sendBtn(); await sleep(900);
