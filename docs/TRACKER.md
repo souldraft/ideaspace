@@ -109,7 +109,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 102 | Button hierarchy | UI | P2 | Todo |  |  |
 | 103 | Phone and tablet pass | UI | P2 | Todo |  |  |
 | 104 | CSS clean-up: layers, fewer overrides | Engineering | P3 | Todo |  |  |
-| 105 | Screen change without see-through | Motion | P1 | Todo |  |  |
+| 105 | Screen change without see-through | Motion | P1 | Done | 2.9.2 (sw 85) | 67e1bda |
 | 106 | Empty hubs: one start button, "make it from this board" first | UX | P1 | Todo |  |  |
 | 107 | Calm first run: welcome, storage note, 3-step tour | UX | P1 | Todo |  |  |
 | 108 | Disabled buttons look disabled | UI | P2 | Done | 2.9.2 (sw 84) | c11027a |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#105:** #toolView is opaque from the first frame (var(--bg), opacity 1); screenChange() in toolhost.js fades only its content (.tvwrap) in, opacity 0→1 and 8 px slide, now dur(3) 200 ms (screenIn in motion.js); back to Board fades #wrap with #toolView already hidden. Reduced motion: no animation. screen-change.js (existing since #67) extended: at 40 and 140 ms after Board → Outline / Slides / Map, #toolView opacity is 1 and the pixel where a card was is the --bg colour; reduced motion has no transform. Built by a helper agent on wip/105-screen-change, re-checked here. Found on the way: focus mode (#85) fades the bars over 280 ms even with reduced motion (motion.js #89 script, 1 of 5) — fixed as a follow-on.
 
 - **#108:** One disabled style for every button (button, .btn, .pbtn, .fbtn, .hbtn, .pgbb, .xrow, .vbtn, .dksb, and the top bar's Present/Share when .tboff): muted text and icon, transparent background, subtle border, no accent, cursor not-allowed, no hover light-up. Disabled Present/Export say why: 'Add a slide to present', 'Add a slide to export', 'Present plays a deck: open one with slides in Slides'. Tests: disabled-look.js (new) 7/7; slides 17/17, tools-shell 11/11, topbar 7/7, toolbars 26/26, pagetools 21/21, outline 23/23, controls 19/19, baseline 20/20, polish 18/18.
 
