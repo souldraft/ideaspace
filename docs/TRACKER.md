@@ -95,7 +95,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 88 | Card colour palette and typography pass | UX | P2 | Done | 2.9.2 (sw step2-79) | a806e17 |
 | 89 | Quality gate: reduced motion, big-board speed, before/after screenshots | Miss | P0 | Todo |  |  |
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
-| 91 | Slim contextual card toolbar | UI | P1 | In progress (branch wip/91-slim-toolbar) |  |  |
+| 91 | Slim contextual card toolbar | UI | P1 | Done | 2.9.2 (sw 80) | 9557f6a |
 | 92 | Compact Style popover on demand | UI | P1 | Todo |  |  |
 | 93 | Same compact bar for connector, multi-select, Map, Page, Slides items | UI | P2 | Todo |  |  |
 | 94 | Slides text toolbar | Feature | P1 | Todo |  |  |
@@ -127,6 +127,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 
 ## Notes per row
+
+- **#91:** One slim card bar: [colour ▾] | [Aa ▾] [align ▾] | [··· More] plus each kind's main actions; colours, align, shape kind and frame size in popovers; ··· holds Move to, Arrange, template, Send to Slides, Preview again, Rename, Hand-drawn, Duplicate, Copy link, Lock, layers, Opacity, Delete last. On-state uses --sel-bg/--sel-ring, never ember. Only shapes have B; italic isn't stored anywhere (no I). Decision 013 (the plan's 005 was taken). Tests: chrome.js 7/7 (new); editing, card-colours, links, send, polish, toolbars updated and passing.
 
 - **#88:** core.js: CARD_TINTS = [key, name, colour] for the 8 skin.css tints (--tint-1…8). NOTE_COLORS is now built from it: the old keys white, yellow, pink, purple, blue and green show Paper, Honey, Rose, Lilac, Mist and Sage, and apricot and olive are new. Stored data is unchanged, and exports, slides, maps and board previews that look colours up keep working. New board cards get a random tint instead of one of the 10 old TILE_COLORS. board.js tintDots(current, by, pick): 8 buttons with title, aria-label 'Colour: <name>' and aria-pressed, for notes (stores the key) and board cards (stores the colour). A board card whose colour isn't one of the 8 gets a first pressed 'Custom' dot. Type: the existing .nhead/.tt/.bt and .lk-title rules now use --fs-l (18 px; were 22 and 20); .tvtitle and the Home title use --fs-xl; note, link and picture body text is Inter --fs-m (14 px, was 15) at line-height 1.45 (was 1.5); card counts (.meta), the zoom pill, tool list and Home dates use tabular figures. Contrast: tests/unit/tints.test.mjs checks the 8 match skin.css and that ink #14110F on each is at least 4.5:1 (cards stay paper-coloured in dark mode). Decision 012 (B, rewriting stored colours, and C, two sets, were rejected).
 
