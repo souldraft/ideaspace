@@ -1643,3 +1643,15 @@ html:root body .tool .ic svg{width:20px;height:20px;stroke-width:1.5}
 html:root body .mic{display:inline-flex;width:20px;flex:none;justify-content:center;align-items:center;margin-right:6px}
 html:root body .pi .lic,html:root body .pkicon .lic{width:16px;height:16px}
 html:root body .tbcaret .lic{width:12px;height:12px;vertical-align:-1px}
+
+/* #115 menus: a 20px icon column (16px line icon) so every label starts at the same x, labels never wrap (the menu
+   grows to fit), one hover style (the hover token) for every row, the GitHub row included. */
+html:root body #moreMenu{width:max-content;min-width:240px;max-width:calc(100vw - 16px)}
+html:root body #moreMenu>.lbtn.ico{width:100%;padding:0 12px;justify-content:flex-start}
+html:root body .menu>:is(button,a,.tool)>.mico{flex:0 0 20px;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;margin:0;color:currentColor}
+html:root body .menu>:is(button,a,.tool)>.mico :is(svg,.mic,.ic){width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;margin:0;flex:none}
+html:root body .menu>:is(button,a,.tool)>.mico .ic svg{width:16px;height:16px}
+html:root body .menu>:is(button,a,.tool)>.mico svg[stroke]:not([stroke="none"]){stroke:currentColor}
+html:root body .menu>:is(button,a,.tool)>.mlab{flex:1 1 auto;min-width:0;white-space:nowrap;text-align:left;display:inline-flex;align-items:center;gap:6px}
+html:root body #moreMenu>.lbtn.gh,html:root body.dark #moreMenu>.lbtn.gh{background:none;border-color:transparent;color:var(--ink)}
+html:root body .menu>:is(button,a,.tool):hover:not(:disabled):not(.on),html:root body #moreMenu>.lbtn.gh:hover,html:root body.dark #moreMenu>.lbtn.gh:hover{background:var(--hover);color:var(--ink)}
