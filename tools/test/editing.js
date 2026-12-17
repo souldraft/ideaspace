@@ -34,10 +34,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await p.mouse.click(ptA.x, ptA.y + 5); await sleep(300);
     await ev(() => undo()); await sleep(500);
     return ev(ids => S.cards[ids.B].color !== 'pink' && S.cards[ids.A].z > S.cards[ids.B].z, ids); });
-  await check('Double-click starts typing and shows the text bar (Aa, Align, Colour, Done)', async () => {
+  await check('Double-click starts typing and shows the text bar (Text style, Align, Done)', async () => {
     await p.mouse.click(ptA.x, ptA.y, { clickCount: 1 }); await sleep(80); await p.mouse.click(ptA.x, ptA.y, { clickCount: 2 }); await sleep(300);
     const bar = await ev(id => [...document.querySelectorAll(`.card[data-id="${id}"] .ctb > *`)].filter(x => x.offsetParent).map(x => x.getAttribute('aria-label') || x.textContent.trim()).join('|'), ids.A);
-    if (!/Text size/.test(bar) || !/Align/.test(bar) || !/Style/.test(bar) || !/Done/.test(bar)) throw new Error(bar);
+    if (!/Text style/.test(bar) || !/Align/.test(bar) || !/Done/.test(bar) || /More actions/.test(bar)) throw new Error(bar); // #91: size is inside Text style
     return typingIn(ids.A); });
   await check('Typing in the lower card: all of its text and its bar are fully visible (nothing on top)', async () => {
     await p.keyboard.type(' more'); await sleep(300); await shot('editing-1-lower-card-typing.png');
