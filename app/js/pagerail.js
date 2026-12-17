@@ -16,6 +16,7 @@ const PG_BAR_ICONS = {
   undo: 'M9 14L4 9l5-5|M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5|M20 9H10a6 6 0 0 0 0 12h3',
   settings: 'M4 6h10|M18 6h2|M14 4v4|M4 12h2|M10 12h10|M6 10v4|M4 18h12|M20 18h0|M16 16v4',
 };
+PG_BAR_ICONS.align = PG_BAR_ICONS['al-left']; // #93: the one align button (its icon follows the block)
 const PG_LINK_ICON = PG_BAR_ICONS.link, PG_CUBE_ICON = 'M12 3l8 4.5v9L12 21l-8-4.5v-9z|M12 12l8-4.5|M12 12v9|M12 12L4 7.5';
 const PAGE_KEYS = { v: 'select', t: 'text', h: 'heading', i: 'picture', g: 'table', d: 'divider', e: 'embed', n: 'sticky', k: 'columns', b: 'background' };
 const STICKY_UI = [['yellow', 'Yellow', '#FFE9A8'], ['pink', 'Pink', '#FFD3E0'], ['green', 'Green', '#CFEFD4'], ['blue', 'Blue', '#CFE3FA']];
@@ -129,13 +130,30 @@ function pgBar() {
   type.addEventListener('change', () => { if (type.value && b) pgTurn(b, type.value); });
   const al = b && (b.align || 'left'), linkable = !!b && !['link', 'divider', 'embed', 'columns'].includes(b.type);
   return h('div', { class: 'pgbar', role: 'toolbar', 'aria-label': 'Block toolbar' }, type, sep(),
-    ...['left', 'center', 'right'].map(a => B('al-' + a, 'Align ' + a, () => pgChange(() => { if (a === 'left') delete b.align; else b.align = a; }, b.id), { off: !alignable, on: alignable ? al === a : null })),
+    pgAlignBtn(b, alignable, al, B),
     B('link', b && b.url && linkable ? 'Edit the link' : 'Add a link to this block', el => pgLinkPop(b, el), { off: !linkable, on: linkable ? !!b.url : null }), sep(),
-    B('up', 'Move up (Alt+Shift+↑)', () => pgMove(b, -1), { off: !b || i <= 0 }), B('down', 'Move down (Alt+Shift+↓)', () => pgMove(b, 1), { off: !b || i >= n - 1 }),
-    B('dup', 'Duplicate', () => pgDup(b), { off: !b }), sep(),
+    pgMoreBtn(b, i, n), sep(),
     B('undo', 'Undo (Ctrl+Z)', () => pgHistory('undo')), B('redo', 'Redo (Ctrl+Y)', () => pgHistory('redo')),
     h('span', { class: 'pgbgrow' }),
     B('settings', PG.panelOpen ? 'Hide the settings' : 'Settings for this block and the page', () => { PG.panelOpen = !PG.panelOpen; pgChrome(); }, { expanded: !!PG.panelOpen }));
+}
+/** #93: one align button showing the current alignment; it opens the three choices. */
+function pgAlignBtn(b, alignable, al, B) {
+  const cur = alignable ? al : 'left', btn = B('align', 'Align: ' + cur, el => {
+    const row = h('div', { class: 'dotrow' }, ...['left', 'center', 'right'].map(a => { const x = h('button', { type: 'button', class: 'pgbb pgb-al-' + a + (cur === a ? ' on' : ''), 'aria-label': 'Align ' + a, title: 'Align ' + a, 'aria-pressed': String(cur === a) }, ic(PG_BAR_ICONS['al-' + a]));
+      x.addEventListener('pointerdown', e => e.preventDefault()); x.addEventListener('click', () => { pop.remove(); pgChange(() => { if (a === 'left') delete b.align; else b.align = a; }, b.id); }); return x; }));
+    const pop = popover(el, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Align' }, row)); pop.addEventListener('pointerdown', e => e.preventDefault());
+  }, { off: !alignable });
+  btn.replaceChildren(ic(PG_BAR_ICONS['al-' + cur])); return btn;
+}
+/** #93: ··· on the block bar: Move up, Move down, Duplicate, then Delete last. */
+function pgMoreBtn(b, i, n) {
+  const mb = h('button', { class: 'pgbb pgb-more', type: 'button', 'aria-label': 'More actions', title: 'More', 'aria-haspopup': 'menu', disabled: !b }, lic('more'));
+  mb.addEventListener('pointerdown', e => e.preventDefault());
+  mb.addEventListener('click', () => slimMenu(mb, [
+    ['front', 'Move up (Alt+Shift+↑)', () => pgMove(b, -1), { off: i <= 0, cls: 'pgb-up' }], ['back', 'Move down (Alt+Shift+↓)', () => pgMove(b, 1), { off: i >= n - 1, cls: 'pgb-down' }],
+    ['duplicate', 'Duplicate', () => pgDup(b), { cls: 'pgb-dup' }], 'hr', ['trash', 'Delete block', () => pgDeleteBlock(b), { danger: true, cls: 'pgb-del' }]]));
+  return mb;
 }
 function pgLinkPop(b, anchor) {
   const inp = h('input', { class: 'inp', type: 'url', value: b.url || '', placeholder: 'https://…', maxLength: 2000, 'aria-label': 'Link address' });

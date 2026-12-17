@@ -223,6 +223,7 @@ function drawMap() {
     bx => { const old = stage.querySelector(':scope > svg.mplines'); if (old) old.replaceWith(mpLinesSvg(L.lines, bx, L.dir, W, H, 'mpArrow', lineOpts)); });
   const scroll = h('div', { class: 'mpscroll' + (doc.background && mpDarkBg(doc.background) ? ' darkbg' : ''), role: 'tree', 'aria-label': doc.title || 'Map', style: doc.background ? `background:${doc.background}` : null }, stage);
   const body = h('div', { class: 'mpbody' }, scroll, mpSide());
+  if (MP.sel && doc.nodes[MP.sel] && !MP.pick && !MP.editing && (MP.tool || 'select') === 'select') scroll.append(mpNodeBar(MP.sel, tree));
   wrap.append(body);
   if (!MP.fitted) { MP.fitted = true; requestAnimationFrame(() => { const k = Math.min(1, (scroll.clientWidth - 16) / W, Math.max(0.5, (scroll.clientHeight - 16) / H)); MP.k = Math.max(0.35, Math.round(k * 100) / 100); mpApplyZoom(); }); }
   else mpApplyZoom();
@@ -236,6 +237,23 @@ function mpApplyZoom() {
   st.style.transform = `scale(${MP.k})`; st.style.transformOrigin = '0 0';
   st.style.marginRight = `${-W * (1 - MP.k)}px`; st.style.marginBottom = `${-H * (1 - MP.k)}px`;
   const kb = MP.root.querySelector('.mpk'); if (kb) kb.textContent = Math.round(MP.k * 100) + '%';
+  mpPlaceBar();
+}
+/** #93: the slim bar over the selected idea: colour ▾ | + new idea | ··· (Send to Slides, fold, edit, Delete last). */
+function mpNodeBar(id, tree) {
+  const doc = MP.doc, n = doc.nodes[id], kids = tree ? (tree.children.get(id) || []).length : 0;
+  return slimBar({ label: 'Idea', cls: 'mpnbar',
+    colour: { title: 'Colour', cur: n.color || '', list: MP_COLORS, pick: c => mpChange(() => { if (c) n.color = c; else delete n.color; }, id) },
+    main: [h('button', { type: 'button', title: doc.kind === 'flow' ? 'New idea joined to this one (Tab)' : 'New idea inside this one (Tab)', 'aria-label': 'Add an idea', onclick: () => mpAdd('child') }, lic('plus'))],
+    more: () => [
+      ['edit', 'Edit text (F2)', () => mpEdit(id)],
+      kids ? ['layout', n.collapsed ? 'Unfold (Space)' : 'Fold (Space)', () => mpFold(id)] : null,
+      SLIDES_TOOL ? ['slides', 'Send to Slides', () => mpOpenSend(id)] : null,
+      'hr', ['trash', doc.kind === 'flow' ? 'Delete' : 'Delete (with its branch)', () => mpDelete(id), { danger: true }]] });
+}
+function mpPlaceBar() {
+  const sc = MP.root && MP.root.querySelector('.mpscroll'), bar = sc && sc.querySelector(':scope > .mpnbar'), el = sc && sc.querySelector('.mpnode.sel');
+  if (bar && el) placeSlimBar(bar, el, sc);
 }
 function mpZoom(k) {
   if (!k) { const sc = MP.root.querySelector('.mpscroll'), st = MP.root.querySelector('.mpstage'); k = Math.min(1, (sc.clientWidth - 16) / parseFloat(st.style.width), (sc.clientHeight - 16) / parseFloat(st.style.height)); }

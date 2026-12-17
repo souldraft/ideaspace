@@ -416,3 +416,38 @@ function printSlides(slides) {
   toast('In the print window choose “Save as PDF”.');
   setTimeout(() => window.print(), 350);
 }
+
+/* #93: the slim item bar for Map, Page and Slides, the same pattern as the card bar (#91): 28 px buttons, one colour
+   button with a popover of dots, the kind's main actions, and ··· for the rest with Delete last in danger colour. */
+function slimMenu(anchor, items) {
+  const menu = h('div', { class: 'menu ctbmenu', role: 'menu', 'aria-label': 'More actions' }); let p = null;
+  for (const x of items.filter(Boolean)) {
+    if (x === 'hr') { menu.append(h('hr')); continue; }
+    const [icon, text, fn, o = {}] = x;
+    menu.append(h('button', { type: 'button', class: 'mitem' + (o.danger ? ' danger' : '') + (o.cls ? ' ' + o.cls : ''), role: 'menuitem', disabled: o.off || null, onclick: () => { if (p) p.remove(); fn(); } }, il(icon, text)));
+  }
+  p = popover(anchor, menu); const f = menu.querySelector('button:not([disabled])'); if (f) f.focus({ preventScroll: true }); return p;
+}
+function slimBar({ label, colour, main = [], more, cls = '' }) {
+  const bar = h('div', { class: 'ctb ibar' + (cls ? ' ' + cls : ''), role: 'toolbar', 'aria-label': label });
+  const sep = () => h('span', { class: 'tsep', 'aria-hidden': 'true' });
+  if (colour) {
+    const t = colour.title || 'Colour', now = colour.cur || '';
+    const b = h('button', { type: 'button', class: 'tbcol', title: t, 'aria-label': t, 'aria-haspopup': 'true' }, h('span', { class: 'cdot', style: `background:${now || 'var(--raised)'}` }));
+    b.onclick = () => { let p = null; const row = h('div', { class: 'dotrow' }, ...colour.list.map(([v, n]) => h('button', { type: 'button', class: 'dot' + (now === v ? ' on' : ''), title: n, 'aria-label': t + ': ' + n, 'aria-pressed': String(now === v), style: `background:${v || 'var(--raised)'}`, onclick: () => { if (p) p.remove(); colour.pick(v); } })));
+      p = popover(b, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': t }, row)); const f = row.querySelector('.on') || row.firstChild; if (f) f.focus({ preventScroll: true }); };
+    bar.append(b);
+  }
+  const m = main.filter(Boolean); if (m.length) { if (bar.children.length) bar.append(sep()); bar.append(...m); }
+  if (more) { const mb = h('button', { type: 'button', class: 'tbmore', title: 'More', 'aria-label': 'More actions', 'aria-haspopup': 'menu', onclick: () => slimMenu(mb, more()) }, lic('more')); if (bar.children.length) bar.append(sep()); bar.append(mb); }
+  bar.addEventListener('pointerdown', e => e.stopPropagation());
+  return bar;
+}
+/** Place a slim bar above a target element, inside a positioned container (below the target when there's no room). */
+function placeSlimBar(bar, target, box) {
+  if (!bar || !target || !box || !bar.isConnected) return;
+  const r = target.getBoundingClientRect(), s = box.getBoundingClientRect(), bh = bar.offsetHeight || 36, bw = bar.offsetWidth || 120;
+  let top = r.top - s.top + box.scrollTop - bh - 8; if (top < box.scrollTop + 4) top = r.bottom - s.top + box.scrollTop + 8;
+  const left = Math.max(box.scrollLeft + 4, Math.min(box.scrollLeft + box.clientWidth - bw - 4, r.left - s.left + box.scrollLeft));
+  bar.style.left = Math.round(left) + 'px'; bar.style.top = Math.round(top) + 'px';
+}
