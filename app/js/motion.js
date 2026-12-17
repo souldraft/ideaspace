@@ -115,10 +115,13 @@
     if (!el || !el.animate) return null;
     return run(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: motionOK() ? 'scale(.96)' : 'none' }], dur(2), ease('in'));
   }
-  /** #67: the new screen fades in from dx px to the side (8 = from the right). Input is never blocked. Reduced: nothing. */
+  /** #67/#105: the new screen's CONTENT fades in from dx px to the side (8 = from the right), --dur-3. Callers pass the
+      content, never the opaque screen itself, so nothing underneath shows through. Input is never blocked.
+      Reduced motion: no movement, a short fade (--dur-1) at most. */
   function screenIn(el, dx = 8) {
-    if (!el || !el.animate || !motionOK()) return null;
-    return run(el, [{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }], dur(4), ease('out'));
+    if (!el || !el.animate) return null;
+    if (!motionOK()) return null;
+    return run(el, [{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }], dur(3), ease('out'));
   }
   /** A tween any user input cancels at once. onFrame(p) gets 0…1 (eased); onDone(finished) runs once. Reduced: jumps. */
   function glide({ ms, ease: e = 'in-out', onFrame, onDone } = {}) {
