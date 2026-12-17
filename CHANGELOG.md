@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Tidy menus: icons in one column, labels lined up, one hover colour. (#115)
+- One details panel on the right in Board, Map and Slides, same layout everywhere. (#114)
+- Opening a map, outline, page or deck grows it out of its tile. (#117)
+- Short header hints in Map, Outline and Page; press ? for every shortcut. (#116)
 - The website tells the story as you scroll, with real pictures from the app; calm and static on phones and with reduced motion. (#118)
 - One set of thin line icons across the app instead of mixed emoji and arrows. (#101)
 - One calm set of six text sizes across the interface; labels in sentence case. (#98)
