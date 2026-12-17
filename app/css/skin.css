@@ -1389,7 +1389,7 @@ html:root body .fchip.sv-error .fdot{background:#d43b2a}
    reduced motion: a plain crossfade in --dur-3. */
 html.vt-reveal::view-transition-old(root),html.vt-reveal::view-transition-new(root){animation:none;mix-blend-mode:normal}
 html.vt-reveal::view-transition-new(root){z-index:2}
-html.vt-fade::view-transition-old(root),html.vt-fade::view-transition-new(root){animation-duration:var(--dur-3);animation-timing-function:linear}
+html.vt-fade::view-transition-old(root),html.vt-fade::view-transition-new(root),html.vt-fade::view-transition-group(root),html.vt-fade::view-transition-image-pair(root){animation-duration:var(--dur-1);animation-timing-function:linear} /* reduced motion: 80 ms at most (#89 gate: 140 ms) */
 
 /* #82: “Drop to add” while something is dragged in from outside */
 #dropZone{position:fixed;z-index:2147480000;display:grid;place-items:center;border:2px dashed var(--c-ember);border-radius:var(--r-l);background:color-mix(in srgb,var(--c-ember) 7%,transparent);pointer-events:none;opacity:0;visibility:hidden;transition:opacity var(--dur-2) var(--ease-out),visibility 0s linear var(--dur-2)}
@@ -1420,6 +1420,8 @@ html.vt-fade::view-transition-old(root),html.vt-fade::view-transition-new(root){
 
 /* #85: focus mode. The bars fade out where they are (nothing moves), then can't be clicked or reached with Tab. */
 body.focusmode :is(header, #tools, .trail, #spaces, #minimap, #zoompill, #bottombar, #rightbar, #penbar){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity var(--dur-4) var(--ease-in-out),visibility 0s linear var(--dur-4)!important}
+/* #85 follow-on (found in #105): with reduced motion the bars fade in or out over --dur-1 at most */
+body[data-motion="reduce"].focusmode :is(header, #tools, .trail, #spaces, #minimap, #zoompill, #bottombar, #rightbar, #penbar){transition:opacity var(--dur-1) linear,visibility 0s linear var(--dur-1)!important}
 #focusPill{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147480200;padding:6px 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--bg);color:var(--ink);font:600 13px/1.3 var(--font-ui);box-shadow:var(--elev-2,0 2px 8px rgba(0,0,0,.2));cursor:pointer;transition:opacity var(--dur-4) var(--ease-in-out)}
 #focusPill.rest{opacity:.3}
 #focusPill.rest:hover,#focusPill.rest:focus-visible{opacity:1}

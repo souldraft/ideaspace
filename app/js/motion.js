@@ -82,7 +82,7 @@
   }
   /** #81: change the whole page with a circle that spreads from a point (the button clicked), --dur-5 --ease-in-out,
    *  through a view transition: the new look is drawn inside a growing circle over the old one. Reduced motion:
-   *  a plain crossfade in --dur-3. Without view transitions: just the change. Returns a promise that resolves once
+   *  a plain crossfade in --dur-1 (80 ms). Without view transitions: just the change. Returns a promise that resolves once
    *  update() has run (so callers can redraw what depends on it). */
   function revealChange(update, from) {
     const de = document.documentElement;

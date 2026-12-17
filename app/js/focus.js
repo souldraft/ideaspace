@@ -19,7 +19,7 @@ function setFocusMode(on = !inFocus()) {
   } else {
     if (FOCUS_PILL) { clearTimeout(FOCUS_PILL._t); FOCUS_PILL.remove(); }
     // the bars fade back in place (opacity only: some are centred with a transform of their own)
-    const ms = typeof dur === 'function' ? dur(4) : 280;
+    const ms = typeof motionOK === 'function' && !motionOK() ? 80 : typeof dur === 'function' ? dur(4) : 280; // reduced motion: a short fade at most
     document.querySelectorAll('header, #tools, .trail, #spaces, #minimap, #zoompill, #bottombar, #rightbar, #penbar').forEach(el => { if (el.getClientRects().length && el.animate) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-out' }); });
   }
 }

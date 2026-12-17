@@ -1,4 +1,4 @@
-// #81: Light ↔ Dark spreads in a circle from the button clicked (view transition, --dur-5); reduced motion: a --dur-3 crossfade.
+// #81: Light ↔ Dark spreads in a circle from the button clicked (view transition, --dur-5); reduced motion: a --dur-1 crossfade.
 // Usage: node test/theme-reveal.js [appUrl]
 const puppeteer = require('puppeteer-core');
 const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
@@ -46,10 +46,10 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     const st = await ev(() => ({ dark: document.body.classList.contains('dark'), a: window.__anims.map(x => JSON.parse(x.k).clipPath[0]) }));
     if (!(!st.dark && st.a[0] === 'circle(0px at 650px 430px)')) throw new Error(JSON.stringify(st)); return true; });
 
-  await check('Reduced motion: no circle, a crossfade of --dur-3 instead; the theme still changes', async () => {
+  await check('Reduced motion: no circle, a crossfade of --dur-1 instead (80 ms; the #89 gate allows 140); the theme still changes', async () => {
     await ev(() => setMotionPref('reduce')); await sleep(200);
     const got = await ev(async () => { window.__anims = []; const de = document.documentElement; const pr = themeSwitch(true, document.body); await pr;
-      await new Promise(r => requestAnimationFrame(r)); const d = getComputedStyle(de, '::view-transition-old(root)').animationDuration; const pr2 = document.createElement('i'); pr2.style.cssText = 'position:absolute;transition:opacity var(--dur-3) linear'; de.append(pr2); const t = getComputedStyle(pr2).transitionDuration; pr2.remove(); return { fade: de.classList.contains('vt-fade'), d, d3: parseFloat(t) * (/ms/.test(t) ? 1 : 1000) }; });
+      await new Promise(r => requestAnimationFrame(r)); const d = getComputedStyle(de, '::view-transition-old(root)').animationDuration; const pr2 = document.createElement('i'); pr2.style.cssText = 'position:absolute;transition:opacity var(--dur-1) linear'; de.append(pr2); const t = getComputedStyle(pr2).transitionDuration; pr2.remove(); return { fade: de.classList.contains('vt-fade'), d, d3: parseFloat(t) * (/ms/.test(t) ? 1 : 1000) }; });
     await done(); const st = await ev(() => ({ dark: document.body.classList.contains('dark'), n: window.__anims.length }));
     await ev(() => setMotionPref('device'));
     const ms = parseFloat(got.d) * (/ms/.test(got.d) ? 1 : 1000);
