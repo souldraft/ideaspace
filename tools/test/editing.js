@@ -84,7 +84,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     return back && await ev(ids => S.cards[ids.B].z > S.cards[ids.A].z, ids); });
   await check('Touch: one tap on a card’s text starts typing there; dragging the card still moves it', async () => {
     await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await ev(() => { document.activeElement.blur(); select(null); });
-    await p.setViewport({ width: 1280, height: 820, hasTouch: true }); await sleep(300);
+    // Turning on touch makes Chrome reload the page, so wait for the app to start and the card to be drawn again
+    // (a fixed 300 ms was a race: start-up can take seconds on a busy machine).
+    await p.setViewport({ width: 1280, height: 820, hasTouch: true });
+    await p.waitForFunction(id => typeof started !== 'undefined' && started && !!document.querySelector(`.card[data-id="${id}"] textarea:not(.nhead):not(.nsub)`), { timeout: 60000 }, ids.A); await sleep(300);
     const t = await ev(id => { const f = document.querySelector(`.card[data-id="${id}"] textarea:not(.nhead):not(.nsub)`); const r = f.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, ids.A);
     await p.touchscreen.tap(t.x, t.y); await sleep(400);
     const typed = await typingIn(ids.A);
