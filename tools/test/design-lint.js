@@ -27,7 +27,7 @@ function inspect(min, scale) {
     let c = { r: 255, g: 255, b: 255, a: 1 }; for (let i = layers.length - 1; i >= 0; i--) c = over(layers[i], c); return c; };
   const vis = e => { const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) return false; const cs = getComputedStyle(e); return cs.visibility !== 'hidden' && +cs.opacity > 0.05; };
   const name = e => { const id = e.id ? '#' + e.id : '', cl = typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : ''; const t = (e.getAttribute('aria-label') || e.title || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30); return `${e.tagName.toLowerCase()}${id}${cl}${t ? ` "${t}"` : ''}`; };
-  const user = e => !!e.closest('.card .md, .card textarea, .card .tdx, .card .ttl, .dkc, .dkcanvas, .mpnode .mtx, .olrow .oltx, .pgbody, .pres .slide, #present');
+  const user = e => !!e.closest('.card .md, .card textarea, .card .tdx, .card .ttl, .dkc, .dkcanvas, .mpnode .mtx, .olrow .oltx, .olrow .oltext, .pgbody, .pres .slide, #present');
   const out = { contrast: [], nontext: [], target: [], font: [], sideways: [] };
   const all = [...document.querySelectorAll('body *')].filter(e => !e.closest('svg') && vis(e));
   for (const e of all) {

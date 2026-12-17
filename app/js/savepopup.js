@@ -56,7 +56,7 @@ function initSaveView() {
       host ? h('div', { class: 'lk-top' }, h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.style.visibility = 'hidden'; } }), h('span', {}, url)) : null,
       urlIn, titleIn, desc ? h('div', { class: 'sv-desc' }, desc) : null, noteIn),
     h('div', { class: 'sv-row' }, btn, h('label', { class: 'sv-sel', title: 'Choose another board' }, '▾', sel)),
-    h('p', { style: 'color:var(--muted);font-size:12.5px;text-align:center;margin-top:12px' }, 'Tap ▾ to pick a board')));
+    h('p', { style: 'color:var(--muted);font-size:var(--fs-s);text-align:center;margin-top:12px' }, 'Tap ▾ to pick a board')));
   (url ? btn : urlIn).focus();
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) btn.click(); });
 }

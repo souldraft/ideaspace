@@ -16,7 +16,7 @@ async function storageNotices() {
     modal('Your boards are safe', h('div', {},
       h('p', { style: 'margin-top:0' }, 'Ideaspace tried to upgrade how it stores your boards, but the upgrade didn’t finish. Nothing was changed: your boards are exactly as they were, in the same place.'),
       h('p', {}, 'Ideaspace will try again next time. If you see this again, please tell us on GitHub (💬 Support) — and keep a backup with ⚙ Settings › Export backup.'),
-      h('p', { class: 'muted', style: 'font-size:12.5px' }, 'Details: ' + store.upgradeFailed)),
+      h('p', { class: 'muted', style: 'font-size:var(--fs-s)' }, 'Details: ' + store.upgradeFailed)),
       [h('button', { class: 'btn pri', onclick: () => document.querySelector('.modal-bg').remove() }, 'OK')]);
     return;
   }
@@ -25,7 +25,7 @@ async function storageNotices() {
     const close = modal('Ideaspace has upgraded how it stores your boards', h('div', {},
       h('p', { style: 'margin-top:0' }, 'Your boards now use a faster, more reliable storage on this device. Everything is where you left it.'),
       h('p', {}, 'A backup of everything from before the upgrade has been kept in this browser. You can also download it as a file, to keep it somewhere safe.'),
-      h('p', { class: 'muted', style: 'font-size:12.5px' }, 'The previous copy of your boards is kept for 14 days. Settings › Your data lets you restore the backup or go back.')),
+      h('p', { class: 'muted', style: 'font-size:var(--fs-s)' }, 'The previous copy of your boards is kept for 14 days. Settings › Your data lets you restore the backup or go back.')),
       [h('button', { class: 'btn', onclick: () => close() }, 'Continue'), h('button', { class: 'btn pri', onclick: () => { downloadBackup(store.upgraded); close(); } }, 'Download backup file')]);
     return;
   }

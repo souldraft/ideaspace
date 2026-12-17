@@ -59,8 +59,8 @@ function openSettings() {
     h('h4', {}, 'Save from any website'),
     h('p', {}, 'Drag this button onto your browser’s bookmarks bar. On any web page, click it and choose a board — just like a browser extension, but it works in Chrome, Edge, Firefox, Safari, Opera and Brave.'),
     bm,
-    h('p', { style: 'font-size:12.5px' }, 'Using Chrome, Edge, Brave or Opera? You can also add the ', h('a', { href: 'https://souldraft.github.io/ideaspace/#extension', target: '_blank', rel: 'noopener' }, 'Ideaspace extension'), ' — it adds right-click saving and Alt+Shift+S.'),
-    h('p', { style: 'font-size:12.5px' }, 'Tip: select some text on the page first and it is saved as a note with the link. Bookmarks bar hidden? Press Ctrl+Shift+B (⌘+Shift+B on Mac).'),
+    h('p', { style: 'font-size:var(--fs-s)' }, 'Using Chrome, Edge, Brave or Opera? You can also add the ', h('a', { href: 'https://souldraft.github.io/ideaspace/#extension', target: '_blank', rel: 'noopener' }, 'Ideaspace extension'), ' — it adds right-click saving and Alt+Shift+S.'),
+    h('p', { style: 'font-size:var(--fs-s)' }, 'Tip: select some text on the page first and it is saved as a note with the link. Bookmarks bar hidden? Press Ctrl+Shift+B (⌘+Shift+B on Mac).'),
     store.desktop ? h('p', { class: 'warn', style: 'background:#eaf6ee;border-color:#b7e1c4;color:#1d5a32!important' }, 'You are using the Ideaspace desktop app. This button saves straight into it, as long as Ideaspace is running (look for its icon near the clock). Your boards are kept in a file on this PC.') : null,
     isFile ? h('p', { class: 'warn' }, 'You opened Ideaspace as a local file. Websites are not allowed to open local files, so the bookmark button only works once Ideaspace is online (e.g. GitHub Pages). Until then use “Save link” in the left toolbar.') : null,
     h('h4', {}, 'Link previews'),
@@ -84,7 +84,7 @@ function openSettings() {
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
       h('button', { class: 'btn', onclick: exportData }, '⬇ Export backup'),
       h('button', { class: 'btn', onclick: () => $('#importIn').click() }, '⬆ Import backup')),
-    h('p', { id: 'usage', style: 'font-size:12.5px;margin-top:10px' }),
+    h('p', { id: 'usage', style: 'font-size:var(--fs-s);margin-top:10px' }),
     storageSection());
   modal('Settings', body, [h('button', { class: 'btn pri', onclick: () => document.querySelector('.modal-bg').remove() }, 'Done')]);
   if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { const u = $('#usage'); if (u) u.textContent = `Storage used: ${(e.usage / 1048576).toFixed(1)} MB of ${(e.quota / 1048576 / 1024).toFixed(1)} GB available.`; });
