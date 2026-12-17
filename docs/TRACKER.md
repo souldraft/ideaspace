@@ -96,6 +96,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 89 | Quality gate: reduced motion, big-board speed, before/after screenshots | Miss | P0 | Todo |  |  |
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 | 91 | One Undo can take back several steps: a save waiting behind a slow one records the board as it is when it runs, so later changes join its step | Bug | P1 | Done | 2.9.2 (sw step2-73) | b83f9e1 |
+| 92 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open | Bug | P1 | In progress |  |  |
 
 ## Notes per row
 

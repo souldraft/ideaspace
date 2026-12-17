@@ -1413,3 +1413,7 @@ html.vt-fade::view-transition-old(root),html.vt-fade::view-transition-new(root){
 #scSheet .scor,#scSheet .scplus{color:var(--muted);font-size:12px;padding:0 2px}
 #scSheet .scwhat{color:var(--ink)}
 @media (max-width:600px){#scSheet .scrow{grid-template-columns:1fr;gap:4px}}
+
+/* #92: “Still opening your boards…” on a slow start */
+#bootSlow{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147480300;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;max-width:min(560px,92vw);padding:10px 14px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg);color:var(--ink);font:14px/1.4 var(--font-ui);box-shadow:var(--elev-2,0 2px 8px rgba(0,0,0,.2))}
+#bootSlow span{color:var(--muted)}

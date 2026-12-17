@@ -19,13 +19,30 @@ function showFatal(err, hint) {
 }
 window.addEventListener('error', e => { if (!started) showFatal(e.error || e.message); });
 window.addEventListener('unhandledrejection', e => { if (!started) showFatal(e.reason); });
-const storageWatch = () => { if (started) return; if (store.migrating) return setTimeout(storageWatch, 4000); showFatal('Storage did not answer', 'Ideaspace couldn’t open its storage in this browser. Close other Ideaspace tabs or windows and press Try again.'); };
-setTimeout(storageWatch, 8000); // a storage upgrade in progress gets more time
+/* #92: a slow start is not a failed start. After 8 s a small note says it's still opening (the page is left alone);
+   the error page only comes if storage itself hasn't answered after 30 s (another tab holding it, a stuck upgrade).
+   Once storage has answered, a slow load just takes its time. */
+let bootStage = 'open', bootSlow = null;
+const bootSlowNote = () => {
+  if (started || bootSlow || !document.body) return;
+  bootSlow = h('div', { id: 'bootSlow', role: 'status' }, h('b', {}, 'Still opening your boards…'),
+    h('span', {}, bootStage === 'open' ? ' Storage is slow to answer. If another Ideaspace tab or window is open, close it.' : ' This computer is busy; it can take a little longer.'),
+    h('button', { class: 'btn', type: 'button', onclick: () => location.reload() }, 'Try again'));
+  document.body.append(bootSlow);
+};
+const storageWatch = (waited = 8000) => {
+  if (started) return;
+  if (store.migrating) return setTimeout(() => storageWatch(waited), 4000); // a storage upgrade in progress gets more time
+  bootSlowNote();
+  if (bootStage === 'open' && waited >= 30000) return showFatal('Storage did not answer', 'Ideaspace couldn’t open its storage in this browser. Close other Ideaspace tabs or windows and press Try again.');
+  if (bootStage === 'open') setTimeout(() => storageWatch(waited + 4000), 4000);
+};
+setTimeout(storageWatch, 8000);
 
 /* ---------- boot ---------- */
 (async () => {
   try {
-    await store.open();
+    await store.open(); bootStage = 'load';
     if (!SAVE_MODE) slidesMovedN = await moveSlides(); // slides on boards -> decks in the Slides tool (once; again after an import)
     S = (await store.load()) || seed();
     if (!S.cards) S = seed();
@@ -34,7 +51,7 @@ setTimeout(storageWatch, 8000); // a storage upgrade in progress gets more time
     await startEngine();
     await saveNow('load');
     if (SAVE_MODE) initSaveView(); else { initApp(); afterStart(); setTimeout(slidesStartNote, 1200); refreshBacklinks(); }
-    started = true;
+    started = true; bootStage = 'done'; if (bootSlow) { bootSlow.remove(); bootSlow = null; }
     if (!SAVE_MODE) setTimeout(storageNotices, 400);
     if (store.v2) setTimeout(() => store.v2.pruneOps(Date.now() - 30 * 864e5).then(() => store.v2.gcAssets()).catch(e => console.warn('log tidy-up', e)), 8000); // the log keeps 30 days
   } catch (e) { console.error(e); showFatal(e); }
