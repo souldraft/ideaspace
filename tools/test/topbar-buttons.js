@@ -135,6 +135,16 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.arg
     const r = await ev(async () => { let got = null; window.downloadBlob = async (bl, n) => { got = [n, JSON.parse(await bl.text())]; }; saveBoardAs(); await new Promise(r => setTimeout(r, 300)); document.querySelector('.svdlg input[value=all]').click();
       const why = document.querySelector('.svdlg .nbnote').textContent, btn = document.querySelector('.modal .btn.pri'); const word = btn.textContent; btn.click(); for (let i = 0; i < 60 && !got; i++) await new Promise(r => setTimeout(r, 100)); return { why, word, name: got && got[0], maps: got && got[1].tools && got[1].tools.maps.length }; });
     return need(r.word === 'Download' && /can’t keep saving to a file/.test(r.why) && (r.why.match(/\./g) || []).length === 1 && r.name === EVERY && r.maps === 1, r); });
+  /* ---------- 3. spellcheck ---------- */
+  await check('Check spelling on cards: off to start with, on a note, a task and the side panel', async () => {
+    await ev(() => { openBoard('home'); const n = makeCard('note', 'home', { id: 'spN', x: 2000, y: 2000, text: 'mispeled wrds' }); makeCard('todo', 'home', { id: 'spT', x: 2400, y: 2000, items: [{ id: 't1', t: 'anothr one', d: false }] }); save(); render(); }); await sleep(600);
+    const r = await ev(() => { openPeek('spN'); const o = [...document.querySelectorAll('.card[data-id="spN"] textarea, .card[data-id="spT"] .tdx, .pktext')].map(e => e.spellcheck); return { o, body: document.body.spellcheck, kept: localStorage.getItem('ideaspace.spellcheck') }; });
+    return need(r.o.length >= 3 && r.o.every(x => x === false) && !r.body && r.kept !== 'on', r); });
+  await check('The switch in Settings turns it on for the text being typed in right now (note, task, side panel), and off again', async () => {
+    const r = await ev(async () => { const t = document.querySelector('.card[data-id="spT"] .tdx'), n = document.querySelector('.card[data-id="spN"] textarea'), k = document.querySelector('.pktext'); n.focus(); openSettings(); await new Promise(r => setTimeout(r, 200));
+      const s = document.querySelector('#spellToggle'), label = s.parentNode.textContent; s.click(); const on = [t, n, k].map(e => e.isConnected && e.spellcheck); s.click(); const off = [t, n, k].map(e => e.spellcheck); s.click(); return { label, on, off, kept: localStorage.getItem('ideaspace.spellcheck') }; });
+    return need(/Check spelling on cards/.test(r.label) && r.on.every(x => x === true) && r.off.every(x => x === false) && r.kept === 'on', r); });
+  await check('It is remembered on this device after a reload', async () => { await ev(() => saveNow()); await p.reload({ waitUntil: 'load', timeout: 90000 }); await waitFor(p, () => typeof S !== 'undefined' && S && S.cards); await sleep(600); return ev(() => document.body.spellcheck === true && spellOn()); });
   await p.close();
 
   await b.close();

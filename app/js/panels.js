@@ -75,7 +75,7 @@ function openSettings() {
     h('h4', {}, 'Writing'),
     h('label', { style: 'display:flex;gap:10px;align-items:flex-start;cursor:pointer' },
       h('input', { type: 'checkbox', id: 'spellToggle', checked: spellOn(), style: 'width:18px;height:18px;margin-top:3px;flex:none', onchange(e) { setSpellcheck(e.target.checked); toast(e.target.checked ? 'Spellcheck is on' : 'Spellcheck is off'); } }),
-      h('span', {}, h('b', {}, 'Spellcheck'), ' — underline spelling mistakes as you type. It uses your browser’s own spellchecker; if you turned on your browser’s enhanced (online) spell check, the browser may send what you type to its maker.')),
+      h('span', {}, h('b', {}, 'Check spelling on cards'), ' — underline spelling mistakes as you type, on cards and everywhere else you write. Kept on this device. It uses your browser’s own spellchecker; if you turned on your browser’s enhanced (online) spell check, the browser may send what you type to its maker.')),
     h('h4', {}, 'Version history'),
     h('p', {}, 'A copy of everything is kept every hour you work, for 30 days, on this device.'),
     h('button', { class: 'btn', onclick: () => { document.querySelector('.modal-bg').remove(); openHistory(); } }, ...il('history', 'Open version history')),

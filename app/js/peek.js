@@ -21,7 +21,8 @@ function peekPlace() {
 /** What the panel shows for a card. Text from cards goes in as text, never as HTML. */
 function peekBody(c) {
   const edit = (key, label, multi) => {
-    const f = h(multi ? 'textarea' : 'input', { class: 'inp' + (multi ? ' pktext' : ''), 'aria-label': label, value: c[key] || '', spellcheck: multi ? true : false });
+    const f = h(multi ? 'textarea' : 'input', { class: 'inp' + (multi ? ' pktext' : ''), 'aria-label': label, value: c[key] || '' }); // spellcheck follows Settings, from <body>
+    if (key === 'url') f.spellcheck = false;
     if (multi) f.value = c[key] || '';
     f.addEventListener('input', () => {
       const cc = S.cards[c.id]; if (!cc || !alive(cc)) return closePeek();

@@ -682,7 +682,8 @@ function cardEl(c) {
     c.items.forEach((it, idx) => {
       const cb = h('input', { type: 'checkbox', checked: !!it.d });
       // #109: a one-row text area that wraps and grows, so long tasks never get cut at the card edge; Enter still adds a task
-      const tx = h('textarea', { class: 'plain tdx', rows: 1, placeholder: 'Task', 'aria-label': 'Task', spellcheck: document.body.spellcheck }); tx.value = it.t || '';
+      const tx = h('textarea', { class: 'plain tdx', rows: 1, placeholder: 'Task', 'aria-label': 'Task' }); // spellcheck follows Settings, from <body>
+       tx.value = it.t || '';
       const row = h('div', { class: 'td-item' + (it.d ? ' done' : '') }, cb, tx, h('button', { class: 'x', title: 'Remove', onclick: () => { c.items.splice(idx, 1); save(); rerender(c.id); } }, lic('close')));
       cb.addEventListener('change', () => { it.d = cb.checked; row.classList.toggle('done', it.d); save(); });
       tx.addEventListener('input', () => { if (/\n/.test(tx.value)) tx.value = tx.value.replace(/\s*\n+\s*/g, ' '); it.t = tx.value; grow(tx); save(); });
