@@ -104,6 +104,7 @@ async function writeFile(id, opts = {}) {
   else if (!b || !alive(b)) return setFileStatus(id, 'paused', b ? 'The board is in the Trash, so its file is left alone.' : 'The board was deleted.');
   if (rec.blocked && !opts.force) return setFileStatus(id, 'error', rec.blocked);
   const p = set ? await setPayloadFull(set) : boardFilePayload(id), hsh = set ? setHash(p) : hashOf(p);
+  if (p.incomplete) return setFileStatus(id, 'error', 'Some maps, outlines, pages or slides could not be read just now, so the file was left as it is.'); // never replace a full file with less
   if (hsh === rec.lastHash && !opts.force) return setFileStatus(id, 'saved');
   if (!(await hasPermission(rec, opts.ask))) return setFileStatus(id, 'perm');
   setFileStatus(id, 'saving');

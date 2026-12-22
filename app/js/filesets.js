@@ -48,8 +48,9 @@ function setPayload(scope) {
 }
 /** #123: “Everything” also holds the maps, outlines, pages and decks (with their links and pictures), as the full backup does. */
 async function setPayloadFull(scope) {
-  const tools = scope.type === 'all' && store.tools ? (await fullBackupData()).tools : null, p = setPayload(scope); // boards read last, so they are the newest
-  if (hasTools(tools)) p.tools = tools;
+  const full = scope.type === 'all' && store.tools ? await fullBackupData() : {}, p = setPayload(scope); // boards read last, so they are the newest
+  if (hasTools(full.tools)) p.tools = full.tools;
+  if (full.incomplete) Object.defineProperty(p, 'incomplete', { value: true }); // some documents could not be read (not written to the file)
   return p;
 }
 const TOOL_KINDS = ['maps', 'outlines', 'pages', 'decks'];
@@ -213,10 +214,11 @@ function openSaveDialog(id) {
     } else if (w === 'all') scope = { type: 'all' };
     if (!canPick) {
       close();
-      downloadBlob(new Blob([payloadText(scope ? await setPayloadFull(scope) : boardFilePayload(board))], { type: 'application/json' }), name);
+      const p = scope ? await setPayloadFull(scope) : boardFilePayload(board);
+      downloadBlob(new Blob([payloadText(p)], { type: 'application/json' }), name);
       markExported(scope ? scope.type === 'all' ? 'all' : scope.space : board);
       doneFlash($('#fileChip'), 'Saved ✓'); // #80
-      return toast(`Downloaded ${name}. Open it later with Open file.`);
+      return toast(p.incomplete ? 'This file has your boards, but some maps, outlines, pages or slides could not be read.' : `Downloaded ${name}. Open it later with Open file.`);
     }
     let handle; // the save window opens straight from this click, as browsers require
     try { handle = await window.showSaveFilePicker({ suggestedName: name, types: FILE_TYPES }); }
