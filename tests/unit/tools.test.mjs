@@ -64,6 +64,12 @@ test('map toolbar: shapes, connector styles, groups, labels and strokes are chec
   assert.equal(validateMap({ id: 'n', groups: [], labels: [], ink: [] }).groups, undefined, 'empty lists are not stored');
 });
 
+test('outline: heading levels 2 and 3 and numbered lines are kept (#125); anything else is dropped, and old lines gain nothing', () => {
+  const o = validateOutline({ id: 'o9', title: '', items: [{ id: 'a', text: 'A', depth: 0, kind: 'heading', level: 2 }, { id: 'b', text: 'B', depth: 0, kind: 'heading', level: 9 }, { id: 'c', text: 'C', depth: 0, kind: 'text', num: true },
+    { id: 'd', text: 'D', depth: 0, kind: 'todo', num: true, level: 2 }, { id: 'e', text: 'E', depth: 0, kind: 'text', num: 'yes' }] });
+  assert.deepEqual(o.items.map(({ level, num }) => [level, num]), [[2, undefined], [undefined, undefined], [undefined, true], [undefined, undefined], [undefined, undefined]]);
+  assert.deepEqual(Object.keys(o.items[4]), ['id', 'text', 'depth', 'kind']);
+});
 test('outline: depth never jumps more than one level; repeated ids are dropped; to-dos have done', () => {
   const o = validateOutline({ id: 'o', items: [{ id: 'a', text: 'A', depth: 3 }, { id: 'b', depth: 5 }, { id: 'b', text: 'again' }, { id: 'c', kind: 'todo', due: 'tomorrow' }] });
   assert.deepEqual(o.items.map(i => i.depth), [0, 1, 0]);

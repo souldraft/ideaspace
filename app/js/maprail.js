@@ -14,7 +14,7 @@ const MAP_SHAPES_UI = [['rounded', 'Rounded', MAP_RAIL_ICONS.node], ['rect', 'Re
 const MAP_CURVES_UI = [['curved', 'Curved', 'M4 18C10 18 14 6 20 6'], ['straight', 'Straight', 'M4 18L20 6'], ['elbow', 'Elbow', 'M4 18h8V6h8']];
 const MAP_BGS = ['#F7F1E5', '#FFFFFF', '#EEF3F8', '#E9F2EC', '#14110F', '#2B2420', '#1F3B36', '#23314F'];
 Object.assign(MP, { tool: 'select', shape: 'rounded', curve: 'curved', pen: { color: '#F15A24', width: 4 }, pick: null, linkFrom: null });
-const MAP_KEYS = { v: 'select', n: 'node', c: 'connector', g: 'group', l: 'label', p: 'pen', a: 'layout', m: 'mode', b: 'background' };
+const MAP_KEYS = { v: 'select', n: 'node', c: 'connector', g: 'group', l: 'label', t: 'label', p: 'pen', a: 'layout', m: 'mode', b: 'background' };
 
 /* ---------- small helpers ---------- */
 function mpDarkBg(c) { const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return false; const v = parseInt(m[1], 16), r = v >> 16, g = (v >> 8) & 255, b = v & 255; return 0.2126 * r + 0.7152 * g + 0.0722 * b < 110; }
@@ -32,7 +32,7 @@ function mpRail() {
   const doc = MP.doc, sel = MP.sel && doc.nodes[MP.sel], manual = Object.values(doc.nodes).some(x => Number.isFinite(x.x)), flow = doc.kind === 'flow';
   const target = MP.pick && mpPickObj(MP.pick) ? { label: { group: 'group box', label: 'label', ink: 'pen stroke', edge: 'line' }[MP.pick.t] } : sel ? { label: flow ? 'idea' : 'idea and its branch' } : null;
   const btn = (id, label, key, onclick, { on = false, off = '', cls = '', popup = false } = {}) => {
-    const tip = off ? `${label} — ${off}` : `${label} (${key})`;
+    const tip = railTip(label, key, off);
     const b = h('button', { class: 'tool mpt-' + id + (on ? ' on' : '') + (cls ? ' ' + cls : ''), type: 'button', 'aria-label': tip, 'aria-keyshortcuts': key === 'Del' ? 'Delete' : key, 'aria-pressed': popup ? null : String(on), 'aria-disabled': off ? 'true' : null, 'aria-haspopup': popup ? 'true' : null, 'data-tool': id },
       h('span', { class: 'ic' }, ic(MAP_RAIL_ICONS[id])));
     b.addEventListener('click', e => { if (off) { toast(off + '.'); return; } onclick(e, b); });
@@ -45,7 +45,7 @@ function mpRail() {
     btn('connector', `Connector — drag from one idea to another (${curveName}); straight, curved or elbow`, 'C', (e, b) => mpCurveMenu(b), { on: MP.tool === 'connector', popup: true }),
     btn('branch', 'Branch — a new idea joined to the selected one', 'Tab', () => mpAdd('child'), { off: sel ? '' : 'Select an idea first' }),
     btn('group', 'Group box — drag around ideas', 'G', () => mpSetTool(MP.tool === 'group' ? 'select' : 'group'), { on: MP.tool === 'group', off: Object.keys(doc.nodes).length ? '' : 'Add an idea first' }),
-    btn('label', 'Label — click the map to write', 'L', () => mpSetTool(MP.tool === 'label' ? 'select' : 'label'), { on: MP.tool === 'label' }),
+    btn('label', 'Label — click the map to write; T works too', 'L', () => mpSetTool(MP.tool === 'label' ? 'select' : 'label'), { on: MP.tool === 'label' }),
     btn('pen', 'Pen — draw on the map', 'P', () => mpSetTool(MP.tool === 'pen' ? 'select' : 'pen'), { on: MP.tool === 'pen' }),
     btn('layout', 'Layout — put every idea back in the automatic layout', 'A', () => mpChange(() => { for (const x of Object.values(doc.nodes)) { delete x.x; delete x.y; } }), { off: manual ? '' : 'Every idea is already in the automatic layout' }),
     btn('mode', flow ? 'Switch to mind map — a tree, each idea under the one it comes from' : 'Switch to flow — every line in the direction it points, loops allowed', 'M',
@@ -55,7 +55,7 @@ function mpRail() {
     btn('trash', target ? `Delete the selected ${target.label}` : 'Delete', 'Del', () => mpTrash(), { off: target ? '' : 'Select something on the map first', cls: 'trash' }));
 }
 function mpShapeMenu(anchor) {
-  railPop(anchor, h('div', { class: 'dkpopgrid' }, ...MAP_SHAPES_UI.map(([k, label, d]) => h('button', { class: 'btn dkshapeb' + (MP.tool === 'node' && MP.shape === k ? ' on' : ''), type: 'button', 'aria-label': label,
+  railPop(anchor, h('div', { class: 'dkpopgrid' }, ...MAP_SHAPES_UI.map(([k, label, d]) => h('button', { class: 'btn dkshapeb' + (MP.tool === 'node' && MP.shape === k ? ' on' : ''), type: 'button', 'aria-label': label, title: label + ({ rect: ' (R)', circle: ' (O)' }[k] || ''), 'aria-keyshortcuts': { rect: 'R', circle: 'O' }[k] || null,
     onclick: () => { document.querySelectorAll('.dkpop').forEach(x => x.remove()); MP.shape = k; mpSetTool('node'); toast(label + ': click the map to place an idea.'); } }, ic(d), h('span', {}, label)))), 'Node shapes');
 }
 function mpCurveMenu(anchor) {
@@ -84,7 +84,10 @@ function mpRailKey(e) {
   if (e.key === 'Escape' && (MP.pick || MP.linkFrom)) { e.preventDefault(); e.stopPropagation(); MP.pick = null; MP.linkFrom = null; drawMap(); const b = MP.root.querySelector('.mprail [data-tool=select]'); if (b) b.focus(); return; }
   if (t.closest && t.closest('.mpnode')) return;
   if ((e.key === 'Delete' || e.key === 'Backspace') && (MP.pick || MP.sel)) { e.preventDefault(); return mpTrash(); }
-  const tool = MAP_KEYS[(e.key || '').toLowerCase()]; if (!tool || e.shiftKey) return;
+  if (e.shiftKey) return;
+  const key = (e.key || '').toLowerCase(), shape = { r: 'rect', o: 'circle' }[key]; // #125: the keys every tool shares
+  if (shape) { e.preventDefault(); MP.shape = shape; return mpSetTool('node'); }
+  const tool = MAP_KEYS[key]; if (!tool) return;
   const b = MP.root.querySelector(`.mprail [data-tool=${tool}]`); if (!b) return;
   e.preventDefault(); b.click();
 }
@@ -96,6 +99,7 @@ function mpGroupEl(g, boxes) {
   const on = MP.pick && MP.pick.t === 'group' && MP.pick.id === g.id;
   const tab = h('button', { class: 'mpglabel', type: 'button', 'data-pick': 'group:' + g.id, 'aria-label': `Group box: ${g.label || 'Group'}, ${plural(g.members.length, 'idea')}`, onclick: () => mpPickSet('group', g.id) }, g.label || 'Group');
   tab.addEventListener('keydown', e => mpPickKey(e, 'group', g.id));
+  tab.addEventListener('pointerdown', e => mpGroupDown(e, g, tab));
   return h('div', { class: 'mpgroup' + (on ? ' picked' : ''), style: `left:${x}px;top:${y}px;width:${r - x}px;height:${btm - y}px;${g.color ? '--g:' + g.color : ''}` }, tab);
 }
 function mpLabelEl(l, p) {
@@ -115,6 +119,22 @@ function mpInkEl(k, p) {
   el.addEventListener('pointerdown', e => { if (!e.target.classList.contains('mpgrip')) mpObjDown(e, 'ink', k.id, el); });
   el.addEventListener('keydown', e => mpPickKey(e, 'ink', k.id));
   return el;
+}
+/** #125: drag a group box by its name: the box and every idea in it move together, in one undo step. */
+function mpGroupDown(e, g, tab) {
+  if (e.button !== 0 || MP.tool !== 'select') return;
+  e.stopPropagation(); if (MP.editing) mpCommit(false);
+  const sx = e.clientX, sy = e.clientY, els = [tab.parentElement, ...g.members.map(k => MP.root.querySelector(`.mpnode[data-id="${CSS.escape(k)}"]`))].filter(Boolean); let moved = false;
+  tab.setPointerCapture && tab.setPointerCapture(e.pointerId);
+  const move = ev => { const dx = (ev.clientX - sx) / MP.k, dy = (ev.clientY - sy) / MP.k; if (!moved && Math.hypot(dx, dy) < 4) return; moved = true; els.forEach(x => { x.style.translate = `${dx}px ${dy}px`; }); };
+  const off = () => { tab.removeEventListener('pointermove', move); tab.removeEventListener('pointerup', up); tab.removeEventListener('pointercancel', cancel); };
+  const cancel = () => { off(); els.forEach(x => { x.style.translate = ''; }); };
+  const up = ev => {
+    off(); if (!moved) return; // a plain click picks the box
+    const dx = Math.round((ev.clientX - sx) / MP.k), dy = Math.round((ev.clientY - sy) / MP.k);
+    mpChange(() => { mpPinAll(); for (const k of g.members) { const n = MP.doc.nodes[k]; if (n) { n.x += dx; n.y += dy; } } MP.pick = { t: 'group', id: g.id }; MP.sel = null; });
+  };
+  tab.addEventListener('pointermove', move); tab.addEventListener('pointerup', up); tab.addEventListener('pointercancel', cancel);
 }
 /** Pick a label or stroke, and drag it to move it. */
 function mpObjDown(e, t, id, el) {
@@ -276,7 +296,7 @@ function mpPickSide() {
   } else if (p.t === 'group') {
     const lab = h('input', { class: 'inp', value: o.label || '', maxLength: 200, placeholder: 'Group', 'aria-label': 'Group name' });
     lab.addEventListener('input', () => { mpTyping(); if (lab.value) o.label = lab.value; else delete o.label; mpQueue(); mpRedrawSoon(); });
-    side.append(h('div', { class: 'mhead' }, 'Group box'), h('p', { class: 'tvblurb' }, plural(o.members.length, 'idea') + ' inside. It follows them when they move.'),
+    side.append(h('div', { class: 'mhead' }, 'Group box'), h('p', { class: 'tvblurb' }, plural(o.members.length, 'idea') + ' inside. It follows them when they move; drag its name to move them all.'),
       h('label', { class: 'dklab' }, 'Name', lab),
       h('div', { class: 'dklab' }, 'Colour', mpSwatches(MP_COLORS.filter(c => c[0]), o.color, 'Group colour', c => mpChange(() => { if (c) o.color = c; else delete o.color; keep(); }), [['', 'Plain']])),
       del('Remove the box (keep the ideas)'));

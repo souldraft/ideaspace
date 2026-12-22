@@ -18,13 +18,13 @@ const PG_BAR_ICONS = {
 };
 PG_BAR_ICONS.align = PG_BAR_ICONS['al-left']; // #93: the one align button (its icon follows the block)
 const PG_LINK_ICON = PG_BAR_ICONS.link, PG_CUBE_ICON = 'M12 3l8 4.5v9L12 21l-8-4.5v-9z|M12 12l8-4.5|M12 12v9|M12 12L4 7.5';
-const PAGE_KEYS = { v: 'select', t: 'text', h: 'heading', i: 'picture', g: 'table', d: 'divider', e: 'embed', n: 'sticky', k: 'columns', b: 'background' };
+const PAGE_KEYS = { v: 'select', t: 'text', h: 'heading', i: 'picture', g: 'table', d: 'divider', e: 'embed', n: 'sticky', k: 'columns', b: 'background', s: 'shape', l: 'line', p: 'pen' }; // the last three say why they are off
 const STICKY_UI = [['yellow', 'Yellow', '#FFE9A8'], ['pink', 'Pink', '#FFD3E0'], ['green', 'Green', '#CFEFD4'], ['blue', 'Blue', '#CFE3FA']];
 const PAGE_BGS = [['', 'None (follows the theme)'], ['#FFFFFF', 'White'], ['#F7F1E5', 'Cream'], ['#FFF6D8', 'Butter'], ['#E9F2EC', 'Mint'], ['#E8EFF8', 'Sky'], ['#FBEAE4', 'Blush'],
   ['#14110F', 'Ink'], ['#1F3B36', 'Pine'], ['#23314F', 'Navy']];
 const PG_TURN = [['p', 'Text'], ['h1', 'Heading 1'], ['h2', 'Heading 2'], ['h3', 'Heading 3'], ['list', 'Bulleted list'], ['olist', 'Numbered list'], ['todo', 'To-do list'], ['quote', 'Quote'], ['callout', 'Callout'], ['sticky', 'Sticky note']];
 const PG_ALIGNABLE = ['h1', 'h2', 'h3', 'p', 'quote', 'callout', 'sticky'];
-const PG_FREE = 'aren’t on pages: a page is one column of blocks. Use a Board or a slide for free placement';
+const PG_SOON = 'Coming in layout mode'; // free placement: a page is one column of blocks until then
 
 /* ---------- helpers ---------- */
 const pgCur = () => (PG.doc && PG.focusId && PG.doc.blocks.find(b => b.id === PG.focusId)) || null;
@@ -60,8 +60,8 @@ function pgChrome() {
 function pgRail() {
   const cur = pgCur();
   const btn = (id, label, key, onclick, { on = false, off = '', cls = '', popup = false } = {}) => {
-    const tip = off ? `${label} — ${off}` : `${label} (${key})`;
-    const b = h('button', { class: 'tool pgt-' + id + (on ? ' on' : '') + (cls ? ' ' + cls : ''), type: 'button', 'data-tool': id, 'aria-label': tip, 'aria-keyshortcuts': off ? null : key === 'Del' ? 'Delete' : key,
+    const tip = railTip(label, key, off);
+    const b = h('button', { class: 'tool pgt-' + id + (on ? ' on' : '') + (cls ? ' ' + cls : ''), type: 'button', 'data-tool': id, 'aria-label': tip, 'aria-keyshortcuts': key === 'Del' ? 'Delete' : key,
       'aria-pressed': popup || off ? null : String(on), 'aria-haspopup': popup ? 'dialog' : null, 'aria-disabled': off ? 'true' : null }, h('span', { class: 'ic' }, ic(PAGE_RAIL_ICONS[id])));
     b.addEventListener('click', e => { if (off) { toast(off[0].toUpperCase() + off.slice(1) + '.'); return; } onclick(e, b); });
     return b;
@@ -72,11 +72,11 @@ function pgRail() {
     btn('heading', 'Heading — 1, 2 or 3', 'H', (e, b) => pgHeadingMenu(b), { popup: true }),
     btn('picture', 'Picture', 'I', () => pgInsert('image')),
     btn('table', 'Table', 'G', () => pgInsert('table')),
-    btn('shape', 'Shape', 'S', null, { off: 'free shapes ' + PG_FREE }),
-    btn('line', 'Line', 'L', null, { off: 'free lines ' + PG_FREE + ' (a Divider draws a line across the page)' }),
+    btn('shape', 'Shape', 'S', null, { off: PG_SOON }),
+    btn('line', 'Line', 'L', null, { off: PG_SOON + ' (a Divider draws a line across the page)' }),
     btn('divider', 'Divider — a line across the page', 'D', () => pgInsert('divider')),
     btn('embed', 'Embed — a link, a 3D model link (Speckle), or part of an outline, map or card', 'E', (e, b) => pgEmbedMenu(b), { popup: true }),
-    btn('pen', 'Pen', 'P', null, { off: 'drawings ' + PG_FREE }),
+    btn('pen', 'Pen', 'P', null, { off: PG_SOON }),
     btn('sticky', 'Sticky note', 'N', () => pgInsert('sticky')),
     btn('columns', 'Columns — text side by side', 'K', () => pgInsert('columns')),
     btn('background', 'Page background and width', 'B', (e, b) => pgBgMenu(b), { popup: true }),
@@ -120,7 +120,8 @@ function pgRailKey(e) {
 function pgBar() {
   const b = pgCur(), key = b && pgKeyOf(b), turnable = !!b && PG_TURN.some(t => t[0] === key), alignable = !!b && PG_ALIGNABLE.includes(b.type), i = b ? pgIdx(b) : -1, n = PG.doc.blocks.length;
   const B = (id, label, fn, { off = false, on = null, expanded = null } = {}) => {
-    const el = h('button', { class: 'pgbb pgb-' + id + (on ? ' on' : ''), type: 'button', 'aria-label': label, title: label, disabled: off, 'aria-pressed': on == null ? null : String(!!on), 'aria-expanded': expanded == null ? null : String(expanded) }, ic(PG_BAR_ICONS[id]));
+    const tip = off ? `${label} — ${typeof off === 'string' ? off : 'click into a block first'}` : label; // #125: a disabled button says why
+    const el = h('button', { class: 'pgbb pgb-' + id + (on ? ' on' : ''), type: 'button', 'aria-label': tip, title: tip, disabled: !!off, 'aria-pressed': on == null ? null : String(!!on), 'aria-expanded': expanded == null ? null : String(expanded) }, ic(PG_BAR_ICONS[id]));
     el.addEventListener('pointerdown', e => e.preventDefault()); // the cursor stays in the text
     el.addEventListener('click', () => fn(el)); return el;
   };
@@ -131,7 +132,7 @@ function pgBar() {
   const al = b && (b.align || 'left'), linkable = !!b && !['link', 'divider', 'embed', 'columns'].includes(b.type);
   return h('div', { class: 'pgbar', role: 'toolbar', 'aria-label': 'Block toolbar' }, type, sep(),
     pgAlignBtn(b, alignable, al, B),
-    B('link', b && b.url && linkable ? 'Edit the link' : 'Add a link to this block', el => pgLinkPop(b, el), { off: !linkable, on: linkable ? !!b.url : null }), sep(),
+    B('link', b && b.url && linkable ? 'Edit the link' : 'Add a link to this block', el => pgLinkPop(b, el), { off: linkable ? '' : b ? 'this block can’t have a link' : 'click into a block first', on: linkable ? !!b.url : null }), sep(),
     pgMoreBtn(b, i, n), sep(),
     B('undo', 'Undo (Ctrl+Z)', () => pgHistory('undo')), B('redo', 'Redo (Ctrl+Y)', () => pgHistory('redo')),
     h('span', { class: 'pgbgrow' }),
@@ -143,12 +144,12 @@ function pgAlignBtn(b, alignable, al, B) {
     const row = h('div', { class: 'dotrow' }, ...['left', 'center', 'right'].map(a => { const x = h('button', { type: 'button', class: 'pgbb pgb-al-' + a + (cur === a ? ' on' : ''), 'aria-label': 'Align ' + a, title: 'Align ' + a, 'aria-pressed': String(cur === a) }, ic(PG_BAR_ICONS['al-' + a]));
       x.addEventListener('pointerdown', e => e.preventDefault()); x.addEventListener('click', () => { pop.remove(); pgChange(() => { if (a === 'left') delete b.align; else b.align = a; }, b.id); }); return x; }));
     const pop = popover(el, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Align' }, row)); pop.addEventListener('pointerdown', e => e.preventDefault());
-  }, { off: !alignable });
+  }, { off: alignable ? '' : b ? 'this block can’t be aligned' : 'click into a block first' });
   btn.replaceChildren(ic(PG_BAR_ICONS['al-' + cur])); return btn;
 }
 /** #93: ··· on the block bar: Move up, Move down, Duplicate, then Delete last. */
 function pgMoreBtn(b, i, n) {
-  const mb = h('button', { class: 'pgbb pgb-more', type: 'button', 'aria-label': 'More actions', title: 'More', 'aria-haspopup': 'menu', disabled: !b }, lic('more'));
+  const mb = h('button', { class: 'pgbb pgb-more', type: 'button', 'aria-label': 'More actions', title: b ? 'More' : 'More — click into a block first', 'aria-haspopup': 'menu', disabled: !b }, lic('more'));
   mb.addEventListener('pointerdown', e => e.preventDefault());
   mb.addEventListener('click', () => slimMenu(mb, [
     ['front', 'Move up (Alt+Shift+↑)', () => pgMove(b, -1), { off: i <= 0, cls: 'pgb-up' }], ['back', 'Move down (Alt+Shift+↓)', () => pgMove(b, 1), { off: i >= n - 1, cls: 'pgb-down' }],
@@ -223,6 +224,7 @@ function pgPanel() {
   const tpl = h('select', { class: 'inp pgtpl', 'aria-label': 'Template' }, ...Object.entries(PG_TEMPLATE_INFO).map(([k2, [n]]) => h('option', { value: k2, selected: doc.template === k2 }, n)));
   tpl.addEventListener('change', () => pgChange(() => { doc.template = tpl.value; if (tpl.value === 'sop' && !doc.props.version) { doc.props.version = '1.0'; doc.props.status = 'draft'; } }));
   const page = sec('Page', lab('Template'), tpl, lab('Width'), row(opt('Normal', doc.width !== 'wide', () => pgSetPage({ width: null })), opt('Wide', doc.width === 'wide', () => pgSetPage({ width: 'wide' }))),
-    lab('Background'), pgBgSwatches(false));
+    lab('Background'), pgBgSwatches(false),
+    lab(PG_SOON), row(...['Page size', 'Margins', 'Guides'].map(t => opt(t, null, null, { disabled: true, title: `${t} — ${PG_SOON}` })))); // #125
   return h('aside', { class: 'pgpanel' + (PG.panelOpen ? ' open' : ''), 'aria-label': 'Block and page settings' }, blk, page);
 }

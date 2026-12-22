@@ -106,9 +106,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   const tb = () => ev(() => OL.doc.items.map(i => '  '.repeat(i.depth) + i.id + (i.kind === 'todo' ? (i.done ? '[x]' : '[ ]') : i.kind === 'heading' ? '#' : '') + (i.due ? '@' + i.due : '')).join(' '));
   const fo = id => ev(id => document.querySelector(`.olrow[data-id="${id}"] .oltext`).focus(), id);
   const click = c => ev(c => document.querySelector('.olbar .olb-' + c).click(), c);
-  await check('Toolbar: kind, outdent, indent, up, down, done, due, collapse all, expand all, Send to Slides, delete, undo, redo', async () => {
+  await check('Toolbar: kind, bullet, numbered, to-do, outdent, indent, up, down, done, due, tag, collapse all, expand all, filter, Send to Slides, undo, redo, Trash last', async () => {
     const r = await ev(() => [...document.querySelector('.olbar').children].map(x => x.classList.contains('pgbsep') ? '|' : x.tagName === 'SELECT' ? 'kind' : [...x.classList].find(c => c.startsWith('olb-')).slice(4)).join(' '));
-    if (r !== 'kind | outdent indent | up down | done due | collapse expand slides trash | undo redo') throw new Error(r); return true; });
+    if (r !== 'kind text num todo | outdent indent | up down | done due tag | collapse expand filter slides | undo redo | trash' /* #125: Trash is last */) throw new Error(r); return true; });
   await check('It follows the line you are in; buttons that can\u2019t work there are off', async () => {
     await fo('a'); await sleep(100);
     const a = await ev(() => ['outdent', 'indent', 'up', 'done'].map(c => document.querySelector('.olbar .olb-' + c).disabled));
@@ -138,7 +138,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await fo('b'); await click('trash'); await sleep(150); const x = await tb(); await click('undo'); await sleep(150);
     await fo('a'); await click('slides'); await sleep(300); const dlg = await ev(() => !!document.querySelector('.modal') && /Send to Slides/.test(document.querySelector('.modal').textContent)); await p.keyboard.press('Escape'); await sleep(150);
     return x === 'a#@2026-12-31 d[x]' && (await tb()) === 'a#@2026-12-31 b   c d[x]' && dlg; });
-  await check('Phone width: the toolbar wraps and nothing runs off the side', async () => {
+  await check('Phone width: the toolbar fits the screen and nothing runs off the side', async () => {
     await p.setViewport({ width: 390, height: 820 }); await sleep(300);
     const r = await ev(() => [document.documentElement.scrollWidth - innerWidth, $('#toolView').scrollWidth - $('#toolView').clientWidth, document.querySelector('.olbar').getBoundingClientRect().right <= innerWidth]);
     await p.setViewport({ width: 1300, height: 860 }); await sleep(200);
