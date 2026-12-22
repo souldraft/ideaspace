@@ -1762,3 +1762,7 @@ html:root body .card :focus-visible{outline-color:var(--c-link-paper)}
 .dkmiss.picwait{border-color:transparent;min-height:96px}
 .card.image .picmiss{height:auto;min-height:140px}
 .pgfig .picmiss{height:auto;min-height:160px}
+html:root body #backupNag{padding:8px 8px 8px 16px;flex-wrap:nowrap;color:var(--ink)}
+#backupNag p{margin:0;line-height:1.4}
+#backupNag .btn{flex:none}
+@media (max-width:800px){html:root body #backupNag{top:136px;flex-wrap:wrap;justify-content:flex-end;width:calc(100vw - 24px);box-sizing:border-box}#backupNag p{flex:1 1 100%}}

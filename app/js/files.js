@@ -79,7 +79,7 @@ const FILES = {
 };
 function fileRootOf(id) { let c = id, g = 0; while (c && !isRoot(c) && g++ < 100) { if (FILES.links.has(c)) return c; c = S.cards[c] && S.cards[c].board; } return null; }
 function topBoardOf(id) { let c = id, g = 0; while (c && S.cards[c] && !isRoot(S.cards[c].board) && g++ < 100) c = S.cards[c].board; return S.cards[c] && S.cards[c].type === 'board' ? c : null; }
-function setFileStatus(id, st, note) { FILES.status.set(id, st); if (note !== undefined) FILES.note.set(id, note); renderFileChip(); }
+function setFileStatus(id, st, note) { FILES.status.set(id, st); if (note !== undefined) FILES.note.set(id, note); renderFileChip(); if ($('#backupNag')) checkBackupNag(); }
 async function hasPermission(rec, ask) {
   try {
     const o = { mode: 'readwrite' };
@@ -338,35 +338,50 @@ function newBoardDialog() {
   setTimeout(() => name.focus(), 30);
 }
 
-/* --- Backup reminder: a browser-only board not saved anywhere for 7 days --- */
+/* --- Backup reminder (#124): "Download a backup?" every 3 weeks, for boards that are only in this browser.
+   Only when there are at least 3 things of your own (not the welcome cards), 3 weeks or more old, that no linked file or
+   recent download covers. Never on a first visit, while presenting, typing, in a dialog or as a guest in a live board;
+   it waits and tries again. It never takes the focus. Settings › Backup turns it off. --- */
 const DAY = 864e5;
 function exportLog() { try { return JSON.parse(localStorage.getItem('ideaspace.lastExport') || '{}'); } catch { return {}; } }
 function markExported(id) { try { const m = exportLog(); m[id] = Date.now(); localStorage.setItem('ideaspace.lastExport', JSON.stringify(m)); } catch {} hideBackupNag(); }
 function hideBackupNag() { const n = $('#backupNag'); if (n) n.remove(); }
-function checkBackupNag() {
-  hideBackupNag();
-  if (store.desktop || !S || cur === 'unsorted' || fileRootOf(cur)) return;
-  const id = topBoardOf(cur) || curSpace;
-  const kids = descendants(id).map(k => S.cards[k]).filter(c => c && !c.trashed);
-  if (kids.length < 3) return;
-  const oldest = Math.min(...kids.map(c => c.created || Date.now()), (S.cards[id] || {}).created || Date.now());
-  const log = exportLog(), last = Math.max(log[id] || 0, log.all || 0);
-  let snooze = 0; try { snooze = +(JSON.parse(localStorage.getItem('ideaspace.nagSnooze') || '{}')[id] || 0); } catch {}
-  const now = Date.now();
-  if (now - oldest < 7 * DAY || now - last < 7 * DAY || now < snooze) return;
-  const dismiss = () => { try { const m = JSON.parse(localStorage.getItem('ideaspace.nagSnooze') || '{}'); m[id] = now + 7 * DAY; localStorage.setItem('ideaspace.nagSnooze', JSON.stringify(m)); } catch {} hideBackupNag(); };
-  const isBoard = !!S.cards[id];
-  document.body.append(h('div', { id: 'backupNag', role: 'status' },
-    h('span', {}, last ? `“${boardTitle(id)}” hasn’t been backed up for ${Math.floor((now - last) / DAY)} days.` : `“${boardTitle(id)}” is only in this browser’s storage, which can be cleared.`),
-    h('button', { class: 'btn', onclick: () => isBoard ? downloadBoardFile(id) : (exportData(), markExported('all')) }, 'Download a backup'),
-    FS_OK && isBoard ? h('button', { class: 'btn', onclick: () => saveBoardAs(id) }, 'Save to a file') : null,
-    h('button', { class: 'hbtn', 'aria-label': 'Remind me in a week', title: 'Remind me in a week', onclick: dismiss }, lic('close'))));
+const NAG_EVERY = 21 * DAY, NAG_OFF = 'ideaspace.backupReminder', NAG_FIRST = 'ideaspace.firstVisit';
+const nagOn = () => { try { return localStorage.getItem(NAG_OFF) !== 'off'; } catch { return false; } };
+function setBackupReminder(on) { try { localStorage.setItem(NAG_OFF, on ? 'on' : 'off'); } catch {} if (on) checkBackupNag(); else hideBackupNag(); }
+function nagSnooze() { try { return JSON.parse(localStorage.getItem('ideaspace.nagSnooze') || '{}') || {}; } catch { return {}; } }
+const nagGuest = () => typeof CO === 'object' && !!CO.s && CO.s.role === 'guest';
+const nagBusy = () => !!document.querySelector('#present, #dkpresent, #startScreen, .modal-bg, .coach') || document.body.classList.contains('focusmode') || isTypingTarget(document.activeElement);
+/** Is it time to ask? Returns { last } (when the last backup was made, 0 = never) or null. */
+async function backupDue(now = Date.now()) {
+  if (store.desktop || SAVE_MODE || !FILES.ready || !S || !nagOn() || nagGuest() || now < (+nagSnooze().all || 0)) return null;
+  let first = 0; try { first = +localStorage.getItem(NAG_FIRST) || 0; } catch {}
+  const log = exportLog(), since = now - NAG_EVERY, recent = t => (+t || 0) > since; if (recent(first) || recent(log.all)) return null;
+  const key = c => JSON.stringify([c.type, c.title || '', c.text || '', c.url || '']), welcome = new Set(Object.values(seed().cards).map(key));
+  const safe = new Map(), covered = b => { if (!safe.has(b)) { const top = topBoardOf(b); safe.set(b, !!fileLinkOf(b) || recent(log[top]) || recent(log[isRoot(b) ? b : path(b)[0]])); } return safe.get(b); };
+  let n = 0, oldest = now;
+  const count = t => { n++; oldest = Math.min(oldest, t || now); };
+  for (const c of Object.values(S.cards)) if (!c.trashed && !welcome.has(key(c)) && !covered(c.type === 'board' ? c.id : c.board)) count(c.created);
+  if (store.tools) for (const st of ['maps', 'outlines', 'pages', 'decks']) { try { for (const d of await store.tools.toolDocs(st)) count(d.createdAt); } catch {} }
+  return n >= 3 && oldest <= since ? { last: Math.max(0, ...Object.values(log).filter(Number.isFinite)) } : null;
+}
+let nagT = 0, nagRun = 0;
+async function checkBackupNag() {
+  clearTimeout(nagT); const run = ++nagRun, due = await backupDue().catch(() => null); if (run !== nagRun) return; // a newer check is on its way
+  if (!due) return hideBackupNag();
+  if ($('#backupNag')) return;
+  if (nagBusy()) { nagT = setTimeout(checkBackupNag, 30000); return; }
+  const later = () => { try { const m = nagSnooze(); m.all = Date.now() + NAG_EVERY; localStorage.setItem('ideaspace.nagSnooze', JSON.stringify(m)); } catch {} hideBackupNag(); };
+  const when = due.last ? 'Your last backup was on ' + new Date(due.last).toLocaleDateString([], { day: 'numeric', month: 'long' }) + '.' : 'Your work is only in this browser.';
+  document.body.append(h('div', { id: 'backupNag', role: 'region', 'aria-label': 'Backup reminder' },
+    h('p', { role: 'status' }, h('b', {}, 'Download a backup?'), ' ', when),
+    h('button', { class: 'btn', type: 'button', onclick: async () => { try { await exportData(); } catch (e) { console.error(e); toast('The backup could not be made here.'); } } }, ...il('download', 'Download backup')),
+    h('button', { class: 'btn tert', type: 'button', title: 'Ask again in 3 weeks', onclick: later }, 'Not now')));
 }
 
 /* Called once the board app has started (not in the Save popup) */
 function afterStart() {
-  initFiles();
+  initFiles().catch(e => console.warn(e)).then(() => { FILES.ready = true; checkBackupNag(); }); // which boards save to a file is known first
   let first = false; try { first = !localStorage.getItem('ideaspace.seenStart'); } catch {}
-  if (first) { try { localStorage.setItem('saveme.seenHowTo', '1'); } catch {} setTimeout(() => openStart(true), 300); }
-  checkBackupNag();
+  if (first) { try { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem(NAG_FIRST, String(Date.now())); } catch {} setTimeout(() => openStart(true), 300); }
 }

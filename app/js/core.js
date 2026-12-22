@@ -603,7 +603,7 @@ const isVideoFile = f => /^video\//.test(f.type) || /\.(mp4|m4v|mov|webm|mkv|avi
 function videoTip(files) {
   if (![...files].some(isVideoFile)) return false;
   const board = !document.body.classList.contains('toolmode');
-  toast('Video files aren’t stored here. Add a link to the video instead.', board ? 'Add a link' : null, () => addAtPoint(viewCenter(), 'video'), 7000);
+  toast('Videos aren’t stored here. Add a link instead.', board ? 'Add link' : null, () => addAtPoint(viewCenter(), 'video'), 7000);
   return true;
 }
 /* #124: a picture that isn't on this device. Cards, pages and slides name a stored picture as "asset:<hash>"; when this
