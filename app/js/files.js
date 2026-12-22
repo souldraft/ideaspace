@@ -195,12 +195,12 @@ async function openBoardFile() {
   for (const [id, rec] of FILES.links) { try { if (await rec.handle.isSameEntry(handle)) { closeStart(); openBoard(rec.scope ? rec.scope.space || curSpace : id); return toast(`${handle.name} is already open — Ideaspace is saving to it.`); } } catch {} }
   let file, parsed;
   try { file = await handle.getFile(); parsed = parseAnyFile(await file.text(), handle.name); } catch (e) { parsed = { error: `${handle.name} can’t be read (${e.message}).` }; }
-  if (parsed.error) return modal('Can’t open this file', h('p', {}, parsed.error), [h('button', { class: 'btn pri', onclick: e => e.target.closest('.modal-bg').remove() }, 'OK')]);
+  if (parsed.error) return modal('Can’t open this file', h('p', {}, parsed.error), [h('button', { class: 'btn pri', onclick: e => e.target.closest('.modal-bg').remove() }, 'OK')], 'small');
   askOpenWhere(parsed.data, handle.name, (where, space) => placeOpened(parsed.data, where, space, handle.name, { handle, file }));
 }
 async function importBoardFileFallback(file) {
   const parsed = parseAnyFile(await file.text(), file.name);
-  if (parsed.error) return modal('Can’t open this file', h('p', {}, parsed.error), [h('button', { class: 'btn pri', onclick: e => e.target.closest('.modal-bg').remove() }, 'OK')]);
+  if (parsed.error) return modal('Can’t open this file', h('p', {}, parsed.error), [h('button', { class: 'btn pri', onclick: e => e.target.closest('.modal-bg').remove() }, 'OK')], 'small');
   askOpenWhere(parsed.data, file.name, (where, space) => placeOpened(parsed.data, where, space, file.name, null));
 }
 function downloadBoardFile(id) {
