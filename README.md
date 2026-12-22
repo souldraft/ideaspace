@@ -54,7 +54,7 @@
 - **Calm first minutes:** a short three-step tour, one clear start button in every empty tool, and no see-through screen changes; documents grow out of their tile when you open them.
 - **One design system:** six text sizes, one icon set, named colour roles with readable contrast in light and dark, and one main button per dialog.
 - **Phones and tablets:** buttons big enough to tap, menus that open from the bottom, and a long press on a card opens its menu.
-- **Moving to getideaspace.com:** at the old address a banner offers one backup file with every board, picture, map, outline, page and deck; at the new address, an empty start screen offers Import backup.
+- **Full backup in one file:** Download backup saves every board and picture plus your maps, outlines, pages and decks, and Import backup brings them all back.
 
 Full list in the [changelog](CHANGELOG.md).
 
