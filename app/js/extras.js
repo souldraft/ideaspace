@@ -328,7 +328,7 @@ function openPalette() {
   const tool = t => () => { const p = viewCenter(); addCard(t, p.x, p.y, {}, { centre: true }); };
   const cmds = [
     ['note', 'New note', tool('note'), 'N'], ['todo', 'New to-do list', tool('todo')], ['link', 'New link', tool('link')], ['board', 'New board', tool('board')], ['image', 'Add an image', tool('image')],
-    ['home', 'Start screen', () => openStart()], ['board', 'New board… (choose where to save it)', () => newBoardDialog()], ['folder', 'Open file… (.ideaspace.json)', () => openBoardFile()], ['save', 'Save this board to a file…', () => saveBoardAs()], ['download', 'Download this board (.ideaspace.json)', () => downloadBoardFile()],
+    ['home', 'Start screen', () => openStart()], ['board', 'New board… (choose where to save it)', () => newBoardDialog()], ['folder', 'Open file… (.ideaspace.json)', () => openBoardFile()], ['save', 'Save to a file…', () => saveBoardAs()], ['download', 'Download this board (.ideaspace.json)', () => downloadBoardFile()],
     ...(SLIDES_TOOL ? [['slides', 'New deck (Slides)', () => setTool('slides').then(() => newToolDoc())], ['present', 'Present', () => presentBoard()]]
       : [['slides', 'New slide', () => newSlide()], ['present', 'Present', () => presentBoard()], ['slides', 'Slides panel', () => toggleSlides()]]),
     ['compass', 'Go to Maps', () => setTool('map')], ['compass', 'Go to Outlines', () => setTool('outline')], ['compass', 'Go to Pages', () => setTool('page')], ['compass', 'Go to Slides', () => setTool('slides')],

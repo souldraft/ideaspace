@@ -67,6 +67,74 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.arg
     return need(r.w >= 200 && r.on === 'q' && r.res && was === now, { r, was, now }); });
 
   await p.close();
+  /* ---------- 2. Save to a file ---------- */
+  // the file window is replaced by the browser's private file system, as in savefile.js; window.__pick = 'cancel' | 'broken'
+  const picker = () => { const dir = () => navigator.storage.getDirectory(); window.__asked = 0;
+    window.showSaveFilePicker = async o => { window.__asked++; if (window.__pick === 'cancel') throw new DOMException('no', 'AbortError'); if (window.__pick === 'broken') throw new DOMException('blocked', 'SecurityError'); return (await dir()).getFileHandle(o.suggestedName, { create: true }); };
+    window.showOpenFilePicker = async () => [await (await dir()).getFileHandle(window.__openName)]; };
+  const seed = q => q.evaluate(async () => {
+    const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    S.spaces.push({ id: 'sWork', name: 'Work' }); makeCard('board', 'sWork', { id: 'bPlan', title: 'Plan', x: 40, y: 40 }); makeCard('board', 'sWork', { id: 'bDraft', title: 'Draft', x: 400, y: 40 }); makeCard('note', 'bPlan', { id: 'nPlan', x: 10, y: 10, text: 'plan note' }); save(); await saveNow();
+    await store.tools.putToolDoc('maps', { id: 'm1', title: 'My map', kind: 'mind', direction: 'right', nodes: { a: { text: 'Root idea', x: 0, y: 0 } }, edges: [], rootId: 'a' });
+    await store.tools.putToolDoc('outlines', { id: 'o1', title: 'My outline', items: [{ id: 'i1', text: 'First line', depth: 0, kind: 'todo', done: true }] });
+    await store.tools.putToolDoc('pages', { id: 'p1', title: 'My page', template: 'blank', props: {}, blocks: [{ id: 'b1', type: 'p', text: 'A paragraph' }, { id: 'b2', type: 'image', src: PNG }] });
+    await store.tools.putToolDoc('decks', { id: 'd1', title: 'My deck', size: '16:9', frozen: false, slides: [{ id: 's1', title: 'One', items: [] }] });
+    await store.tools.putLink({ id: 'ln-1', from: { tool: 'map', doc: 'm1', part: 'a' }, to: { tool: 'slides', doc: 'd1' }, mode: 'send', at: 1 });
+    openBoard('bPlan');
+  });
+  const docs = q => q.evaluate(async () => { const o = {}; for (const k of ['maps', 'outlines', 'pages', 'decks']) o[k] = (await store.tools.toolDocs(k)).map(d => d.title).sort(); return o; });
+  const file = (q, n) => q.evaluate(async n => { try { return JSON.parse(await (await (await (await navigator.storage.getDirectory()).getFileHandle(n)).getFile()).text()); } catch { return null; } }, n);
+  const waitFor = (q, f, ...a) => q.waitForFunction(f, { timeout: 25000, polling: 200 }, ...a).then(() => true, () => false);
+  const EVERY = 'Ideaspace - everything.ideaspace.json';
+  p = await newPage(picker); await seed(p); await sleep(600);
+  await check('Every way in asks first: the save status, the backup reminder and “New board” all open the question; a space lists its boards, ticked', async () => {
+    const r = await ev(async () => { const out = []; for (const go of [() => { $('#fileChip').click(); [...document.querySelectorAll('.fmi')].find(x => /Save to a file/.test(x.textContent)).click(); }, () => saveBoardAs(), () => saveBoardAs('bDraft')]) {
+        go(); await new Promise(r => setTimeout(r, 250)); const d = document.querySelector('.svdlg'); out.push(d ? [d.querySelector('input[name=svwhat]:checked').value, d.querySelector('[aria-label="File name"]').value, d.querySelectorAll('input[name=svwhat]').length] : null);
+        if (d) { d.querySelector('input[value=space]').click(); d.querySelector('select').value = 'sWork'; d.querySelector('select').dispatchEvent(new Event('change', { bubbles: true })); out.push([...d.querySelectorAll('input[data-b]')].map(i => i.checked)); } document.querySelectorAll('.modal-bg').forEach(m => m.remove()); }
+      return { out, asked: window.__asked }; });
+    return need(r.asked === 0 && JSON.stringify(r.out) === JSON.stringify([['board', 'Plan.ideaspace.json', 3], [true, true], ['board', 'Plan.ideaspace.json', 3], [true, true], ['board', 'Draft.ideaspace.json', 3], [true, true]]), r); });
+  await check('Cancel in the question, and in the file window: no link, no file, the question stays open to try again', async () => {
+    await ev(() => saveBoardAs()); await sleep(250); await p.keyboard.press('Escape'); await sleep(200); const gone = await ev(() => !document.querySelector('.modal'));
+    await ev(() => { window.__pick = 'cancel'; saveBoardAs(); }); await sleep(250); await p.click('.modal .btn.pri'); await sleep(400);
+    const r = await ev(() => ({ asked: window.__asked, open: !!document.querySelector('.svdlg'), links: FILES.links.size, chip: $('#fileChip').textContent, btn: document.querySelector('.modal .btn.pri').textContent }));
+    return need(gone && r.asked === 1 && r.open && r.links === 0 && /Saved here/.test(r.chip) && r.btn === 'Save', { gone, r }); });
+  await check('The file window will not open: the same question offers Download and says why; it downloads', async () => {
+    await ev(() => { window.__pick = 'broken'; window.__got = null; window.downloadBlob = async (bl, n) => { window.__got = [n, await bl.text()]; }; }); await p.click('.modal .btn.pri'); await sleep(400);
+    const a = await ev(() => [document.querySelector('.modal .btn.pri').textContent, document.querySelector('.svdlg .nbnote').textContent]); await p.click('.modal .btn.pri'); await waitFor(p, () => window.__got); await sleep(200);
+    const g = await ev(() => [window.__got && window.__got[0], window.__got && /plan note/.test(window.__got[1]), !document.querySelector('.modal'), FILES.links.size]);
+    await ev(() => { window.__pick = null; }); return need(a[0] === 'Download' && /didn’t open its save window/.test(a[1]) && g[0] === 'Plan.ideaspace.json' && g[1] && g[2] && g[3] === 0, { a, g }); });
+  await check('A linked board keeps saving on its own; cancelling, or refusing permission for another file, leaves the link as it was', async () => {
+    await ev(() => saveBoardAs()); await sleep(250); await p.click('.modal .btn.pri'); await waitFor(p, () => FILES.status.get('bPlan') === 'saved');
+    await ev(() => { window.__pick = 'cancel'; saveBoardAs(); }); await sleep(250); await p.click('.modal .btn.pri'); await sleep(300); await p.keyboard.press('Escape'); await sleep(200);
+    const kept = await ev(async () => { window.__pick = null; const no = { name: 'other.json', isSameEntry: async () => false, queryPermission: async () => 'denied', requestPermission: async () => 'denied' }; const ok = await linkBoardToFile('bPlan', no); return [ok, FILES.links.get('bPlan').name, FILES.status.get('bPlan')]; });
+    await ev(() => { S.cards.nPlan.text = 'changed later'; save(); }); let f = null; for (let i = 0; i < 40 && !(f && f.cards.some(c => c.text === 'changed later')); i++) { await sleep(250); f = await file(p, 'Plan.ideaspace.json'); }
+    return need(kept[0] === false && kept[1] === 'Plan.ideaspace.json' && kept[2] === 'saved' && f && f.cards.some(c => c.text === 'changed later'), { kept, f: f && f.cards.map(c => c.text) }); });
+  await check('“Everything” holds the maps, outlines, pages (with their pictures) and decks, and keeps saving them as they change', async () => {
+    await ev(() => { saveBoardAs(); document.querySelector('.svdlg input[value=all]').click(); }); await sleep(250); await shot(p, 'save-everything.png'); await p.click('.modal .btn.pri'); await waitFor(p, () => FILES.status.get('set:all') === 'saved');
+    const f = await file(p, EVERY), t = f && f.tools || {}; const first = { m: (t.maps || []).map(d => d.title), o: (t.outlines || []).map(d => d.title), p: (t.pages || []).map(d => d.title), d: (t.decks || []).map(d => d.title), l: (t.links || []).length, pic: /data:image\/png/.test(JSON.stringify(t.pages || '')), boards: f && f.spaces.length };
+    await ev(async () => { await store.tools.putToolDoc('outlines', { ...(await store.tools.toolDoc('outlines', 'o1')), title: 'Renamed outline' }); });
+    let g = null; for (let i = 0; i < 40 && !(g && g.tools && g.tools.outlines[0].title === 'Renamed outline'); i++) { await sleep(250); g = await file(p, EVERY); }
+    const again = g && g.tools && g.tools.outlines[0].title; await waitFor(p, () => FILES.status.get('set:all') === 'saved');
+    return need(first.m[0] === 'My map' && first.o[0] === 'My outline' && first.p[0] === 'My page' && first.d[0] === 'My deck' && first.l === 1 && first.pic && first.boards === 2 && again === 'Renamed outline', { first, again }); });
+  const every = JSON.stringify(await file(p, EVERY));
+  await check('Opening it where the same documents are: nothing doubles; one you changed is kept, and the file’s comes in as a copy', async () => {
+    await ev(async n => { await moveToBrowserOnly('set:all'); await store.tools.putToolDoc('maps', { ...(await store.tools.toolDoc('maps', 'm1')), title: 'My newer map' }); window.__openName = n; openBoardFile(); }, EVERY); await p.waitForSelector('input[name=opwhere][value=new]', { timeout: 15000 });
+    await ev(() => document.querySelector('input[name=opwhere][value=new]').click()); await p.click('.modal .btn.pri'); await waitFor(p, async () => (await store.tools.toolDocs('maps')).length === 2); await sleep(800);
+    const d = await docs(p), l = await ev(async () => { const copy = (await store.tools.toolDocs('maps')).find(m => m.id !== 'm1'); return (await store.tools.links()).filter(x => x.from.doc === (copy || {}).id && x.to.doc === 'd1').length; });
+    return need(JSON.stringify(d) === JSON.stringify({ maps: ['My map (from file)', 'My newer map'], outlines: ['Renamed outline'], pages: ['My page'], decks: ['My deck'] }) && l === 1, { d, l }); });
+  await p.close();
+
+  p = await newPage(() => { window.showSaveFilePicker = undefined; window.showOpenFilePicker = undefined; });
+  await check('In a browser without a file window (Safari, Firefox), opening the “Everything” file brings all of it back', async () => {
+    const tmp = path.join(require('os').tmpdir(), `ideaspace-every-${process.pid}.ideaspace.json`); fs.writeFileSync(tmp, every || '{}');
+    await (await p.$('#boardFileIn')).uploadFile(tmp); await p.waitForSelector('input[name=opwhere][value=new]', { timeout: 15000 }); await ev(() => document.querySelector('input[name=opwhere][value=new]').click()); await p.click('.modal .btn.pri');
+    await waitFor(p, async () => (await store.tools.toolDocs('decks')).length > 0); await sleep(600); fs.rmSync(tmp, { force: true }); const d = await docs(p);
+    const x = await ev(async () => ({ links: (await store.tools.links()).length, pic: /^data:image\/png/.test(((await store.tools.toolDoc('pages', 'p1')) || { blocks: [{}, {}] }).blocks[1].src || ''), item: (await store.tools.toolDoc('outlines', 'o1')).items[0], board: Object.values(S.cards).some(c => c.text === 'changed later') }));
+    return need(JSON.stringify(d) === JSON.stringify({ maps: ['My map'], outlines: ['Renamed outline'], pages: ['My page'], decks: ['My deck'] }) && x.links === 1 && x.pic && x.item.text === 'First line' && x.item.done && x.board, { d, x }); });
+  await check('There, Save to a file says Download and why, in one sentence, and “Everything” has the documents too', async () => {
+    const r = await ev(async () => { let got = null; window.downloadBlob = async (bl, n) => { got = [n, JSON.parse(await bl.text())]; }; saveBoardAs(); await new Promise(r => setTimeout(r, 300)); document.querySelector('.svdlg input[value=all]').click();
+      const why = document.querySelector('.svdlg .nbnote').textContent, btn = document.querySelector('.modal .btn.pri'); const word = btn.textContent; btn.click(); for (let i = 0; i < 60 && !got; i++) await new Promise(r => setTimeout(r, 100)); return { why, word, name: got && got[0], maps: got && got[1].tools && got[1].tools.maps.length }; });
+    return need(r.word === 'Download' && /can’t keep saving to a file/.test(r.why) && (r.why.match(/\./g) || []).length === 1 && r.name === EVERY && r.maps === 1, r); });
   await p.close();
 
   await b.close();
