@@ -2,6 +2,9 @@
 
 Newest first, plain English, with tracker row numbers (see docs/TRACKER.md). The detailed, user-facing list stays in the root CHANGELOG.md.
 
+## 22 Dec 2026
+- **Backups now hold everything (#127).** Export backup used to save only boards; maps, outlines, pages and slides were left out. Now one file holds them all, and Import backup brings them back. If some can't be read, the boards are still saved and a message says so. Tests: backup-full.js (new) 3/3, which fails on the old code; domain-backup 11, baseline 20. (commit 7480db0)
+
 ## 18 Dec 2026 — domain move on hold (#121, sw step2-99)
 
 The getideaspace.com move is on hold, so the "We are moving" banner and the start-screen import line are switched off (DOMAIN_MOVE = false in storage-ui.js; set it to true just before the move). Backup of everything and Import backup keep working from the save menu. Tests: domain-backup 11/11 (uses ?moving and ?moved).

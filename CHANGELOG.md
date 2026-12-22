@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Fixed: Export backup left out maps, outlines, pages and slides. It now holds everything. If you made a backup before, please make a new one. (#127)
 - Phones and tablets: 44 px tap targets, menus as bottom sheets, long press for a card's menu. (#103)
 - Full backup in one file: every board and picture, plus maps, outlines, pages and decks; Import backup brings them all back. (#121)
 - Colours come from named roles in light and dark; contrast fixed everywhere; a few fixed shadow levels. (#99)
