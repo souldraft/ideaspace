@@ -147,12 +147,12 @@ function pgEditor(b) {
   if (b.type === 'divider') return h('hr', { class: 'pghr' });
   if (b.type === 'image') {
     const src = pgImgSrc(b.src);
-    if (!src) return h('div', { class: 'pgimgpick' }, h('button', { class: 'btn', type: 'button', onclick: () => pgPickPicture(b) }, ...il('image', 'Choose a picture…')), h('span', { class: 'tvblurb' }, 'PNG, JPEG, GIF or WebP, kept in this page.'));
+    if (!src && !isPicRef(b.src)) return h('div', { class: 'pgimgpick' }, h('button', { class: 'btn', type: 'button', onclick: () => pgPickPicture(b) }, ...il('image', 'Choose a picture…')), h('span', { class: 'tvblurb' }, 'PNG, JPEG, GIF or WebP, kept in this page.'));
     const cap = h('input', { class: 'pgcap', value: b.caption || '', placeholder: 'Caption', maxLength: 300, 'aria-label': 'Caption' });
     cap.addEventListener('input', () => { pgTyping(); if (cap.value) b.caption = cap.value; else delete b.caption; pgQueue(); });
     const alt = h('input', { class: 'pgcap pgalt', value: b.alt || '', placeholder: 'Describe the picture for screen readers', maxLength: 400, 'aria-label': 'Picture description' });
     alt.addEventListener('input', () => { pgTyping(); if (alt.value) b.alt = alt.value; else delete b.alt; pgQueue(); });
-    return h('figure', { class: 'pgfig' }, h('img', { src, alt: b.alt || '' }), cap, alt);
+    return h('figure', { class: 'pgfig' }, pictureEl(b.src, s => h('img', { src: s, alt: b.alt || '' }), b.alt || b.caption), cap, alt);
   }
   if (b.type === 'table') {
     const rows = b.rows && b.rows.length ? b.rows : (b.rows = [['']]);
@@ -480,7 +480,7 @@ function pgStaticEl(blocks) {
     else if (b.type === 'list') el.append(h(b.ordered ? 'ol' : 'ul', {}, ...(Array.isArray(b.items) ? b.items : []).filter(s => typeof s === 'string').map(s => h('li', {}, s))));
     else if (b.type === 'todo') el.append(h('ul', { class: 'pgstodo' }, ...(Array.isArray(b.items) ? b.items : []).filter(i => i && typeof i === 'object').map(i => h('li', { class: i.d ? 'done' : '' }, (i.d ? '☑ ' : '☐ ') + (typeof i.t === 'string' ? i.t : '')))));
     else if (b.type === 'divider') el.append(h('hr'));
-    else if (b.type === 'image') { const src = pgImgSrc(b.src); el.append(h('figure', {}, src ? h('img', { src, alt: typeof b.alt === 'string' ? b.alt : '' }) : h('div', { class: 'dkmiss' }, 'Picture'), typeof b.caption === 'string' && b.caption ? h('figcaption', {}, b.caption) : null)); }
+    else if (b.type === 'image') { const alt = typeof b.alt === 'string' ? b.alt : ''; el.append(h('figure', {}, b.src ? slidePicture(b.src, alt) : h('div', { class: 'dkmiss' }, 'Picture'), typeof b.caption === 'string' && b.caption ? h('figcaption', {}, b.caption) : null)); }
     else if (b.type === 'table') el.append(h('table', {}, ...(Array.isArray(b.rows) ? b.rows : []).filter(Array.isArray).map((r, ri) => h('tr', {}, ...r.map(c => h(ri === 0 ? 'th' : 'td', {}, typeof c === 'string' ? c : ''))))));
     else if (b.type === 'note') el.append(h('p', { class: 'pgsnote' }, t));
     else if (b.type === 'sticky') el.append(h('div', { class: 'pgssticky c-' + (STICKY_UI.some(x => x[0] === b.color) ? b.color : 'yellow') }, t));

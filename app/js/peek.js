@@ -32,7 +32,7 @@ function peekBody(c) {
   };
   if (c.type === 'note') return [edit('text', 'Note', true)];
   if (c.type === 'link') return [edit('title', 'Title'), edit('url', 'Web address'), c.desc ? h('p', { class: 'muted' }, c.desc) : null];
-  if (c.type === 'image') return [/^(data:image\/|blob:|https?:)/.test(c.src || '') ? h('img', { class: 'pkimg', src: c.src, alt: c.alt || '' }) : h('p', { class: 'muted' }, 'No picture')];
+  if (c.type === 'image') return [pictureEl(c.src, src => h('img', { class: 'pkimg', src, alt: c.alt || '' }), c.alt || c.text)];
   if (c.type === 'todo') return [h('ul', { class: 'pktodo' }, ...(c.items || []).map(it => h('li', { class: it.d ? 'done' : '' }, (it.d ? '☑ ' : '☐ ') + (it.t || ''))))];
   if (c.type === 'board') {
     const kids = children(c.id).filter(k => k.type !== 'frame' && k.type !== 'draw' && alive(k));

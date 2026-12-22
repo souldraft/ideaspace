@@ -702,7 +702,7 @@ function cardEl(c) {
     title.addEventListener('keydown', e => { if (e.key === 'Enter') title.blur(); });
     const kids = children(c.id); el.append(boardPreview(c, kids), title, h('div', { class: 'meta' }, countText(c.id, kids)));
   } else if (c.type === 'image') {
-    el.append(...headFields(c), h('div', { class: 'img' }, h('img', { class: 'fadein', src: c.src, alt: '', draggable: false, onload() { this.classList.add('ld'); sizeCanvas(); }, onerror() { this.classList.add('ld'); } }), ta('text', 'Add a caption…')));
+    el.append(...headFields(c), h('div', { class: 'img' }, cardPicture(c), ta('text', 'Add a caption…')));
   } else if (c.type === 'shape') {
     if (c.kind !== 'text') { el.style.height = c.h + 'px'; el.append(shapeSvg(c)); }
     const t = ta('text', c.kind === 'text' ? 'Type here' : '');
@@ -736,6 +736,11 @@ function cardEl(c) {
   styleCard(el, c);
   if (selected === c.id) el.append(toolbar(c));
   return el;
+}
+/** #124: a picture card's picture, or "Picture is on your other device" when it isn't here (a web picture stays a web picture). */
+function cardPicture(c) {
+  const make = src => h('img', { class: 'fadein', src, alt: '', draggable: false, onload() { this.classList.add('ld'); sizeCanvas(); }, onerror() { if (/^blob:/.test(src)) this.replaceWith(missingPicture(null, make, c.text)); else this.classList.add('ld'); } });
+  return pictureEl(c.src, make, c.heading || c.text);
 }
 function rerender(id, focus) {
   const old = canvas().querySelector(`.card[data-id="${id}"]`); if (!old) return;

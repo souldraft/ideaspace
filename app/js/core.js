@@ -341,6 +341,7 @@ function saveNow(origin = 'edit') {
       if (origin !== 'remote' && typeof collabAfterSave === 'function') collabAfterSave(); // a live session sends what changed
       if (bc && (rec.tx || !ENGINE)) bc.postMessage(rec.tx ? { tx: rec.tx, from: TAB_ID } : 'changed');
       snapshot(); if (typeof scheduleFileWrites === 'function' && !SAVE_MODE) scheduleFileWrites();
+      if (typeof fillPictures === 'function') fillPictures(); // #124
       notSaved(false); SAVE_STATE.at = Date.now(); SAVE_STATE.failed = false;
     } catch (e) { console.error(e); notSaved(true); SAVE_STATE.failed = true; }
     finally { saving--; updUndo(); if (slowT) clearTimeout(slowT); else wasSlow = true; if (wasSlow) saveDot('done'); else if ((SAVE_STATE.failed ? 'x' : '') + Math.floor(SAVE_STATE.at / 60000) !== before) saveDot('quiet'); } // the chip is redrawn only when what it shows changes (not after every save)
@@ -358,7 +359,7 @@ async function startEngine() {
   UNDO.length = REDO.length = 0; updUndo();
 }
 /* Changes from another tab: apply its operations when this tab is not in the middle of something. */
-const remoteQueue = [];
+const remoteQueue = [], remoteTried = new Set();
 function onRemote(msg) {
   const d = msg && msg.data;
   if (d && d.tx && d.from !== TAB_ID && ENGINE) { remoteQueue.push(d.tx); applyRemoteSoon(); return true; }
@@ -368,6 +369,12 @@ function applyRemoteSoon() {
   if (!remoteQueue.length) return;
   const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('.card');
   if (typing || burst || saveTimer || saving) return setTimeout(applyRemoteSoon, 700);
+  // #124: a change says only which picture was added; the picture itself is read from storage first, or the card would be blank here
+  const pics = store.v2 ? remoteQueue.flatMap(tx => tx.ops).filter(o => o.op === 'putAsset' && !ENGINE.model.assets.has(o.id) && !remoteTried.has(o.id)).map(o => o.id) : [];
+  if (pics.length) {
+    pics.forEach(id => remoteTried.add(id));
+    return store.v2.allAssets().then(all => pics.forEach(id => { if (all.has(id)) ENGINE.model.assets.set(id, all.get(id)); }), e => console.warn(e)).then(applyRemoteSoon);
+  }
   while (remoteQueue.length) S = ENGINE.applyRemote(remoteQueue.shift());
   route(true);
 }
@@ -598,6 +605,35 @@ function videoTip(files) {
   const board = !document.body.classList.contains('toolmode');
   toast('Video files aren’t stored here. Add a link to the video instead.', board ? 'Add a link' : null, () => addAtPoint(viewCenter(), 'video'), 7000);
   return true;
+}
+/* #124: a picture that isn't on this device. Cards, pages and slides name a stored picture as "asset:<hash>"; when this
+   device doesn't have it, a calm placeholder says so, and the picture takes its place as soon as it arrives. */
+const PIC_MISSING = 'Picture is on your other device';
+const isPicRef = v => typeof v === 'string' && /^asset:[0-9a-f]{64}$/.test(v);
+/** What an <img> can show for a stored picture value: references become the picture itself, or null when it isn't here. */
+const picSrc = v => isPicRef(v) ? assetSrc(v) : v;
+const picReady = () => !!ENGINE || DK_ASSETS.size > 0; // the pictures on this device are known (nothing is still loading)
+/** The picture, or its placeholder. `make(src)` builds the <img>; `alt` is its description, if it has one. */
+function pictureEl(v, make, alt) {
+  const src = picSrc(v); if (src) return make(src);
+  if (isPicRef(v) && !picReady() && store.tools) { // still loading: an empty box, never the message
+    const wait = h('div', { class: 'dkmiss picwait', 'aria-hidden': 'true' });
+    store.tools.allAssets().then(a => { DK_ASSETS = a; const s = assetSrc(v); wait.replaceWith(s ? make(s) : missingPicture(v, make, alt)); }, () => wait.replaceWith(missingPicture(v, make, alt)));
+    return wait;
+  }
+  return missingPicture(v, make, alt);
+}
+function missingPicture(v, make, alt) {
+  const el = h('div', { class: 'dkmiss picmiss', role: 'img', 'aria-label': PIC_MISSING + (alt ? ': ' + alt : '') }, lic('image'), h('span', {}, PIC_MISSING));
+  if (isPicRef(v)) { el.dataset.ref = v; el._make = make; }
+  return el;
+}
+/** After a save or an import: placeholders whose picture is here now become the picture. */
+function fillPictures() {
+  const got = [...document.querySelectorAll('.picmiss[data-ref]')].filter(e => e._make && assetSrc(e.dataset.ref)); if (!got.length) return;
+  const refs = new Set(got.map(e => e.dataset.ref));
+  for (const c of Object.values(S.cards)) if (refs.has(c.src)) c.src = assetSrc(c.src);
+  got.forEach(e => e.replaceWith(e._make(assetSrc(e.dataset.ref))));
 }
 function bookmarkletCode() {
   const base = BASE.replace(/'/g, '%27');
