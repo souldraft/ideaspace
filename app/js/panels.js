@@ -401,8 +401,13 @@ function toPngBlob(file) {
     img.onerror = rej; img.src = u;
   });
 }
-function exportData() {
-  const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
+/** The everyday backup: every board and picture, plus maps, outlines, pages and decks (#127). If the documents can't be read, the
+ *  boards are still saved and a message says what is missing. */
+async function exportData() {
+  let data = S, missing = false;
+  try { data = await fullBackupData(); missing = !!data.incomplete; } catch (e) { console.error(e); missing = true; }
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+  if (missing) toast('This backup has your boards, but some maps, outlines, pages or slides could not be read.');
   markExported('all');
   const a = h('a', { href: URL.createObjectURL(blob), download: `ideaspace-backup-${new Date().toISOString().slice(0, 10)}.json` });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -417,7 +422,7 @@ async function importData(file) {
     if (Array.isArray(data.spaces)) data.spaces = data.spaces.filter(sp => sp && ID_RE.test(String(sp.id))).map(sp => ({ id: sp.id, name: String(sp.name || 'Space').slice(0, 80) }));
     if (Array.isArray(data.myTemplates)) data.myTemplates = data.myTemplates.filter(t => t && Array.isArray(t.cards)).map(t => Object.assign({}, t, { title: String(t.title || 'Template').slice(0, 120), cards: t.cards.map(c => sanitizeCard(c)).filter(Boolean), conns: (t.conns || []).map(sanitizeConn).filter(Boolean) }));
     if (!confirm('Replace everything in Ideaspace with this backup?')) return;
-    const tools = data.tools; delete data.tools; delete data.backupKind; delete data.exportedAt; // #121: maps, outlines, pages and decks travel beside the boards
+    const tools = data.tools; delete data.tools; delete data.backupKind; delete data.exportedAt; delete data.incomplete; // #121: maps, outlines, pages and decks travel beside the boards
     S = migrate(data); await saveNow();
     if (tools && typeof restoreTools === 'function') await restoreTools(tools);
     document.querySelectorAll('.modal-bg').forEach(m => m.remove()); if (typeof closeStart === 'function') closeStart(); route(); toast('Backup imported'); await afterBoardsReplaced();

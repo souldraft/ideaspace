@@ -23,7 +23,7 @@ test('board letter keys: the handler and the table agree', () => {
   const src = read('panels.js');
   const m = src.match(/const keyTool = \{([^}]*)\}\[k\]/); assert.ok(m, 'keyTool map found in panels.js');
   const code = new Set([...m[1].matchAll(/(\w):\s*'/g)].map(x => x[1].toUpperCase()));
-  for (const x of src.matchAll(/if \(k === '([a-z])'\)/g)) code.add(x[1].toUpperCase());
+  for (const x of src.matchAll(/if \(k === '([a-z])'(?:\)| &&)/g)) code.add(x[1].toUpperCase());
   const listed = new Set();
   for (const [k] of group('Board')) for (const alt of k.split(' / ')) if (/^[A-Z]$/.test(alt.trim())) listed.add(alt.trim());
   assert.deepEqual([...listed].sort(), [...code].sort());

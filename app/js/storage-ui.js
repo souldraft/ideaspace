@@ -121,7 +121,7 @@ async function fullBackupData() {
     const inline = v => { if (typeof v === 'string' && v.startsWith('asset:')) { const a = assets.get(v.slice(6)); return a && a.data || v; }
       if (Array.isArray(v)) return v.map(inline); if (v && typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = inline(x); return o; } return v; };
     const tools = {};
-    for (const st of ['maps', 'outlines', 'pages', 'decks']) { try { tools[st] = inline(await store.tools.toolDocs(st)); } catch { tools[st] = []; } }
+    for (const st of ['maps', 'outlines', 'pages', 'decks']) { try { tools[st] = inline(await store.tools.toolDocs(st)); } catch { tools[st] = []; out.incomplete = true; } }
     try { tools.links = await store.tools.links(); } catch { tools.links = []; }
     out.tools = tools;
   }

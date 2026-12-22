@@ -304,7 +304,7 @@ function notSaved(on) {
   if (b) return;
   b = h('div', { id: 'saveBanner', role: 'alert' },
     h('span', {}, h('b', {}, 'Not saved: '), 'your browser storage is full or blocked. Export a backup now.'),
-    h('button', { class: 'btn pri', type: 'button', onclick: () => { try { exportData(); } catch (e) { console.error(e); toast('The backup could not be made here.'); } } }, 'Export backup'),
+    h('button', { class: 'btn pri', type: 'button', onclick: () => { exportData().catch(e => { console.error(e); toast('The backup could not be made here.'); }); } }, 'Export backup'),
     h('button', { class: 'btn', type: 'button', title: 'Try saving again', onclick: () => saveNow('retry') }, 'Try again'));
   document.body.append(b);
 }

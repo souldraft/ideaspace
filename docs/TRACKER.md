@@ -126,6 +126,12 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 119 | One Undo can take back several steps: a save waiting behind a slow one records the board as it is when it runs, so later changes join its step (committed as #91, before master plan v1.1 gave #91 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-73) | b83f9e1 |
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 | 121 | Domain move (VISION v1.2 section 0a): backup banner at the old address, Import backup on the empty start screen, round-trip test with a picture, service worker safe after the redirect | Feature | P0 | Done | 2.9.2 (sw 98) | ae70779 |
+| 122 | Canvas background picker: ten colours, custom colour, six textures, per board or for all boards (VISION 6c) | Feature | P2 | In progress |  |  |
+| 123 | Top bar buttons, "Save to a file" asks what to save, card spellcheck off with a Settings toggle (VISION 6) | UX | P1 | In progress |  |  |
+| 124 | Storage policy on this device: pictures shrink on import, "Picture is on your other device", backup reminder (VISION 5c) | Feature | P1 | In progress |  |  |
+| 125 | A toolbar for every tool: Board, Map, Outline, Page, Slides, with shared shortcuts (VISION 4a) | Feature | P1 | In progress |  |  |
+| 126 | Smoothness pass: measure, fix, measure again on a 100-card board (VISION 7a) | UX | P1 | In progress |  |  |
+| 127 | The everyday Export backup left out maps, outlines, pages and decks | Bug | P0 | Done | 2.9.2 (sw step2-100) | 7480db0 |
 
 ## Notes per row
 
