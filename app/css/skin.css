@@ -1798,7 +1798,8 @@ html:root body [data-ink] #canvas .card:not(.frame):not(.shape):not(.draw).sel{b
 :is(.mpscroll,.pgpaper,.dkcanvas,.pstage,.ppage)[data-pat=grain]{background-image:radial-gradient(var(--pc) .6px,transparent 1px),radial-gradient(var(--pc2) .8px,transparent 1.2px),radial-gradient(var(--pc) .5px,transparent .9px);background-size:7px 7px,11px 13px,17px 5px;background-position:0 0,3px 5px,9px 2px}
 /* the panel: two rows of swatches (six across); orange only marks the chosen swatch */
 html:root body .bgcols{display:grid;grid-template-columns:repeat(6,28px);gap:8px;justify-content:space-between;padding:4px}
-html:root body .bgcol{justify-self:center}
+html:root body .bgcol{justify-self:center;border-color:var(--c-field-border)} /* a dark swatch still shows on a dark panel */
+html:root body .bgsw{border-color:var(--c-field-border)}
 html:root body .bgcol.on{box-shadow:0 0 0 2px var(--raised),0 0 0 4px var(--c-ember)}
 html:root body .bgcol:focus-visible{outline:2px solid var(--ink);outline-offset:2px;box-shadow:none}
 html:root body .bgcol.on:focus-visible{outline-offset:6px;box-shadow:0 0 0 2px var(--raised),0 0 0 4px var(--c-ember)}

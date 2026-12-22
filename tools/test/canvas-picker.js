@@ -118,7 +118,7 @@ const must = (ok, info) => { if (!ok) throw new Error(typeof info === 'string' ?
     return must(a.bg === 'rgb(227, 232, 220)' && a.ink === 'light' && a.tex && a.text === 'rgb(20, 17, 15)' && pr === 'light,dots,rgb(227, 232, 220)' && u.bg === 'rgb(0, 0, 0)' && !u.ink && !u.tex, { a, pr, u }); });
   await check('The minimap shows the board’s colour once one is picked', async () => {
     await ev(() => { toggleMinimap(true); }); await sleep(200); const at = () => ev(() => { drawMinimap(); const m = $('#minimap'); return [...m.getContext('2d').getImageData(1, 1, 1, 1).data].join(); });
-    const none = await at(); await ev(() => { S.boardBg[cur] = { pat: 'dots', tone: 'light', colour: '#E3E8DC' }; applyCanvasBg(); }); const some = await at(); await shot('minimap-sage.png'); await ev(() => toggleMinimap(false)); return must(none === '0,0,0,0' && some === '227,232,220,255', { none, some }); });
+    const none = await at(); await ev(() => { S.boardBg[cur] = { pat: 'dots', tone: 'light', colour: '#E3E8DC' }; applyCanvasBg(); }); const some = await ev(() => [...$('#minimap').getContext('2d').getImageData(1, 1, 1, 1).data].join()); /* without asking for a redraw */ await shot('minimap-sage.png'); await ev(() => toggleMinimap(false)); return must(none === '0,0,0,0' && some === '227,232,220,255', { none, some }); });
 
   // ---------- Map, Page, Slides: the same picker ----------
   await ev(async () => { const st = store.tools;

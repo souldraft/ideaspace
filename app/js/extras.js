@@ -80,9 +80,10 @@ function applyCanvasBg() {
   cv.style.backgroundColor = ''; m.style.backgroundColor = '';
   paintBg(m, bg, (bg.ink === 'dark') !== document.body.classList.contains('dark')); // the ink changes only when the board and the theme differ
   cv.dataset.pat = bg.pat; delete m.dataset.pat; m.toggleAttribute('data-picked', bg.set);
+  const seen = bg.colour + bg.set; if (seen !== BG_SEEN) { BG_SEEN = seen; if (mmOn) drawMinimap(); }
   if (BG_OPEN && BG_OPEN.sig && BG_OPEN.pop.isConnected && BG_OPEN.sig !== JSON.stringify(bg)) BG_OPEN.refresh(); // Undo with the picker open: show what is there now
 }
-let BG_OPEN = null;
+let BG_OPEN = null, BG_SEEN = ''; // the open picker; the colour the minimap was last drawn on
 /** What the picker changes on the Board. Map, Page and Slides give their own (toolBgTarget). */
 const boardBgTarget = () => {
   const put = o => { checkpoint(); S.boardBg = S.boardBg || {}; S.boardBg[cur] = o; save(); applyCanvasBg(); };
