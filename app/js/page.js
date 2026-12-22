@@ -384,15 +384,7 @@ function pgMove(b, dir) {
   const at = document.activeElement && document.activeElement.selectionStart;
   pgChange(() => { blocks.splice(i, 1); blocks.splice(j, 0, b); }, b.id, at);
 }
-function pgPickPicture(b) {
-  const inp = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp' });
-  inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 8e6) return toast('That picture is too big (8 MB at most).');
-    const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => {
-      let src = r.result; const max = 1600;
-      if ((img.width > max || img.height > max) && f.type !== 'image/gif') { const k = max / Math.max(img.width, img.height), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); src = c.toDataURL(f.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.86); }
-      pgSetPicture(b, src); }; img.src = r.result; }; r.readAsDataURL(f); };
-  inp.click();
-}
+function pgPickPicture(b) { choosePicture(src => pgSetPicture(b, src)); }
 function pgSetPicture(b, src) { pgChange(() => { const x = PG.doc.blocks.find(y => y.id === b.id); if (x) x.src = src; }, b.id); }
 
 /* --- embeds: live, read-only views of an outline, a map or a board card --- */

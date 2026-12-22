@@ -544,24 +544,60 @@ function growAll(root) {
   list.forEach((t, i) => { t.style.height = hs[i] + 'px'; });       // write
   queueDraw();
 }
-function resizeImage(file, max = 1400) {
-  return new Promise((res, rej) => {
-    const r = new FileReader();
-    r.onerror = rej;
-    r.onload = () => {
-      const img = new Image();
-      img.onerror = rej;
-      img.onload = () => {
-        if (file.type === 'image/gif' || file.type === 'image/svg+xml') return res(r.result);
-        const k = Math.min(1, max / Math.max(img.width, img.height));
-        const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
-        const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
-        res(cv.toDataURL('image/jpeg', 0.86));
-      };
-      img.src = r.result;
-    };
-    r.readAsDataURL(file);
-  });
+/* #124: every picture that comes in from this device (Add menu, Picture tool, drop, paste, pages, slides, page screenshots)
+   goes through shrinkPicture: at most 1600 wide, about 1 MB. Pictures already on boards and in backups are never touched. */
+const PIC_MAX = { w: 1600, h: 4800, bytes: 1048576 };
+const PIC_KEEP = /^image\/(png|jpe?g|gif|webp|svg\+xml)$/i; // what a card may store as it is (safety.js); anything else is converted
+const picDataUrl = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+/** What the first bytes say: does it move (animated WebP or PNG), and does it carry camera details (Exif)? */
+async function picHead(file) {
+  const b = new Uint8Array(await file.slice(0, 262144).arrayBuffer()), s = new TextDecoder('latin1').decode(b), data = s.indexOf('IDAT'), anim = s.indexOf('acTL');
+  return { moves: (s.startsWith('RIFF') && s.slice(8, 16) === 'WEBPVP8X' && !!(b[20] & 2)) || (s.slice(1, 4) === 'PNG' && anim > 0 && (data < 0 || anim < data)), exif: b[0] === 0xFF && b[1] === 0xD8 && s.includes('Exif\0\0') };
+}
+/** A picture file -> the data: URL to store. Never enlarges; keeps transparency (WebP); GIFs, SVGs and anything that moves stay as
+ *  they are; if the smaller copy can't be made or isn't smaller, the original is kept. Throws only when it isn't a readable picture. */
+async function shrinkPicture(file, max = PIC_MAX.w) {
+  const u = URL.createObjectURL(file), keep = PIC_KEEP.test(file.type);
+  try {
+    const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('not a picture')); img.src = u; });
+    const w = img.naturalWidth, hh = img.naturalHeight, head = await picHead(file); // the browser has already turned a photo the right way up
+    if (/^image\/(gif|svg\+xml)$/i.test(file.type) || (keep && head.moves)) return await picDataUrl(file);
+    if (keep && !head.exif && w <= max && hh <= PIC_MAX.h && file.size <= PIC_MAX.bytes) return await picDataUrl(file);
+    let best = null;
+    try {
+      let k = Math.min(1, max / w, PIC_MAX.h / hh), clear = null;
+      for (const [q, less] of [[0.86, 1], [0.76, 1], [0.66, 1], [0.7, 0.8], [0.7, 0.64], [0.7, 0.5]]) {
+        const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * k * less)); cv.height = Math.max(1, Math.round(hh * k * less));
+        const cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(img, 0, 0, cv.width, cv.height);
+        if (clear === null) { clear = false; if (!/^image\/jpe?g$/i.test(file.type)) { const d = cx.getImageData(0, 0, cv.width, cv.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] < 255) { clear = true; break; } } }
+        const out = await new Promise(res => cv.toBlob(res, clear ? 'image/webp' : 'image/jpeg', q)); // a browser that can't write WebP gives a PNG
+        if (out && (!best || out.size < best.size)) best = out;
+        if (!out || best.size <= PIC_MAX.bytes) break;
+      }
+    } catch (e) { console.warn('The picture was kept as it is:', e); best = null; }
+    if (best && (!keep || best.size < file.size)) return await picDataUrl(best);
+    if (!keep) throw new Error('this kind of picture can’t be stored');
+    return await picDataUrl(file);
+  } finally { URL.revokeObjectURL(u); }
+}
+/** Choose one picture for a page or a slide; `use(src)` gets it, already shrunk. */
+function choosePicture(use) {
+  const inp = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp' });
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f || videoTip([f])) return;
+    let src; try { src = await shrinkPicture(f); } catch { return toast('Could not read ' + f.name); }
+    if (src.length > 11e6) return toast('That picture is too big (8 MB at most).'); // only a GIF or a picture that could not be made smaller
+    use(src);
+  };
+  inp.click();
+}
+const isVideoFile = f => /^video\//.test(f.type) || /\.(mp4|m4v|mov|webm|mkv|avi|wmv)$/i.test(f.name || '');
+/** #124: video files are never stored. Says so once, and offers the link instead. True when there was a video among the files. */
+function videoTip(files) {
+  if (![...files].some(isVideoFile)) return false;
+  const board = !document.body.classList.contains('toolmode');
+  toast('Video files aren’t stored here. Add a link to the video instead.', board ? 'Add a link' : null, () => addAtPoint(viewCenter(), 'video'), 7000);
+  return true;
 }
 function bookmarkletCode() {
   const base = BASE.replace(/'/g, '%27');

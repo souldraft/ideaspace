@@ -368,11 +368,8 @@ function addOwn(own, x, y, w, hh) {
   const ta = DK.root.querySelector('.dkedit'); if (ta) ta.focus();
 }
 function pickPicture() {
-  const inp = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp' });
-  inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 8e6) return toast('That picture is too big (8 MB at most).');
-    const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { const [CW, CH] = DECK_PX[DK.deck.size]; const k = Math.min(1, (CW * 0.6) / img.width, (CH * 0.6) / img.height);
-      addOwn({ type: 'image', src: r.result }, Math.round((CW - img.width * k) / 2), Math.round((CH - img.height * k) / 2), Math.round(img.width * k), Math.round(img.height * k)); }; img.src = r.result; }; r.readAsDataURL(f); };
-  inp.click();
+  choosePicture(src => { const img = new Image(); img.onload = () => { const [CW, CH] = DECK_PX[DK.deck.size]; const k = Math.min(1, (CW * 0.6) / img.width, (CH * 0.6) / img.height);
+    addOwn({ type: 'image', src }, Math.round((CW - img.width * k) / 2), Math.round((CH - img.height * k) / 2), Math.round(img.width * k), Math.round(img.height * k)); }; img.src = src; });
 }
 function removeItem(it) {
   commit(() => { const s = deckSlide(); s.items = s.items.filter(x => x !== it); DK.sel = null; });
