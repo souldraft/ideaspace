@@ -1756,3 +1756,61 @@ html:root body .card :focus-visible{outline-color:var(--c-link-paper)}
   html:root body #viewSwitch::-webkit-scrollbar{display:none}
   html:root body #viewSwitch>*{flex:none}
 }
+
+/* #122 canvas background picker (docs/VISION.md 6c). data-tone: the texture's tint. data-ink: what is drawn straight
+   on the canvas (text, unfilled shapes, lines, frame titles, the empty board) stays readable when the board's colour and
+   the app's theme differ, in Present, in print and in a picture. Cards are paper and never change. These rules have no
+   html/body in front because an exported picture has neither. */
+[data-ink=dark]{--cvink:var(--c-cream);--cvmuted:color-mix(in srgb,var(--c-cream) 76%,var(--cbg));--cvline:var(--c-brass)}
+[data-ink=light]{--cvink:var(--c-ink);--cvmuted:color-mix(in srgb,var(--c-ink) 70%,var(--cbg));--cvline:var(--c-label-paper)}
+[data-ink][data-ink][data-ink] .card.draw [stroke="#1e1e1e"],
+[data-ink=light][data-ink][data-ink] .card.shape .shp [stroke="#1e1e1e"],
+[data-ink][data-ink][data-ink].pstage .card.shape:not(:has(.shp [fill]:not([fill="none"]):not([fill="transparent"]))) .shp [stroke="#1e1e1e"],
+[data-ink=dark][data-ink][data-ink] .card.shape:not(:has(.shp [fill]:not([fill="none"]):not([fill="transparent"]))) .shp [stroke="#1e1e1e"]{stroke:var(--cvink)}
+[data-ink=light][data-ink][data-ink] .card.shape textarea,
+[data-ink][data-ink][data-ink].pstage .card.shape:not(:has(.shp [fill]:not([fill="none"]):not([fill="transparent"]))) textarea,
+[data-ink=dark][data-ink][data-ink] .card.shape:not(:has(.shp [fill]:not([fill="none"]):not([fill="transparent"]))) textarea[style*="rgb(30, 30, 30)"]{color:var(--tc,var(--cvink))!important}
+[data-ink][data-ink][data-ink] .conn path[stroke="#5d5953"]{stroke:var(--cvline)}
+[data-ink][data-ink][data-ink] .card.frame:not(.grp){border-color:var(--cvmuted);background:color-mix(in srgb,var(--cvink) 5%,transparent)}
+[data-ink][data-ink][data-ink] .card.frame:not(.grp) .ftitle input{color:var(--cvink)}
+[data-ink] .hint,[data-ink] .hint p{color:var(--cvmuted)}
+[data-ink] .hint h2{color:var(--cvink)}
+[data-picked][data-tone=light] .hint,[data-picked][data-tone=light] .hint p{color:color-mix(in srgb,var(--c-ink) 70%,var(--cbg))} /* Sand is a little too dark for the usual muted text */
+[data-ink] .hint .eart{stroke:var(--cvmuted)}
+html:root body [data-ink] #canvas .hint .hintadd{background:var(--cvink);color:var(--cbg);border-color:var(--cvink)}
+html:root body [data-ink] #canvas .card:not(.frame):not(.shape):not(.draw).sel{box-shadow:0 0 0 calc(2px * var(--iz,1)) var(--cbg),0 0 0 calc(4px * var(--iz,1)) var(--cvink),var(--elev-1)!important}
+[data-ink] .mpline{stroke:var(--cvline)}
+[data-ink] .mparrow{fill:var(--cvline)}
+[data-ink] .mplabel{fill:var(--cvink);stroke:var(--cbg)}
+[data-ink] .mpfree{color:var(--cvink)}
+.pgpaper:is(.plight,.pdark){--c-text:var(--ink);--c-muted:var(--muted);color:var(--ink)} /* these two are worked out on the body, so a light page in the dark theme had cream text */
+#present.hasbg:not(.blank){background:var(--cbg)}
+#print .ppage[data-tone]{background-color:var(--cbg)}
+[data-export] .card.board{background-color:var(--c-paper)} /* a picture has no theme rules, and a see-through board card would lose its text */
+/* the textures on a map, a page, a slide, and behind Present and print: the board's six, with the same tints */
+.dkcanvas[data-tone=dark]{--pc:color-mix(in oklab,var(--cbg),#fff 13%);--pc2:color-mix(in oklab,var(--cbg),#fff 6%)}
+.dkcanvas[data-tone=light]{--pc:color-mix(in oklab,var(--cbg),#000 15%);--pc2:color-mix(in oklab,var(--cbg),#000 6%)}
+.mpscroll[data-pat]{background-attachment:local}
+:is(.mpscroll,.pgpaper,.dkcanvas,.pstage,.ppage)[data-pat=dots]{background-image:radial-gradient(var(--pc) 1px,transparent 1.5px);background-size:24px 24px}
+:is(.mpscroll,.pgpaper,.dkcanvas,.pstage,.ppage)[data-pat=grid]{background-image:linear-gradient(var(--pc2) 1px,transparent 1px),linear-gradient(90deg,var(--pc2) 1px,transparent 1px),linear-gradient(var(--pc) 1px,transparent 1px),linear-gradient(90deg,var(--pc) 1px,transparent 1px);background-size:24px 24px,24px 24px,120px 120px,120px 120px}
+:is(.mpscroll,.pgpaper,.dkcanvas,.pstage,.ppage)[data-pat=lines]{background-image:linear-gradient(var(--pc) 1px,transparent 1px);background-size:100% 32px}
+:is(.mpscroll,.pgpaper,.dkcanvas,.pstage,.ppage)[data-pat=paper]{background-image:repeating-linear-gradient(0deg,var(--pc2) 0 1px,transparent 1px 4px),radial-gradient(var(--pc2) .7px,transparent 1.1px),radial-gradient(var(--pc2) .6px,transparent 1px);background-size:auto,13px 9px,19px 23px;background-position:0 0,4px 2px,11px 7px}
+:is(.mpscroll,.pgpaper,.dkcanvas,.pstage,.ppage)[data-pat=grain]{background-image:radial-gradient(var(--pc) .6px,transparent 1px),radial-gradient(var(--pc2) .8px,transparent 1.2px),radial-gradient(var(--pc) .5px,transparent .9px);background-size:7px 7px,11px 13px,17px 5px;background-position:0 0,3px 5px,9px 2px}
+/* the panel: two rows of swatches (six across); orange only marks the chosen swatch */
+html:root body .bgcols{display:grid;grid-template-columns:repeat(6,28px);gap:8px;justify-content:space-between;padding:4px}
+html:root body .bgcol{justify-self:center}
+html:root body .bgcol.on{box-shadow:0 0 0 2px var(--raised),0 0 0 4px var(--c-ember)}
+html:root body .bgcol:focus-visible{outline:2px solid var(--ink);outline-offset:2px;box-shadow:none}
+html:root body .bgcol.on:focus-visible{outline-offset:6px;box-shadow:0 0 0 2px var(--raised),0 0 0 4px var(--c-ember)}
+html:root body .bgcustom .bghint:empty{display:none}
+.pgbgchip{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid var(--c-field-border)}
+html:root body .pgbgbtn{display:inline-flex;align-items:center;gap:8px}
+@media (max-width:800px){
+  html:root body .bgpick{width:min(320px,calc(100vw - 58px))}
+  html:root body .bgcols{grid-template-columns:repeat(6,44px);gap:4px}
+  html:root body .bgcol{width:44px;height:44px}
+  html:root body .bgrow{grid-template-columns:repeat(6,44px);gap:4px}
+  html:root body .bgsw{width:44px;height:44px}
+  html:root body .bgfoot{flex-wrap:wrap}
+}
+@media (max-width:480px){html:root body .sheetpop .bgpick{width:100%;padding:8px}}

@@ -92,7 +92,7 @@ function drawPage() {
   wrap.append(pgRail(), h('button', { class: 'tvback', type: 'button', onclick: () => pgLeave() }, ...il('arrowL', 'All pages')), title,
     h('div', { class: 'pgmeta' }, h('span', { class: 'tvblurb' }, `${plural(doc.blocks.length, 'block')} · “/” for block types` /* #116 */)),
     pgBar(), pgPanel());
-  const paper = h('div', { class: 'pgpaper' }); pgPaint(paper, doc.background); wrap.append(paper);
+  const paper = h('div', { class: 'pgpaper' }); pgPaint(paper, doc.background, doc.texture); wrap.append(paper);
   if (doc.template === 'sop') paper.append(pgProps());
   if (!doc.blocks.length) { paper.append(pgChooser()); $('#toolView').scrollTop = keep; return; }
   const list = h('div', { class: 'pglist', role: 'list', 'aria-label': doc.title || 'Page' });

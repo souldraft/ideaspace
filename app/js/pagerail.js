@@ -20,8 +20,6 @@ PG_BAR_ICONS.align = PG_BAR_ICONS['al-left']; // #93: the one align button (its 
 const PG_LINK_ICON = PG_BAR_ICONS.link, PG_CUBE_ICON = 'M12 3l8 4.5v9L12 21l-8-4.5v-9z|M12 12l8-4.5|M12 12v9|M12 12L4 7.5';
 const PAGE_KEYS = { v: 'select', t: 'text', h: 'heading', i: 'picture', g: 'table', d: 'divider', e: 'embed', n: 'sticky', k: 'columns', b: 'background' };
 const STICKY_UI = [['yellow', 'Yellow', '#FFE9A8'], ['pink', 'Pink', '#FFD3E0'], ['green', 'Green', '#CFEFD4'], ['blue', 'Blue', '#CFE3FA']];
-const PAGE_BGS = [['', 'None (follows the theme)'], ['#FFFFFF', 'White'], ['#F7F1E5', 'Cream'], ['#FFF6D8', 'Butter'], ['#E9F2EC', 'Mint'], ['#E8EFF8', 'Sky'], ['#FBEAE4', 'Blush'],
-  ['#14110F', 'Ink'], ['#1F3B36', 'Pine'], ['#23314F', 'Navy']];
 const PG_TURN = [['p', 'Text'], ['h1', 'Heading 1'], ['h2', 'Heading 2'], ['h3', 'Heading 3'], ['list', 'Bulleted list'], ['olist', 'Numbered list'], ['todo', 'To-do list'], ['quote', 'Quote'], ['callout', 'Callout'], ['sticky', 'Sticky note']];
 const PG_ALIGNABLE = ['h1', 'h2', 'h3', 'p', 'quote', 'callout', 'sticky'];
 const PG_FREE = 'aren’t on pages: a page is one column of blocks. Use a Board or a slide for free placement';
@@ -42,10 +40,10 @@ function pgSelectBlock(id) {
 /** Page settings (width, background): null removes the setting. */
 function pgSetPage(patch) { pgChange(() => { for (const [k, v] of Object.entries(patch)) { if (v == null) delete PG.doc[k]; else PG.doc[k] = v; } }, PG.focusId); }
 /** The page's own colour, with text that stays readable on it (dark text on light colours, light on dark). */
-function pgPaint(el, bg) {
+function pgPaint(el, bg, texture) {
   const dark = !!bg && mpDarkBg(bg);
   el.classList.toggle('painted', !!bg); el.classList.toggle('pdark', !!bg && dark); el.classList.toggle('plight', !!bg && !dark);
-  el.style.background = bg || '';
+  el.style.backgroundColor = bg || ''; paintToolBg(el, { background: bg, texture }); // #122
 }
 /** Redraw the rail, the toolbar and the panel for the block you are in, without touching the text you are typing. */
 function pgChrome() {
@@ -94,16 +92,12 @@ function pgEmbedMenu(anchor) {
     o(PG_CUBE_ICON, '3D model link', 'A Speckle share link; opens in a new tab', () => pgInsert('link', { kind: 'speckle' })),
     o(PAGE_RAIL_ICONS.embed, 'From another tool…', 'Part of an outline, a map or a board card, kept live', () => pgInsert('embed'))), 'Embed');
 }
-function pgBgMenu(anchor) {
-  const d = PG.doc;
-  railPop(anchor, h('div', { class: 'pgpopcol pgbgpop' }, h('b', {}, 'Page background'), pgBgSwatches(true), h('b', {}, 'Width'),
-    h('div', { class: 'pgprow' }, ...[[null, 'Normal'], ['wide', 'Wide']].map(([v, l]) => h('button', { class: 'pbtn' + ((d.width || null) === v ? ' on' : ''), type: 'button', 'aria-pressed': String((d.width || null) === v),
-      onclick: () => { pgCloseRailPops(); pgSetPage({ width: v }); } }, l)))), 'Page background and width');
-}
-function pgBgSwatches(fromRail) {
-  const now = PG.doc.background || '';
-  return h('div', { class: 'swrow pgbgs', role: 'group', 'aria-label': 'Page background' }, ...PAGE_BGS.map(([c, l]) => h('button', { class: 'sw' + (now === c ? ' on' : '') + (c ? '' : ' none'), type: 'button',
-    style: c ? 'background:' + c : '', 'aria-label': l, title: l, 'aria-pressed': String(now === c), onclick: () => { if (fromRail) pgCloseRailPops(); pgSetPage({ background: c || null }); } })));
+function pgBgMenu(anchor, button = '.pgrail [data-tool=background]') { // #122: the same picker as the board, with the page's width
+  openBgPicker(anchor, { target: toolBgTarget({ what: 'page', title: 'Page background', get: () => PG.doc, change: fn => pgChange(fn, PG.focusId), button, extra: () => {
+    const w = PG.doc.width || null;
+    return h('div', { class: 'bgtheme bgwidth' }, h('span', {}, 'Width'), ...[[null, 'Normal'], ['wide', 'Wide']].map(([v, l]) => h('button', { class: 'pbtn' + (w === v ? ' on' : ''), type: 'button', 'aria-pressed': String(w === v),
+      onclick: () => { pgSetPage({ width: v }); if (BG_OPEN) BG_OPEN.refresh({ focus: 'theme:' + l }); } }, l)));
+  } }) });
 }
 /** Rail letters, and Del for the selected block, when you are not typing. */
 function pgRailKey(e) {
@@ -223,6 +217,7 @@ function pgPanel() {
   const tpl = h('select', { class: 'inp pgtpl', 'aria-label': 'Template' }, ...Object.entries(PG_TEMPLATE_INFO).map(([k2, [n]]) => h('option', { value: k2, selected: doc.template === k2 }, n)));
   tpl.addEventListener('change', () => pgChange(() => { doc.template = tpl.value; if (tpl.value === 'sop' && !doc.props.version) { doc.props.version = '1.0'; doc.props.status = 'draft'; } }));
   const page = sec('Page', lab('Template'), tpl, lab('Width'), row(opt('Normal', doc.width !== 'wide', () => pgSetPage({ width: null })), opt('Wide', doc.width === 'wide', () => pgSetPage({ width: 'wide' }))),
-    lab('Background'), pgBgSwatches(false));
+    lab('Background'), row(h('button', { class: 'pbtn pgbgbtn', type: 'button', 'aria-haspopup': 'dialog', onclick: e => pgBgMenu(e.currentTarget, '.pgpanel .pgbgbtn') },
+      h('span', { class: 'pgbgchip', style: doc.background ? 'background-color:' + doc.background : '', 'aria-hidden': 'true' }), 'Colour and texture')));
   return h('aside', { class: 'pgpanel' + (PG.panelOpen ? ' open' : ''), 'aria-label': 'Block and page settings' }, blk, page);
 }

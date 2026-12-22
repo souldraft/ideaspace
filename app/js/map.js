@@ -221,7 +221,8 @@ function drawMap() {
   stage.addEventListener('pointerdown', e => mpStageDown(e, stage));
   mpGlide(stage, boxes, seen, id => tree ? tree.parent.get(id) : (doc.edges.find(e => e.to === id) || {}).from,
     bx => { const old = stage.querySelector(':scope > svg.mplines'); if (old) old.replaceWith(mpLinesSvg(L.lines, bx, L.dir, W, H, 'mpArrow', lineOpts)); });
-  const scroll = h('div', { class: 'mpscroll' + (doc.background && mpDarkBg(doc.background) ? ' darkbg' : ''), role: 'tree', 'aria-label': doc.title || 'Map', style: doc.background ? `background:${doc.background}` : null }, stage);
+  const scroll = h('div', { class: 'mpscroll' + (doc.background && mpDarkBg(doc.background) ? ' darkbg' : ''), role: 'tree', 'aria-label': doc.title || 'Map', style: doc.background ? `background-color:${doc.background}` : null }, stage);
+  paintToolBg(scroll, doc); // #122: texture and ink
   const body = h('div', { class: 'mpbody' }, scroll, mpSide());
   if (MP.sel && doc.nodes[MP.sel] && !MP.pick && !MP.editing && (MP.tool || 'select') === 'select') scroll.append(mpNodeBar(MP.sel, tree));
   wrap.append(body);

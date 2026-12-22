@@ -20,6 +20,8 @@ export const PAGE_TEMPLATES = ['blank', 'portfolio', 'presentation', 'notes', 's
 export const PAGE_BLOCKS = ['h1', 'h2', 'h3', 'p', 'list', 'todo', 'quote', 'image', 'divider', 'callout', 'table', 'embed', 'sticky', 'columns', 'link'];
 export const STICKY_COLORS = ['yellow', 'pink', 'green', 'blue'];
 export const PAGE_WIDTHS = ['normal', 'wide'];
+/** #122: a background's texture on a map, a page or a slide (plain is not stored). */
+export const TEXTURES = ['dots', 'grid', 'lines', 'plain', 'paper', 'grain'];
 export const DECK_SIZES = ['16:9', '4:3', '1:1', 'A4'];
 export const TRANSITIONS = ['none', 'fade', 'slide', 'zoom'];
 export const TOOL_LIMITS = { mapNodes: 5000, outlineItems: 10000, depth: 12, blocks: 5000, slides: 500, items: 300, rows: 200, cols: 30 };
@@ -87,7 +89,7 @@ export function validateMap(d) {
     const x = { id: k.id, x: k.x, y: k.y, w: k.w, h: k.h, points: pts }; set(x, 'color', safeColor(k.color)); set(x, 'width', int(k.width, 1, 60)); return x;
   }));
   if (ink.length) o.ink = ink;
-  set(o, 'background', safeColor(d.background));
+  set(o, 'background', safeColor(d.background)); set(o, 'texture', pick(d.texture, TEXTURES));
   return o;
 }
 
@@ -137,7 +139,7 @@ export function validatePage(d) {
   set(props, 'status', pick(p.status, ['draft', 'in review', 'approved', 'retired']));
   o.props = props;
   o.blocks = uniq(arr(d.blocks, TOOL_LIMITS.blocks).map(block));
-  set(o, 'background', safeColor(d.background)); set(o, 'width', pick(d.width, PAGE_WIDTHS)); // the page's colour and width (Page toolbar)
+  set(o, 'background', safeColor(d.background)); set(o, 'texture', pick(d.texture, TEXTURES)); set(o, 'width', pick(d.width, PAGE_WIDTHS)); // the page's colour and width (Page toolbar)
   if (d.layout && typeof d.layout === 'object') o.layout = plain(d.layout); // step B; kept as plain data until then
   return o;
 }
@@ -186,7 +188,7 @@ export function validateDeck(d) {
     if (!s || !id(s.id)) return null;
     const x = { id: s.id, items: uniq(arr(s.items, TOOL_LIMITS.items).map(item)) };
     set(x, 'title', str(s.title, 200)); set(x, 'notes', text(s.notes)); set(x, 'transition', pick(s.transition, TRANSITIONS));
-    set(x, 'background', safeColor(s.background));
+    set(x, 'background', safeColor(s.background)); set(x, 'texture', pick(s.texture, TEXTURES));
     return x;
   }));
   return o;

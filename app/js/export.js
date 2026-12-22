@@ -55,9 +55,16 @@ async function boardSvg() {
   // the app's styles: from its stylesheet (css/app.css) and any <style> on the page
   const css = [...document.styleSheets].map(sh => { try { return [...sh.cssRules].map(r => r.cssText).join('\n'); } catch { return ''; } }).join('\n').replace(/]]>/g, '');
   const cs = getComputedStyle($('#wrap')), bs = getComputedStyle(document.body);
+  // #122: a background someone picked is in the picture too, with its texture lined up as on the board and readable ink
+  const bg = canvasBgOf(cur); let attrs = '', paint = '';
+  if (bg.set) {
+    const t = getComputedStyle(canvas()), move = bg.pat === 'plain' ? '' : t.backgroundPosition.split(',').map(p => { const [x, y] = p.trim().split(/\s+/).map(parseFloat); return `${(x || 0) - b.x}px ${(y || 0) - b.y}px`; }).join(',');
+    attrs = ` data-export="1" data-tone="${bg.ink}" data-ink="${bg.ink}"`; cl.style.backgroundImage = 'none';
+    paint = `--cbg:${bg.colour};background-color:${bg.colour};` + (bg.pat === 'plain' ? '' : `background-image:${t.backgroundImage.replace(/"/g, "'")};background-size:${t.backgroundSize};background-position:${move};`);
+  }
   const html = new XMLSerializer().serializeToString(cl);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">` +
-    `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${W}px;height:${H}px;overflow:hidden;background:${cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? '#f4f2ee' : cs.backgroundColor};font-family:${bs.fontFamily.replace(/"/g, "'")};color:${bs.color}"><style><![CDATA[${css}]]></style>${html}</div></foreignObject></svg>`;
+    `<div xmlns="http://www.w3.org/1999/xhtml"${attrs} style="position:relative;width:${W}px;height:${H}px;overflow:hidden;${paint || `background:${cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? '#f4f2ee' : cs.backgroundColor};`}font-family:${bs.fontFamily.replace(/"/g, "'")};color:${bs.color}"><style><![CDATA[${css}]]></style>${html}</div></foreignObject></svg>`;
   return { svg, W, H };
 }
 async function exportPicture(fmt, scale) {
