@@ -1003,7 +1003,7 @@ html:root body .pgpanel .pbtn.danger{color:var(--c-danger)}
 body.dark .pgpanel .pbtn.danger{color:var(--c-danger)}
 .pgpanel .pbtn:disabled{opacity:.4;cursor:not-allowed}
 .pgpanel .pgtpl{width:100%;margin:0}
-.pgbgs{gap:var(--sp-2)}.pgbgs .sw,.pgsw{width:28px;height:28px}
+.pgbgs{gap:var(--sp-1)}.pgbgs .sw,.pgsw{width:28px;height:28px}
 .sw.none{background:linear-gradient(135deg,transparent 46%,var(--muted) 46%,var(--muted) 54%,transparent 54%),var(--raised2)}
 .pgpopcol{display:flex;flex-direction:column;gap:var(--sp-2);min-width:220px}
 .pgpopcol>b{font:600 var(--fs-xs)/1.2 var(--font-ui);letter-spacing:0;text-transform:none;color:var(--brass);margin-top:var(--sp-1)}
@@ -1098,7 +1098,7 @@ body[data-motion="reduce"] .copinbox.shake{animation:none;outline:2px solid var(
 .coscope{display:flex;flex-direction:column;gap:var(--sp-2)}
 .coopt{display:flex;gap:var(--sp-2);align-items:flex-start;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-m);border:1px solid var(--line2);cursor:pointer}
 .coopt:has(input:checked){border-color:var(--accent);background:rgba(242,92,30,.07)}
-.coopt input{margin-top:var(--sp-1)}.coopt span{display:flex;flex-direction:column;gap:2px}.coopt small{color:var(--muted);font-size:var(--fs-xs)}
+.coopt input{--mt:2px}.coopt span{display:flex;flex-direction:column;gap:2px}.coopt small{color:var(--muted);font-size:var(--fs-xs)}
 .cospaces{display:flex;flex-direction:column;gap:var(--sp-1);padding:2px 0 var(--sp-1) var(--sp-6)}
 .coscopeline{justify-content:space-between;font-size:var(--fs-s)}
 .coknock{width:min(400px,calc(100vw - 32px))}
