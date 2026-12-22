@@ -1,6 +1,6 @@
 // #57: a quieter top bar. One status pill [● save place | inbox count], each part with its own click; nothing in it is
-// cut off at 1000 px; below 800 px only the dot and the count show (words in the tooltip). How to use, GitHub and
-// Support are only in the ··· menu, on every screen; Collaborate has no orange outline unless live.
+// cut off at 1000 px; below 800 px only the dot and the count show (words in the tooltip). #123 (VISION 6, v1.2): How to
+// use, GitHub and Support are in the bar on wide screens and in the ··· menu on narrow ones; Collaborate has no orange outline unless live.
 // Usage: node test/quiet-bar.js [appUrl]
 const puppeteer = require('puppeteer-core');
 const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
@@ -31,15 +31,16 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     await p.setViewport({ width: 1300, height: 860 }); await sleep(300);
     const ok = out.every(r => r.parts.length === 2 && r.parts[0].text === '' && /Saved here: in this browser/.test(r.parts[0].tip) && /^\d+$/.test(r.parts[1].text) && r.parts.every(x => x.seen));
     if (!ok) throw new Error(JSON.stringify(out)); return true; });
-  await check('How to use, GitHub and Support are not in the bar at 1300, 1000 or 390 px; they are in the ··· menu and work', async () => {
+  await check('How to use, GitHub and Support are in the bar at 1300 px (#123); at 1000 and 390 px they are in the ··· menu instead, and work', async () => {
     const hidden = [];
     for (const w of [1300, 1000, 390]) { await p.setViewport({ width: w, height: 820 }); await sleep(250); hidden.push(await p.evaluate(() => ['howTop', 'ghTop', 'supportTop'].every(i => getComputedStyle(document.getElementById(i)).display === 'none'))); }
-    await p.setViewport({ width: 1300, height: 860 }); await sleep(250);
+    await p.setViewport({ width: 1000, height: 860 }); await sleep(250);
     await p.click('#moreBtn'); await sleep(200);
     const items = await p.evaluate(() => ['howBtn', 'ghBtn', 'supportBtn'].map(i => { const e = document.getElementById(i); return e && getComputedStyle(e).display !== 'none' && e.offsetParent !== null; }));
     await p.click('#howBtn'); await sleep(400); const how = await p.evaluate(() => !!document.querySelector('.coach')); // #107: How to use starts the tour await p.keyboard.press('Escape'); await sleep(200);
     await p.click('#moreBtn'); await sleep(200); await p.click('#supportBtn'); await sleep(300); const sup = await p.evaluate(() => !!document.querySelector('.modal')); await p.keyboard.press('Escape'); await sleep(200);
-    if (!(hidden.every(Boolean) && items.every(Boolean) && how && sup)) throw new Error(JSON.stringify({ hidden, items, how, sup })); return true; });
+    await p.setViewport({ width: 1300, height: 860 }); await sleep(250);
+    if (!(!hidden[0] && hidden[1] && hidden[2] && items.every(Boolean) && how && sup)) throw new Error(JSON.stringify({ hidden, items, how, sup })); return true; });
   await check('Collaborate has no orange outline or orange icon when not live', async () => {
     const r = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('#collabBtn')); return { shadow: c.boxShadow, color: c.color }; });
     if (/241, 90, 36|184, 67, 26/.test(r.shadow + r.color)) throw new Error(JSON.stringify(r)); return true; });

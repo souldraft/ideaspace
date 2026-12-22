@@ -493,7 +493,7 @@ function initApp() {
   $('#fileChip').onclick = e => openFileMenu(e.currentTarget);
   $('#boardFileIn').addEventListener('change', e => { e.target.files[0] && importBoardFileFallback(e.target.files[0]); e.target.value = ''; });
   $('#unsortedBtn').onclick = () => openBoard('unsorted');
-  $('#settingsBtn').onclick = openSettings;
+  $('#settingsBtn').onclick = openSettings; $('#settingsMenu').onclick = openSettings; // #123: on small screens Settings is in the ··· menu
   $('#howBtn').onclick = () => startTour(); /* #107: How to use starts the tour (its last step links to the full tips) */ if ($('#keysBtn')) $('#keysBtn').onclick = () => openShortcuts(); if ($('#focusBtn')) $('#focusBtn').onclick = () => setFocusMode(true); $('#howTop').onclick = () => startTour(); $('#supportTop').onclick = openSupport;
   $('#collabBtn').onclick = () => typeof openCollab === 'function' ? openCollab() : null;
   $('#ghBtn').onclick = openRepos;
