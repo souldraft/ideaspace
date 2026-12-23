@@ -338,9 +338,10 @@ function queueSync() {
   if (!virt || syncQueued) return;
   const w = $('#wrap'), at = { x: w.scrollLeft / zoom, y: w.scrollTop / zoom, z: zoom };
   if (lastSync && lastSync.z === at.z && Math.abs(at.x - lastSync.x) < VIRT_MARGIN / 3 && Math.abs(at.y - lastSync.y) < VIRT_MARGIN / 3) return;
-  syncQueued = true; requestAnimationFrame(() => { syncQueued = false; syncVisible(); });
+  syncQueued = true; requestAnimationFrame(() => { syncQueued = false; syncVisible(SYNC_BATCH); });
 }
-function syncVisible() {
+const SYNC_BATCH = 40; // #126: cards made per frame when many come into view at once (Fit on a big board), nearest the middle first
+function syncVisible(most = Infinity) {
   if (!virt || pressing) return;
   { const w = $('#wrap'); lastSync = { x: w.scrollLeft / zoom, y: w.scrollTop / zoom, z: zoom }; }
   const cv = canvas(), vr = viewRect(), have = new Map([...cv.querySelectorAll(':scope > .card')].map(el => [el.dataset.id, el]));
@@ -351,6 +352,10 @@ function syncVisible() {
     if (on && !el) add.push(c); else if (!on && el) drop.push(el);
   }
   if (!add.length && !drop.length) return;
+  if (add.length > most) { // the rest follow in the next frames, so the page never freezes
+    const mx = vr.x + vr.w / 2, my = vr.y + vr.h / 2, far = c => { const q = modelRect(c); return (q.x + q.w / 2 - mx) ** 2 + (q.y + q.h / 2 - my) ** 2; };
+    add.sort((a, b) => far(a) - far(b)).length = most; lastSync = null; queueSync();
+  }
   drop.forEach(el => { if (!S.cards[el.dataset.id] || !S.cards[el.dataset.id].h) SIZES.set(el.dataset.id, el.offsetHeight); }); // read all first…
   drop.forEach(el => el.remove());                                                                                                 // …then write
   const frag = document.createDocumentFragment(), made = add.map(c => { maxZ = Math.max(maxZ, c.z || 0); const el = cardEl(c); frag.append(el); return el; });
