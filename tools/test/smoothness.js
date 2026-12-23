@@ -39,7 +39,13 @@ const root = path.join(__dirname, '../../app');
     const box = await p.evaluate(async () => { setZoom(1); select(null); const w = $('#wrap'); w.scrollTo(400, 200); if (document.activeElement) document.activeElement.blur(); await new Promise(r => setTimeout(r, 900)); const q = w.getBoundingClientRect(); return { x: q.left + 20, y: q.top + 120, width: 700, height: 400 }; });
     const shot = async () => Buffer.from(await p.screenshot({ clip: box })).toString('base64'), before = await shot();
     const r = await p.evaluate(async () => { const w = $('#wrap'), wc = () => getComputedStyle(canvas()).willChange, o = [wc()]; w.scrollBy(200, 0); await new Promise(r => setTimeout(r, 60)); o.push(wc()); w.scrollTo(400, 200); await new Promise(r => setTimeout(r, 900)); o.push(wc()); return o; });
-    if (r.join() !== 'auto,transform,auto') throw new Error(r.join()); if ((await shot()) !== before) throw new Error('the picture at rest changed'); return r.join(' → '); });
+    if (r.join() !== 'auto,transform,auto') throw new Error(r.join()); 
+    // the graphics chip rounds shadows by 1 or 2 of 255 levels from one drawing to the next, which nobody can see; blur or a shift is dozens
+    const far = (x, y) => p.evaluate(async (x, y) => { const px = async u => { const i = new Image(); i.src = 'data:image/png;base64,' + u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; };
+      const a = await px(x), b = await px(y); let m = a.length === b.length ? 0 : 999; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return m; }, x, y);
+    const rest = await far(before, await shot()); if (rest > 3) throw new Error('the picture at rest changed by ' + rest + ' levels');
+    await p.evaluate(() => { canvas().style.translate = '.5px 0'; }); await sleep(300); const moved = await far(before, await shot()); await p.evaluate(() => { canvas().style.translate = ''; }); await sleep(300);
+    if (moved < 20) throw new Error('this check would miss half a pixel of blur: ' + moved); return `${r.join(' → ')}; at rest ${rest} of 255 levels, half a pixel off ${moved}`; });
   await check('The end of a scroll does not undo the layer of a zoom that is still going', async () => {
     const r = await p.evaluate(async () => { const cv = canvas(); $('#wrap').scrollBy(40, 0); await new Promise(r => setTimeout(r, 60)); camMoves(cv); await new Promise(r => setTimeout(r, 500)); const o = [cv.style.willChange, cv.classList.contains('panmove')]; camRest(cv); return o; });
     if (!(r[0] === 'transform' && r[1] === false)) throw new Error(JSON.stringify(r)); });
