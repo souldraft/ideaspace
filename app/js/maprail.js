@@ -319,3 +319,136 @@ function mpShapeRow(n, id) {
     return h('button', { class: 'btn mpshb' + (on ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), 'aria-label': name, title: name, onclick: () => mpChange(() => { if (k === 'rounded') delete n.shape; else n.shape = k; }, id) }, ic(d));
   })));
 }
+
+/* ---------- #29: an idea can link to a card, a board or a web address ----------
+ * node.link is { url } (http, https, mailto) or { card, board, title }; the model drops every other shape. The title is
+ * only what to say when the card can't be found any more: while it is there, its name now is shown. */
+const mpLinkUrl = u => typeof u === 'string' && (safeUrl(u) || (/^mailto:[^\s<>"'\\@]+@[^\s<>"'\\@]+$/i.test(u) ? u : null)) || null;
+/** What a link points at now: { kind: 'web' | 'mail' | 'card' | 'gone', where, … }. Never throws; text only. */
+function mpLinkInfo(n) {
+  const l = n && n.link; if (!l) return null;
+  if (l.url !== undefined) {
+    const url = mpLinkUrl(l.url); if (!url) return { kind: 'gone', where: 'this address can’t be opened', head: 'This address can’t be opened', why: 'Only web addresses (http:// or https://) and mail addresses open.' };
+    if (/^mailto:/i.test(url)) return { kind: 'mail', url, icon: 'link', where: url.slice(7).split('?')[0] };
+    let host = ''; try { host = new URL(url).host.replace(/^www\./, ''); } catch {}
+    return { kind: 'web', url, icon: 'external', where: host || url };
+  }
+  const sp = spaceById(l.card); if (sp) return { kind: 'card', card: l.card, space: true, icon: 'board', what: 'Space', name: sp.name, where: sp.name };
+  const c = Object.hasOwn(S.cards, l.card) ? S.cards[l.card] : null, was = String(l.title || '').slice(0, 80);
+  if (c && alive(c)) { const name = String(label(c) || 'Card').split('\n')[0].slice(0, 80); return { kind: 'card', card: c.id, c, icon: LIC_OF[c.type] || 'card', what: c.type === 'board' ? 'Board' : 'Card', name, where: name }; }
+  const q = was ? `“${was}”` : 'It';
+  return c ? { kind: 'gone', where: 'this card was deleted', head: 'This card was deleted', why: `${q} is in the Trash. Restore it and the link works again.` }
+    : { kind: 'gone', where: 'this card can’t be found', head: 'This card can’t be found', why: `${q} was deleted for good, or it isn’t on this device.` };
+}
+/** The words for the icon: what a click does and where it goes. */
+const mpLinkTip = i => i.kind === 'web' ? `Open ${i.where} in a new tab` : i.kind === 'mail' ? `Write to ${i.where}` : i.kind === 'card' ? `Open the ${i.what.toLowerCase()} “${i.name}”` : `Link: ${i.where}`;
+const mpLinkSaid = n => { const i = mpLinkInfo(n); return i ? `, link: ${i.where}` : ''; };
+/** The small icon at the idea's edge (not part of its size). At the start of an idea in a mind map; at the end in a flow,
+ *  where the arrows come in at the start. Its hit area keeps its size on the screen at any zoom (skin.css). */
+function mpLinkIcon(id) {
+  const i = mpLinkInfo(MP.doc.nodes[id]), tip = mpLinkTip(i), web = i.kind === 'web' || i.kind === 'mail';
+  const el = h(web ? 'a' : 'button', { class: 'mplk' + (MP.doc.kind === 'flow' ? ' end' : '') + (i.kind === 'gone' ? ' gone' : ''), type: web ? null : 'button', tabindex: '-1', draggable: false, title: web ? `${tip}\n${i.url}` : tip, 'aria-label': tip,
+    href: web ? i.url : null, target: i.kind === 'web' ? '_blank' : null, rel: web ? 'noopener noreferrer' : null }, h('span', { class: 'mplkd' }, lic('link')));
+  el.addEventListener('click', e => { e.stopPropagation(); if (!web) mpLinkOpen(id, el); });
+  el.addEventListener('dblclick', e => e.stopPropagation()); // not "edit the idea"
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }); // not "new idea" or "fold"
+  return el;
+}
+/** Open an idea's link: an address in a new tab; a card in the side peek (or on its board, when the peek can't show it). */
+function mpLinkOpen(id, anchor) {
+  const i = mpLinkInfo(MP.doc.nodes[id]); if (!i) return;
+  if (i.kind === 'web') return void openExternal(i.url);
+  if (i.kind === 'mail') { const a = h('a', { href: i.url, rel: 'noopener noreferrer' }); document.body.append(a); a.click(); return a.remove(); }
+  if (i.kind === 'gone') return mpLinkPop(id, anchor);
+  if (MP.editing) mpCommit(false);
+  if (i.space || !['note', 'link', 'image', 'todo', 'board'].includes(i.c.type)) return mpLinkGo(id);
+  MP.sel = id; MP.pick = null; drawMap();
+  openPeek(i.card, { goBoard: () => mpLinkGo(id, i.card), onClose: () => { if (!MP.root || !MP.root.isConnected) return false; drawMap(); mpFocus(id); } }); // the card may have a new name
+  mpApplyZoom(); const el = MP.root.querySelector(`.mpnode[data-id="${CSS.escape(id)}"]`); if (el) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // the map is narrower now
+}
+/** Leave the map for the card on its board; the message there has the way back to the same idea. */
+async function mpLinkGo(id, cardId) {
+  const doc = MP.doc.id, card = cardId || MP.doc.nodes[id].link.card, c = S.cards[card], space = !!spaceById(card), board = space || (c && c.type === 'board');
+  if (!space && !(c && alive(c))) return mpLinkPop(id);
+  await setTool('board');
+  if (board) openBoard(card); else { goToCard(c); setTimeout(() => select(card), 120); }
+  toast(board ? `Opened “${boardTitle(card)}”` : `This is “${String(label(c) || 'Card').split('\n')[0].slice(0, 40)}” on its board`, 'Back to the map', async () => { await setTool('map'); MP.sel = id; toolDocOpen = doc; await renderTool(); }, 20000);
+}
+function mpLinkSet(id, link) { mpChange(() => { if (link) MP.doc.nodes[id].link = link; else delete MP.doc.nodes[id].link; }, id); }
+function mpLinkRemove(id) { mpLinkSet(id, null); toast('Link removed', 'Undo', () => mpHistory('undo'), 8000); }
+/** A typed or pasted address: { url }, { bad: true } (a scheme that can't be used, or not an address), or null (just words). */
+function mpLinkTyped(s) {
+  const v = String(s || '').trim(); if (!v) return null;
+  if (/^[^\s@:/]+@[^\s@:/]+\.[a-z]{2,}$/i.test(v) && mpLinkUrl('mailto:' + v)) return { url: 'mailto:' + v };
+  if (/^mailto:/i.test(v)) return mpLinkUrl(v) ? { url: v } : { bad: true };
+  if (/^https?:/i.test(v)) { let u = null; try { u = new URL(v); } catch {} return u && u.hostname && !/\s/.test(v) && v.length <= 4000 && mpLinkUrl(v) ? { url: v } : { bad: true }; }
+  if (/^(javascript|data|vbscript|file|blob|about|ftp|tel):/i.test(v) || /^[a-z][a-z0-9+.-]*:\/\//i.test(v)) return { bad: true };
+  if (/^[^\s/?#:]+\.[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(v)) { const r = normUrl(v); return r.url ? { url: r.url } : null; }
+  return null;
+}
+/** Boards and cards whose words match (every word), boards first, then names that start with them, then the newest. */
+function mpLinkHits(q, max = 20) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean), out = [];
+  const add = (id, type, name, hay, sub, when) => { const t = hay.toLowerCase(); if (words.every(w => t.includes(w))) out.push({ id, type, name, sub, rank: (type === 'board' ? 2 : 0) + (name.toLowerCase().startsWith(words[0] || '') ? 1 : 0), when: when || 0 }); };
+  if (!words.length) { // nothing typed yet: the boards you used last
+    return recentBoards().slice(0, 5).map(id => ({ id, type: 'board', name: boardTitle(id), sub: spaceById(id) ? 'Space' : path(S.cards[id].board).map(boardTitle).join(' › ') }));
+  }
+  for (const sp of S.spaces) add(sp.id, 'board', sp.name, sp.name, 'Space');
+  for (const c of Object.values(S.cards)) { if (c.trashed || c.type === 'draw' || c.kind === 'group') continue; const hay = cardText(c); if (!hay) continue; add(c.id, c.type, String(label(c) || 'Card').split('\n')[0], hay, null, c.created); }
+  out.sort((a, b) => b.rank - a.rank || b.when - a.when);
+  const top = []; for (const x of out) { if (top.length >= max) break; const c = S.cards[x.id]; if (x.sub === 'Space') top.push(x); else if (alive(c)) { x.sub = path(c.board).map(boardTitle).join(' › '); top.push(x); } }
+  return top;
+}
+/** The Link popover. With a link: where it goes, and Open, Change, Remove (or, for a card that is gone, why, and Remove
+ *  link). Without one, or after Change: one box for an address or for words to find a card or a board. */
+function mpLinkPop(id, anchor, { change = false } = {}) {
+  if (MP.editing) mpCommit(false);
+  const n = MP.doc.nodes[id]; if (!n) return;
+  if (!anchor || !anchor.isConnected) anchor = MP.root.querySelector(`.mpnode[data-id="${CSS.escape(id)}"]`);
+  const info = mpLinkInfo(n), box = h('div', { class: 'pglinkpop mplinkpop', role: 'dialog', 'aria-label': 'Link' }), pop = popover(anchor, box);
+  const btn = (cls, words, fn) => h('button', { class: 'btn' + cls, type: 'button', onclick: fn }, words), shut = () => { pop.remove(); mpFocus(id); };
+  box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } });
+  const remove = () => { pop.remove(); mpLinkRemove(id); };
+  const place = () => { if (pop.isConnected) placePop(pop, (anchor.isConnected ? anchor : MP.root).getBoundingClientRect(), 'below'); };
+  const show = () => {
+    const gone = info.kind === 'gone', change1 = btn('', 'Change', () => form());
+    box.replaceChildren(h('b', {}, gone ? info.head : 'Link'),
+      gone ? h('p', { class: 'mplwhy' }, info.why) : h('div', { class: 'mplto', title: info.url || null }, lic(info.icon), h('span', {}, h('span', {}, info.kind === 'card' ? info.name : info.url.replace(/^mailto:/i, '')), info.kind === 'card' ? h('small', {}, info.what) : null)),
+      h('div', { class: 'pgprow' }, gone ? null : btn(' pri', 'Open', () => { pop.remove(); mpLinkOpen(id); }), change1, btn(gone ? ' pri' : '', gone ? 'Remove link' : 'Remove', remove)));
+    place(); setTimeout(() => { const f = box.querySelector('.btn.pri'); if (f) f.focus({ preventScroll: true }); }, 0);
+  };
+  const form = () => {
+    let at = -1, rows = [];
+    const inp = h('input', { class: 'inp', type: 'text', value: info && info.url ? info.url.replace(/^mailto:/i, '') : '', placeholder: 'https://… or words from a card', maxLength: 4000, role: 'combobox', autocomplete: 'off', 'aria-label': 'A web address, or words to find a card or a board', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': 'mplist' });
+    inp.spellcheck = false;
+    const list = h('div', { class: 'mplist', id: 'mplist', role: 'listbox', 'aria-label': 'Cards and boards' }), say = h('p', { class: 'mplsay', role: 'status' });
+    const mark = i => { at = i; rows.forEach((r, j) => { r.el.classList.toggle('on', j === i); r.el.setAttribute('aria-selected', String(j === i)); }); if (rows[i]) { inp.setAttribute('aria-activedescendant', rows[i].el.id); rows[i].el.scrollIntoView({ block: 'nearest' }); } else inp.removeAttribute('aria-activedescendant'); };
+    const done = link => { pop.remove(); mpLinkSet(id, link); };
+    const row = (icon, name, sub, link) => { const el = h('div', { class: 'mplopt', role: 'option', id: 'mplopt' + rows.length, 'aria-selected': 'false', onclick: () => done(link) }, lic(icon), h('span', {}, h('span', {}, name), h('small', {}, sub))); el.addEventListener('pointerdown', e => e.preventDefault()); rows.push({ el, link }); return el; };
+    const fill = () => {
+      const v = inp.value.trim(), t = mpLinkTyped(v), hits = t && (t.bad || /^(https?|mailto):/i.test(v)) ? [] : mpLinkHits(v); rows = [];
+      const kids = []; if (t && t.url) kids.push(row(/^mailto:/i.test(t.url) ? 'link' : 'external', t.url.replace(/^mailto:/i, ''), /^mailto:/i.test(t.url) ? 'Mail address' : 'Web address', { url: t.url }));
+      if (hits.length && !v) kids.push(h('div', { class: 'mplhead', role: 'presentation' }, 'Recent boards'));
+      hits.forEach(x => kids.push(row(LIC_OF[x.type] || 'card', x.name.slice(0, 120), x.sub, { card: x.id, ...(S.cards[x.id] ? { board: S.cards[x.id].board } : {}), title: x.name.slice(0, 200) })));
+      list.replaceChildren(...kids); list.hidden = !kids.length; inp.setAttribute('aria-expanded', String(!!kids.length));
+      const bad = !!(t && t.bad); inp.classList.toggle('bad', bad);
+      say.textContent = bad ? 'That address can’t be used. Start it with https://' : v && !kids.length ? 'No card or board has these words.' : ''; say.hidden = !say.textContent;
+      mark(v && rows.length ? 0 : -1); place();
+    };
+    const save = () => { const r = rows[at]; if (r) return done(r.link); inp.focus(); if (!inp.value.trim()) { say.textContent = 'Paste a web address, or type words from a card.'; say.hidden = false; } };
+    inp.addEventListener('input', fill);
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); save(); }
+      else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && rows.length) { e.preventDefault(); mark(e.key === 'ArrowDown' ? (at + 1) % rows.length : (at <= 0 ? rows.length : at) - 1); }
+    });
+    box.replaceChildren(h('b', {}, 'Link'), inp, say, list, h('div', { class: 'pgprow' }, n.link ? btn('', 'Remove', remove) : null, btn(' pri', 'Save', save)));
+    fill(); setTimeout(() => { inp.focus({ preventScroll: true }); inp.select(); }, 0);
+  };
+  if (info && !change) show(); else form();
+}
+/** The Link row in the side panel. */
+function mpLinkRow(n, id) {
+  const i = mpLinkInfo(n), b = (words, fn, cls = '') => h('button', { class: 'btn' + cls, type: 'button', onclick: fn }, words);
+  return h('div', { class: 'mplrow' }, h('div', { class: 'dklab' }, i ? 'Link: ' + i.where : 'Link'),
+    h('div', { class: 'dkbtns' }, ...(i ? [i.kind === 'gone' ? null : b('Open', () => mpLinkOpen(id)), b('Change', e => mpLinkPop(id, e.currentTarget, { change: true })), b('Remove', () => mpLinkRemove(id))] : [b(il('link', 'Link to a card or address'), e => mpLinkPop(id, e.currentTarget))]).filter(Boolean)));
+}

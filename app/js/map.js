@@ -1,7 +1,8 @@
 // Ideaspace — the Map tool (step 2.7): mind maps and flows as their own documents (store `maps`).
 // Layouts come from the parked board views (js/layout/tree.js through bridge.js): a tidy tree (→ right, ↓ down),
 // a radial mind map, or a flow (every line in its direction, loops allowed). A dragged idea keeps its own x/y until
-// "Tidy". Keys: Tab child · Enter sibling · F2 / typing edits · Delete · arrows move · Space folds · Alt+↑↓ order.
+// "Tidy". Keys: Tab child · Enter sibling · F2 / typing edits · Delete · arrows move · Space folds · Alt+↑↓ order ·
+// Alt+Shift+L link (to a card or a web address, #29; the code is in maprail.js) · Alt+Shift+O open it.
 // A branch can be sent to Slides (a slide item that refers to it, with a stored copy).
 // Loaded as a classic script after outline.js. Text only ever goes into textContent / values / SVG text nodes.
 const MP = { doc: null, undo: [], redo: [], saveT: 0, root: null, sel: null, editing: null, k: 1, fitted: false, typingT: 0, L: null };
@@ -204,13 +205,14 @@ function drawMap() {
   for (const [id, b] of boxes) {
     const node = doc.nodes[id], box = mpBox(node, id === doc.rootId), kids = tree ? (tree.children.get(id) || []).length : 0;
     const el = h('div', { class: 'mpnode sh-' + (node.shape || 'rounded') + (id === MP.sel && !MP.pick ? ' sel' : '') + (id === doc.rootId ? ' root' : '') + (node.text ? '' : ' empty'), role: 'treeitem', tabindex: id === tabId ? '0' : '-1', 'data-id': id,
-      'aria-selected': String(id === MP.sel), 'aria-label': (node.text || 'New idea') + (node.collapsed ? `, folded, ${plural(mpBranch(doc, id).size - 1, 'idea')} inside` : ''),
+      'aria-selected': String(id === MP.sel), 'aria-label': (node.text || 'New idea') + (node.collapsed ? `, folded, ${plural(mpBranch(doc, id).size - 1, 'idea')} inside` : '') + (node.link ? mpLinkSaid(node) : ''),
       style: `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;${node.color ? 'background:' + node.color : ''}` });
     if (node.shape === 'diamond') el.append(mpDiamond(node.color));
     el.append(h('span', { class: 'mptext' }, box.lines.join('\n')));
     if (node.note) el.append(h('span', { class: 'mpnote', title: 'Has a note', 'aria-hidden': 'true' }, '✎'));
     if (kids && node.collapsed) el.append(h('button', { class: 'mpfold', type: 'button', tabindex: '-1', title: 'Show the ideas inside', onclick: e => { e.stopPropagation(); mpFold(id); } }, '+' + (mpBranch(doc, id).size - 1)));
     const uses = SLIDES_TOOL ? backlinkChip(id) : null; if (uses) { uses.classList.add('mpbl'); el.append(uses); }
+    const lk = node.link ? mpLinkIcon(id) : null; if (lk) el.append(lk); // #29
     el.addEventListener('keydown', e => mpKey(e, id));
     el.addEventListener('pointerdown', e => mpPointer(e, id, el));
     el.addEventListener('dblclick', () => mpEdit(id));
@@ -235,7 +237,7 @@ function mpApplyZoom() {
   // the stage fills the visible canvas, so a click anywhere on it can place a node or a label
   const sc = MP.root.querySelector('.mpscroll'); if (sc) { st.style.minWidth = Math.floor((sc.clientWidth - 2) / MP.k) + 'px'; st.style.minHeight = Math.floor((sc.clientHeight - 2) / MP.k) + 'px'; }
   const W = st.offsetWidth, H = st.offsetHeight;
-  st.style.transform = `scale(${MP.k})`; st.style.transformOrigin = '0 0';
+  st.style.setProperty('--mpk', MP.k); st.style.transform = `scale(${MP.k})`; st.style.transformOrigin = '0 0';
   st.style.marginRight = `${-W * (1 - MP.k)}px`; st.style.marginBottom = `${-H * (1 - MP.k)}px`;
   const kb = MP.root.querySelector('.mpk'); if (kb) kb.textContent = Math.round(MP.k * 100) + '%';
   mpPlaceBar();
@@ -245,7 +247,8 @@ function mpNodeBar(id, tree) {
   const doc = MP.doc, n = doc.nodes[id], kids = tree ? (tree.children.get(id) || []).length : 0;
   return slimBar({ label: 'Idea', cls: 'mpnbar',
     colour: { title: 'Colour', cur: n.color || '', list: MP_COLORS, pick: c => mpChange(() => { if (c) n.color = c; else delete n.color; }, id) },
-    main: [h('button', { type: 'button', title: doc.kind === 'flow' ? 'New idea joined to this one (Tab)' : 'New idea inside this one (Tab)', 'aria-label': 'Add an idea', onclick: () => mpAdd('child') }, lic('plus'))],
+    main: [h('button', { type: 'button', title: doc.kind === 'flow' ? 'New idea joined to this one (Tab)' : 'New idea inside this one (Tab)', 'aria-label': 'Add an idea', onclick: () => mpAdd('child') }, lic('plus')),
+      h('button', { type: 'button', class: 'mplkb' + (n.link ? ' on' : ''), title: (n.link ? 'Link: ' + mpLinkInfo(n).where : 'Link to a card or a web address') + ' (Alt+Shift+L)', 'aria-label': n.link ? 'Link: ' + mpLinkInfo(n).where : 'Link', 'aria-haspopup': 'dialog', 'aria-keyshortcuts': 'Alt+Shift+L', onclick: e => mpLinkPop(id, e.currentTarget) }, lic('link'))],
     more: () => [
       ['edit', 'Edit text (F2)', () => mpEdit(id)],
       kids ? ['layout', n.collapsed ? 'Unfold (Space)' : 'Fold (Space)', () => mpFold(id)] : null,
@@ -295,7 +298,7 @@ function mpSide() {
   return inspector({ tool: 'map', cls: 'mpside', title: 'Selected idea', label: 'Selected idea', sub: id === doc.rootId ? 'Central idea' : 'Idea', onClose: redraw, sections: {
     Content: [h('label', { class: 'dklab' }, 'Text', text), h('label', { class: 'dklab' }, 'Note', note)],
     Look: [h('div', { class: 'dklab' }, 'Colour', colors), mpShapeRow(n, id)],
-    Links: [lines, SLIDES_TOOL ? h('div', { class: 'dkbtns' }, h('button', { class: 'btn', type: 'button', onclick: () => mpOpenSend(id) }, il('slides', 'Send to Slides')), uses) : null],
+    Links: [mpLinkRow(n, id), lines, SLIDES_TOOL ? h('div', { class: 'dkbtns' }, h('button', { class: 'btn', type: 'button', onclick: () => mpOpenSend(id) }, il('slides', 'Send to Slides')), uses) : null],
     Danger: [h('div', { class: 'dkbtns' }, h('button', { class: 'btn danger', type: 'button', onclick: () => mpDelete(id) }, doc.kind === 'flow' ? il('trash', 'Delete') : il('trash', 'Delete (with its branch)')))] } });
 }
 let mpRedrawT = 0;
@@ -310,6 +313,7 @@ function mpKey(e, id) {
   if (MP.editing) return;
   const doc = MP.doc, mod = e.ctrlKey || e.metaKey, k = (e.key || '').toLowerCase();
   if (mod && (k === 'z' || k === 'y')) { e.preventDefault(); return mpHistory(k === 'y' || e.shiftKey ? 'redo' : 'undo'); }
+  if (e.altKey && e.shiftKey && !mod && (e.code === 'KeyL' || e.code === 'KeyO')) { e.preventDefault(); e.stopPropagation(); return e.code === 'KeyO' && MP.doc.nodes[id].link ? mpLinkOpen(id) : mpLinkPop(id); } // #29
   if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); return mpAdd('child'); }
   if (e.key === 'Tab' && e.shiftKey) { e.preventDefault(); const p = mpParent(id); if (p) mpSelect(p); return; }
   if (e.key === 'Enter') { e.preventDefault(); return mpAdd(mpParent(id) ? 'sibling' : 'child'); }
@@ -391,7 +395,7 @@ function mpCancel() {
 
 /* --- dragging an idea to place it by hand --- */
 function mpPointer(e, id, el) {
-  if (e.button !== 0 || e.target.closest('textarea, button')) return;
+  if (e.button !== 0 || e.target.closest('textarea, button, a')) return;
   if (MP.tool && MP.tool !== 'select') { if (MP.tool === 'connector') mpConnectFrom(e, id); return; }
   if (MP.pick) { MP.pick = null; const s = MP.root.querySelector('.mpside'); if (s) s.replaceWith(mpSide()); MP.root.querySelectorAll('.picked').forEach(x => x.classList.remove('picked')); }
   if (MP.editing && MP.editing.id !== id) mpCommit(false);

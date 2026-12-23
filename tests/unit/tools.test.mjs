@@ -188,3 +188,14 @@ test('page toolbar: sticky notes, columns, background and width are checked', ()
   const bad = validatePage({ id: 'pb', background: 'url(javascript:x)', width: 'huge', blocks: [] });
   assert.equal(bad.background, undefined); assert.equal(bad.width, undefined);
 });
+
+test('map links (#29): only http, https, mailto or a card; a map without links is byte for byte the same', () => {
+  const links = { web: { url: 'https://example.com/a?b=1' }, mail: { url: 'mailto:hello@example.com' }, card: { card: 'c1', board: 'b1', title: 'Card', extra: 1 }, js: { url: 'javascript:alert(1)' }, both: { url: 'data:text/html,x', card: 'c1' },
+    mail2: { url: 'mailto:a@b.co\nBcc:x@y.zz' }, id: { card: '<b>' }, text: 'https://example.com', list: ['https://example.com'], empty: {}, board: { card: 'c2', board: 'not ok!', title: 'x'.repeat(500) } };
+  const m = validateMap({ id: 'm', nodes: Object.fromEntries(Object.entries(links).map(([k, link]) => [k, { text: k, link }])), edges: [] });
+  assert.deepEqual(m.nodes.web.link, links.web); assert.deepEqual(m.nodes.mail.link, links.mail); assert.deepEqual(m.nodes.card.link, { card: 'c1', board: 'b1', title: 'Card' });
+  assert.deepEqual(m.nodes.board.link, { card: 'c2', title: 'x'.repeat(200) });
+  for (const k of ['js', 'both', 'mail2', 'id', 'text', 'list', 'empty']) assert.deepEqual(m.nodes[k], { text: k }, k);
+  assert.equal(JSON.stringify(validateMap(m)), JSON.stringify(m), 'a second check changes nothing');
+  const old = validateMap(MAP); assert.equal(JSON.stringify(old).includes('"link"'), false); assert.equal(JSON.stringify(validateMap(JSON.parse(JSON.stringify(old)))), JSON.stringify(old));
+});

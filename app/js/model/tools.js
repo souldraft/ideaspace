@@ -51,6 +51,15 @@ function base(d) {
 }
 
 /* ---------- Map: a flow or a mind map ---------- */
+/** #29: where an idea links to: a web or mail address { url }, or a card { card, board?, title? } (a board and a space too:
+ *  their id is in `card`). The card may be gone: that is shown when the link is used. Anything else is dropped. */
+const mailUrl = v => typeof v === 'string' && v.length <= 4000 && /^mailto:[^\s<>"'\\@]+@[^\s<>"'\\@]+$/i.test(v) ? v : undefined;
+export function mapLink(l) {
+  if (!l || typeof l !== 'object' || Array.isArray(l)) return undefined;
+  if (l.url !== undefined) { const url = safeUrl(l.url) ?? mailUrl(l.url); return url ? { url } : undefined; }
+  const card = id(l.card); if (!card) return undefined;
+  const o = { card }; set(o, 'board', id(l.board)); set(o, 'title', str(l.title, 200)); return o;
+}
 export function validateMap(d) {
   const o = base(d); if (!o) return null;
   o.kind = pick(d.kind, MAP_KINDS) ?? 'mind'; o.direction = pick(d.direction, MAP_DIRECTIONS) ?? 'right';
@@ -61,6 +70,7 @@ export function validateMap(d) {
     const m = { text: str(n.text, LIMITS.short) ?? '' };
     set(m, 'note', text(n.note)); set(m, 'color', safeColor(n.color)); set(m, 'collapsed', bool(n.collapsed));
     set(m, 'x', num(n.x)); set(m, 'y', num(n.y)); set(m, 'shape', pick(n.shape, MAP_SHAPES));
+    set(m, 'link', mapLink(n.link)); // #29: only there when the idea has one
     nodes[k] = m;
   }
   o.nodes = nodes;
