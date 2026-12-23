@@ -922,7 +922,7 @@ html:root body .cbend{transform:scale(var(--iz))}
 /* below 40 %: only the selection outline */
 #canvas.zlow :is(.ctb,.cplus,.grip,.rz,.cnh,.cbend){display:none!important}
 /* #126: small cards are flat (no shadows, blur or transitions): a big board zooms out smoothly */
-html:root body #canvas.zlow .card:not(.sel,.msel){box-shadow:none!important;transition:none!important;filter:none;backdrop-filter:none}
+html:root body #canvas:is(.zlow,.cammove) .card:not(.sel,.msel){box-shadow:none!important;transition:none!important;filter:none;backdrop-filter:none}
 #stylePanel.offview{visibility:hidden}
 html:root body .card .cnh.r{transition:opacity var(--dur-3) var(--ease)}
 

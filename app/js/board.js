@@ -118,6 +118,11 @@ function sizeCanvas(zoomOnly) { // zoomOnly: the lines are inside the zoomed lay
 /* #126: changing --iz on the canvas restyles every card (65 ms with 100 cards), once per wheel tick. So while the zoom
    moves, only the parts that show it (selected and pointed-at cards, a line's toolbar and bends) get the new value; the
    canvas gets it once, when the zoom has rested, and never in the middle of a glide. */
+/* While the view moves, #canvas is one cached picture. Soft shadows are the slow part of drawing it (a frame of 50–130 ms on
+   500 cards, 17–33 without), so on a board with many cards on the page they rest until it stops. */
+const CAM_FLAT = 50;
+function camMoves(cv) { cv.style.willChange = 'transform'; cv.classList.toggle('cammove', cv.childElementCount > CAM_FLAT); }
+function camRest(cv) { cv.style.willChange = ''; cv.classList.remove('cammove'); }
 let izT = 0, izHold = false; const izOwn = new Set(); // izHold: a glide is only finding out where it ends
 function setIz(cv) {
   const v = String(1 / zoom);
@@ -197,7 +202,7 @@ let wheelZ = null;
 function stopWheelZoom() { // the real zoom and scroll take the view as it is now
   const g = wheelZ; if (!g) return; wheelZ = null; cancelAnimationFrame(g.raf); clearTimeout(g.rest);
   ['pointerdown', 'keydown'].forEach(k => removeEventListener(k, stopWheelZoom, true));
-  if (g.a) g.a.cancel(); g.cv.style.willChange = ''; if (g.cv !== canvas() || !g.cv.isConnected) return;
+  if (g.a) g.a.cancel(); camRest(g.cv); if (g.cv !== canvas() || !g.cv.isConnected) return;
   sizeCanvas(true); g.w.scrollLeft = g.x; g.w.scrollTop = g.y; queueSync();
 }
 function wheelZoom(k, cx, cy) {
@@ -207,7 +212,7 @@ function wheelZoom(k, cx, cy) {
   const w = $('#wrap');
   if (!wheelZ) {
     let mx = 0, my = 0; boardRects().forEach(({ r }) => { mx = Math.max(mx, r.x + r.w); my = Math.max(my, r.y + r.h); });
-    const x = w.scrollLeft, y = w.scrollTop, cv = canvas(); cv.style.willChange = 'transform';
+    const x = w.scrollLeft, y = w.scrollTop, cv = canvas(); camMoves(cv);
     wheelZ = { w, cv, mx, my, x, y, x0: x, y0: y, cw: w.clientWidth, ch: w.clientHeight, box: w.getBoundingClientRect(), raf: 0 };
     ['pointerdown', 'keydown'].forEach(k => addEventListener(k, stopWheelZoom, { capture: true, passive: true }));
   }
@@ -244,14 +249,14 @@ function glideView(change) {
   const setView = (z, x, y) => { zoom = z; sizeCanvas(true); w.scrollLeft = x; w.scrollTop = y; };
   if (Math.abs(z1 - z0) < 0.001 && Math.abs(x1 - x0) < 1 && Math.abs(y1 - y0) < 1) return queueSync();
   izHold = true; try { setView(z0, x0, y0); } finally { izHold = false; } // back to the start; the glide shows the way, the real change comes at the end
-  cv.style.willChange = 'transform'; // the glide scales one cached picture of the board
+  camMoves(cv); // the glide scales one cached picture of the board
   const a = cv.animate([{ transform: `translate(0px, 0px) scale(${z0})` }, { transform: `translate(${x0 - x1}px, ${y0 - y1}px) scale(${z1})` }],
     { duration: dur(5), easing: getComputedStyle(document.documentElement).getPropertyValue('--ease-in-out').trim() || 'ease-in-out' });
   const g = camGlide = { a, z1, stop(keep) {
     if (camGlide !== g) return; camGlide = null; ['wheel', 'pointerdown', 'keydown'].forEach(k => removeEventListener(k, cancel, true));
-    if (keep === null) { a.cancel(); cv.style.willChange = ''; return; } // dropped: something else sets the view
-    if (keep) { const m = new DOMMatrixReadOnly(getComputedStyle(cv).transform); a.cancel(); cv.style.willChange = ''; setView(m.a, x0 - m.e, y0 - m.f); } // stay where the glide is now
-    else { a.cancel(); cv.style.willChange = ''; setView(z1, x1, y1); if (z1 !== z0) sizeCanvas(); }
+    if (keep === null) { a.cancel(); camRest(cv); return; } // dropped: something else sets the view
+    if (keep) { const m = new DOMMatrixReadOnly(getComputedStyle(cv).transform); a.cancel(); camRest(cv); setView(m.a, x0 - m.e, y0 - m.f); } // stay where the glide is now
+    else { a.cancel(); camRest(cv); setView(z1, x1, y1); if (z1 !== z0) sizeCanvas(); }
     queueSync();
   } };
   const cancel = e => { if (e && e.type === 'pointerdown' && e.target.closest && e.target.closest('#zoomIn, #zoomOut, #zlabel, #zoomFit')) return; g.stop(true); }; // quick repeated zoom clicks add up
