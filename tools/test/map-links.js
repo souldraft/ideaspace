@@ -35,6 +35,10 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.arg
     return { board: bd.id, note: n.id, shape: s.id, gone: x.id };
   });
 
+  await check('#134: a short idea stays on one line (its box is never narrower than its words)', async () => p.evaluate(() => {
+    const words = ['Season', 'Summer', 'Budget', 'Research', 'Marketing', 'Plan B', 'Holiday ideas', 'Questions', 'Winter trip', 'Chapter one', 'Illustration', 'Mornings'], bad = [];
+    for (const w of words) for (let n = 1; n <= w.length; n++) for (const root of [true, false]) { const t = w.slice(0, n).trim(), b = mpBox({ text: t }, root); if (b.lines.length !== 1) bad.push(b.lines.join('/')); }
+    if (bad.length) throw new Error(bad.slice(0, 6).join(' | ')); return true; }));
   await check('A map without links is saved exactly as it was, and shows no link icon', async () => {
     const r = await ev(async () => { const raw = await store.tools.toolDoc('maps', 'mapA'), { rev, updatedAt, createdAt, ...one } = raw; const two = await store.tools.putToolDoc('maps', raw); const { rev: r2, updatedAt: u2, createdAt: c2, ...rest } = two;
       return { same: JSON.stringify(one) === JSON.stringify(rest), any: JSON.stringify(two).includes('"link"') }; });

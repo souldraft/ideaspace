@@ -16,7 +16,7 @@ function mpBox(n, root) {
   const t = String((n && n.text) || '').trim() || (root ? 'Central idea' : 'New idea'), raw = t.split('\n').slice(0, 8);
   const k = root ? 1.05 : 1, maxW = root ? 320 : 260, padX = 30 + (root ? 4 : 0); // the centre idea is bold with a thicker border
   const wOf = s => [...s].reduce((a, ch) => a + mpCw(ch) * k, 0);
-  const w = Math.round(Math.min(maxW, Math.max(90, Math.max(...raw.map(wOf)) + padX))), room = w - padX;
+  const w = Math.ceil(Math.min(maxW, Math.max(90, Math.max(...raw.map(wOf)) + padX)) - 1e-6), room = w - padX;
   const lines = [];
   for (const l of raw) { // wrap by width, at a space when there is one
     if (!l) { lines.push(''); continue; }
