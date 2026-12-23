@@ -18,6 +18,9 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
    Full run on that version: 115 of 115 suites; four needed a second try (three were cut off when the computer slept, note-in-view is timing). Unit tests 109/109, website 15/15.
    Hosted relay (#12, #19; Shiva's go on 23 Dec, decision 015, tag `before-hosted-relay`), sw step2-108: the code is ready. Left: Shiva makes the Cloudflare account (relay/README.md) and gives the address; then set CO_RELAY_ONLINE, run relay-online.js on the real address, try two networks, update privacy.html and README, bump sw, close #12, #19 and #53.
    Full run on that version: 117 of 117 suites; page-motion and note-in-view needed a second try (timing). Unit tests 116/116, website 15/15.
+   The relay is online (ideaspace-relay.souldraft.workers.dev, built by Cloudflare from `main`, folder relay/) and the app uses it, 23 Dec, sw step2-109; #12, #19, #53 closed. Before it: tag `before-relay-on`.
+   Full run on that version: 117 of 117 suites; camera-glide, board-zoom and note-in-view needed a second try (timing). After it, two small changes (coWarm in collab.js, one privacy sentence); the live-session suites, null-text, website and unit tests were run again on them. collab.js through the real relay: 36/36, also with direct connections blocked.
+   Not tried yet: two people on two different networks; Safari and Firefox. The first direct connection after Chrome starts can still hold the page for a few seconds; coWarm() moves it to the waiting time.
 4. Only after Shiva's "go": the domain move (set DOMAIN_MOVE, then VISION 0b and 0c).
 5. Open choices for Shiva: orange for selected tabs and tools; the storage chip's words ("Saved here" or "Browser only").
 
