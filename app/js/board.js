@@ -494,7 +494,7 @@ function connToolbar(k, mid) {
     row(...SHAPES.map(([v, t, n]) => opt(shNow === v, t, n, () => { if (v === 'curved') { k.elbow = false; set('straight', false); } else if (v === 'straight') { k.elbow = false; set('straight', true); } else { k.straight = false; delete k.bend; set('elbow', true); } }))),
     row(opt(!k.dash, lic('lineSolid'), 'Solid', () => set('dash', false)), opt(!!k.dash, lic('lineDash'), 'Dashed', () => set('dash', true))))) }, s0[1].cloneNode(true), k.dash ? lic('lineDash') : '', barCaret());
   const col = k.color || LINE_COLORS[0];
-  const colB = h('button', { type: 'button', class: 'tbcol', title: 'Colour', 'aria-label': 'Colour', 'aria-haspopup': 'true', onclick: () => barPop(colB, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Colour' }, row(...LINE_COLORS.map(c2 => h('button', { type: 'button', class: 'dot' + (col === c2 ? ' on' : ''), style: `background:${c2}`, title: 'Colour', 'aria-label': 'Colour ' + c2, 'aria-pressed': String(col === c2), onclick: () => { barClose(); set('color', c2); } }))))) }, h('span', { class: 'cdot', style: `background:${col}` }));
+  const colB = h('button', { type: 'button', class: 'tbcol', title: 'Colour', 'aria-label': 'Colour', 'aria-haspopup': 'true', onclick: () => barPop(colB, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Colour' }, row(...LINE_COLORS.map(c2 => h('button', { type: 'button', class: 'dot' + (col === c2 ? ' on' : ''), style: `background-color:${c2}`, title: 'Colour', 'aria-label': 'Colour ' + c2, 'aria-pressed': String(col === c2), onclick: () => { barClose(); set('color', c2); } }))))) }, h('span', { class: 'cdot', style: `background:${col}` }));
   const more = h('button', { type: 'button', class: 'tbmore', title: 'More', 'aria-label': 'More actions', 'aria-haspopup': 'menu', onclick: () => barPop(more, h('div', { class: 'menu ctbmenu', role: 'menu', 'aria-label': 'More actions' },
     barItem('refresh', 'Swap direction', () => { [k.from, k.to] = [k.to, k.from]; save(); drawConns(); }),
     k.bend ? barItem('refresh', 'Remove the bend', () => { delete k.bend; save(); drawConns(); }) : null,
@@ -722,7 +722,7 @@ function cardEl(c) {
     return t;
   };
   if (c.type === 'note') {
-    el.style.background = NOTE_COLORS[c.color] || '#fff';
+    el.style.backgroundColor = NOTE_COLORS[c.color] || '#fff'; // colour only: the paper shading is in the CSS (#104)
     const t = ta('text', 'Start typing…'), md = h('div', { class: 'md' });
     const [hd, sb] = headFields(c, t);
     el.append(hd, sb, t, md);
@@ -851,7 +851,7 @@ function toolbar(c) {
   let popEl = null;
   const closePop = () => { if (popEl) { popEl.remove(); popEl = null; } };
   const openPop = (anchor, body) => { closePop(); popEl = popover(anchor, body); const typing = anchor.closest('.card.typing'); if (typing) popEl.addEventListener('pointerdown', e => e.preventDefault()); else { const f = popEl.querySelector('button.on, button, select, input'); f && f.focus({ preventScroll: true }); } return popEl; }; // while typing, the caret stays in the text
-  const dots = (list, curVal, fn, title) => list.map(col => h('button', { type: 'button', class: 'dot' + (curVal === col ? ' on' : ''), title: title + (col === 'none' ? ': none' : ''), 'aria-label': title + ' ' + (col === 'none' ? 'none' : col), 'aria-pressed': String(curVal === col), style: col === 'none' ? 'background:linear-gradient(135deg,#fff 45%,#e03131 47%,#e03131 53%,#fff 55%)' : `background:${col}`, onclick: () => { closePop(); fn(col); } }));
+  const dots = (list, curVal, fn, title) => list.map(col => h('button', { type: 'button', class: 'dot' + (curVal === col ? ' on' : ''), title: title + (col === 'none' ? ': none' : ''), 'aria-label': title + ' ' + (col === 'none' ? 'none' : col), 'aria-pressed': String(curVal === col), style: col === 'none' ? 'background-image:linear-gradient(135deg,#fff 45%,#e03131 47%,#e03131 53%,#fff 55%)' : `background-color:${col}`, onclick: () => { closePop(); fn(col); } }));
   const drow = (label, els) => h('div', { class: 'dotrow' }, label ? h('span', { class: 'dlab' }, label) : null, ...els);
   const colourBtn = (cur, title, rows) => { const b = h('button', { type: 'button', class: 'tbcol', title, 'aria-label': title, 'aria-haspopup': 'true', onclick: () => openPop(b, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': title }, ...rows())) }, h('span', { class: 'cdot', style: `background:${cur || 'transparent'}` })); return b; };
   const pickTint = (by, fn) => k => { closePop(); fn(k); };
@@ -871,7 +871,7 @@ function toolbar(c) {
       h('button', { type: 'button', title: 'Text size', 'aria-label': 'Text size', onclick: () => { const z = [14, 16, 20, 28, 40]; upd('fs', z[(z.indexOf(c.fs) + 1) % z.length] || 16); } }, 'Aa'));
   }
   if (c.type === 'frame' && c.kind === 'group') {
-    tb.append(colourBtn(c.color || GROUP_COLORS[0], 'Group colour', () => [drow(null, GROUP_COLORS.map(col => h('button', { type: 'button', class: 'dot' + ((c.color || GROUP_COLORS[0]) === col ? ' on' : ''), style: `background:${col}`, title: 'Group colour', 'aria-label': 'Group colour ' + col, onclick: () => { closePop(); upd('color', col); } })))]),
+    tb.append(colourBtn(c.color || GROUP_COLORS[0], 'Group colour', () => [drow(null, GROUP_COLORS.map(col => h('button', { type: 'button', class: 'dot' + ((c.color || GROUP_COLORS[0]) === col ? ' on' : ''), style: `background-color:${col}`, title: 'Group colour', 'aria-label': 'Group colour ' + col, onclick: () => { closePop(); upd('color', col); } })))]),
       h('button', { type: 'button', title: 'Remove the group box (keeps everything in it)', onclick: () => ungroup(c) }, 'Ungroup'));
   } else if (c.type === 'frame') {
     const SZ = [['16:9', 960, 540], ['4:3', 800, 600], ['1:1', 700, 700], ['A4', 842, 595]], s0 = SZ.find(z => c.w === z[1] && c.h === z[2]);
@@ -1740,7 +1740,7 @@ function canvasPos(e) { const r = canvas().getBoundingClientRect(); return { x: 
 /* #88: the 8 named tints as colour dots; `by` is which part of a tint is stored (0 the key for notes, 2 the colour
    for board cards). A board card with a colour from before gets a first "Custom" dot showing it. */
 function tintDots(curVal, by, pick) {
-  const mk = (col, name, on, fn) => h('button', { class: 'dot' + (on ? ' on' : ''), type: 'button', style: `background:${col}`, title: name, 'aria-label': 'Colour: ' + name, 'aria-pressed': String(on), onclick: fn });
+  const mk = (col, name, on, fn) => h('button', { class: 'dot' + (on ? ' on' : ''), type: 'button', style: `background-color:${col}`, title: name, 'aria-label': 'Colour: ' + name, 'aria-pressed': String(on), onclick: fn });
   const out = CARD_TINTS.map(t => mk(t[2], t[1], String(t[by]).toUpperCase() === String(curVal).toUpperCase(), () => pick(t[by])));
   if (by === 2 && /^#[0-9a-f]{3,8}$/i.test(curVal) && !CARD_TINTS.some(t => t[2].toUpperCase() === curVal)) out.unshift(mk(curVal, 'Custom', true, () => {}));
   return out;

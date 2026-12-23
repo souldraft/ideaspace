@@ -41,7 +41,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   await ev(sel => document.querySelector(sel + ' button[aria-label="Bold"]').click(), BAR); await sleep(250);
   await ev(sel => document.querySelector(sel + ' button[aria-label="Italic"]').click(), BAR); await sleep(250);
   await ev(sel => document.querySelector(sel + ' .tbcol').click(), BAR); await sleep(250);
-  const pickedColour = await ev(() => { const d = [...document.querySelectorAll('.ctbpop .dot')].find(x => x.style.background && !/var\(/.test(x.style.background)); d.click(); return true; }); await sleep(250);
+  const pickedColour = await ev(() => { const d = [...document.querySelectorAll('.ctbpop .dot')].find(x => x.style.backgroundColor && !/var\(/.test(x.style.backgroundColor)); d.click(); return true; }); await sleep(250);
   await ev(sel => document.querySelector(sel + ' button[aria-label^="Align text"]').click(), BAR); await sleep(250);
   await ev(() => document.querySelector('.ctbpop button[aria-label="Align Centre"]').click()); await sleep(400);
 

@@ -12,7 +12,7 @@ const st = id => STATES.find(s => s.id === id);
 const CONTENT = /(\.card\b(?!menu)|\.note\b|\.lk\b|\.lk-|\.td\b|\.td-|\.tile\b|\.grp\b|\.md\b|\.nhead|\.nsub|\.cnh|\.grip|\.ocount|\.dk-|\.dko\b|\.dko-|\.dkh\b|\.dku\b|\.dkl\b|\.dkol|\.dkbadge|\.mpnode|\.mpedit|\.mpfold|\.mpglabel|\.mpfree|\.pg-|\.pgstatic|\.pgcell|\.pgpaper|\.pgcallout|\.pgitem|\.pgcols|\.pglink\b|\.pgssticky|\.pgembed\b|\.pgrow|\.olrow|\.ol-|\.oldue|\.otag|\.bpv|\.pgrid|\.pg\b|\.heat|\.co-cursor|\.sgap|\.eart)/;
 /** Every padding and gap in the CSS text that has a length of its own (not a token, 0, 1px or 2px). */
 function literals(css) {
-  css = css.replace(/\/\*[\s\S]*?\*\//g, ''); const print = css.indexOf('@media print{'); if (print >= 0) { let d = 0, i = print; do { if (css[i] === '{') d++; if (css[i] === '}') d--; i++; } while (d || css[i - 1] !== '}'); css = css.slice(0, print) + css.slice(i); }
+  css = css.replace(/\/\*[\s\S]*?\*\//g, ''); for (let print; (print = css.indexOf('@media print{')) >= 0;) { let d = 0, i = print; do { if (css[i] === '{') d++; if (css[i] === '}') d--; i++; } while (d || css[i - 1] !== '}'); css = css.slice(0, print) + css.slice(i); }
   const out = new Map();
   for (const m of css.matchAll(/([^{};]*)\{([^{}]*)\}/g)) {
     if (m[1].split(',').some(s => CONTENT.test(s))) continue;
