@@ -48,6 +48,7 @@
 🧭 **Easier to use, everywhere (18 Dec 2026):**
 - **Slim card bar and a small text-style pop-up:** editing tools appear only while you edit, never cover other cards, and look the same in every tool.
 - **Slides you can really use:** a text bar for bold, size, colour and lists; align, distribute and layer tools; layouts and themes; a clear first step in a new deck.
+- **Add menu with your pins:** right-click a board, pick a pinned item or press its number; pin what you use most.
 - **Board power tools:** align and tidy selected cards, snap lines while you drag, and a Picture tool on the left rail.
 - **One details panel:** Board, Map and Slides share one panel on the right with the same order: Content, Look, Arrange, Links, then Delete.
 - **Tidy menus and short hints:** icons line up, labels never wrap, and each tool's header shows one hint for the next step (press ? for every shortcut).
@@ -82,7 +83,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | | |
 |---|---|
 | **🧠 Mind maps** | A ⊕ on every side of a card adds a connected idea; drag it onto another card to connect. <kbd>Tab</kbd> adds a child, <kbd>Enter</kbd> a sibling |
-| **〰️ Lines** | Curved, straight or ⌐ elbow; dashed, coloured, labelled, with or without arrows. Drag the round handle to bend a line any way you like |
+| **〰️ Lines** | Curved, straight or ⌐ elbow; thin or thick, dashed, coloured, labelled, with or without arrows. **+** puts a note on the line; *Use this look for new lines* keeps your style. Drag the round handle to bend a line any way you like |
 | **🌳 Arrange** | Tidy connected ideas into a mind map (both sides), a tree → or a tree ↓ in one click |
 | **▣ Groups & 🔒 Lock** | Select cards → **Group** (<kbd>Ctrl</kbd>+<kbd>G</kbd>) for a named, coloured box (Phase 1, Session 1…) that moves everything inside it. Save a group as a template. **Lock** stops cards moving or changing |
 | **🔲 Select many** | Drag left → right for a blue window, right → left for a green crossing box. Move, group, lock, trash, or send them to another board, space or slide |
@@ -96,21 +97,21 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **⇩ Export** | PDF (whole board or slides) · PNG (standard or 3×) · SVG · Word .docx with pictures and outlines · web page · Markdown · plain text |
 | **📤 Share as a link** | The board is packed inside the link itself — nothing is uploaded. Whoever opens it can add a copy to their Ideaspace |
 | **✏️ Draw** | Rectangle, diamond, ellipse, text and freehand pen, with an optional hand-drawn look |
-| **✨ Templates** | Mind map · Pitch deck · Project plan · Learning journal · Mood board · ＋ your own boards and groups |
+| **✨ Templates** | Mind map · Pitch deck · Project plan · Learning journal · Thesis plan · Investigation · Blog post · Mood board · ＋ your own boards and groups |
 
 ### Work your way
 | | |
 |---|---|
 | **⌘K Commands** | <kbd>Ctrl</kbd>+<kbd>K</kbd> runs any action or jumps to any board. <kbd>Ctrl</kbd>+<kbd>F</kbd> finds on the board and flies to each match |
 | **🖌️ Style panel** | Opens from the palette button on a card's bar (never by itself), beside the card; Esc closes it. Font (hand-drawn, normal, code, serif), size, alignment, opacity, layers, duplicate, copy link, lock. While you type, the bar shrinks to text size, align, style and Done. Spellcheck is off unless you switch it on in ⚙ Settings |
-| **🎨 Canvas · 🗺 minimap** | Light or dark theme, background colours and patterns (dots, grid, lines, plain) per board, and a minimap to jump around |
+| **🎨 Canvas · 🗺 minimap** | Light or dark theme, background colours and patterns (dots, grid, lines, plain) per board, and a minimap to jump around (drag its corner to resize it). Click the zoom percentage for a menu, or press <kbd>Z</kbd> then <kbd>E</kbd> / <kbd>S</kbd> / <kbd>1</kbd> |
 | **🎨 Look** | Dark by default (ink canvas, warm paper cards, serif titles), light “warm paper” theme in ⚙ Settings; ⚙ Settings → Motion: match your device, reduced (nothing slides or zooms, fades stay short) or full; slim tool rail, centred view switcher, zoom pill and minimap; canvas colour (five dark, five light, or custom) and texture (dots, grid, lines, plain, paper, grain) per board or for all boards |
 | **➕ Add & edit** | Add menu with search (Paste · Ctrl V on top) from a card's "+", a right-click or **/**; style popover beside the card; Delete with 8-second Undo; Ctrl/Cmd+D and Ctrl/Option+drag to duplicate |
 | **🧰 Tools** | Top bar: Board · Map · Outline · Page · Slides — each tool keeps its own documents |
 | **🗺️ Map rail** | Node shapes (including diamond for decisions and start / end), curved, straight or elbow connectors, group boxes, free labels, pen, canvas background |
 | **🎞️ Slides** | Decks with a slide strip and a tool rail: headings, text, pictures, shapes, pen, highlighter, eraser, stickies, slide backgrounds and layouts, speaker notes and transitions; **🎞 Send to Slides** from a group or a selection; a card shows **In 1 deck**; cards from boards show **Source changed** when edited — Update from source, Detach, Freeze deck; ▶ Present with notes; **⇩ Export** a deck as PDF or a web page (.html) |
 | **☰ Outline** | Lines you nest with Tab; [ ] to-dos, # headings, #tags, due dates; a toolbar (kind, indent / outdent, move, done, due date, collapse / expand all, Send to Slides, delete, undo); collapse, Alt+Shift+↑↓ to move a point; 🎞 Send to Slides from a point; ⋯ → Make an Outline from this board |
-| **🧠 Map** | Mind maps and flows: Tab / Enter to add ideas, → ↓ ◎ layouts, drag to place, colours, notes, labelled lines; 🎞 Send to Slides from a branch; ⋯ → Make a Map from this board |
+| **🧠 Map** | Mind maps and flows: Tab / Enter to add ideas, → ↓ ◎ layouts, drag to place, colours, notes, labelled lines, links to a card or a web address; 🎞 Send to Slides from a branch; ⋯ → Make a Map from this board |
 | **📄 Page** | Documents as blocks: headings, lists, to-dos, quotes, callouts, pictures, tables, sticky notes, columns, links and 3D model links (Speckle; they open in a new tab); a tool rail, a block toolbar (type, align, link, move, duplicate, undo) and a settings panel (block options, template, page width and background); templates incl. **SOP** (version, owner, review date, status); “/” and Markdown-style shortcuts; live embeds of outlines, maps and cards; 🎞 Send to Slides; ⋯ → Make a Page from this board |
 | **🧭 From a board** | ⋯ → **Make an Outline / a Map / a Page from this board** (a copy; the board is unchanged) |
 | **🕘 Version history** | Every change from the last 30 days (go back to just before any of them), plus a copy every hour you work. Restore one board or everything |

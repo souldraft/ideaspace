@@ -24,39 +24,39 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 17 | Top tab bar changes position between Board and other screens; hub and editors lose Undo/Share/Present | UX | P1 | Done | 2.9.2 (sw step2-35) | fecdb1c |
 | 18 | Live banner draws on top of the Collaborate dialog; banner covers top of canvas | Bug | P1 | Done | 2.9.2 (sw step2-40) | 2b28b3e |
 | 19 | Remove the "Test version, relay runs on this computer" note once the relay is hosted | UX | P1 | Todo |  |  |
-| 20 | Collaborate icon: add a visible "Live" label | UX | P2 | In progress | 2.9.2 (sw step2-40) | 2b28b3e (with #18) |
+| 20 | Collaborate icon: add a visible "Live" label | UX | P2 | Done | 2.9.2 (sw step2-40) | 2b28b3e (with #18) |
 | 21 | Live collaboration: role dropdown (Viewer/Editor), colours per person, host approval, lock, guest copy, share scope | Idea | P0 | Done (seen working in video) | 2.9.2 | 683cf8c |
-| 22 | Verify a Viewer truly cannot edit, PIN entry as 6 boxes, reconnect, own-only undo | Miss | P0 | Todo (needs test video) |  |  |
+| 22 | Verify a Viewer truly cannot edit, PIN entry as 6 boxes, reconnect, own-only undo | Miss | P0 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 23 | Marquee select and canvas pan; text selection on drag | Bug | P1 | Done | 2.9.2 (sw step2-41) | 60a22a3 |
-| 24 | Fit centres content; Draw flyout contrast; Add-menu scrollbar; link text clipping | UX | P2 | Todo |  |  |
+| 24 | Fit centres content; Draw flyout contrast; Add-menu scrollbar; link text clipping | UX | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 25 | Present with no frames: friendly screen | UX | P2 | Done | 2.9.2 (sw step2-53) | 53265b2 |
 | 26 | Page: "/" menu in lists; "[ ] " on a to-do line leaves literal text | Bug | P1 | Done | 2.9.2 (sw step2-42) | b7c6911 |
 | 27 | Floating bar + "+" Insert menu (Link, Image, Table, Divider, Code, Date, Footnote, Mention, Send to...) | Idea | P1 | Todo |  |  |
 | 28 | Cite source / footnote from a Board link card; Sources footer in Present | Idea | P1 | Todo |  |  |
-| 29 | Map node can link to a Board card or URL | Miss | P1 | Todo |  |  |
-| 30 | First-run tour and starter boards (thesis, investigation, blog post) | Idea | P1 | Todo |  |  |
+| 29 | Map node can link to a Board card or URL | Miss | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
+| 30 | First-run tour and starter boards (thesis, investigation, blog post) | Idea | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 31 | Research Inbox board for the bookmarklet and extension | Idea | P2 | Later |  |  |
 | 32 | Board to Outline grouped by connections | Idea | P2 | Later |  |  |
 | 33 | Visible save status and last backup time | UX | P1 | Done | 2.9.2 (sw step2-68) | c3ddad3 (with #78) |
-| 34 | Playwright tests for editing, stacking, share round trip, backup import, two-browser collaboration | Miss | P0 | Todo |  |  |
+| 34 | Playwright tests for editing, stacking, share round trip, backup import, two-browser collaboration | Miss | P0 | Done | 2.9.2 (sw step2-105) | c936d6c (last full run) |
 | 35 | Split the 283 KB single file into modules | Miss | P2 | Later |  |  |
-| 36 | Phone and tablet layout, large boards (200+ cards), image and video cards, version history restore | Miss | P1 | Todo (not tested) |  |  |
+| 36 | Phone and tablet layout, large boards (200+ cards), image and video cards, version history restore | Miss | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 37 | Ask AI (opt-in, notice that text is sent to a service) | Idea | P2 | Later |  |  |
 | 38 | Speckle, Power BI tools, CLI/MCP, paste-text-to-draft, browser extension polish | Idea | P2 | Later |  |  |
-| 39 | Redesign the Add menu (design C confirmed, see decision 001) | UX | P1 | Todo |  |  |
+| 39 | Redesign the Add menu (design C confirmed, see decision 001) | UX | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 40 | Usage plan: Sonnet for fixes, one small batch per chat, stop at about 94% after commit, push, HANDOFF.md | Miss | P0 | Todo |  |  |
-| 41 | Add menu pins: always visible (smaller, lighter) on touch; hover-only on desktop | UX | P2 | Todo |  |  |
+| 41 | Add menu pins: always visible (smaller, lighter) on touch; hover-only on desktop | UX | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 42 | Doc housekeeping: remove the accidental empty table in the Claude Doc; one master tracker | Miss | P2 | Todo |  |  |
 | 43 | Collaborate, local: live sessions through a relay on this computer | Idea | P0 | Done | 2.9.2 | d171e64 |
 | 44 | Relay-not-running message shows once, in the dialog, says where to run it | Bug | P1 | Done | 2.9.2 | bc9d131 |
 | 45 | Card editing: one click selects, double-click / double-tap / Enter types; touched card to front; right-click card menu | UX | P0 | Done | 2.9.2 | b12c975 |
 | 46 | Live indicator: coral glow around the window and a Live chip, only on a shared space; flash on join; steady under reduced motion | UX | P1 | Done | 2.9.2 (sw step2-26) | 6163d8f |
-| 47 | Connector toolbar at the line midpoint: colour, style, thickness, arrows, curve/straight/elbow, delete, label, presets, “+” to insert a card (old Batch 4, item 13) | UX | P1 | Todo (approved, paused for the bug list) |  |  |
-| 48 | Smart alignment guides and snapping while dragging (old Batch 4, item 14) | UX | P1 | Todo |  |  |
-| 49 | Polish: soft shadows, spacing, hover and press states (old Batch 4, item 15) | UX | P2 | Todo |  |  |
-| 50 | Resizable minimap (old Batch 5, item 16) | UX | P2 | Todo |  |  |
-| 51 | Minimap look and behaviour, plus a setting to hide it (old Batch 5, item 17) | UX | P2 | Todo |  |  |
-| 52 | Zoom shortcuts Z then E/S/R/1, zoom menu, ~300 ms glide; zoom and pan never synced in a live session (old Batch 5, item 18) | UX | P2 | Todo |  |  |
+| 47 | Connector toolbar at the line midpoint: colour, style, thickness, arrows, curve/straight/elbow, delete, label, presets, “+” to insert a card (old Batch 4, item 13) | UX | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
+| 48 | Smart alignment guides and snapping while dragging (old Batch 4, item 14) | UX | P1 | Done | 2.9.2 (sw step2-105) | with #112 |
+| 49 | Polish: soft shadows, spacing, hover and press states (old Batch 4, item 15) | UX | P2 | Done | 2.9.2 (sw step2-105) | with #99, #100, #104 |
+| 50 | Resizable minimap (old Batch 5, item 16) | UX | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
+| 51 | Minimap look and behaviour, plus a setting to hide it (old Batch 5, item 17) | UX | P2 | Done | 2.9.2 (sw step2-105) | with #128 |
+| 52 | Zoom shortcuts Z then E/S/R/1, zoom menu, ~300 ms glide; zoom and pan never synced in a live session (old Batch 5, item 18) | UX | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 53 | The relay running on the owner's computer is an old copy: restart it to get the 60-second host grace and the new messages | Miss | P1 | Todo (owner's action) |  |  |
 | 54 | Orange offset outlines seen on cards: not reproduced, needs a screenshot | Bug | P2 | Waiting for screenshot |  |  |
 | 55 | Design tokens: motion, elevation, corners, colour roles, type | UX | P1 | Done | 2.9.2 (sw step2-43) | ea28918 |
@@ -74,7 +74,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 67 | Smooth screen change between Board, Map, Outline, Page, Slides | UX | P1 | Done | 2.9.2 (sw step2-55) | 0cbeb5a |
 | 68 | Cards enter and leave with motion; undo plays back | UX | P1 | Done | 2.9.2 (sw step2-56) | 380b672 |
 | 69 | Menus, popovers, dialogs and toasts grow from their trigger | UX | P1 | Done | 2.9.2 (sw step2-57) | 2093061 |
-| 70 | Camera glide for Fit, zoom buttons, search jump, minimap click | UX | P2 | In progress | 2.9.2 (sw step2-59) | 223cf37 |
+| 70 | Camera glide for Fit, zoom buttons, search jump, minimap click | UX | P2 | Done | 2.9.2 (sw step2-59) | 223cf37 |
 | 71 | Drag lift and settle; drop target highlight | UX | P2 | Done | 2.9.2 (sw step2-60) | b0d9932 |
 | 72 | Connectors draw in; hover target highlight | UX | P2 | Done | 2.9.2 (sw step2-61) | c6c7704 |
 | 73 | Opening a board card zooms into it; Back zooms out | UX | P2 | Done | 2.9.2 (sw step2-62) | fc020f4 |
@@ -133,6 +133,12 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 126 | Smoothness pass: measure, fix, measure again on a 100-card board (VISION 7a) | UX | P1 | Done | 2.9.2 (sw step2-102) | 2d56f47 |
 | 127 | The everyday Export backup left out maps, outlines, pages and decks | Bug | P0 | Done | 2.9.2 (sw step2-100) | 7480db0 |
 | 128 | Moving around big boards (500 to 5,000 cards) at about 60 frames a second | UX | P1 | Done | 2.9.2 (sw step2-105) | cafbd45 |
+| 129 | Text in a filled shape could not be read in the dark theme (light text on a pale fill) | Bug | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
+| 130 | Choices in the small bar menus (line, arrow, shape, align) were grey browser buttons; on dark the icons could not be seen | Bug | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
+| 131 | Live session: a viewer could add things on their own screen with a tool key; a viewer made an editor could not type; "null" beside the faces; "Ben left" on Ben's own screen after reconnecting | Bug | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
+| 132 | Fit cannot centre a small board that sits near the top left corner: the board needs room to the left of and above its first card (the open part of #24) | UX | P2 | Todo |  |  |
+| 133 | The small "Note" tag covers the end of a long first line on a note without a heading | UX | P2 | Todo |  |  |
+| 134 | Map: a short centre idea such as "Season" broke into two lines | Bug | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 
 ## Notes per row
 
@@ -282,5 +288,6 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 - **#7:** only *just-added* empty notes are removed; an old empty note is never removed. Maps, outlines, pages and decks with no title and no content are removed when you leave them (for good: nothing in them to bring back).
 - **#17 (done, decision 002, tag `before-tabbar`):** the header is a 3-column grid (left 1fr, tabs auto, right 1fr). On Map/Outline/Page/Slides, Undo, Redo, Share and Present are hidden, so the right side gets narrower and the tabs move (x = 307 px on Board vs 484 px elsewhere at 1300 px wide; 98 vs 284 at 900 px). Planned fix: give the left and right sides fixed matching widths, or keep those buttons in place (greyed out or working inside the tools), so the tabs never move. That second part also answers “editors lose Undo/Share/Present”.
 - **#18:** the Live glow and chip came in #46. Whether the chip covers the Collaborate dialog or the top of the canvas has not been checked yet.
-- **#22:** the collab browser test (32/32) covers viewer cannot edit, 6-box PIN, reconnect and own-only undo with two browser pages. Still marked Todo because you asked for a test video.
+- **#22:** the test video you asked for is docs/screens/collab-viewer-test.mp4 (one minute, host left, guest right). Recording it showed four faults, fixed as #131. The two sides ran on one computer with the test relay.
+- **#24:** the Draw panel's contrast is now at least 13:1, link text is not cut off, and the Add menu's list has its own tidy scrollbar (#39). Centring with Fit works except near the top left corner: moved to #132.
 - **#40:** this session runs on Opus, not Sonnet. Batches are small, and each one is committed and pushed.

@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- The Add menu has your pinned items on top; pin anything you use often. (#39, #41)
+- Resize the minimap by its corner; click the zoom percentage for a menu, or press Z and then E, S, R or 1. (#50, #52)
+- Map ideas can link to a card, a board or a web address. (#29)
+- Lines can be thin or thick, + puts a note on a line, and new lines can use your own look. (#47)
+- New starter boards: Thesis plan, Investigation and Blog post. (#30)
+- Live sessions: viewers can no longer add things on their own screen, and someone made an editor can type at once. (#131)
+- Fixed: text in coloured shapes was hard to read in the dark theme. (#129)
 - Fixed: Export backup left out maps, outlines, pages and slides. It now holds everything. If you made a backup before, please make a new one. (#127)
 - Even spacing everywhere, equal menu rows, and dialogs in three sizes. (#100)
 - Canvas background: ten colours or your own, six textures, for one board or all; also in Map, Page and Slides. (#122)

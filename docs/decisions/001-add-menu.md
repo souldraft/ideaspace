@@ -1,6 +1,6 @@
 # 001 — Add menu design
 
-- **Status:** CONFIRMED by Shiva Abhi on 11 Dec 2026. Not built yet (tracker #39, #41).
+- **Status:** CONFIRMED by Shiva Abhi on 11 Dec 2026. Built on 23 Dec 2026 (tracker #39, #41; app/js/board.js openAddMenu, app/css/skin.css).
 - **When:** after the bug-fix batch, because new cards landing on top of other cards (#2) is part of the same placement work.
 - **Pictures:** put mock-ups in docs/decisions/img/.
 
@@ -19,5 +19,9 @@
 - **2-column icon grid** with shortcut letters N/T/L/I/V/B/D. Keep its idea of a “Paste link from clipboard” row.
 
 ## Going back
-Nothing is built yet. Before building, tag `before-add-menu`; to undo the build later:
-`git reset --hard before-add-menu` (on a branch of its own), or `git revert <commits>` to keep history.
+Tag: `before-batch-19`. To bring the old menu back: `git revert -m 1 8771812` (the merge of this menu).
+
+## Choices made while building
+- Keys: the search has the cursor, so letters must type. 1 to 9 add a pinned item while the search is empty; P pins the focused row.
+- No separate Paste link row: the Paste row does it, without asking for permission when the menu opens.
+- On a phone the search is not focused on opening, so the keyboard does not cover the sheet.
