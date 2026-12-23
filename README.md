@@ -58,7 +58,7 @@
 - **A toolbar for every tool:** Board, Map, Outline, Page and Slides each have their full set of tools, with the same keys across tools. Outline has its own toolbar.
 - **Canvas background:** ten colours or your own, and six textures, for one board or for all of them; also in Map, Page and Slides.
 - **Top bar:** How to use, GitHub, Support and Collaborate have their own buttons. Save to a file asks what to save: this board, this space or everything.
-- **Smoother zooming:** Ctrl+wheel and trackpad zoom glide around the pointer, and big boards no longer freeze when you fit them to the screen.
+- **Smoother zooming:** Ctrl+wheel and trackpad zoom glide around the pointer, and big boards no longer freeze when you fit them to the screen. Moving around a board with hundreds of cards slides smoothly, and a new card always comes into view.
 - **Lighter pictures:** big pictures shrink as you add them, a picture kept on another device says so, and a gentle reminder suggests a backup every three weeks (you can turn it off).
 
 Full list in the [changelog](CHANGELOG.md).
