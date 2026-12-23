@@ -107,12 +107,27 @@ function sizeCanvas(zoomOnly) { // zoomOnly: the lines are inside the zoomed lay
   cv.style.width = w + 'px'; cv.style.height = hh + 'px';
   cv.style.transform = zoom === 1 ? '' : `scale(${zoom})`;
   // card controls (bar, "+", handles) live in the zoomed canvas but undo the zoom, so they keep their pixel size
-  cv.style.setProperty('--iz', String(1 / zoom)); cv.classList.toggle('zlow', zoom < 0.4);
+  if (!izHold) { setIz(cv); cv.classList.toggle('zlow', zoom < 0.4); }
   queueOverlays();
   const sz = $('#sizer'); sz.style.width = w * zoom + 'px'; sz.style.height = hh * zoom + 'px';
   const zl = $('#zlabel'); if (zl) zl.textContent = Math.round(zoom * 100) + '%';
   if (!zoomOnly) drawConns();
   cancelAnimationFrame(mmRaf); mmRaf = requestAnimationFrame(drawMinimap);
+}
+/* #126: changing --iz on the canvas restyles every card (65 ms with 100 cards), once per wheel tick. So while the zoom
+   moves, only the parts that show it (selected and pointed-at cards, a line's toolbar and bends) get the new value; the
+   canvas gets it once, when the zoom has rested, and never in the middle of a glide. */
+let izT = 0, izHold = false; const izOwn = new Set(); // izHold: a glide is only finding out where it ends
+function setIz(cv) {
+  const v = String(1 / zoom);
+  if (!cv.style.getPropertyValue('--iz')) { cv.style.setProperty('--iz', v); return; } // a board just opened
+  cv.querySelectorAll('.card.sel,.card.msel,.card:hover,.ctb.free,.cbend').forEach(e => { e.style.setProperty('--iz', v); izOwn.add(e); });
+  clearTimeout(izT); izT = setTimeout(izRest, 140);
+}
+function izRest() {
+  if (camGlide) return; // its landing sizes the canvas again
+  const cv = canvas(); if (cv) cv.style.setProperty('--iz', String(1 / zoom));
+  izOwn.forEach(e => e.style.removeProperty('--iz')); izOwn.clear();
 }
 /* --- zoom --- */
 const ZOOM_MAX = 3;
@@ -182,11 +197,11 @@ function glideView(change) {
   if (camGlide) camGlide.stop(true);
   if (!cv || typeof motionOK !== 'function' || !motionOK() || !cv.animate) return change();
   const z0 = zoom, x0 = w.scrollLeft, y0 = w.scrollTop, qs = window.queueSync;
-  window.queueSync = () => {}; try { change(); } finally { window.queueSync = qs; }
+  window.queueSync = () => {}; izHold = true; try { change(); } finally { window.queueSync = qs; izHold = false; }
   const z1 = zoom, x1 = w.scrollLeft, y1 = w.scrollTop;
   const setView = (z, x, y) => { zoom = z; sizeCanvas(true); w.scrollLeft = x; w.scrollTop = y; };
   if (Math.abs(z1 - z0) < 0.001 && Math.abs(x1 - x0) < 1 && Math.abs(y1 - y0) < 1) return queueSync();
-  setView(z0, x0, y0); // back to the start; the glide shows the way, the real change comes at the end
+  izHold = true; try { setView(z0, x0, y0); } finally { izHold = false; } // back to the start; the glide shows the way, the real change comes at the end
   cv.style.willChange = 'transform'; // the glide scales one cached picture of the board
   const a = cv.animate([{ transform: `translate(0px, 0px) scale(${z0})` }, { transform: `translate(${x0 - x1}px, ${y0 - y1}px) scale(${z1})` }],
     { duration: dur(5), easing: getComputedStyle(document.documentElement).getPropertyValue('--ease-in-out').trim() || 'ease-in-out' });
