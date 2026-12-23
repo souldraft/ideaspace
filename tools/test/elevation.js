@@ -32,7 +32,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
       if (!ok) throw new Error(JSON.stringify({ before, hov, E1: E1.slice(0, 40) })); return true; });
     await check(`${theme}: a selected card keeps the --elev-2 layer on`, async () => {
       const r = await p.evaluate(() => { const c = children(cur).find(x => x.type === 'note'); select(c.id); const e = document.querySelector(`.card[data-id="${c.id}"]`); return getComputedStyle(e, '::before').opacity; });
-      await sleep(300); const after = await p.evaluate(() => getComputedStyle(document.querySelector('.card.sel'), '::before').opacity);
+      await p.waitForFunction(() => getComputedStyle(document.querySelector('.card.sel'), '::before').opacity === '1', { timeout: 4000 }).catch(() => {}); /* the fade's end, however busy the computer */ const after = await p.evaluate(() => getComputedStyle(document.querySelector('.card.sel'), '::before').opacity);
       await p.evaluate(() => select(null)); return after === '1'; });
     await check(`${theme}: the ··· menu is at --elev-2 and a dialog at --elev-3, with --r-m and --r-l corners`, async () => {
       await p.click('#moreBtn'); await sleep(250); const m = await p.evaluate(() => { const e = document.querySelector('#moreMenu'), cs = getComputedStyle(e); return [cs.boxShadow, cs.borderRadius]; });
