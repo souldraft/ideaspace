@@ -866,6 +866,14 @@ function boardPreview(c, kids) {
 }
 /** #129: a shape keeps its own fill in both themes, so its text follows the fill, not the theme: 'light', 'dark', or null without a fill. */
 function fillTone(f) { if (!f || f === 'none' || f === 'transparent') return null; const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(f), x = m && (m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1]); return x && luminance('#' + x) < 0.18 ? 'dark' : 'light'; }
+/** #133: how wide a note must be for its first line and the "Note" tag to stand side by side, in px (0: a heading is there, which leaves the tag its own room).
+ *  Worked out from the letters, like the maps' boxes, so no card has to be measured; skin.css hides the tag on a narrower card. */
+function noteTagNeeds(c) {
+  if (String(c.title || '').trim() || String(c.sub || '').trim()) return 0;
+  const raw = String(c.text || '').split('\n')[0].slice(0, 200), big = /^#{1,3} /.test(raw), line = raw.trim(); if (!line) return 0;
+  const k = (c.tsize || 15) / 15 * (big ? 1.5 : 1) * (c.font && c.font !== 'sans' ? 1.2 : 1), tw = [...line].reduce((a, ch) => a + mpCw(ch) * k, 0), side = 52; // side: the tag, its margin and a gap
+  return c.align === 'right' ? 9999 : Math.ceil(c.align === 'center' ? tw + 2 * side : 16 + tw + side);
+}
 function cardEl(c) {
   const el = h('div', { class: 'card ' + c.type + (selected === c.id ? ' sel' : ''), dataset: { id: c.id, type: c.type, kind: c.kind || '' }, style: `left:${c.x}px;top:${c.y}px;width:${c.w}px;z-index:${c.type === 'frame' ? 0 : (c.z || 1)}` });
   const ta = (key, ph) => {
@@ -881,6 +889,7 @@ function cardEl(c) {
     el.append(hd, sb, t, md);
     const mdUp = () => { const on = hasMd(c.text); el.classList.toggle('hasmd', on); md.innerHTML = on ? mdHtml(c.text) : ''; };
     mdUp(); t.addEventListener('input', mdUp);
+    const tagUp = () => el.style.setProperty('--tag-needs', noteTagNeeds(c) + 'px'); tagUp(); el.addEventListener('input', tagUp); // #133
   } else if (c.type === 'link') {
     const host = hostOf(c.url), url = safeUrl(c.url), busy = PV_BUSY.has(c.id);
     const letter = () => h('b', { class: 'lk-fl', 'aria-hidden': 'true' }, (host[0] || '↗').toUpperCase()); // #64: when the site's icon fails

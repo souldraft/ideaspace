@@ -2549,6 +2549,11 @@ body.peekopen #mmGrip{right:calc(18px + var(--mm-w,200px) - var(--g) + var(--pee
 #canvas.campad::before{--cam-x:inherit;--cam-y:inherit;content:"";position:absolute;z-index:-1;inset:calc(-1*var(--cam-y)) 0 0 calc(-1*var(--cam-x));border:0 solid transparent;border-width:var(--cam-y) 0 0 var(--cam-x);background:inherit;background-clip:border-box;clip-path:polygon(0 0,100% 0,100% var(--cam-y),var(--cam-x) var(--cam-y),var(--cam-x) 100%,0 100%)}
 }
 
+/* ---------- #133 the Note tag gives way to a first line that reaches it (also while you resize) ---------- */
+@layer skin{
+.card.note::after{max-width:clamp(0px,(100% - var(--tag-needs,0px)) * 999,48px);overflow:hidden;white-space:nowrap}
+}
+
 /* ==================== HOW TO ADD RULES (#104) ====================
    Put new rules at the end of this file, inside a layer block:
 
