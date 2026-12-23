@@ -1,0 +1,27 @@
+# Ideaspace's hosted relay on Cloudflare Workers (free plan). No key, password or account number belongs in this file.
+name = "ideaspace-relay"
+main = "worker.mjs"
+compatibility_date = "2026-10-01"
+workers_dev = true
+preview_urls = false
+
+# No logs are kept.
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+# At most 60 new connections a minute from one internet address (a class or office may share one).
+[[ratelimits]]
+name = "CONNECTS"
+namespace_id = "1201"
+
+  [ratelimits.simple]
+  limit = 60
+  period = 60

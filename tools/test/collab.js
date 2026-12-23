@@ -5,12 +5,13 @@
 // Usage: node test/collab.js [appUrl] [shotDir]
 const path = require('path'), fs = require('fs'), os = require('os'), { spawn } = require('child_process'), puppeteer = require('puppeteer-core');
 const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.argv[3];
-const PORT = 8788, RELAY = `ws://localhost:${PORT}/ws`, TAP = path.join(os.tmpdir(), 'ideaspace-relay-tap-' + process.pid + '.txt');
+// RELAY_KIND=hosted runs the same checks on the hosted relay's own code (collab-hosted.js).
+const HOSTED = process.env.RELAY_KIND === 'hosted', PORT = HOSTED ? 8795 : 8788, RELAY = `ws://localhost:${PORT}/ws${HOSTED ? '/' : ''}`, TAP = path.join(os.tmpdir(), 'ideaspace-relay-tap-' + process.pid + '.txt');
 const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [], errors = [];
 const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t > ms) return v; await sleep(100); } };
 (async () => {
   try { fs.unlinkSync(TAP); } catch {}
-  const relay = spawn(process.execPath, [path.join(__dirname, '../../relay/local.mjs'), String(PORT)], { env: Object.assign({}, process.env, { RELAY_TAP: TAP }), stdio: 'ignore' });
+  const relay = spawn(process.execPath, [path.join(__dirname, HOSTED ? 'worker-shim.mjs' : '../../relay/local.mjs'), String(PORT)], { env: Object.assign({}, process.env, { RELAY_TAP: TAP }), stdio: 'ignore' });
   await sleep(500);
   const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   const outside = [], relayHits = [];
@@ -289,7 +290,7 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const 
     await H.evaluate(() => CO.dlg.close());
     await H.evaluate(u => localStorage.setItem('ideaspace.relay', u), RELAY);
     if (!r || r.toast) throw new Error(JSON.stringify(r)); return /node relay\/local\.mjs/.test(r.err) && /Ideaspace folder/.test(r.err); });
-  await check('No internet: no fetch, script or connection outside this computer from any window (link-card pictures already on the board aside)', async () => { const o = outside.filter(u => !/microlink|api\.github\.com/.test(u)); if (o.length || !relayHits.every(u => u === RELAY || u === 'ws://localhost:8799/ws')) throw new Error(o.concat(relayHits).join(' ')); return true; });
+  await check('No internet: no fetch, script or connection outside this computer from any window (link-card pictures already on the board aside)', async () => { const o = outside.filter(u => !/microlink|api\.github\.com/.test(u)); if (o.length || !relayHits.every(u => (HOSTED ? u.startsWith(RELAY) && /^[0-9a-f]{64}$/.test(u.slice(RELAY.length)) : u === RELAY) || u === 'ws://localhost:8799/ws')) throw new Error(o.concat(relayHits).join(' ')); return true; });
 
   await b.close(); relay.kill();
   try { fs.unlinkSync(TAP); } catch {}

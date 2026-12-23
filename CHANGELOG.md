@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Live sessions: ready for a relay on the internet (not switched on yet). A session now ends after 4 hours, and a dead connection is noticed sooner. (#12)
 - Pages have a + menu: link, picture, table, divider, code, date, footnote, mention, or send to Slides. (#27)
 - Footnotes on pages: write a note, paste an address or cite a saved link; a Sources list follows, also on slides. (#28)
 - Fit puts a small board in the middle, wherever its cards are. (#132)

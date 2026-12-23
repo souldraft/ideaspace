@@ -1,14 +1,17 @@
 // Ideaspace — Collaborate: a live session for one or more spaces, up to 5 people (see docs/collaborate-design.md).
-// This step uses a relay that runs on this computer (node relay/local.mjs), so everyone must be on this computer;
-// nothing is contacted until you start or join a session. The join link carries a random secret in its #fragment
+// Browsers meet through a small relay: ours online (relay/worker.mjs), or one on this computer (node relay/local.mjs).
+// Nothing is contacted until you start or join a session. The join link carries a random secret in its #fragment
 // (never sent to a server); the key = HKDF(secret, PIN). Every message is sealed with AES-GCM before it leaves the
 // page, so the relay only forwards sealed strings. Browsers connect directly (WebRTC data channel) when they can;
 // until then the same sealed messages go through the relay. The host lets each person in, as an editor or a viewer.
 // What is shared: the spaces the host chose (with every board inside them), nothing else. Edits travel as field
 // changes per card with a Lamport clock (last writer wins per field). Everything received goes through the same
 // checks as an opened file (sanitizeCard / sanitizeConn) and only into textContent. Loaded after chrome.js.
-const CO_RELAY_DEFAULT = 'ws://localhost:8787/ws';
+const CO_RELAY_ONLINE = ''; // the hosted relay, 'wss://…/ws/' (the room is added at the end); empty: not online yet (#12)
+const CO_RELAY_DEFAULT = CO_RELAY_ONLINE || 'ws://localhost:8787/ws';
 const coRelayUrl = () => localStorage.getItem('ideaspace.relay') || CO_RELAY_DEFAULT;
+const coRelayHere = () => /^wss?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(coRelayUrl()); // a relay on this computer
+const CO_PING = 25000; // a quiet connection is kept open, and a dead one is noticed
 const CO_MAX_GUESTS = 4, CO_CHUNK = 12000, CO_MAX_CARDS = 5000, CO_MAX_WRONG = 5, CO_GRACE = 60000;
 const CO_COLORS = ['#3D63C9', '#2E8B57', '#B3392F', '#8E44AD', '#C77C02'];
 const CO = { s: null, dlg: null, keyAt: 0 };
@@ -60,10 +63,12 @@ function coBroadcast(m, except) { const s = CO.s; if (s.role === 'host') coGuest
 
 function coOpenWs(onHi, onFail) {
   const s = CO.s; let ws, said = false;
-  try { ws = new WebSocket(coRelayUrl()); } catch { return onFail('unreachable'); }
-  s.ws = ws; const t = setTimeout(() => { if (!said) { said = true; onFail('unreachable'); try { ws.close(); } catch {} } }, 5000);
+  const at = coRelayUrl(); try { ws = new WebSocket(at.endsWith('/ws/') ? at + s.roomId : at); } catch { return onFail('unreachable'); }
+  s.ws = ws; let waiting = false;
+  const beat = setInterval(() => { if (CO.s !== s || s.ws !== ws || ws.readyState > 1) return clearInterval(beat); if (ws.readyState !== 1 || !said) return; if (waiting) { clearInterval(beat); s.ws = null; try { ws.close(); } catch {} return coLost(); } waiting = true; try { ws.send('ping'); } catch {} }, CO_PING);
+  const t = setTimeout(() => { if (!said) { said = true; onFail('unreachable'); try { ws.close(); } catch {} } }, 5000);
   ws.onopen = () => ws.send(JSON.stringify({ t: s.role === 'host' ? 'host' : 'join', room: s.roomId }));
-  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; }
+  ws.onmessage = e => { waiting = false; let m; try { m = JSON.parse(e.data); } catch { return; }
     if (!said && m.t === 'hi') { said = true; clearTimeout(t); return onHi(m); }
     if (!said && m.t === 'err') { said = true; clearTimeout(t); return onFail(m.e); }
     if (CO.s === s && s.ws === ws) coOnRelay(m); };
@@ -95,6 +100,7 @@ function coOnRelay(m) {
   if (m.t === 'away' && s.role === 'guest') { s.state = s.state === 'in' ? 'away' : s.state; s.hostAway = true; s.lostAt = s.lostAt || Date.now(); coStatus(); coUi(); return; }
   if (m.t === 'back' && s.role === 'guest') { s.hostAway = false; s.hostId = m.host; coRejoin(); return; }
   if (m.t === 'gone') {
+    if (m.why === 'time' || m.why === 'idle') return coEnded(m.why === 'time' ? 'Live sessions end after 4 hours. Start a new one to go on.' : 'The session ended because nothing had changed for 2 hours.');
     if (s.role === 'guest' && (m.host || m.id === s.hostId)) return coEnded('The host ended the session.');
     const p = s.peers.get(m.id); if (!p) return;
     coClosePeer(p); s.peers.delete(m.id); coKnockClose(m.id);
@@ -190,7 +196,7 @@ function coPeopleList() {
 function coPeople() { const s = CO.s; if (!s) return; if (s.role === 'host') { const list = coPeopleList(); coGuests().forEach(p => coSend(p.id, { k: 'people', list })); } coUi(); coDecorate(); coDrawCursors(); coStatus(); }
 
 /* ---------- direct connection (WebRTC data channel) ---------- */
-function coIce() { return /^wss?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(coRelayUrl()) ? [] : [{ urls: 'stun:stun.cloudflare.com:3478' }]; } // on this computer no STUN server is needed
+function coIce() { return coRelayHere() ? [] : [{ urls: 'stun:stun.cloudflare.com:3478' }]; } // on this computer no STUN server is needed
 function coRtc(p, initiator) {
   if (!('RTCPeerConnection' in window)) return;
   coClosePeer(p);
@@ -502,7 +508,7 @@ function coSetScope(scope, kind) {
   coUi(); coStatus(); coDecorate();
 }
 function coRelayProblem(e) {
-  const msg = e && e.message === 'taken' ? 'That session already exists. Start a new one.' : `Couldn’t reach the relay at ${coRelayUrl()}. For this test version, start it first: in a terminal, go to the Ideaspace folder and run  node relay/local.mjs  — then press Start again.`;
+  const msg = e && e.message === 'taken' ? 'That session already exists. Start a new one.' : !coRelayHere() ? CO_NO_RELAY : `Couldn’t reach the relay at ${coRelayUrl()}. For this test version, start it first: in a terminal, go to the Ideaspace folder and run  node relay/local.mjs  — then press Start again.`;
   if (CO.dlg && CO.dlg.body.isConnected) coUi(msg); else toast(msg, null, null, 9000); // once, in the dialog when it is open
 }
 async function coJoin(secretB64, pin, name) {
@@ -513,7 +519,7 @@ async function coJoin(secretB64, pin, name) {
   const s = CO.s = coNew('guest'); s.name = String(name || '').slice(0, 40).trim() || 'Guest'; localStorage.setItem('ideaspace.collab.name', s.name);
   if (CO.dlg) { CO.dlg.pin = pin; CO.dlg.status = null; }
   Object.assign(s, await coKeys(secret, pin)); s.roomId = s.room; s.state = 'knocking'; coUi();
-  try { await coConnect(); } catch (e) { CO.s = null; return coJoinFailed(e.message === 'no-room' ? 'ended' : e.message === 'full' ? 'full' : 'unreachable'); }
+  try { await coConnect(); } catch (e) { CO.s = null; return coJoinFailed(e.message === 'no-room' ? 'ended' : e.message === 'full' ? 'full' : e.message === 'busy' ? 'busy' : 'unreachable'); }
   if (!s.hostId) { CO.s = null; try { s.ws.close(); } catch {} return coJoinFailed('ended'); }
   s.peers.set(s.hostId, { id: s.hostId, state: 'in', name: 'Host', direct: false });
   await coSend(s.hostId, { k: 'knock', name: s.name });
@@ -659,12 +665,14 @@ function coPinBoxes(onDone) {
   return { el: wrap, value, focus: () => (boxes.find(b => !b.value) || boxes[5]).focus(), clear: () => { boxes.forEach(b => { b.value = ''; }); boxes[0].focus(); },
     shake: () => { wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake'); } };
 }
+const CO_NO_RELAY = 'Live sessions can’t be reached right now. Check your internet connection and try again in a minute. Your boards are safe on this device.';
 const CO_JOIN_TEXT = {
   wrong: 'That PIN didn’t work. Check it with the host and try again.',
   turned: 'The host didn’t let you in this time.',
   ended: 'This session has ended. Ask the host to start a new one and send you the new link.',
   full: 'The session is full (5 people at most). Try again when someone leaves.',
   locked: 'The host has locked the session, so no one new can join right now.',
+  busy: 'Many people are asking to join right now. Wait a minute, then ask again.',
   unreachable: '', same: 'This browser already has these cards — it shares its storage with the host’s window. For the second person, use a private window or another browser.'
 };
 /** A scope picker: this space, selected spaces, or the whole workspace. */
@@ -686,14 +694,14 @@ function coDialogBody(body, error) {
   const s = CO.s, d = CO.dlg; body.innerHTML = '';
   const add = (...xs) => body.append(...xs.filter(x => x != null)); // append() would write "null"
   const err = error ? h('p', { class: 'coerr', role: 'alert' }, error) : null;
-  const local = /^wss?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(coRelayUrl());
-  const note = h('p', { class: 'muted cosmall' }, local ? 'Test version: the relay runs on this computer (node relay/local.mjs), so everyone must be on this computer — for example two browser windows.' : `Relay: ${coRelayUrl()}`);
+  const local = coRelayHere();
+  const note = h('p', { class: 'muted cosmall' }, local ? 'Test version: the relay runs on this computer (node relay/local.mjs), so everyone must be on this computer — for example two browser windows.' : 'The browsers find each other through a small online relay. It passes sealed messages on, can’t read them and keeps nothing. Sessions end after 4 hours.');
   const closeBtn = h('button', { class: 'btn', type: 'button', onclick: () => d.close() }, 'Close');
   if (!s && d && d.join) { // joining from a link
     const st = d.status;
-    if (st && ['turned', 'ended', 'full', 'locked', 'same'].includes(st.kind)) {
-      const again = st.kind === 'turned' || st.kind === 'full' ? h('button', { class: 'btn pri', type: 'button', onclick: () => coJoin(d.join, d.pin, localStorage.getItem('ideaspace.collab.name') || '') }, 'Ask again') : null;
-      add(h('div', { class: 'cojoinstate ' + st.kind, role: 'status' }, h('b', {}, { turned: 'Not let in', ended: 'Session ended', full: 'Session full', locked: 'Session locked', same: 'Same browser' }[st.kind]), h('p', {}, CO_JOIN_TEXT[st.kind])),
+    if (st && ['turned', 'ended', 'full', 'locked', 'same', 'busy'].includes(st.kind)) {
+      const again = ['turned', 'full', 'busy'].includes(st.kind) ? h('button', { class: 'btn pri', type: 'button', onclick: () => coJoin(d.join, d.pin, localStorage.getItem('ideaspace.collab.name') || '') }, 'Ask again') : null;
+      add(h('div', { class: 'cojoinstate ' + st.kind, role: 'status' }, h('b', {}, { turned: 'Not let in', ended: 'Session ended', full: 'Session full', locked: 'Session locked', same: 'Same browser', busy: 'Please wait a minute' }[st.kind]), h('p', {}, CO_JOIN_TEXT[st.kind])),
         h('div', { class: 'mact' }, closeBtn, again), note);
       if (again) setTimeout(() => again.focus(), 0); else setTimeout(() => closeBtn.focus(), 0);
       return;
@@ -703,7 +711,7 @@ function coDialogBody(body, error) {
     const go = h('button', { class: 'btn pri', type: 'button', onclick: () => { const v = pin.value(); if (v.length !== 6) { pin.shake(); return pin.focus(); } coJoin(d.join, v, name.value); } }, 'Ask to join');
     name.addEventListener('keydown', e => { if (e.key === 'Enter') go.click(); });
     const wrong = st && st.kind === 'wrong' ? h('p', { class: 'coerr', role: 'alert' }, CO_JOIN_TEXT.wrong + (st.left != null ? ` ${coPl(st.left, 'try', 'tries')} left.` : '')) : null;
-    const unreach = st && st.kind === 'unreachable' ? h('p', { class: 'coerr', role: 'alert' }, `Couldn’t reach the relay at ${coRelayUrl()}. Start it first: in a terminal, go to the Ideaspace folder and run  node relay/local.mjs`) : null;
+    const unreach = st && st.kind === 'unreachable' ? h('p', { class: 'coerr', role: 'alert' }, !local ? CO_NO_RELAY : `Couldn’t reach the relay at ${coRelayUrl()}. Start it first: in a terminal, go to the Ideaspace folder and run  node relay/local.mjs`) : null;
     add(h('p', { style: 'margin-top:0' }, 'You were invited to a live board. Enter the 6-digit PIN the host gave you.'), err, wrong, unreach,
       h('div', { class: 'dklab' }, 'PIN', pin.el), h('label', { class: 'dklab' }, 'Your name', name),
       h('div', { class: 'mact' }, h('button', { class: 'btn', type: 'button', onclick: () => { d.join = null; d.status = null; coDialogBody(body); } }, 'Cancel'), go), note);
