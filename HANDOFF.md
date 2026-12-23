@@ -8,10 +8,12 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
 ## Plan (agreed 18 Dec 2026; state on 23 Dec 2026)
 
 1. Done: #100 spacing, #122 canvas background, #123 top bar, #124 storage on this device, #125 a toolbar for every tool, #127 full Export backup. All merged on `feature/editing-collab`.
-2. Going on: #104 CSS layers (branch `wip/104-css-layers`), #126 smoothness pass (VISION 7a).
+2. Going on: #104 CSS layers (branch `wip/104-css-layers`), #126 smoothness pass (VISION 7a) is done.
 3. Then: #89 final check (reduced motion, perf, audit, screenshots, one green full run) and merge to main (standing yes when everything is green).
 4. Only after Shiva's "go": live-collaboration design note (VISION 5b); the domain move (set DOMAIN_MOVE, then VISION 0b and 0c).
 5. Open choices for Shiva: orange for selected tabs and tools; the storage chip's words ("Saved here" or "Browser only").
+
+**Frames per second on a 100-card board (goal 55; `node test/fps.js`, 23 Dec, hidden Chrome on Shiva's laptop):** menus 58. Under the goal: Ctrl+wheel zoom 44 (was 12; the graphics side redraws newly shown parts of the board, and there is one real resize when the wheel rests), dragging a card 51 (snap guides and lines are worked out on each move), switching tools 39 (the new screen is built in one go: one frame of about 250 ms). Next to try: build the tool screen before the cross-fade starts.
 
 **Running the tests:** put the browser profiles on the fast drive (set TMP and TEMP to a folder on C:) and block the internet in the test browser (`--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost`). On the slow drive D: three suites at once gave dozens of false failures; on C: they pass in a third of the time. Don't click at 1250,840 as "empty canvas": the minimap is there.
 

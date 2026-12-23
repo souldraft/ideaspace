@@ -15,6 +15,7 @@ function route(keepView) {
   if (!isRoot(id) && !(S.cards[id] && S.cards[id].type === 'board' && alive(S.cards[id]))) id = firstSpace();
   const changed = id !== cur, prev = cur, w = $('#wrap');
   if (changed && camGlide) camGlide.stop(null);
+  if (changed) stopWheelZoom();
   // #73: going into a board inside this one zooms out of its card; going back up zooms down into the card again, and
   // the board you return to is where you left it (scroll is remembered per board for this visit)
   let pp = []; try { if (prev && (isRoot(prev) || (S.cards[prev] && alive(S.cards[prev])))) pp = path(prev); } catch (e) { pp = []; }
@@ -107,12 +108,32 @@ function sizeCanvas(zoomOnly) { // zoomOnly: the lines are inside the zoomed lay
   cv.style.width = w + 'px'; cv.style.height = hh + 'px';
   cv.style.transform = zoom === 1 ? '' : `scale(${zoom})`;
   // card controls (bar, "+", handles) live in the zoomed canvas but undo the zoom, so they keep their pixel size
-  cv.style.setProperty('--iz', String(1 / zoom)); cv.classList.toggle('zlow', zoom < 0.4);
+  if (!izHold) { setIz(cv); cv.classList.toggle('zlow', zoom < 0.4); }
   queueOverlays();
   const sz = $('#sizer'); sz.style.width = w * zoom + 'px'; sz.style.height = hh * zoom + 'px';
   const zl = $('#zlabel'); if (zl) zl.textContent = Math.round(zoom * 100) + '%';
   if (!zoomOnly) drawConns();
   cancelAnimationFrame(mmRaf); mmRaf = requestAnimationFrame(drawMinimap);
+}
+/* #126: changing --iz on the canvas restyles every card (65 ms with 100 cards), once per wheel tick. So while the zoom
+   moves, only the parts that show it (selected and pointed-at cards, a line's toolbar and bends) get the new value; the
+   canvas gets it once, when the zoom has rested, and never in the middle of a glide. */
+/* While the view moves, #canvas is one cached picture. Soft shadows are the slow part of drawing it (a frame of 50–130 ms on
+   500 cards, 17–33 without), so on a board with many cards on the page they rest until it stops. */
+const CAM_FLAT = 50;
+function camMoves(cv) { cv.style.willChange = 'transform'; cv.classList.toggle('cammove', cv.childElementCount > CAM_FLAT); }
+function camRest(cv) { cv.style.willChange = ''; cv.classList.remove('cammove'); }
+let izT = 0, izHold = false; const izOwn = new Set(); // izHold: a glide is only finding out where it ends
+function setIz(cv) {
+  const v = String(1 / zoom);
+  if (!cv.style.getPropertyValue('--iz')) { cv.style.setProperty('--iz', v); return; } // a board just opened
+  cv.querySelectorAll('.card.sel,.card.msel,.card:hover,.ctb.free,.cbend').forEach(e => { e.style.setProperty('--iz', v); izOwn.add(e); });
+  clearTimeout(izT); izT = setTimeout(izRest, 140);
+}
+function izRest() {
+  if (camGlide || wheelZ) return; // its landing sizes the canvas again
+  const cv = canvas(); if (cv) cv.style.setProperty('--iz', String(1 / zoom));
+  izOwn.forEach(e => e.style.removeProperty('--iz')); izOwn.clear();
 }
 /* --- zoom --- */
 const ZOOM_MAX = 3;
@@ -164,6 +185,7 @@ function syncOverlays() {
 let camGlide = null; // #70: the glide now playing, if any
 function setZoom(z, cx, cy) {
   if (camGlide) camGlide.stop(null); // a direct zoom wins over a glide still playing (#70)
+  stopWheelZoom();
   const w = $('#wrap'), r = w.getBoundingClientRect();
   if (cx == null) { cx = r.left + w.clientWidth / 2; cy = r.top + w.clientHeight / 2; }
   const px = (w.scrollLeft + cx - r.left) / zoom, py = (w.scrollTop + cy - r.top) / zoom;
@@ -171,6 +193,45 @@ function setZoom(z, cx, cy) {
   sizeCanvas(true);
   w.scrollLeft = px * zoom - (cx - r.left); w.scrollTop = py * zoom - (cy - r.top);
   queueSync();
+}
+/* #126: Ctrl+wheel and trackpad pinch ease to the new zoom (140 ms) around the pointer instead of stepping. Every tick
+   aims from where the last one was heading; the point under the pointer stays under it. While it moves, only #canvas's
+   transform changes (one cached picture of the board, like the glide); the real size and scroll are set once, when it
+   rests, or at once when you press the mouse or a key. Reduced motion: no easing. */
+let wheelZ = null;
+function stopWheelZoom() { // the real zoom and scroll take the view as it is now
+  const g = wheelZ; if (!g) return; wheelZ = null; cancelAnimationFrame(g.raf); clearTimeout(g.rest);
+  ['pointerdown', 'keydown'].forEach(k => removeEventListener(k, stopWheelZoom, true));
+  if (g.a) g.a.cancel(); camRest(g.cv); if (g.cv !== canvas() || !g.cv.isConnected) return;
+  sizeCanvas(true); g.w.scrollLeft = g.x; g.w.scrollTop = g.y; queueSync();
+}
+function wheelZoom(k, cx, cy) {
+  const to = Math.min(ZOOM_MAX, Math.max(0.2, (wheelZ ? wheelZ.to : zoom) * k));
+  if (typeof motionOK !== 'function' || !motionOK()) return setZoom(to, cx, cy);
+  if (camGlide) camGlide.stop(true);
+  const w = $('#wrap');
+  if (!wheelZ) {
+    let mx = 0, my = 0; boardRects().forEach(({ r }) => { mx = Math.max(mx, r.x + r.w); my = Math.max(my, r.y + r.h); });
+    const x = w.scrollLeft, y = w.scrollTop, cv = canvas(); camMoves(cv);
+    wheelZ = { w, cv, mx, my, x, y, x0: x, y0: y, cw: w.clientWidth, ch: w.clientHeight, box: w.getBoundingClientRect(), raf: 0 };
+    ['pointerdown', 'keydown'].forEach(k => addEventListener(k, stopWheelZoom, { capture: true, passive: true }));
+  }
+  const g = wheelZ, dx = cx - g.box.left, dy = cy - g.box.top, from = zoom, t0 = performance.now(), px = (g.x + dx) / zoom, py = (g.y + dy) / zoom;
+  const keep = (v, size, view, z) => Math.max(0, Math.min(v, Math.max(0, size * z + Math.max(400 * z, view) - view))); // where the scroll can go (the room sizeCanvas gives)
+  const z1 = Math.round(to * 100) / 100, x0 = g.x, y0 = g.y, x1 = keep(px * z1 - dx, g.mx, g.cw, z1), y1 = keep(py * z1 - dy, g.my, g.ch, z1);
+  const at = (x, y, z) => ({ transform: `translate(${g.x0 - x}px, ${g.y0 - y}px) scale(${z})` }), old = g.a;
+  g.to = to; cancelAnimationFrame(g.raf); clearTimeout(g.rest);
+  g.a = g.cv.animate([at(x0, y0, from), at(x1, y1, z1)], { duration: 140, easing: 'cubic-bezier(.33,1,.68,1)', fill: 'forwards' }); if (old) old.cancel(); // the browser moves the picture by itself
+  const step = now => { // follows along, for whatever reads the zoom meanwhile
+    if (wheelZ !== g) return;
+    const t = Math.min(1, Math.max(0, (now - t0) / 140)), e = 1 - Math.pow(1 - t, 3);
+    zoom = from + (z1 - from) * e; g.x = x0 + (x1 - x0) * e; g.y = y0 + (y1 - y0) * e;
+    if (t === 1) { zoom = z1; g.x = x1; g.y = y1; g.rest = setTimeout(stopWheelZoom, 200); } // the costly real resize waits until the wheel has rested
+    const zl = $('#zlabel'); if (zl) zl.textContent = Math.round(zoom * 100) + '%';
+    if (selected) { setIz(g.cv); queueSync(); }
+    if (t < 1) g.raf = requestAnimationFrame(step);
+  };
+  g.raf = requestAnimationFrame(step);
 }
 /* #70: the camera glides (--dur-5, --ease-in-out) for the zoom buttons, Fit, search hits, the minimap click and
    "show this card". change() is run once to learn where the view ends, then the old view is put back; #canvas gets one
@@ -180,21 +241,22 @@ function setZoom(z, cx, cy) {
 function glideView(change) {
   const w = $('#wrap'), cv = canvas();
   if (camGlide) camGlide.stop(true);
+  stopWheelZoom();
   if (!cv || typeof motionOK !== 'function' || !motionOK() || !cv.animate) return change();
   const z0 = zoom, x0 = w.scrollLeft, y0 = w.scrollTop, qs = window.queueSync;
-  window.queueSync = () => {}; try { change(); } finally { window.queueSync = qs; }
+  window.queueSync = () => {}; izHold = true; try { change(); } finally { window.queueSync = qs; izHold = false; }
   const z1 = zoom, x1 = w.scrollLeft, y1 = w.scrollTop;
   const setView = (z, x, y) => { zoom = z; sizeCanvas(true); w.scrollLeft = x; w.scrollTop = y; };
   if (Math.abs(z1 - z0) < 0.001 && Math.abs(x1 - x0) < 1 && Math.abs(y1 - y0) < 1) return queueSync();
-  setView(z0, x0, y0); // back to the start; the glide shows the way, the real change comes at the end
-  cv.style.willChange = 'transform'; // the glide scales one cached picture of the board
+  izHold = true; try { setView(z0, x0, y0); } finally { izHold = false; } // back to the start; the glide shows the way, the real change comes at the end
+  camMoves(cv); // the glide scales one cached picture of the board
   const a = cv.animate([{ transform: `translate(0px, 0px) scale(${z0})` }, { transform: `translate(${x0 - x1}px, ${y0 - y1}px) scale(${z1})` }],
     { duration: dur(5), easing: getComputedStyle(document.documentElement).getPropertyValue('--ease-in-out').trim() || 'ease-in-out' });
   const g = camGlide = { a, z1, stop(keep) {
     if (camGlide !== g) return; camGlide = null; ['wheel', 'pointerdown', 'keydown'].forEach(k => removeEventListener(k, cancel, true));
-    if (keep === null) { a.cancel(); cv.style.willChange = ''; return; } // dropped: something else sets the view
-    if (keep) { const m = new DOMMatrixReadOnly(getComputedStyle(cv).transform); a.cancel(); cv.style.willChange = ''; setView(m.a, x0 - m.e, y0 - m.f); } // stay where the glide is now
-    else { a.cancel(); cv.style.willChange = ''; setView(z1, x1, y1); if (z1 !== z0) sizeCanvas(); }
+    if (keep === null) { a.cancel(); camRest(cv); return; } // dropped: something else sets the view
+    if (keep) { const m = new DOMMatrixReadOnly(getComputedStyle(cv).transform); a.cancel(); camRest(cv); setView(m.a, x0 - m.e, y0 - m.f); } // stay where the glide is now
+    else { a.cancel(); camRest(cv); setView(z1, x1, y1); if (z1 !== z0) sizeCanvas(); }
     queueSync();
   } };
   const cancel = e => { if (e && e.type === 'pointerdown' && e.target.closest && e.target.closest('#zoomIn, #zoomOut, #zlabel, #zoomFit')) return; g.stop(true); }; // quick repeated zoom clicks add up
@@ -281,9 +343,10 @@ function queueSync() {
   if (!virt || syncQueued) return;
   const w = $('#wrap'), at = { x: w.scrollLeft / zoom, y: w.scrollTop / zoom, z: zoom };
   if (lastSync && lastSync.z === at.z && Math.abs(at.x - lastSync.x) < VIRT_MARGIN / 3 && Math.abs(at.y - lastSync.y) < VIRT_MARGIN / 3) return;
-  syncQueued = true; requestAnimationFrame(() => { syncQueued = false; syncVisible(); });
+  syncQueued = true; requestAnimationFrame(() => { syncQueued = false; syncVisible(SYNC_BATCH); });
 }
-function syncVisible() {
+const SYNC_BATCH = 40; // #126: cards made per frame when many come into view at once (Fit on a big board), nearest the middle first
+function syncVisible(most = Infinity) {
   if (!virt || pressing) return;
   { const w = $('#wrap'); lastSync = { x: w.scrollLeft / zoom, y: w.scrollTop / zoom, z: zoom }; }
   const cv = canvas(), vr = viewRect(), have = new Map([...cv.querySelectorAll(':scope > .card')].map(el => [el.dataset.id, el]));
@@ -294,6 +357,10 @@ function syncVisible() {
     if (on && !el) add.push(c); else if (!on && el) drop.push(el);
   }
   if (!add.length && !drop.length) return;
+  if (add.length > most) { // the rest follow in the next frames, so the page never freezes
+    const mx = vr.x + vr.w / 2, my = vr.y + vr.h / 2, far = c => { const q = modelRect(c); return (q.x + q.w / 2 - mx) ** 2 + (q.y + q.h / 2 - my) ** 2; };
+    add.sort((a, b) => far(a) - far(b)).length = most; lastSync = null; queueSync();
+  }
   drop.forEach(el => { if (!S.cards[el.dataset.id] || !S.cards[el.dataset.id].h) SIZES.set(el.dataset.id, el.offsetHeight); }); // read all first…
   drop.forEach(el => el.remove());                                                                                                 // …then write
   const frag = document.createDocumentFragment(), made = add.map(c => { maxZ = Math.max(maxZ, c.z || 0); const el = cardEl(c); frag.append(el); return el; });
@@ -1529,7 +1596,8 @@ function onCanvasPointerDown(e) {
       if (group && !copied) members = groupMembers(id);
       else if (group && copied) members = copied.filter(x => x !== id).map(x => ({ c: S.cards[x], x: S.cards[x].x, y: S.cards[x].y, el: ensureCardEl(x) }));
       else if (c.type === 'frame') members = frameMembers(c); else { c.z = ++maxZ; cardEl_.style.zIndex = c.z; }
-      cardEl_.classList.add('dragging'); if (document.activeElement) document.activeElement.blur();
+      cardEl_.classList.add('dragging'); document.body.classList.add('carddrag'); // #126: a class, not body:has(.card.dragging): that made every card restyle whenever anything on the page changed
+      if (document.activeElement) document.activeElement.blur();
       if (members && group) members.forEach(m => m.el && m.el.classList.add('lifted')); // #71: every selected card lifts
     }
     if (moved) {
@@ -1546,7 +1614,7 @@ function onCanvasPointerDown(e) {
   };
   const up = () => {
     window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-    cardEl_.classList.remove('dragging'); markDrop(null); document.body.classList.remove('copying'); snapEnd();
+    cardEl_.classList.remove('dragging'); document.body.classList.remove('carddrag'); markDrop(null); document.body.classList.remove('copying'); snapEnd();
     const lifted = [cardEl_, ...document.querySelectorAll('#canvas .card.lifted')]; document.querySelectorAll('#canvas .card.lifted').forEach(e => e.classList.remove('lifted'));
     const fr = moved && !target ? document.querySelector('#canvas .card.fdrop') : null; markFrame(null);
     if (moved) { if (target && target !== 'trash' && target !== c.board) pulseDrop(target); else if (!target) { settleCards(lifted); if (fr) pulseDrop(fr.dataset.id); } }

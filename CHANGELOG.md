@@ -7,6 +7,7 @@
 - Top bar buttons for How to use, GitHub, Support and Collaborate; Save to a file asks what to save and offers Download when needed; spelling checks on cards are off unless you turn them on. (#123)
 - Big pictures shrink as you add them; a picture kept on another device says so; a gentle backup reminder every three weeks, which you can turn off. (#124)
 - A toolbar for every tool, with the same keys across tools and a full toolbar in Outline. (#125)
+- Much smoother zooming, most of all on big boards; Ctrl+wheel zoom glides around the pointer. (#126)
 - Phones and tablets: 44 px tap targets, menus as bottom sheets, long press for a card's menu. (#103)
 - Full backup in one file: every board and picture, plus maps, outlines, pages and decks; Import backup brings them all back. (#121)
 - Colours come from named roles in light and dark; contrast fixed everywhere; a few fixed shadow levels. (#99)

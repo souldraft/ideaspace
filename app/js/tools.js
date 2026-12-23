@@ -334,7 +334,7 @@ function present(startId, { whole = false } = {}) {
   let i = Math.max(0, slides.findIndex(s => s.id === startId)), idleT, busy = false, typed = '', typedT;
   let fx = localStorage.getItem('ideaspace.transition') || 'move';
   const t0 = Date.now(), tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 1000);
-  const fit = () => { const s = slides[i], vw = stage.clientWidth || ov.clientWidth, vh = stage.clientHeight || ov.clientHeight, k = Math.min(vw / s.w, vh / s.h) * 0.96; cl.style.transform = `translate(${vw / 2 - (s.x + s.w / 2) * k}px,${vh / 2 - (s.y + s.h / 2) * k}px) scale(${k})`; num.textContent = `${i + 1} / ${slides.length}`; prog.style.width = ((i + 1) / slides.length * 100) + '%'; prog.setAttribute('aria-valuemax', slides.length); prog.setAttribute('aria-valuenow', i + 1); prog.setAttribute('aria-valuetext', `Frame ${i + 1} of ${slides.length}`); };
+  const fit = () => { const s = slides[i], vw = stage.clientWidth || ov.clientWidth, vh = stage.clientHeight || ov.clientHeight, k = Math.min(vw / s.w, vh / s.h) * 0.96; cl.style.transform = `translate(${vw / 2 - (s.x + s.w / 2) * k}px,${vh / 2 - (s.y + s.h / 2) * k}px) scale(${k})`; num.textContent = `${i + 1} / ${slides.length}`; prog.style.transform = `scaleX(${(i + 1) / slides.length})`; prog.setAttribute('aria-valuemax', slides.length); prog.setAttribute('aria-valuenow', i + 1); prog.setAttribute('aria-valuetext', `Frame ${i + 1} of ${slides.length}`); };
   const jump = () => { cl.style.transition = 'none'; fit(); void cl.offsetWidth; cl.style.transition = ''; };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const go = async n => {

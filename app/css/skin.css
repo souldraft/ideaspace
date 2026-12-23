@@ -214,7 +214,7 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(max-content,
 .hbtn svg{stroke:currentColor}
 .search{margin:0 var(--sp-1)}
 .search svg{stroke:var(--muted)}
-.search input{width:180px;height:var(--h-std);border-radius:var(--r-m);background:var(--raised2);border:1px solid var(--line);transition:width var(--dur-3) var(--ease)}
+.search input{width:180px;height:var(--h-std);border-radius:var(--r-m);background:var(--raised2);border:1px solid var(--line)}
 .search input:focus{width:260px;background:var(--raised2);border-color:var(--c-brass)}
 .search input::placeholder{color:var(--muted)}
 #presentBtn{height:var(--h-std);padding:0 var(--sp-4);border-radius:var(--r-m);margin-left:var(--sp-1);font-weight:600}
@@ -270,7 +270,7 @@ aside#tools{position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:
 
 @layer skin{
 #tools .tool .ic{width:40px;height:40px;background:none;box-shadow:none;border-radius:var(--r-m)}
-body:has(.card.dragging) #tools #trashTool{display:flex;margin-top:4px;border:1px dashed var(--line2)}
+body.carddrag.carddrag #tools #trashTool{display:flex;margin-top:4px;border:1px dashed var(--line2)}
 }
 
 @layer utilities{
@@ -506,7 +506,7 @@ body:not(.dark) .bghint{color:var(--c-warn)}
 body:not(.dark) #tools #trashTool{color:var(--c-danger)}
 #tools #trashTool svg path{fill:none}
 #tools #trashTool:hover{background:rgba(229,138,123,.14)}
-body:has(.card.dragging) #tools #trashTool{box-shadow:inset 0 0 0 1px currentColor}
+body.carddrag.carddrag #tools #trashTool{box-shadow:inset 0 0 0 1px currentColor}
 #tools #trashTool.drop{background:rgba(229,138,123,.28)}
 /* Add menu: search, CAPTURE / STRUCTURE groups, icons, shortcuts */
 .addmenu{width:320px;gap:0;padding:var(--sp-1)}
@@ -1080,7 +1080,6 @@ html:root body .mpfreeedit{color:inherit;font:inherit;padding:4px 6px;background
 @layer components{
 #canvas{--iz:1}
 #wrap{touch-action:pan-x pan-y}
-#stylePanel.offview{visibility:hidden}
 }
 
 @layer skin{
@@ -1096,13 +1095,26 @@ html:root body .card>.rz{transform:scale(var(--iz));transform-origin:10px 10px}
 .card:hover .cnh.r,.card.sel .cnh.r{transform:translateY(-50%) scale(var(--iz))}
 .card .cnh.r:hover{transform:translateY(-50%) scale(calc(var(--iz) * 1.08))}
 .cbend{transform:scale(var(--iz))}
-.card .cnh.r{transition:opacity var(--dur-3) var(--ease)}
 }
 
 @layer utilities{
 .card.sel{box-shadow:0 0 0 calc(2px * var(--iz)) var(--c-ember),var(--elev-3)}
 /* below 40 %: only the selection outline */
 #canvas.zlow :is(.ctb,.cplus,.grip,.rz,.cnh,.cbend){display:none}
+}
+
+/* #126: small cards are flat (no shadows, blur or transitions): a big board zooms out smoothly */
+@layer components{
+#stylePanel.offview{visibility:hidden}
+}
+
+@layer skin{
+#canvas:is(.zlow,.cammove) .card:not(.sel,.msel){filter:none;backdrop-filter:none}
+.card .cnh.r{transition:opacity var(--dur-3) var(--ease)}
+}
+
+@layer utilities{
+#canvas:is(.zlow,.cammove) .card:not(.sel,.msel){box-shadow:none;transition:none}
 }
 
 /* ======================= u. Save to a file / Open file dialogs ======================= */
@@ -1120,8 +1132,8 @@ html:root body .card>.rz{transform:scale(var(--iz));transform-origin:10px 10px}
 .svnote{margin:var(--sp-2) 0 0;font-size:var(--fs-s)}
 body[data-motion="reduce"] .svspace{transition:none}
 /* while a dialog is open, messages show at the top, never over the dialog's buttons */
-body:has(.modal-bg) #toast{bottom:auto;top:14px;transform:translateX(-50%) translateY(-120px)}
-body:has(.modal-bg) #toast.show{transform:translateX(-50%) translateY(0)}
+body.hasmodal #toast{bottom:auto;top:14px;transform:translateX(-50%) translateY(-120px)}
+body.hasmodal #toast.show{transform:translateX(-50%) translateY(0)}
 /* dialogs: never wider than their box on a phone; in a tall dialog the buttons stay in view at the bottom */
 .nbdlg{min-width:min(420px,100%)}
 @media (max-height:760px){.svboards{max-height:128px}}
@@ -1501,13 +1513,10 @@ body:not(.dark) .card.note,body:not(.dark) .card.todo,body:not(.dark) .card.link
 /* #71: pick up and drop. The dragged card (and every selected card moving with it) lifts: scale 1.02 and the
    --elev-3 shadow, cursor grabbing; on drop it settles back with --ease-spring (board.js settleCards). A board card
    or frame that would take the card shows the selection ring and a soft tint. Positions stay left/top. */
-@layer components{
-body:has(#canvas .card.dragging){cursor:grabbing}
-}
-
 @layer skin{
 #canvas .card.dragging,#canvas .card.lifted{transform:scale(1.02);rotate:none;cursor:grabbing}
 #canvas .card.lifted{pointer-events:none}
+body.carddrag{cursor:grabbing}
 #canvas .card.drop[data-type=board],#canvas .card.fdrop{outline:2px solid var(--sel-ring);outline-offset:3px;background-color:color-mix(in srgb,var(--sel-bg) 55%,var(--paper))}
 #canvas .card.fdrop{background-color:color-mix(in srgb,var(--sel-bg) 40%,transparent)}
 html:root body .card.drop .tile{transform:none;box-shadow:none}
@@ -1561,10 +1570,10 @@ body[data-motion=reduce] #canvas .card.dragging,body[data-motion=reduce] #canvas
 :is(header button,#tools .tool,.trail .tool,#bottombar button,#zoompill button,#spaces button,#moreMenu button,.menu button,.modal button,.pbtn,.btn,.fbtn,.vbtn):not(:disabled):not([aria-disabled=true]):active{transform:scale(.97);transition-duration:var(--dur-2),var(--dur-2),var(--dur-1);transition-timing-function:var(--ease-out)}
 @media (hover:hover){
   :is(header button,#tools .tool,.trail .tool,#bottombar button,#zoompill button,#spaces button,#moreMenu button,.menu button,.modal button,.pbtn,.btn,.fbtn,.vbtn):not(:where(.on,.pri,.danger,#presentBtn,#trashTool,.trash,.statuspill .pill,[aria-disabled=true],:disabled)):hover{background-color:var(--sel-bg)}
-  #canvas:not(:has(.card.dragging)) .card:not(.sel):not(.msel):not(.typing):not(.dragging):hover{translate:0 -2px}
+  body:not(.carddrag.carddrag) #canvas .card:not(.sel):not(.msel):not(.typing):not(.dragging):hover{translate:0 -2px}
 }
 #canvas .card{transition:opacity var(--dur-2) var(--ease-out),translate var(--dur-2) var(--ease-out)}
-#canvas:has(.card.dragging) .card:not(.sel):not(.msel)::before,#canvas .card.typing:not(.sel)::before{opacity:0}
+body.carddrag.carddrag #canvas .card:not(.sel):not(.msel)::before,#canvas .card.typing:not(.sel)::before{opacity:0}
 :is(header button,#tools .tool,.trail .tool,#bottombar button,#zoompill button,#spaces button,#moreMenu button,.menu button,.modal button,.pbtn,.btn,.fbtn,.vbtn):not(.statuspill .pill):focus-visible{outline:none}
 }
 
@@ -1822,7 +1831,6 @@ body[data-motion="reduce"].focusmode :is(header, #tools, .trail, #spaces, #minim
 
 /* #86: side peek. The panel sits right of the board and the board gets narrower (nothing is covered). */
 @layer components{
-body.peekopen #wrap{transition:right var(--dur-4) var(--ease-out)}
 body.peekopen #minimap{right:calc(16px + var(--peek-w,0px))}
 #peek{position:fixed;right:0;z-index:40;display:flex;flex-direction:column;min-width:0;background:var(--raised,var(--bg));color:var(--ink);border-left:1px solid var(--line);box-shadow:var(--elev-2)}
 #peek .pkgrip{position:absolute;left:-5px;top:0;bottom:0;width:10px;cursor:ew-resize;touch-action:none}
