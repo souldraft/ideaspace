@@ -4,6 +4,21 @@
    ===================================================================== */
 let cur = 'home', curSpace = 'home', selected = null, selConn = null, zoom = 1, mode = null;
 const canvas = () => $('#canvas');
+/* #132: a scroll can't go below 0, so a board whose cards sit in the top left corner had no room there to be centred. Fit
+   and Zoom to selection may give the view that room (CAM_PAD, in screen pixels, never more than they need); cards keep
+   their places. So the view is read with camXY and set with camTo (0,0 = the board's own corner), not from the raw scroll. */
+let CAM_PAD = { x: 0, y: 0 };
+const camXY = (w = $('#wrap')) => ({ x: w.scrollLeft - CAM_PAD.x, y: w.scrollTop - CAM_PAD.y });
+function camPad(x = 0, y = 0) {
+  x = Math.max(0, Math.ceil(x)); y = Math.max(0, Math.ceil(y)); if (x === CAM_PAD.x && y === CAM_PAD.y) return;
+  CAM_PAD = { x, y }; const z = $('#sizer'), cv = canvas(); z.style.marginLeft = x ? x + 'px' : ''; z.style.marginTop = y ? y + 'px' : '';
+  if (!cv) return;
+  cv.style.setProperty('--cam-x', x * 5 + 'px'); cv.style.setProperty('--cam-y', y * 5 + 'px'); // in board units, enough at the smallest zoom (0.2)
+  cv.classList.toggle('campad', !!(x || y)); // that room is the board too: its texture, and a click there is a click on the canvas
+}
+function camTo(x, y, w = $('#wrap')) { w.scrollLeft = x + CAM_PAD.x; w.scrollTop = y + CAM_PAD.y; }
+/** Like camTo, but with the room it takes to really get there. */
+function camToRoom(x, y) { camPad(-x, -y); camTo(x, y); }
 
 function route(keepView) {
   const sh = location.hash.match(/^#share=([\w-]+)/);
@@ -23,10 +38,10 @@ function route(keepView) {
   const down = changed && pp.length && pi.indexOf(prev) >= 0, up = changed && pp.length && pp.indexOf(id) >= 0;
   const via = down ? pi[pi.indexOf(prev) + 1] : up ? pp[pp.indexOf(id) + 1] : null; // the board card between the two
   const from = down ? cardScreenRect(via) : null;
-  if (changed && prev) BOARD_VIEWS.set(prev, { x: w.scrollLeft, y: w.scrollTop });
+  if (changed && prev) { BOARD_VIEWS.set(prev, { ...camXY(w), pad: CAM_PAD }); }
   cur = id; if (id !== 'unsorted') curSpace = path(id)[0];
   selected = null; selConn = null; render();
-  if (!keepView || changed) { const v = up && BOARD_VIEWS.get(id); if (v) { w.scrollLeft = v.x; w.scrollTop = v.y; queueSync(); } else w.scrollTo(0, 0); }
+  if (!keepView || changed) { const v = up && BOARD_VIEWS.get(id); if (v) { camPad(v.pad.x, v.pad.y); camTo(v.x, v.y); queueSync(); } else { camPad(); w.scrollTo(0, 0); } }
   if (changed) { boardZoom(down ? 'in' : up ? 'out' : null, from, via); noteRecent(cur); if (started) checkBackupNag(); }
 }
 const BOARD_VIEWS = new Map(); // board id → its scroll when you went into a board inside it
@@ -192,10 +207,10 @@ function setZoom(z, cx, cy) {
   stopWheelZoom();
   const w = $('#wrap'), r = w.getBoundingClientRect();
   if (cx == null) { cx = r.left + w.clientWidth / 2; cy = r.top + w.clientHeight / 2; }
-  const px = (w.scrollLeft + cx - r.left) / zoom, py = (w.scrollTop + cy - r.top) / zoom;
+  const at = camXY(w), px = (at.x + cx - r.left) / zoom, py = (at.y + cy - r.top) / zoom;
   zoom = Math.min(ZOOM_MAX, Math.max(0.2, Math.round(z * 100) / 100));
   sizeCanvas(true);
-  w.scrollLeft = px * zoom - (cx - r.left); w.scrollTop = py * zoom - (cy - r.top);
+  camTo(px * zoom - (cx - r.left), py * zoom - (cy - r.top), w);
   queueSync();
 }
 /* #126: Ctrl+wheel and trackpad pinch ease to the new zoom (140 ms) around the pointer instead of stepping. Every tick
@@ -207,7 +222,7 @@ function stopWheelZoom() { // the real zoom and scroll take the view as it is no
   const g = wheelZ; if (!g) return; wheelZ = null; cancelAnimationFrame(g.raf); clearTimeout(g.rest);
   ['pointerdown', 'keydown'].forEach(k => removeEventListener(k, stopWheelZoom, true));
   if (g.a) g.a.cancel(); camRest(g.cv); if (g.cv !== canvas() || !g.cv.isConnected) return;
-  sizeCanvas(true); g.w.scrollLeft = g.x; g.w.scrollTop = g.y; queueSync();
+  sizeCanvas(true); camTo(g.x, g.y, g.w); queueSync();
 }
 function wheelZoom(k, cx, cy) {
   const to = Math.min(ZOOM_MAX, Math.max(0.2, (wheelZ ? wheelZ.to : zoom) * k));
@@ -216,13 +231,13 @@ function wheelZoom(k, cx, cy) {
   const w = $('#wrap');
   if (!wheelZ) {
     let mx = 0, my = 0; boardRects().forEach(({ r }) => { mx = Math.max(mx, r.x + r.w); my = Math.max(my, r.y + r.h); });
-    const x = w.scrollLeft, y = w.scrollTop, cv = canvas(); camMoves(cv);
+    const { x, y } = camXY(w), cv = canvas(); camMoves(cv);
     wheelZ = { w, cv, mx, my, x, y, x0: x, y0: y, cw: w.clientWidth, ch: w.clientHeight, box: w.getBoundingClientRect(), raf: 0 };
     ['pointerdown', 'keydown'].forEach(k => addEventListener(k, stopWheelZoom, { capture: true, passive: true }));
   }
   const g = wheelZ, dx = cx - g.box.left, dy = cy - g.box.top, from = zoom, t0 = performance.now(), px = (g.x + dx) / zoom, py = (g.y + dy) / zoom;
-  const keep = (v, size, view, z) => Math.max(0, Math.min(v, Math.max(0, size * z + Math.max(400 * z, view) - view))); // where the scroll can go (the room sizeCanvas gives)
-  const z1 = Math.round(to * 100) / 100, x0 = g.x, y0 = g.y, x1 = keep(px * z1 - dx, g.mx, g.cw, z1), y1 = keep(py * z1 - dy, g.my, g.ch, z1);
+  const keep = (v, size, view, z, pad) => Math.max(-pad, Math.min(v, Math.max(0, size * z + Math.max(400 * z, view) - view))); // where the scroll can go (the room sizeCanvas gives)
+  const z1 = Math.round(to * 100) / 100, x0 = g.x, y0 = g.y, x1 = keep(px * z1 - dx, g.mx, g.cw, z1, CAM_PAD.x), y1 = keep(py * z1 - dy, g.my, g.ch, z1, CAM_PAD.y);
   const at = (x, y, z) => ({ transform: `translate(${g.x0 - x}px, ${g.y0 - y}px) scale(${z})` }), old = g.a;
   g.to = to; cancelAnimationFrame(g.raf); clearTimeout(g.rest);
   g.a = g.cv.animate([at(x0, y0, from), at(x1, y1, z1)], { duration: 140, easing: 'cubic-bezier(.33,1,.68,1)', fill: 'forwards' }); if (old) old.cancel(); // the browser moves the picture by itself
@@ -247,20 +262,20 @@ function glideView(change, land) {
   if (camGlide) camGlide.stop(true);
   stopWheelZoom();
   if (!cv || typeof motionOK !== 'function' || !motionOK() || !cv.animate) return change();
-  const z0 = zoom, x0 = w.scrollLeft, y0 = w.scrollTop, qs = window.queueSync;
+  const z0 = zoom, { x: x0, y: y0 } = camXY(w), pad0 = CAM_PAD, qs = window.queueSync;
   window.queueSync = () => {}; izHold = true; try { change(); } finally { window.queueSync = qs; izHold = false; }
-  const z1 = zoom, x1 = w.scrollLeft, y1 = w.scrollTop;
-  const setView = (z, x, y) => { zoom = z; sizeCanvas(true); w.scrollLeft = x; w.scrollTop = y; };
+  const z1 = zoom, { x: x1, y: y1 } = camXY(w), pad1 = CAM_PAD;
+  const setView = (z, x, y, pad) => { zoom = z; camPad(pad.x, pad.y); sizeCanvas(true); camTo(x, y, w); };
   if (Math.abs(z1 - z0) < 0.001 && Math.abs(x1 - x0) < 1 && Math.abs(y1 - y0) < 1) return queueSync();
-  izHold = true; try { setView(z0, x0, y0); } finally { izHold = false; } // back to the start; the glide shows the way, the real change comes at the end
+  izHold = true; try { setView(z0, x0, y0, pad0); } finally { izHold = false; } // back to the start; the glide shows the way, the real change comes at the end
   camMoves(cv); // the glide scales one cached picture of the board
   const a = cv.animate([{ transform: `translate(0px, 0px) scale(${z0})` }, { transform: `translate(${x0 - x1}px, ${y0 - y1}px) scale(${z1})` }],
     { duration: dur(5), easing: getComputedStyle(document.documentElement).getPropertyValue('--ease-in-out').trim() || 'ease-in-out' });
   const g = camGlide = { a, z1, stop(keep) {
     if (camGlide !== g) return; camGlide = null; ['wheel', 'pointerdown', 'keydown'].forEach(k => removeEventListener(k, cancel, true));
     if (keep === null) { a.cancel(); camRest(cv); return; } // dropped: something else sets the view
-    if (keep) { const m = new DOMMatrixReadOnly(getComputedStyle(cv).transform); a.cancel(); camRest(cv); setView(m.a, x0 - m.e, y0 - m.f); } // stay where the glide is now
-    else { a.cancel(); camRest(cv); setView(z1, x1, y1); if (z1 !== z0) sizeCanvas(); }
+    if (keep) { const m = new DOMMatrixReadOnly(getComputedStyle(cv).transform); a.cancel(); camRest(cv); const x = x0 - m.e, y = y0 - m.f; setView(m.a, x, y, { x: Math.max(pad0.x, pad1.x, -x), y: Math.max(pad0.y, pad1.y, -y) }); } // stay where the glide is now
+    else { a.cancel(); camRest(cv); setView(z1, x1, y1, pad1); if (z1 !== z0) sizeCanvas(); }
     queueSync();
   } };
   const cancel = e => { if (e && e.type === 'pointerdown' && e.target.closest && e.target.closest('#zoomIn, #zoomOut, #zoomPct, #zoomFit')) return; g.stop(!(land && e.type === 'keydown')); }; // quick repeated zoom clicks add up
@@ -274,7 +289,7 @@ function zoomFitNow() {
   const b = contentBounds(), w = $('#wrap'); if (!b) return setZoom(1);
   zoom = Math.min(1.2, Math.max(0.2, Math.min(w.clientWidth / (b.w + 80), (w.clientHeight - 60) / (b.h + 120))));
   sizeCanvas();
-  w.scrollLeft = Math.max(0, (b.x + b.w / 2) * zoom - w.clientWidth / 2); w.scrollTop = Math.max(0, (b.y + b.h / 2) * zoom - w.clientHeight / 2 + 20);
+  camToRoom((b.x + b.w / 2) * zoom - w.clientWidth / 2, (b.y + b.h / 2) * zoom - w.clientHeight / 2 + 20);
 }
 /* #52: the view glides until the selected cards fill the part of the board that no bar covers (200% at most). */
 const zoomSelIds = () => (msel.size ? [...msel] : selected ? [selected] : []).filter(id => S.cards[id] && alive(S.cards[id]));
@@ -290,7 +305,7 @@ function zoomSelectionNow(ids) {
   let to = fit(r, d);
   if (map && to.x + b.w * to.z > map.left - 16 && to.y + b.h * to.z > map.top - 16) { const a = fit(map.left - 24, d), c = fit(r, map.top - 24); to = a.z >= c.z ? a : c; } // beside the minimap, or above it
   zoom = to.z; sizeCanvas();
-  w.scrollLeft = Math.max(0, b.x * zoom - (to.x - v.left)); w.scrollTop = Math.max(0, b.y * zoom - (to.y - v.top));
+  camToRoom(b.x * zoom - (to.x - v.left), b.y * zoom - (to.y - v.top));
 }
 /* #52: the percentage opens this menu. */
 let ZOOM_POP = null, ZOOM_HINT = null;
@@ -400,7 +415,7 @@ let virt = false, virtKids = null, pressing = false, syncQueued = false;
 const SIZES = new Map(); // card id -> last measured height (cards whose height follows their content)
 const modelRect = c => ({ x: c.x || 0, y: c.y || 0, w: c.w || 240, h: c.h || SIZES.get(c.id) || EST_H[c.type] || 120 });
 const meets = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-function viewRect(margin = VIRT_MARGIN) { const w = $('#wrap'); return { x: w.scrollLeft / zoom - margin, y: w.scrollTop / zoom - margin, w: w.clientWidth / zoom + 2 * margin, h: w.clientHeight / zoom + 2 * margin }; }
+function viewRect(margin = VIRT_MARGIN) { const w = $('#wrap'), at = camXY(w); return { x: at.x / zoom - margin, y: at.y / zoom - margin, w: w.clientWidth / zoom + 2 * margin, h: w.clientHeight / zoom + 2 * margin }; }
 const editedCard = () => { const a = document.activeElement, el = a && a.closest && a.closest('.card'); return el ? el.dataset.id : null; };
 function keepOnPage(id, edited = editedCard()) { return id === selected || (typeof msel !== 'undefined' && msel.has(id)) || id === edited; }
 /** Rectangles of every card on this board (from the page where it is there, else from the card). */
@@ -419,14 +434,14 @@ function ensureCardEl(id) {
 let lastSync = null; // scroll position and zoom of the last sync: small scrolls stay inside the margin, no work needed
 function queueSync() {
   if (!virt || syncQueued) return;
-  const w = $('#wrap'), at = { x: w.scrollLeft / zoom, y: w.scrollTop / zoom, z: zoom };
+  const c = camXY(), at = { x: c.x / zoom, y: c.y / zoom, z: zoom };
   if (lastSync && lastSync.z === at.z && Math.abs(at.x - lastSync.x) < VIRT_MARGIN / 3 && Math.abs(at.y - lastSync.y) < VIRT_MARGIN / 3) return;
   syncQueued = true; requestAnimationFrame(() => { syncQueued = false; syncVisible(SYNC_BATCH); });
 }
 const SYNC_BATCH = 40; // #126: cards made per frame when many come into view at once (Fit on a big board), nearest the middle first
 function syncVisible(most = Infinity) {
   if (!virt || pressing) return;
-  { const w = $('#wrap'); lastSync = { x: w.scrollLeft / zoom, y: w.scrollTop / zoom, z: zoom }; }
+  { const c = camXY(); lastSync = { x: c.x / zoom, y: c.y / zoom, z: zoom }; }
   const cv = canvas(), vr = viewRect(), have = new Map([...cv.querySelectorAll(':scope > .card')].map(el => [el.dataset.id, el]));
   const add = [], drop = [], edited = editedCard(); // #128: asked once, not for each of 5,000 cards
   for (const id of virtKids) {
@@ -1446,7 +1461,7 @@ function viewCovers() {
 }
 /** The part of the board you see now, in board units, with the bars over it as holes: where a card from the rail goes first. */
 function seenView() {
-  const w = $('#wrap'), v = w.getBoundingClientRect(), x = w.scrollLeft / zoom, y = w.scrollTop / zoom;
+  const w = $('#wrap'), v = w.getBoundingClientRect(), at = camXY(w), x = at.x / zoom, y = at.y / zoom;
   return { x: x + 8, y: y + 8, w: w.clientWidth / zoom - 16, h: w.clientHeight / zoom - 16,
     holes: viewCovers().map(r => ({ x: x + (r.left - v.left) / zoom, y: y + (r.top - v.top) / zoom, w: r.width / zoom, h: r.height / zoom })) };
 }
@@ -1459,7 +1474,7 @@ function showNew(id, hh = 0) {
   const w = $('#wrap'), b = w.getBoundingClientRect(), v = { l: b.left, t: b.top, w: w.clientWidth, h: w.clientHeight }, holes = viewCovers();
   const title = canvas().querySelector(`.card[data-id="${CSS.escape(id)}"] > .ftitle`), up = title ? Math.max(0, -title.offsetTop) : 0; // a frame's name sits above it
   const x = r.x * zoom, y = (r.y - up) * zoom, cw = r.w * zoom, ch = (Math.max(r.h, hh) + up) * zoom; // on the zoomed board
-  const px = v.l + x - w.scrollLeft, py = v.t + y - w.scrollTop; // on the screen
+  const at = camXY(w), px = v.l + x - at.x, py = v.t + y - at.y; // on the screen
   const clear = (l, t, cw, ch, m) => !holes.some(o => l < o.right + m && o.left - m < l + cw && t < o.bottom + m && o.top - m < t + ch);
   if (px >= v.l - 1 && py >= v.t - 1 && px + cw <= v.l + v.w + 1 && py + ch <= v.t + v.h + 1 && clear(px, py, cw, ch, 0)) return;
   const room = noteEmpty(S.cards[id]) ? 40 * zoom : 0; // an empty note grows as you type: leave it a line or two
@@ -1496,7 +1511,7 @@ function addCard(type, x, y, props = {}, opts = {}) {
   let el = canvas().querySelector(`.card[data-id="${c.id}"]`);
   if (el && !opts.exact) { // from the rail, a key or a command: the middle of the view; from a click or the Add menu: that spot.
     // Either way, the nearest free space: never on top of another card.
-    const w = $('#wrap'), want = opts.centre ? { x: (w.scrollLeft + w.clientWidth / 2) / zoom - el.offsetWidth / 2, y: (w.scrollTop + w.clientHeight / 2) / zoom - el.offsetHeight / 2 } : { x: c.x, y: c.y };
+    const w = $('#wrap'), cam = camXY(w), want = opts.centre ? { x: (cam.x + w.clientWidth / 2) / zoom - el.offsetWidth / 2, y: (cam.y + w.clientHeight / 2) / zoom - el.offsetHeight / 2 } : { x: c.x, y: c.y };
     const view = opts.centre ? seenView() : null; // from the rail: stay in view if there's room
     const at = freeNear(cur, want.x, want.y, el.offsetWidth, el.offsetHeight, c.id, c.type === 'frame', view);
     if (at.x !== c.x || at.y !== c.y) { c.x = at.x; c.y = at.y; el.style.left = at.x + 'px'; el.style.top = at.y + 'px'; save(); sizeCanvas(); queueOverlays(); }
@@ -1584,7 +1599,7 @@ function openViewer(url, title) {
 }
 function viewerKey(e) { if (e.key === 'Escape' && $('#viewer')) { e.stopPropagation(); closeViewer(); } }
 function closeViewer() { const v = $('#viewer'); if (v) v.remove(); document.removeEventListener('keydown', viewerKey, true); }
-function viewCenter() { const w = $('#wrap'); return { x: (w.scrollLeft + w.clientWidth / 2) / zoom - 140, y: (w.scrollTop + w.clientHeight / 2) / zoom - 80 }; } // where a ~280×160 card is centred
+function viewCenter() { const w = $('#wrap'), at = camXY(w); return { x: (at.x + w.clientWidth / 2) / zoom - 140, y: (at.y + w.clientHeight / 2) / zoom - 80 }; } // where a ~280×160 card is centred
 let pendingImagePos = null, pendingImageFrom = null, pendingImageCentre = false;
 /** #113: the picture's height at 280 wide, read from the picture itself, so a picture from the rail can be placed whole in view. */
 const picSize = src => new Promise(res => { const i = new Image(); i.onload = () => res(i.width && i.height ? Math.round(280 * i.height / i.width) : 160); i.onerror = () => res(160); i.src = src; });
@@ -1605,7 +1620,7 @@ async function addImages(files, pos) {
 }
 /** #113: pictures from the rail land in the middle of what you see, whole if they fit, at any zoom; the first is selected. */
 async function placePicsInView(made) {
-  const w = $('#wrap'), vx = w.scrollLeft / zoom, vy = w.scrollTop / zoom, vw = w.clientWidth / zoom, vh = w.clientHeight / zoom;
+  const w = $('#wrap'), cam = camXY(w), vx = cam.x / zoom, vy = cam.y / zoom, vw = w.clientWidth / zoom, vh = w.clientHeight / zoom;
   for (let i = 0; i < made.length; i++) {
     const n = made[i], ph = (await picSize(n.src)) + 36; // + the caption line
     const want = { x: vx + vw / 2 - 140 + i * 30, y: vy + vh / 2 - ph / 2 + i * 30 };

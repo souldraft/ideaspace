@@ -18,7 +18,7 @@ const until = async (fn, ms = 8000) => { const t = Date.now(); for (;;) { const 
         const W = 200, H = 130, dpr = devicePixelRatio || 1, wrap = document.querySelector('#wrap'), o = document.createElement('canvas'); o.width = W * dpr; o.height = H * dpr;
         const g = o.getContext('2d'), bg = canvasBgOf(cur), dark = bg.set ? bg.ink === 'dark' : document.body.classList.contains('dark');
         g.setTransform(dpr, 0, 0, dpr, 0, 0); if (bg.set) { g.fillStyle = bg.colour; g.fillRect(0, 0, W, H); }
-        const rects = boardRects(), v = { x: wrap.scrollLeft / zoom, y: wrap.scrollTop / zoom, w: wrap.clientWidth / zoom, h: wrap.clientHeight / zoom };
+        const rects = boardRects(), wr = wrap.getBoundingClientRect(), cr = canvas().getBoundingClientRect(), v = { x: (wr.left - cr.left) / zoom, y: (wr.top - cr.top) / zoom, /* #132: where the board really is on the screen */ w: wrap.clientWidth / zoom, h: wrap.clientHeight / zoom };
         const q = contentBounds(rects) || v, ux = Math.min(q.x, v.x), uy = Math.min(q.y, v.y), uw = Math.max(q.x + q.w, v.x + v.w) - ux, uh = Math.max(q.y + q.h, v.y + v.h) - uy;
         const k = Math.min((W - 12) / uw, (H - 12) / uh), ox = (W - uw * k) / 2, oy = (H - uh * k) / 2, X = x => ox + (x - ux) * k, Y = y => oy + (y - uy) * k;
         rects.forEach(({ id, r }) => { const c = S.cards[id]; if (!c) return; const x = X(r.x), y = Y(r.y), w = Math.max(2, r.w * k), hh = Math.max(2, r.h * k);
@@ -113,7 +113,7 @@ const until = async (fn, ms = 8000) => { const t = Date.now(); for (;;) { const 
     const mid = await ev(() => $('#wrap').scrollTop); if (!(mid > 100)) throw new Error('click did not move: ' + mid);
     await right('drag', async () => { await p.mouse.move(box.x + box.w * .5, box.y + box.h * .5); await p.mouse.down(); await sleep(60); await p.mouse.move(box.x + box.w * .5, box.y + box.h * .3, { steps: 6 }); await p.mouse.move(box.x + box.w * .5, box.y + box.h * .7, { steps: 6 }); }, { wait: 100 });
     await p.mouse.up(); await sleep(REST);
-    const e = await ev((px, py) => { const m = $('#minimap'), r = m.getBoundingClientRect(), t = m._t, w = $('#wrap'); return { y: (py - r.top - t.oy) / t.k + t.uy, at: (w.scrollTop + w.clientHeight / 2) / zoom, wrong: __wrong() }; }, box.x + box.w * .5, box.y + box.h * .7);
+    const e = await ev((px, py) => { const m = $('#minimap'), r = m.getBoundingClientRect(), t = m._t, w = $('#wrap'); return { y: (py - r.top - t.oy) / t.k + t.uy, at: (w.getBoundingClientRect().top - canvas().getBoundingClientRect().top + w.clientHeight / 2) / zoom, wrong: __wrong() }; }, box.x + box.w * .5, box.y + box.h * .7);
     if (!(Math.abs(e.y - e.at) < 40 && e.wrong === 0)) throw new Error(JSON.stringify(e)); return true; });
   await check('Another board, an empty board, the way back, and a tool screen in between', async () => {
     await right('other board', () => ev(id => openBoard(id), small), { wait: 900 });

@@ -20,7 +20,7 @@ function goToCard(c) {
   $('#results').hidden = true; $('#q').value = '';
   const go = () => {
     const el = ensureCardEl(c.id); if (!el) return; // on a big board the card may not be on the page yet
-    const w = $('#wrap'); glideView(() => { w.scrollLeft = Math.max(0, (c.x + c.w / 2) * zoom - w.clientWidth / 2); w.scrollTop = Math.max(0, c.y * zoom - 120); }); // #70
+    const w = $('#wrap'); glideView(() => { camTo(Math.max(0, (c.x + c.w / 2) * zoom - w.clientWidth / 2), Math.max(0, c.y * zoom - 120), w); }); // #70
     el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1500);
   };
   if (c.board === cur) go(); else { openBoard(c.board); setTimeout(go, 60); }

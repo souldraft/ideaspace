@@ -10,7 +10,7 @@ function showRectNow(r, margin = 40) {
   const vw = w.clientWidth, vh = w.clientHeight;
   const left = r.w * zoom + margin * 2 <= vw ? (r.x + r.w / 2) * zoom - vw / 2 : r.x * zoom - margin;
   const top = r.h * zoom + margin * 2 <= vh ? (r.y + r.h / 2) * zoom - vh / 2 : r.y * zoom - margin;
-  w.scrollLeft = Math.max(0, Math.round(left)); w.scrollTop = Math.max(0, Math.round(top));
+  camTo(Math.max(0, Math.round(left)), Math.max(0, Math.round(top)), w);
 }
 const goToRect = r => showRect(r); // older name: card links, search hits and Arrange now only pan
 // the rectangle around some cards (on the open board), or null
@@ -605,7 +605,7 @@ function drawMinimap() {
   const wrap = $('#wrap');
   if (!m) {
     m = h('canvas', { id: 'minimap', title: 'Click or drag to move around the board' }); $('main').append(m, mmGrip());
-    const goto = e => { const t = m._t; if (!t) return; const r = m.getBoundingClientRect(); const x = (e.clientX - r.left - t.ox) / t.k + t.ux, y = (e.clientY - r.top - t.oy) / t.k + t.uy; wrap.scrollLeft = x * zoom - wrap.clientWidth / 2; wrap.scrollTop = y * zoom - wrap.clientHeight / 2; };
+    const goto = e => { const t = m._t; if (!t) return; const r = m.getBoundingClientRect(); const x = (e.clientX - r.left - t.ox) / t.k + t.ux, y = (e.clientY - r.top - t.oy) / t.k + t.uy; camTo(x * zoom - wrap.clientWidth / 2, y * zoom - wrap.clientHeight / 2, wrap); };
     m.addEventListener('pointerdown', e => { e.preventDefault(); const at = { clientX: e.clientX, clientY: e.clientY }; setTimeout(() => glideView(() => goto(at)), 0); const mv = ev => { if (camGlide) camGlide.stop(true); goto(ev); }, up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); });
   }
   m.hidden = false;
@@ -622,7 +622,7 @@ function drawMinimap() {
 /** The view box on the kept picture. The cards are drawn again (from memory) only when the picture's place or scale changed: past the last card, the map grows to hold the view. */
 function mmView() {
   const { m, bounds, pic } = MM, wrap = $('#wrap'), dpr = devicePixelRatio || 1;
-  const v = { x: wrap.scrollLeft / zoom, y: wrap.scrollTop / zoom, w: wrap.clientWidth / zoom, h: wrap.clientHeight / zoom };
+  const at0 = camXY(wrap), v = { x: at0.x / zoom, y: at0.y / zoom, w: wrap.clientWidth / zoom, h: wrap.clientHeight / zoom };
   const b = bounds || v, ux = Math.min(b.x, v.x), uy = Math.min(b.y, v.y), uw = Math.max(b.x + b.w, v.x + v.w) - ux, uh = Math.max(b.y + b.h, v.y + v.h) - uy;
   const k = Math.min((mmW - 12) / uw, (mmH - 12) / uh), ox = (mmW - uw * k) / 2, oy = (mmH - uh * k) / 2; m._t = { k, ox, oy, ux, uy };
   const pw = Math.floor(mmW * dpr), ph = Math.floor(mmH * dpr); [m, pic].forEach(c => { if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; MM.at = ''; } }); // the browser's own zoom, or another screen
