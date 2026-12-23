@@ -13,6 +13,9 @@ const root = path.join(__dirname, '../../app');
     const bad = []; for (const m of css.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)) { if (['flash', 'shim', 'coJoinFlash', 'tourRing'].includes(m[1])) continue;
       for (const b of m[2].matchAll(/\{([^{}]*)\}/g)) for (const d of b[1].split(';')) { const k = d.split(':')[0].trim(); if (k && !/^(transform|opacity|scale|translate|rotate|visibility|animation-timing-function)$/.test(k)) bad.push(m[1] + ': ' + k); } }
     if (bad.length) throw new Error(bad.join(', ')); });
+  await check('No :has() on the page, the canvas or the workspace (it makes every card restyle whenever anything changes)', () => {
+    const bad = [...css.matchAll(/([^{};]*)\{/g)].flatMap(m => m[1].split(',')).filter(x => /(^|\s)(html|:root|body|#canvas|#wrap|main)[\w.#-]*(\([^()]*\))?(:not\()?:has\(/.test(x.trim())).map(x => x.trim());
+    if (bad.length) throw new Error(bad.join(' | ')); });
   const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   const p = await b.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); await p.setViewport({ width: 1300, height: 860 });
   await p.evaluateOnNewDocument(() => { for (const k of ['saveme.seenHowTo', 'ideaspace.seenStart', 'ideaspace.tourDone']) localStorage.setItem(k, '1'); });

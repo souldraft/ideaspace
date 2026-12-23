@@ -126,7 +126,7 @@ function setIz(cv) {
   clearTimeout(izT); izT = setTimeout(izRest, 140);
 }
 function izRest() {
-  if (camGlide) return; // its landing sizes the canvas again
+  if (camGlide || wheelZ) return; // its landing sizes the canvas again
   const cv = canvas(); if (cv) cv.style.setProperty('--iz', String(1 / zoom));
   izOwn.forEach(e => e.style.removeProperty('--iz')); izOwn.clear();
 }
@@ -190,22 +190,41 @@ function setZoom(z, cx, cy) {
   queueSync();
 }
 /* #126: Ctrl+wheel and trackpad pinch ease to the new zoom (140 ms) around the pointer instead of stepping. Every tick
-   aims from where the last one was heading; the point under the pointer stays under it. Reduced motion: at once. */
+   aims from where the last one was heading; the point under the pointer stays under it. While it moves, only #canvas's
+   transform changes (one cached picture of the board, like the glide); the real size and scroll are set once, when it
+   rests, or at once when you press the mouse or a key. Reduced motion: no easing. */
 let wheelZ = null;
-function stopWheelZoom() { if (wheelZ) { cancelAnimationFrame(wheelZ.raf); wheelZ = null; } }
+function stopWheelZoom() { // the real zoom and scroll take the view as it is now
+  const g = wheelZ; if (!g) return; wheelZ = null; cancelAnimationFrame(g.raf);
+  ['pointerdown', 'keydown'].forEach(k => removeEventListener(k, stopWheelZoom, true));
+  if (g.a) g.a.cancel(); g.cv.style.willChange = ''; if (g.cv !== canvas() || !g.cv.isConnected) return;
+  sizeCanvas(true); g.w.scrollLeft = g.x; g.w.scrollTop = g.y; queueSync();
+}
 function wheelZoom(k, cx, cy) {
   const to = Math.min(ZOOM_MAX, Math.max(0.2, (wheelZ ? wheelZ.to : zoom) * k));
   if (typeof motionOK !== 'function' || !motionOK()) return setZoom(to, cx, cy);
   if (camGlide) camGlide.stop(true);
-  stopWheelZoom();
-  const w = $('#wrap'), r = w.getBoundingClientRect(), dx = cx - r.left, dy = cy - r.top, from = zoom, t0 = performance.now();
-  const px = (w.scrollLeft + dx) / zoom, py = (w.scrollTop + dy) / zoom, g = wheelZ = { to, raf: 0 };
-  const step = now => {
+  const w = $('#wrap');
+  if (!wheelZ) {
+    let mx = 0, my = 0; boardRects().forEach(({ r }) => { mx = Math.max(mx, r.x + r.w); my = Math.max(my, r.y + r.h); });
+    const x = w.scrollLeft, y = w.scrollTop, cv = canvas(); cv.style.willChange = 'transform';
+    wheelZ = { w, cv, mx, my, x, y, x0: x, y0: y, cw: w.clientWidth, ch: w.clientHeight, box: w.getBoundingClientRect(), raf: 0 };
+    ['pointerdown', 'keydown'].forEach(k => addEventListener(k, stopWheelZoom, { capture: true, passive: true }));
+  }
+  const g = wheelZ, dx = cx - g.box.left, dy = cy - g.box.top, from = zoom, t0 = performance.now(), px = (g.x + dx) / zoom, py = (g.y + dy) / zoom;
+  const keep = (v, size, view, z) => Math.max(0, Math.min(v, Math.max(0, size * z + Math.max(400 * z, view) - view))); // where the scroll can go (the room sizeCanvas gives)
+  const z1 = Math.round(to * 100) / 100, x0 = g.x, y0 = g.y, x1 = keep(px * z1 - dx, g.mx, g.cw, z1), y1 = keep(py * z1 - dy, g.my, g.ch, z1);
+  const at = (x, y, z) => ({ transform: `translate(${g.x0 - x}px, ${g.y0 - y}px) scale(${z})` }), old = g.a;
+  g.to = to; cancelAnimationFrame(g.raf);
+  g.a = g.cv.animate([at(x0, y0, from), at(x1, y1, z1)], { duration: 140, easing: 'cubic-bezier(.33,1,.68,1)', fill: 'forwards' }); if (old) old.cancel(); // the browser moves the picture by itself
+  const step = now => { // follows along, for whatever reads the zoom meanwhile
     if (wheelZ !== g) return;
-    const x = Math.min(1, Math.max(0, (now - t0) / 140)), end = x === 1;
-    zoom = end ? Math.round(to * 100) / 100 : from * Math.pow(to / from, 1 - Math.pow(1 - x, 3));
-    sizeCanvas(true); w.scrollLeft = px * zoom - dx; w.scrollTop = py * zoom - dy; queueSync();
-    if (end) wheelZ = null; else g.raf = requestAnimationFrame(step);
+    const t = Math.min(1, Math.max(0, (now - t0) / 140)), e = 1 - Math.pow(1 - t, 3);
+    zoom = from + (z1 - from) * e; g.x = x0 + (x1 - x0) * e; g.y = y0 + (y1 - y0) * e;
+    if (t === 1) { zoom = z1; return stopWheelZoom(); }
+    const zl = $('#zlabel'); if (zl) zl.textContent = Math.round(zoom * 100) + '%';
+    if (selected) { setIz(g.cv); queueSync(); }
+    g.raf = requestAnimationFrame(step);
   };
   g.raf = requestAnimationFrame(step);
 }
@@ -1567,7 +1586,8 @@ function onCanvasPointerDown(e) {
       if (group && !copied) members = groupMembers(id);
       else if (group && copied) members = copied.filter(x => x !== id).map(x => ({ c: S.cards[x], x: S.cards[x].x, y: S.cards[x].y, el: ensureCardEl(x) }));
       else if (c.type === 'frame') members = frameMembers(c); else { c.z = ++maxZ; cardEl_.style.zIndex = c.z; }
-      cardEl_.classList.add('dragging'); if (document.activeElement) document.activeElement.blur();
+      cardEl_.classList.add('dragging'); document.body.classList.add('carddrag'); // #126: a class, not body:has(.card.dragging): that made every card restyle whenever anything on the page changed
+      if (document.activeElement) document.activeElement.blur();
       if (members && group) members.forEach(m => m.el && m.el.classList.add('lifted')); // #71: every selected card lifts
     }
     if (moved) {
@@ -1584,7 +1604,7 @@ function onCanvasPointerDown(e) {
   };
   const up = () => {
     window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-    cardEl_.classList.remove('dragging'); markDrop(null); document.body.classList.remove('copying'); snapEnd();
+    cardEl_.classList.remove('dragging'); document.body.classList.remove('carddrag'); markDrop(null); document.body.classList.remove('copying'); snapEnd();
     const lifted = [cardEl_, ...document.querySelectorAll('#canvas .card.lifted')]; document.querySelectorAll('#canvas .card.lifted').forEach(e => e.classList.remove('lifted'));
     const fr = moved && !target ? document.querySelector('#canvas .card.fdrop') : null; markFrame(null);
     if (moved) { if (target && target !== 'trash' && target !== c.board) pulseDrop(target); else if (!target) { settleCards(lifted); if (fr) pulseDrop(fr.dataset.id); } }

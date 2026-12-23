@@ -128,6 +128,7 @@ $('#bgTool').addEventListener('click', e => { const open = document.querySelecto
 /* #69: dialogs. The backdrop fades in (--dur-3); the dialog rises 8px and fades in (--dur-4). Watching the page catches
    every dialog, however it was made (modal(), the command palette, Settings…). */
 new MutationObserver(list => {
+  document.body.classList.toggle('hasmodal', !!document.querySelector('body > .modal-bg')); // #126: messages move to the top while a dialog is open
   for (const m of list) for (const n of m.addedNodes) {
     if (!(n instanceof HTMLElement) || !n.classList.contains('modal-bg')) continue;
     enter(n, { from: 'fade', dur: 3 });

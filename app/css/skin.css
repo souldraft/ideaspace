@@ -229,7 +229,7 @@ aside#tools{position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:
 #tools .tool[aria-label]:hover::after,#tools .tool[aria-label]:focus-visible::after{content:attr(aria-label);position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);white-space:nowrap;
   background:var(--c-cream);color:var(--c-ink);font:600 var(--fs-s)/1 var(--font-ui);padding:var(--sp-1) var(--sp-2);border-radius:var(--r-s);box-shadow:var(--shadow);pointer-events:none;z-index:5}
 #tools #trashTool{display:none}
-body:has(.card.dragging) #tools #trashTool{display:flex;margin-top:4px;border:1px dashed var(--line2)}
+body.carddrag.carddrag #tools #trashTool{display:flex;margin-top:4px;border:1px dashed var(--line2)}
 #tools #trashTool svg path,#tools #trashTool svg rect{fill:var(--muted)}
 #tools #trashTool.drop{background:rgba(241,90,36,.22)}
 
@@ -376,7 +376,7 @@ html:root body #tools #trashTool{display:flex;margin:0;border:none;color:var(--c
 html:root body:not(.dark) #tools #trashTool{color:var(--c-danger)}
 html:root body #tools #trashTool svg path{fill:none}
 html:root body #tools #trashTool:hover{background:rgba(229,138,123,.14)}
-html:root body:has(.card.dragging) #tools #trashTool{box-shadow:inset 0 0 0 1px currentColor}
+html:root body.carddrag.carddrag #tools #trashTool{box-shadow:inset 0 0 0 1px currentColor}
 html:root body #tools #trashTool.drop{background:rgba(229,138,123,.28)}
 
 /* Add menu: search, CAPTURE / STRUCTURE groups, icons, shortcuts */
@@ -942,8 +942,8 @@ html:root body .card .cnh.r{transition:opacity var(--dur-3) var(--ease)}
 html:root body .fchip .fname{max-width:220px;overflow:hidden;text-overflow:ellipsis}
 body[data-motion="reduce"] .svspace{transition:none}
 /* while a dialog is open, messages show at the top, never over the dialog's buttons */
-body:has(.modal-bg) #toast{bottom:auto;top:14px;transform:translateX(-50%) translateY(-120px)}
-body:has(.modal-bg) #toast.show{transform:translateX(-50%) translateY(0)}
+body.hasmodal #toast{bottom:auto;top:14px;transform:translateX(-50%) translateY(-120px)}
+body.hasmodal #toast.show{transform:translateX(-50%) translateY(0)}
 /* dialogs: never wider than their box on a phone; in a tall dialog the buttons stay in view at the bottom */
 .nbdlg{min-width:min(420px,100%)}
 html:root body .modal>.mact{position:sticky;bottom:calc(-1*var(--sp-5));margin:var(--sp-4) calc(-1*var(--sp-5)) calc(-1*var(--sp-5));padding:var(--sp-3) var(--sp-5) var(--sp-5);background:inherit;border-radius:0 0 var(--r-l) var(--r-l);z-index:1}
@@ -1224,7 +1224,7 @@ html:root body #canvas .card.dragging{box-shadow:var(--elev-3)!important}
    or frame that would take the card shows the selection ring and a soft tint. Positions stay left/top. */
 html:root body #canvas .card.dragging,html:root body #canvas .card.lifted{transform:scale(1.02);rotate:none;cursor:grabbing}
 html:root body #canvas .card.lifted{box-shadow:var(--elev-3)!important;pointer-events:none}
-body:has(#canvas .card.dragging){cursor:grabbing}
+html:root body.carddrag{cursor:grabbing}
 html:root body #canvas .card.drop[data-type=board],html:root body #canvas .card.fdrop{outline:2px solid var(--sel-ring);outline-offset:3px;background-color:color-mix(in srgb,var(--sel-bg) 55%,var(--paper))}
 html:root body #canvas .card.fdrop{background-color:color-mix(in srgb,var(--sel-bg) 40%,transparent)}
 html:root body .card.drop .tile{transform:none;box-shadow:none}
@@ -1263,10 +1263,10 @@ html:root body :is(header button,header a.tbx,#tools .tool,.trail .tool,#bottomb
 html:root body :is(header button,#tools .tool,.trail .tool,#bottombar button,#zoompill button,#spaces button,#moreMenu button,.menu button,.modal button,.pbtn,.btn,.fbtn,.vbtn):not(:disabled):not([aria-disabled=true]):active{transform:scale(.97);transition-duration:var(--dur-2),var(--dur-2),var(--dur-1);transition-timing-function:var(--ease-out)}
 @media (hover:hover){
   html:root body :is(header button,#tools .tool,.trail .tool,#bottombar button,#zoompill button,#spaces button,#moreMenu button,.menu button,.modal button,.pbtn,.btn,.fbtn,.vbtn):not(:where(.on,.pri,.danger,#presentBtn,#trashTool,.trash,.statuspill .pill,[aria-disabled=true],:disabled)):hover{background-color:var(--sel-bg)}
-  html:root body #canvas:not(:has(.card.dragging)) .card:not(.sel):not(.msel):not(.typing):not(.dragging):hover{translate:0 -2px}
+  html:root body:not(.carddrag.carddrag) #canvas .card:not(.sel):not(.msel):not(.typing):not(.dragging):hover{translate:0 -2px}
 }
 html:root body #canvas .card{transition:opacity var(--dur-2) var(--ease-out),translate var(--dur-2) var(--ease-out)}
-html:root body #canvas:has(.card.dragging) .card:not(.sel):not(.msel)::before,html:root body #canvas .card.typing:not(.sel)::before{opacity:0}
+html:root body.carddrag.carddrag #canvas .card:not(.sel):not(.msel)::before,html:root body #canvas .card.typing:not(.sel)::before{opacity:0}
 html:root body :is(header button,#tools .tool,.trail .tool,#bottombar button,#zoompill button,#spaces button,#moreMenu button,.menu button,.modal button,.pbtn,.btn,.fbtn,.vbtn):not(.statuspill .pill):focus-visible{outline:none;box-shadow:var(--focus-ring)!important}
 
 /* al. #61 placeholders, scrollbars, floating islands.
