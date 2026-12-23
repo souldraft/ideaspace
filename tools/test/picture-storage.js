@@ -16,7 +16,7 @@ const MISSING = 'Picture is on your other device', NOREF = 'asset:' + 'ab'.repea
       const canvasOf = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
       const file = (c, name, type, q) => new Promise(r => c.toBlob(x => r(new File([x], name, { type })), type, q));
       const noise = (g, w, h) => { const d = g.createImageData(w, h); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = v; d.data[i + 1] = (i / 4 % w) * 255 / w; d.data[i + 2] = 255 - v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); };
-      window.TP = { canvasOf, file, noise,
+      window.TP = { canvasOf, file, noise, url: f => new Promise(r => { const x = new FileReader(); x.onload = () => r(x.result); x.readAsDataURL(f); }),
         photo: () => file(canvasOf(3000, 2000, noise), 'photo.jpg', 'image/jpeg', 0.95),
         small: () => file(canvasOf(300, 200, g => { g.fillStyle = '#c33'; g.fillRect(0, 0, 300, 200); }), 'small.png', 'image/png'),
         clear: () => file(canvasOf(2400, 1200, (g, w, h) => { noise(g, w, h); g.clearRect(0, 0, 1200, 1200); }), 'clear.png', 'image/png'),
@@ -72,11 +72,11 @@ const MISSING = 'Picture is on your other device', NOREF = 'asset:' + 'ab'.repea
     need(await ev(n => Object.keys(S.cards).length === n && /Videos aren’t stored here\. Add a link instead/.test($('#toast').textContent), n), await ev(() => $('#toast').textContent)); await shot(p, 'video-message.png');
     await ev(() => $('#toast button').click()); await sleep(300); const ok = await ev(() => !!document.querySelector('.modal input')); await p.keyboard.press('Escape'); await ev(() => document.querySelectorAll('.modal-bg').forEach(m => m.remove())); return ok; });
   await check('Importing a backup leaves its pictures exactly as they are', () => ev(async () => {
-    const f = await TP.photo(), src = await picDataUrl(f), data = JSON.parse(JSON.stringify(S)); data.cards.oldpic = { id: 'oldpic', type: 'image', board: cur, x: 40, y: 700, w: 280, src };
+    const f = await TP.photo(), src = await TP.url(f), data = JSON.parse(JSON.stringify(S)); data.cards.oldpic = { id: 'oldpic', type: 'image', board: cur, x: 40, y: 700, w: 280, src };
     await importData(new File([JSON.stringify(data)], 'backup.json')); return S.cards.oldpic.src === src; }));
   const pick = async click => { const [fc] = await Promise.all([p.waitForFileChooser({ timeout: 5000 }), click()]); return fc; };
   const tmp = path.join(require('os').tmpdir(), `ideaspace-photo-${process.pid}.jpg`);
-  fs.writeFileSync(tmp, Buffer.from(await ev(async () => (await picDataUrl(await TP.photo())).split(',')[1]), 'base64'));
+  fs.writeFileSync(tmp, Buffer.from(await ev(async () => (await TP.url(await TP.photo())).split(',')[1]), 'base64'));
   await check('A page’s picture is shrunk by the same function', async () => {
     await ev(async ref => { await store.tools.putToolDoc('pages', { id: 'pgPic', title: 'Page', blocks: [{ id: 'bPic1', type: 'image' }, { id: 'bGone', type: 'image', src: ref, alt: 'A bridge' }] }); await openToolHit('page', 'pgPic'); }, NOREF);
     await p.waitForSelector('#toolView .pgimgpick button', { timeout: 8000 }); await (await pick(() => p.click('#toolView .pgimgpick button'))).accept([tmp]); await p.waitForFunction(() => PG.doc.blocks[0].src, { timeout: 15000 });
@@ -94,7 +94,7 @@ const MISSING = 'Picture is on your other device', NOREF = 'asset:' + 'ab'.repea
   await load(p, () => p.goto(APP, { waitUntil: 'load' })); const go = id => ev(id => openBoard(id), id);
   const board = await ev(async () => { const c = makeCard('board', firstSpace(), { title: 'Two devices', x: 60, y: 400 }); openBoard(c.id); await saveNow(); return c.id; });
   // the picture's reference is in the card, but the picture itself is not in this browser's storage
-  const ref = await ev(async () => { const f = await TP.small(); makeCard('image', cur, { id: 'lost1', x: 80, y: 80, w: 280, src: await picDataUrl(f), text: 'Site photo' }); makeCard('note', cur, { id: 'side', x: 420, y: 80, w: 240, text: 'A note beside it' }); await saveNow();
+  const ref = await ev(async () => { const f = await TP.small(); makeCard('image', cur, { id: 'lost1', x: 80, y: 80, w: 280, src: await TP.url(f), text: 'Site photo' }); makeCard('note', cur, { id: 'side', x: 420, y: 80, w: 240, text: 'A note beside it' }); await saveNow();
     const n = (await store.v2.a.getAll('nodes')).find(n => n.id === 'lost1'); await store.v2.a.write([{ store: 'assets', del: n.content.image.slice(6) }]); return n.content.image; });
   await load(p, () => p.reload({ waitUntil: 'load' })); await go(board); await sleep(300);
   await check('A card whose picture isn’t here shows “Picture is on your other device”, with an accessible name', async () => {
@@ -103,12 +103,12 @@ const MISSING = 'Picture is on your other device', NOREF = 'asset:' + 'ab'.repea
   await check('Editing that card does not lose the picture’s reference', () => ev(async ref => { S.cards.lost1.text = 'Site photo, north'; save(); await saveNow(); return (await store.v2.a.getAll('nodes')).find(n => n.id === 'lost1').content.image === ref; }, ref));
   await check('Web page export has no broken picture for it', () => ev(async () => { const html = await toHtmlDoc(docBlocks(cur, false), 'x'); return !/src="(asset:|null|undefined|")/.test(html) && html.includes('Picture is on your other device'); }));
   await check('When the picture arrives, it takes the placeholder’s place, and stays after a reload', async () => {
-    await ev(async () => { const f = await TP.small(); makeCard('image', cur, { id: 'again', x: 80, y: 420, w: 280, src: await picDataUrl(f) }); await saveNow(); }); await sleep(300);
+    await ev(async () => { const f = await TP.small(); makeCard('image', cur, { id: 'again', x: 80, y: 420, w: 280, src: await TP.url(f) }); await saveNow(); }); await sleep(300);
     need(await ev(() => !document.querySelector('.card[data-id="lost1"] .picmiss') && /^data:image\/png/.test((document.querySelector('.card[data-id="lost1"] .img img') || {}).src || '')), 'not replaced');
     await load(p, () => p.reload({ waitUntil: 'load' })); await go(board); await sleep(200); return ev(() => /^data:image\/png/.test(S.cards.lost1.src) && !document.querySelector('.picmiss')); });
   await check('A picture added in another tab shows here, and is not lost when this tab saves', async () => {
     const q = await open(ctx); await q.evaluate(id => openBoard(id), board); await sleep(300);
-    await q.evaluate(async () => { const f = await TP.file(TP.canvasOf(320, 200, g => { g.fillStyle = '#283'; g.fillRect(0, 0, 320, 200); }), 'green.png', 'image/png'); makeCard('image', cur, { id: 'fromTab', x: 420, y: 420, w: 280, src: await picDataUrl(f) }); await saveNow(); });
+    await q.evaluate(async () => { const f = await TP.file(TP.canvasOf(320, 200, g => { g.fillStyle = '#283'; g.fillRect(0, 0, 320, 200); }), 'green.png', 'image/png'); makeCard('image', cur, { id: 'fromTab', x: 420, y: 420, w: 280, src: await TP.url(f) }); await saveNow(); });
     await p.bringToFront(); await p.waitForFunction(() => S.cards.fromTab, { timeout: 8000 }); await sleep(300); const src = await ev(() => S.cards.fromTab.src || ''); need(/^data:image\/png/.test(src), 'src here: ' + src.slice(0, 40));
     await ev(async () => { S.cards.side.text = 'changed here'; save(); await saveNow(); }); await q.close(); return ev(async () => /^asset:/.test((await store.v2.a.getAll('nodes')).find(n => n.id === 'fromTab').content.image)); });
   await check('While pictures are still loading there is no message; then the picture appears', () => ev(async () => {

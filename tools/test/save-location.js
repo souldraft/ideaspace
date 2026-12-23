@@ -188,7 +188,7 @@ const results = [];
     await page.evaluate(() => {
       const b = makeCard('board', curSpace, { title: 'Old board' }); b.created = Date.now() - 22 * DAY;
       for (let i = 0; i < 4; i++) { const n = makeCard('note', b.id, { x: i * 220, y: 50, text: 'old ' + i }); n.created = Date.now() - 22 * DAY; }
-      localStorage.removeItem('ideaspace.lastExport'); save(); openBoard(b.id);
+      localStorage.removeItem('ideaspace.lastExport'); localStorage.removeItem('ideaspace.firstVisit'); save(); openBoard(b.id); // #124: not this browser's first weeks
     });
     await sleep(500);
     const shown = await page.evaluate(() => !!document.querySelector('#backupNag'));
