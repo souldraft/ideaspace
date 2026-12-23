@@ -17,7 +17,7 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
    Then #27, #28 (page + menu, footnotes and sources), #132, #133 (Fit, Note tag), 23 Dec, sw step2-107. Before them: tag `before-batch-20`. The board's view is read with camXY() and set with camTo(), not from the raw scroll. 
    Full run on that version: 115 of 115 suites; four needed a second try (three were cut off when the computer slept, note-in-view is timing). Unit tests 109/109, website 15/15.
    Hosted relay (#12, #19; Shiva's go on 23 Dec, decision 015, tag `before-hosted-relay`), sw step2-108: the code is ready. Left: Shiva makes the Cloudflare account (relay/README.md) and gives the address; then set CO_RELAY_ONLINE, run relay-online.js on the real address, try two networks, update privacy.html and README, bump sw, close #12, #19 and #53.
-   Full run on that version: FULLRUN
+   Full run on that version: 117 of 117 suites; page-motion and note-in-view needed a second try (timing). Unit tests 116/116, website 15/15.
 4. Only after Shiva's "go": the domain move (set DOMAIN_MOVE, then VISION 0b and 0c).
 5. Open choices for Shiva: orange for selected tabs and tools; the storage chip's words ("Saved here" or "Browser only").
 
