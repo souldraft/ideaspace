@@ -7,7 +7,7 @@
 // What is shared: the spaces the host chose (with every board inside them), nothing else. Edits travel as field
 // changes per card with a Lamport clock (last writer wins per field). Everything received goes through the same
 // checks as an opened file (sanitizeCard / sanitizeConn) and only into textContent. Loaded after chrome.js.
-const CO_RELAY_ONLINE = ''; // the hosted relay, 'wss://…/ws/' (the room is added at the end); empty: not online yet (#12)
+const CO_RELAY_ONLINE = 'wss://ideaspace-relay.souldraft.workers.dev/ws/'; // the online relay (the room is added at the end); '' switches it off (#12)
 const CO_RELAY_DEFAULT = CO_RELAY_ONLINE || 'ws://localhost:8787/ws';
 const coRelayUrl = () => localStorage.getItem('ideaspace.relay') || CO_RELAY_DEFAULT;
 const coRelayHere = () => /^wss?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(coRelayUrl()); // a relay on this computer
@@ -492,7 +492,8 @@ async function coStart(scope, kind, keep) {
   s.scope = scope; s.scopeKind = kind || 'space'; s.keep = keep !== false; S.spaces.forEach(sp => s.knownSpaces.add(sp.id));
   s.secret = crypto.getRandomValues(new Uint8Array(16)); s.pin = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0');
   Object.assign(s, await coKeys(s.secret, s.pin)); s.roomId = s.room;
-  s.link = location.origin + location.pathname + '#join=' + coB64(s.secret);
+  // A link to this computer (the Windows app) opens nowhere else, so with the online relay it leads to the website.
+  s.link = (!coRelayHere() && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? SHARE_BASE : location.origin + location.pathname) + '#join=' + coB64(s.secret);
   coUi();
   try { await coConnect(); } catch (e) { CO.s = null; coUi(); return coRelayProblem(e); }
   s.state = 'in'; s.last = coSnapshot(); coUi(); coStatus();

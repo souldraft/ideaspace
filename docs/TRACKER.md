@@ -16,14 +16,14 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 9 | Share import is not validated (fields, javascript: URLs, size cap, decompression cap) | Security | P0 | Done | 2.9.2 (sw step2-36) | 605db98 |
 | 10 | Open and View buttons skip the safeUrl check | Security | P0 | Done | 2.9.2 (sw step2-38) | 7c8aef6 |
 | 11 | Markdown link href: confirm quotes are escaped | Security | P1 | Done | 2.9.2 (sw step2-39) | 97cdaac |
-| 12 | Hosted wss:// relay + TURN; PIN is only an admission code, key travels in the link fragment | Security | P0 | In progress (code ready; waits for the Cloudflare account) | 2.9.2 (sw step2-108) |  |
+| 12 | Hosted wss:// relay + TURN; PIN is only an admission code, key travels in the link fragment | Security | P0 | Done | 2.9.2 (sw step2-109) | decision 015 |
 | 13 | "Not saved" warning if browser storage fails; prominent backup | Miss | P0 | Done | 2.9.2 (sw step2-37) | 5aa332b |
 | 14 | New Page: Enter in title should go to body; New Outline: focus the title | Bug | P1 | Done | 2.9.2 (sw step2-31) | 95080a2 |
 | 15 | Slide heading does not set the slide title | Bug | P1 | Done | 2.9.2 (sw step2-33) | 088cff8 |
 | 16 | Map centre node clips its text | Bug | P1 | Done | 2.9.2 (sw step2-34) | c32ce3c |
 | 17 | Top tab bar changes position between Board and other screens; hub and editors lose Undo/Share/Present | UX | P1 | Done | 2.9.2 (sw step2-35) | fecdb1c |
 | 18 | Live banner draws on top of the Collaborate dialog; banner covers top of canvas | Bug | P1 | Done | 2.9.2 (sw step2-40) | 2b28b3e |
-| 19 | Remove the "Test version, relay runs on this computer" note once the relay is hosted | UX | P1 | In progress (code ready; waits for the Cloudflare account) | 2.9.2 (sw step2-108) |  |
+| 19 | Remove the "Test version, relay runs on this computer" note once the relay is hosted | UX | P1 | Done | 2.9.2 (sw step2-109) | decision 015 |
 | 20 | Collaborate icon: add a visible "Live" label | UX | P2 | Done | 2.9.2 (sw step2-40) | 2b28b3e (with #18) |
 | 21 | Live collaboration: role dropdown (Viewer/Editor), colours per person, host approval, lock, guest copy, share scope | Idea | P0 | Done (seen working in video) | 2.9.2 | 683cf8c |
 | 22 | Verify a Viewer truly cannot edit, PIN entry as 6 boxes, reconnect, own-only undo | Miss | P0 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
@@ -57,7 +57,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 50 | Resizable minimap (old Batch 5, item 16) | UX | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 51 | Minimap look and behaviour, plus a setting to hide it (old Batch 5, item 17) | UX | P2 | Done | 2.9.2 (sw step2-105) | with #128 |
 | 52 | Zoom shortcuts Z then E/S/R/1, zoom menu, ~300 ms glide; zoom and pan never synced in a live session (old Batch 5, item 18) | UX | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
-| 53 | The relay running on the owner's computer is an old copy: restart it to get the 60-second host grace and the new messages | Miss | P1 | Todo (owner's action) |  |  |
+| 53 | The relay running on the owner's computer is an old copy: restart it to get the 60-second host grace and the new messages | Miss | P1 | Done (no longer needed: the app uses the online relay) | 2.9.2 (sw step2-109) | with #12 |
 | 54 | Orange offset outlines seen on cards: not reproduced, needs a screenshot | Bug | P2 | Waiting for screenshot |  |  |
 | 55 | Design tokens: motion, elevation, corners, colour roles, type | UX | P1 | Done | 2.9.2 (sw step2-43) | ea28918 |
 | 56 | Motion helper, reduced-motion rework, Motion setting, ?slowmo | UX | P1 | Done | 2.9.2 (sw step2-44) | c931b03 |

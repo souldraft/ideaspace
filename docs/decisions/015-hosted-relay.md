@@ -26,7 +26,12 @@ A. Details:
 - The relay can see: internet addresses, a random room number, how many people, and when. It cannot see: names, the
   PIN, boards.
 
+## What happened (23 Dec 2026)
+
+Online at ideaspace-relay.souldraft.workers.dev and used by the app since sw step2-109. Cloudflare builds it again after
+every push to `main`; people in a session at that moment reconnect by themselves.
+
 ## How to go back
 
-Before this work: tag `before-hosted-relay`. To switch the online relay off without going back: set
+Before this work: tag `before-hosted-relay`; before it was switched on: `before-relay-on`. To switch the online relay off without going back: set
 `CO_RELAY_ONLINE` to `''` in app/js/collab.js.

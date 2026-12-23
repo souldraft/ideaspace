@@ -142,7 +142,7 @@ states (wrong PIN with tries left, turned away with Ask again, ended, full, lock
 reconnecting (the relay keeps a room 60 s after the host drops; guests rejoin with a token and their offline
 changes merge per field), undo that only undoes your own changes (`collabGuardUndo`), and the host's
 “Guests may keep a copy” setting. The hosted relay is written and tested (`relay/worker.mjs`,
-decision 015) but not online yet. Not yet: pictures stored as assets, a CSP (#135).
+decision 015) and online since 23 December 2026. Not yet: pictures stored as assets, a CSP (#135).
 
 1. **Relay** (separate folder `relay/`, its own tests; deployed only after review): rooms, knock / let in,
    forwarding, expiry, size and rate limits.

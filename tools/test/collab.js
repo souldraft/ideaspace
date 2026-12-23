@@ -6,20 +6,23 @@
 const path = require('path'), fs = require('fs'), os = require('os'), { spawn } = require('child_process'), puppeteer = require('puppeteer-core');
 const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.argv[3];
 // RELAY_KIND=hosted runs the same checks on the hosted relay's own code (collab-hosted.js).
-const HOSTED = process.env.RELAY_KIND === 'hosted', PORT = HOSTED ? 8795 : 8788, RELAY = `ws://localhost:${PORT}/ws${HOSTED ? '/' : ''}`, TAP = path.join(os.tmpdir(), 'ideaspace-relay-tap-' + process.pid + '.txt');
+// RELAY_URL=wss://…/ws/ runs them through the real online relay (needs the internet; not part of the full run), and
+// RELAY_ONLY=1 blocks direct connections, as some networks do, so everything passes through the relay.
+const REAL = process.env.RELAY_URL, HOSTED = !!REAL || process.env.RELAY_KIND === 'hosted', PORT = HOSTED ? 8795 : 8788, RELAY = REAL || `ws://localhost:${PORT}/ws${HOSTED ? '/' : ''}`, TAP = path.join(os.tmpdir(), 'ideaspace-relay-tap-' + process.pid + '.txt');
 const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [], errors = [];
 const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t > ms) return v; await sleep(100); } };
 (async () => {
   try { fs.unlinkSync(TAP); } catch {}
-  const relay = spawn(process.execPath, [path.join(__dirname, HOSTED ? 'worker-shim.mjs' : '../../relay/local.mjs'), String(PORT)], { env: Object.assign({}, process.env, { RELAY_TAP: TAP }), stdio: 'ignore' });
+  const relay = REAL ? { kill() {} } : spawn(process.execPath, [path.join(__dirname, HOSTED ? 'worker-shim.mjs' : '../../relay/local.mjs'), String(PORT)], { env: Object.assign({}, process.env, { RELAY_TAP: TAP }), stdio: 'ignore' });
   await sleep(500);
   const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
-  const outside = [], relayHits = [];
+  const outside = [], relayHits = []; let sent = ''; // sent: everything the browsers gave the real relay
   const open = async (ctx, url) => {
     const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
     p.on('request', r => { const u = r.url(); if (['fetch', 'xhr', 'websocket', 'eventsource', 'other', 'document', 'script'].includes(r.resourceType()) && !u.startsWith('http://localhost') && !u.startsWith('data:') && !u.startsWith('blob:')) outside.push(u); });
     await p.evaluateOnNewDocument(relayUrl => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); localStorage.setItem('ideaspace.relay', relayUrl); }, RELAY);
-    const cdp = await p.target().createCDPSession(); await cdp.send('Network.enable'); cdp.on('Network.webSocketCreated', e => relayHits.push(e.url));
+    if (process.env.RELAY_ONLY) await p.evaluateOnNewDocument(() => { const R = window.RTCPeerConnection; window.RTCPeerConnection = class extends R { constructor() { super({ iceServers: [], iceTransportPolicy: 'relay' }); } }; });
+    const cdp = await p.target().createCDPSession(); await cdp.send('Network.enable'); cdp.on('Network.webSocketCreated', e => relayHits.push(e.url)); if (REAL) cdp.on('Network.webSocketFrameSent', e => { sent += e.response.payloadData + '\n'; });
     await p.setViewport({ width: 1280, height: 820 }); await p.goto(url, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }).catch(() => {}); await sleep(1500); return p;
   };
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
@@ -49,7 +52,7 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const 
     const r = await H.evaluate(() => ({ link: document.querySelector('.colink').value, pin: CO.s.pin, shown: document.querySelector('.copin b').textContent, live: document.querySelector('#collabBtn').classList.contains('live'), scope: CO.s.scope, stray: /\bnull|undefined\b/.test(document.querySelector('.cobody').textContent) }));
     await shot(H, 'collab-1-host-started.png');
     return def === 'space:true,some:false,all:false' && /#join=[\w-]{22}$/.test(r.link) && /^\d{6}$/.test(r.pin) && r.shown.replace(' ', '') === r.pin && r.live && !r.stray && r.scope.join() === ids.home && relayHits.length === 1; });
-  const { link, pin } = await H.evaluate(() => ({ link: CO.s.link, pin: CO.s.pin }));
+  const { link, pin } = await H.evaluate(app => ({ link: app + '#join=' + CO.s.link.split('#join=')[1], pin: CO.s.pin }), APP); // the page under test, also with the real relay
   const wrongPin = String((+pin + 1) % 1e6).padStart(6, '0');
   await H.evaluate(() => CO.dlg.close());
 
@@ -258,7 +261,7 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const 
     if (!/locked/.test(last || '')) throw new Error(last);
     return host; });
   await check('The relay only ever saw sealed messages: no board text, names or PIN in anything it passed along', async () => {
-    const tap = fs.readFileSync(TAP, 'utf8');
+    const tap = REAL ? sent : fs.readFileSync(TAP, 'utf8');
     // Short names are matched only as whole words: sealed messages are long base64 text, where "Ben" turns up by chance.
     const m = tap.match(/Secret plan|From Ben|Second idea|Launch plan|top card|(?<![A-Za-z0-9+\/])(?:Asha|Ben)(?![A-Za-z0-9+\/])|"knock"|"patch"|Not shared/);
     if (m) throw new Error(`readable text in the relay log: “${m[0]}” near “${tap.slice(Math.max(0, m.index - 30), m.index + 30)}”`);
