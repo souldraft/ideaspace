@@ -108,7 +108,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 101 | One icon set | UI | P2 | Done | 2.9.2 (sw 96) | f0b1f1f |
 | 102 | Button hierarchy | UI | P2 | Done | 2.9.2 (sw 94) | 56e6530 |
 | 103 | Phone and tablet pass | UI | P2 | Done | 2.9.2 (sw 98) | bc4921b |
-| 104 | CSS clean-up: layers, fewer overrides | Engineering | P3 | Todo |  |  |
+| 104 | CSS clean-up: layers, fewer overrides | Engineering | P3 | Done | 2.9.2 (sw step2-103) | 3eab01b |
 | 105 | Screen change without see-through | Motion | P1 | Done | 2.9.2 (sw 85) | 67e1bda |
 | 106 | Empty hubs: one start button, "make it from this board" first | UX | P1 | Done | 2.9.2 (sw 86) | 8fed934 |
 | 107 | Calm first run: welcome, storage note, 3-step tour | UX | P1 | Done | 2.9.2 (sw 89) | 8430afb |

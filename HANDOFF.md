@@ -8,7 +8,7 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
 ## Plan (agreed 18 Dec 2026; state on 23 Dec 2026)
 
 1. Done: #100 spacing, #122 canvas background, #123 top bar, #124 storage on this device, #125 a toolbar for every tool, #127 full Export backup. All merged on `feature/editing-collab`.
-2. Going on: #104 CSS layers (branch `wip/104-css-layers`), #126 smoothness pass (VISION 7a) is done.
+2. Done: #104 CSS layers (new rules go inside an @layer block, see the note at the end of skin.css; before it: tag `before-104-css-layers`), #126 smoothness pass (VISION 7a).
 3. Then: #89 final check (reduced motion, perf, audit, screenshots, one green full run) and merge to main (standing yes when everything is green).
 4. Only after Shiva's "go": live-collaboration design note (VISION 5b); the domain move (set DOMAIN_MOVE, then VISION 0b and 0c).
 5. Open choices for Shiva: orange for selected tabs and tools; the storage chip's words ("Saved here" or "Browser only").
