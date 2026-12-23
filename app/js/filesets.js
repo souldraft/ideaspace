@@ -90,6 +90,10 @@ async function bringTools(tools, cards = null) { // cards: where the file's card
     for (const [k, n] of Object.entries(m.nodes)) { const l = n && n.link; nodes[k] = l && typeof l === 'object' && (cards.has(l.card) || cards.has(l.board)) ? { ...n, link: { ...l, card: cards.get(l.card) || l.card, ...(l.board ? { board: cards.get(l.board) || l.board } : {}) } } : n; }
     return { ...m, nodes };
   });
+  if (cards) { // #27 #28: the same for the cards that a page's blocks mention or cite
+    const to = l => (l && typeof l === 'object' && (cards.has(l.card) || cards.has(l.board)) ? { ...l, ...(l.card ? { card: cards.get(l.card) || l.card } : {}), ...(l.board ? { board: cards.get(l.board) || l.board } : {}) } : l);
+    out.pages = out.pages.map(p => (Array.isArray(p.blocks) ? { ...p, blocks: p.blocks.map(b => { if (!b || !(Array.isArray(b.notes) || Array.isArray(b.mentions))) return b; const n = { ...b }; for (const k of ['notes', 'mentions']) if (Array.isArray(b[k])) n[k] = b[k].map(to); return n; }) } : p));
+  }
   const known = new Set((await store.tools.links()).map(l => l.id));
   out.links = (Array.isArray(tools.links) ? tools.links : []).filter(l => l && typeof l === 'object').map(l => { const n = follow(l), moved = canonJSON(n) !== canonJSON(l); return moved ? { ...n, id: 'ln-' + uid() } : n; }).filter(l => !known.has(l.id));
   return restoreTools(out);

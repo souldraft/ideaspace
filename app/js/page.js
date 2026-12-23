@@ -6,9 +6,9 @@
 // Loaded as a classic script after map.js. Text only ever goes into textContent / values. Pictures are kept in the
 // page as data: URLs; nothing is fetched from the network.
 const PG = { doc: null, undo: [], redo: [], saveT: 0, root: null, typingT: 0, focusId: null, focusAt: null, src: { outlines: new Map(), maps: new Map(), nodes: new Map() } };
-const PG_TEXT = ['h1', 'h2', 'h3', 'p', 'quote', 'callout', 'sticky'];
+const PG_TEXT = ['h1', 'h2', 'h3', 'p', 'quote', 'callout', 'sticky', 'code'];
 const PG_TYPES = [['p', '¶', 'Text'], ['h1', 'H1', 'Heading 1'], ['h2', 'H2', 'Heading 2'], ['h3', 'H3', 'Heading 3'], ['list', '•', 'Bulleted list'], ['olist', '1.', 'Numbered list'], ['todo', '☐', 'To-do list'],
-  ['quote', '❝', 'Quote'], ['callout', '💡', 'Callout'], ['divider', '—', 'Divider'], ['image', '🖼', 'Picture'], ['table', '▦', 'Table'], ['sticky', '🗒', 'Sticky note'], ['columns', '▥', 'Columns'], ['link', '🔗', 'Link'], ['embed', '⧉', 'Embed from another tool…']];
+  ['quote', '❝', 'Quote'], ['callout', '💡', 'Callout'], ['divider', '—', 'Divider'], ['image', '🖼', 'Picture'], ['table', '▦', 'Table'], ['sticky', '🗒', 'Sticky note'], ['columns', '▥', 'Columns'], ['code', '</>', 'Code'], ['link', '🔗', 'Link'], ['embed', '⧉', 'Embed from another tool…']];
 const PG_TONES = [['note', 'ℹ️', 'Note'], ['tip', '💡', 'Tip'], ['warn', '⚠️', 'Warning']];
 const PG_STATUS = ['draft', 'in review', 'approved', 'retired'];
 const PG_TEMPLATE_INFO = { blank: ['Blank', 'An empty page.'], portfolio: ['Portfolio', 'Who you are, selected work, contact.'], presentation: ['Presentation', 'A talk or pitch, section by section.'], notes: ['Notes', 'Meeting or study notes with actions.'], sop: ['SOP', 'A standard procedure with version, owner, review date and status.'] };
@@ -95,9 +95,10 @@ function drawPage() {
   const paper = h('div', { class: 'pgpaper' }); pgPaint(paper, doc.background, doc.texture); wrap.append(paper);
   if (doc.template === 'sop') paper.append(pgProps());
   if (!doc.blocks.length) { paper.append(pgChooser()); $('#toolView').scrollTop = keep; return; }
+  PG.nums = pgNoteNums(doc.blocks);
   const list = h('div', { class: 'pglist', role: 'list', 'aria-label': doc.title || 'Page' });
   doc.blocks.forEach((b, i) => list.append(pgRow(b, i)));
-  paper.append(list, h('div', { class: 'pgadd' }, h('button', { class: 'btn', type: 'button', onclick: e => pgTypeMenu(e.currentTarget, t => pgAddAt(doc.blocks.length, t)) }, '＋ Add a block')));
+  paper.append(list, h('div', { class: 'pgadd' }, h('button', { class: 'btn', type: 'button', onclick: e => pgTypeMenu(e.currentTarget, t => pgAddAt(doc.blocks.length, t)) }, '＋ Add a block')), pgSourcesEl(doc.blocks) || '');
   $('#toolView').scrollTop = keep;
   pgFlip(list, seen);
 }
@@ -124,7 +125,8 @@ function pgRow(b, i) {
   const uses = SLIDES_TOOL ? backlinkChip(b.id) : null;
   const row = h('div', { class: 'pgrow pg-' + b.type + (b.type === 'callout' ? ' tone-' + (b.tone || 'note') : '') + (b.id === PG.focusId ? ' cur' : ''), role: 'listitem', 'data-id': b.id },
     h('button', { class: 'pgmore', type: 'button', title: 'Block menu', 'aria-label': `Menu for ${PG_TYPES.find(t => t[0] === b.type)?.[2] || b.type} block`, onclick: e => pgMenu(b, e.currentTarget) }, '⋮⋮'),
-    h('div', { class: 'pgbody' }, pgEditor(b)), uses);
+    h('div', { class: 'pgbody' }, pgEditor(b), pgRefsEl(b)), uses);
+  row.addEventListener('focusout', e => pgKeepCaret(b, row, e.target)); // #27: the + menu puts things where you were typing
   row.addEventListener('focusin', () => { PG.focusId = b.id; if (PG.chromeId !== b.id) pgChrome(); }); // the toolbar and the panel follow the block you are in
   row.addEventListener('keydown', e => { if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); pgMove(b, e.key === 'ArrowUp' ? -1 : 1); } });
   return row;
@@ -133,9 +135,9 @@ const pgGrow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeig
 function pgEditor(b) {
   const doc = PG.doc;
   if (PG_TEXT.includes(b.type)) {
-    const ph = { h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading 3', quote: 'Quote', callout: 'Something to notice', sticky: 'A note to yourself or a reader', p: doc.blocks.length === 1 ? 'Start writing, or type “/” for blocks…' : '' }[b.type];
+    const ph = { h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading 3', quote: 'Quote', callout: 'Something to notice', sticky: 'A note to yourself or a reader', code: 'Code', p: doc.blocks.length === 1 ? 'Start writing, or type “/” for blocks…' : '' }[b.type];
     const ta = h('textarea', { class: 'pgtext', rows: 1, placeholder: ph, 'aria-label': PG_TYPES.find(t => t[0] === b.type)[2] });
-    ta.value = b.text || ''; requestAnimationFrame(() => pgGrow(ta)); if (b.align) ta.style.textAlign = b.align;
+    ta.value = b.text || ''; requestAnimationFrame(() => pgGrow(ta)); if (b.type === 'code') { ta.spellcheck = false; ta.setAttribute('autocapitalize', 'off'); } if (b.align) ta.style.textAlign = b.align;
     ta.addEventListener('input', () => pgTextInput(b, ta));
     ta.addEventListener('keydown', e => pgTextKey(e, b, ta));
     ta.addEventListener('focus', () => { PG.focusId = b.id; });
@@ -202,7 +204,7 @@ function pgConvert(b, type, text) {
   const nb = pgBlock(type), i = PG.doc.blocks.indexOf(b); nb.id = b.id;
   if (PG_TEXT.includes(nb.type)) nb.text = text; else if (nb.type === 'list') nb.items = [text]; else if (nb.type === 'todo') nb.items = [{ t: text, d: false }];
   if (b.type === 'callout' && nb.type === 'callout') nb.tone = b.tone;
-  PG.doc.blocks[i] = nb;
+  pgMoveRefs(b, nb); PG.doc.blocks[i] = nb;
   if (nb.type === 'divider' && !PG.doc.blocks[i + 1]) PG.doc.blocks.push(pgBlock('p'));
   pgQueue(); drawPage();
   if (nb.type === 'divider') pgFocusBlock(i + 1, 'start'); else if (nb.type === 'image') pgPickPicture(nb); else if (nb.type === 'embed') pgEmbedPicker(nb); else pgFocus(nb.id, text.length, nb.type === 'list' || nb.type === 'todo' ? 0 : undefined);
@@ -212,18 +214,19 @@ function pgTextKey(e, b, ta) {
   const blocks = PG.doc.blocks, i = pgIdx(b), mod = e.ctrlKey || e.metaKey, k = (e.key || '').toLowerCase();
   if (mod && (k === 'z' || k === 'y')) { e.preventDefault(); return pgHistory(k === 'y' || e.shiftKey ? 'redo' : 'undo'); }
   if (e.isComposing) return;
-  if (e.key === 'Enter' && !e.shiftKey && b.type !== 'sticky') { // in a sticky note Enter is a new line
+  if (e.key === 'Enter' && !e.shiftKey && b.type !== 'sticky' && b.type !== 'code') { // in a sticky note and in code Enter is a new line
     e.preventDefault();
     const at = ta.selectionStart, before = ta.value.slice(0, at), after = ta.value.slice(ta.selectionEnd);
     pgPush(); b.text = before;
     const nb = pgBlock(b.type === 'quote' || b.type === 'callout' ? (after || before ? b.type : 'p') : 'p', { text: after }); if (nb.type === 'callout') nb.tone = b.tone;
     if (!before && !after && b.type !== 'p') { b.type = 'p'; delete b.tone; pgQueue(); drawPage(); return pgFocus(b.id, 0); } // Enter on an empty quote/callout ends it
+    if (!before && after) pgMoveRefs(b, nb); // Enter at the very start: the footnotes go with the words
     blocks.splice(i + 1, 0, nb); pgQueue(); drawPage(); return pgFocus(nb.id, 0);
   }
   if (e.key === 'Backspace' && ta.selectionStart === 0 && ta.selectionEnd === 0) {
     if (b.type !== 'p') { e.preventDefault(); return pgChange(() => { b.type = 'p'; delete b.tone; delete b.color; }, b.id, 0); }
     const prev = blocks[i - 1];
-    if (prev && PG_TEXT.includes(prev.type)) { e.preventDefault(); const at = (prev.text || '').length; return pgChange(() => { prev.text = (prev.text || '') + ta.value; blocks.splice(i, 1); }, prev.id, at); }
+    if (prev && PG_TEXT.includes(prev.type)) { e.preventDefault(); const at = (prev.text || '').length; return pgChange(() => { prev.text = (prev.text || '') + ta.value; pgMoveRefs(b, prev); blocks.splice(i, 1); }, prev.id, at); }
     if (!ta.value && blocks.length > 1) { e.preventDefault(); pgChange(() => { blocks.splice(i, 1); }); return pgFocusBlock(Math.max(0, i - 1), 'end'); }
   }
   if (e.key === 'ArrowUp' && ta.selectionStart === 0) { if (i > 0) { e.preventDefault(); pgFocusBlock(i - 1, 'end'); } else { e.preventDefault(); PG.root.querySelector('.pgdoctitle').focus(); } }
@@ -268,7 +271,7 @@ function pgSplitItem(b, j, type, text, done) {
   const nb = pgBlock(type);
   if (PG_TEXT.includes(nb.type)) nb.text = text; else if (nb.type === 'list') nb.items = [text]; else if (nb.type === 'todo') nb.items = [{ t: text, d: !!done }];
   const out = [];
-  if (before.length) { b.items = before; out.push(b); }
+  if (before.length) { b.items = before; out.push(b); } else pgMoveRefs(b, nb);
   out.push(nb);
   if (after.length) { const tail = pgBlock(b.type === 'todo' ? 'todo' : b.ordered ? 'olist' : 'list'); tail.items = after; out.push(tail); }
   blocks.splice(i, 1, ...out);
@@ -286,7 +289,7 @@ function pgItemKey(e, b, j, inp) {
   if (e.key === 'Enter') {
     e.preventDefault();
     if (!inp.value && j === items.length - 1) { // Enter on an empty last item leaves the list
-      pgPush(); items.pop(); const nb = pgBlock('p'); if (!items.length) blocks.splice(i, 1, nb); else blocks.splice(i + 1, 0, nb); pgQueue(); drawPage(); return pgFocus(nb.id, 0);
+      pgPush(); items.pop(); const nb = pgBlock('p'); if (!items.length) pgMoveRefs(b, nb); if (!items.length) blocks.splice(i, 1, nb); else blocks.splice(i + 1, 0, nb); pgQueue(); drawPage(); return pgFocus(nb.id, 0);
     }
     const at = inp.selectionStart; pgPush();
     const before = inp.value.slice(0, at), after = inp.value.slice(inp.selectionEnd);
@@ -296,7 +299,7 @@ function pgItemKey(e, b, j, inp) {
   if (e.key === 'Backspace' && inp.selectionStart === 0 && inp.selectionEnd === 0) {
     e.preventDefault();
     if (j === 0) { // the first item: the list becomes text blocks from here
-      pgPush(); const nb = pgBlock('p', { text: val(items[0]) || '' }); items.shift();
+      pgPush(); const nb = pgBlock('p', { text: val(items[0]) || '' }); items.shift(); if (!items.length) pgMoveRefs(b, nb);
       if (!items.length) blocks.splice(i, 1, nb); else blocks.splice(i, 0, nb);
       pgQueue(); drawPage(); return pgFocus(nb.id, 0);
     }
@@ -348,7 +351,7 @@ function pgMenu(b, anchor) {
   const turn = PG_TEXT.includes(b.type) || b.type === 'list' || b.type === 'todo';
   const pop = popover(anchor, h('div', { class: 'menu pgmenu', role: 'menu' },
     turn ? h('div', { class: 'mhead' }, 'Turn into') : null,
-    ...(turn ? [['p', 'Text'], ['h1', 'Heading 1'], ['h2', 'Heading 2'], ['h3', 'Heading 3'], ['list', 'Bulleted list'], ['olist', 'Numbered list'], ['todo', 'To-do list'], ['quote', 'Quote'], ['callout', 'Callout']]
+    ...(turn ? [['p', 'Text'], ['h1', 'Heading 1'], ['h2', 'Heading 2'], ['h3', 'Heading 3'], ['list', 'Bulleted list'], ['olist', 'Numbered list'], ['todo', 'To-do list'], ['quote', 'Quote'], ['callout', 'Callout'], ['code', 'Code']]
       .filter(([t]) => !(t === b.type && !(b.type === 'list' && b.ordered)) && !(t === 'olist' && b.type === 'list' && b.ordered)).map(([t, l]) => item(l, () => pgTurn(b, t))) : []),
     b.type === 'callout' ? h('div', { class: 'mhead' }, 'Kind') : null,
     ...(b.type === 'callout' ? PG_TONES.map(([t, ic, l]) => item(`${ic} ${l}`, () => pgChange(() => { b.tone = t; }, b.id))) : []),
@@ -374,10 +377,10 @@ function pgTurn(b, t) {
   const txt = pgPlain(b);
   if (t === 'list' || t === 'olist' || t === 'todo') {
     const lines = b.type === 'list' ? b.items.slice() : b.type === 'todo' ? b.items.map(x => x.t) : (b.text || '').split('\n');
-    return pgChange(() => { const nb = pgBlock(t); nb.id = b.id; nb.items = t === 'todo' ? lines.map(l => ({ t: l, d: false })) : lines; PG.doc.blocks[pgIdx(b)] = nb; }, b.id);
+    return pgChange(() => { const nb = pgBlock(t); nb.id = b.id; nb.items = t === 'todo' ? lines.map(l => ({ t: l, d: false })) : lines; pgMoveRefs(b, nb); PG.doc.blocks[pgIdx(b)] = nb; }, b.id);
   }
   const text = b.type === 'list' || b.type === 'todo' ? (b.type === 'list' ? b.items : b.items.map(x => x.t)).join('\n') : txt;
-  pgChange(() => { const nb = pgBlock(t, { text }); nb.id = b.id; PG.doc.blocks[pgIdx(b)] = nb; }, b.id);
+  pgChange(() => { const nb = pgBlock(t, { text }); nb.id = b.id; pgMoveRefs(b, nb); PG.doc.blocks[pgIdx(b)] = nb; }, b.id);
 }
 function pgMove(b, dir) {
   const blocks = PG.doc.blocks, i = pgIdx(b), j = i + dir; if (j < 0 || j >= blocks.length) return;
@@ -468,10 +471,10 @@ async function pgLeave() { if (PG.saveT) await pgSave(); PG.root = null; PG.focu
 
 /* --- the static picture of blocks (slide copies; read-only) --- */
 function pgStaticEl(blocks) {
-  const el = h('div', { class: 'pgstatic' });
+  const el = h('div', { class: 'pgstatic' }), notes = [];
   for (const b of Array.isArray(blocks) ? blocks : []) {
     if (!b || typeof b !== 'object') continue;
-    const t = typeof b.text === 'string' ? b.text : '';
+    const was = el.lastElementChild, t = typeof b.text === 'string' ? b.text : '';
     const al = b.align === 'center' || b.align === 'right' ? { style: 'text-align:' + b.align } : {};
     if (['h1', 'h2', 'h3'].includes(b.type)) el.append(h(b.type, al, t));
     else if (b.type === 'p') el.append(h('p', al, t));
@@ -486,7 +489,10 @@ function pgStaticEl(blocks) {
     else if (b.type === 'sticky') el.append(h('div', { class: 'pgssticky c-' + (STICKY_UI.some(x => x[0] === b.color) ? b.color : 'yellow') }, t));
     else if (b.type === 'columns') el.append(h('div', { class: 'pgscols' }, ...(Array.isArray(b.cols) ? b.cols : []).slice(0, 3).map(c => h('p', {}, typeof c === 'string' ? c : ''))));
     else if (b.type === 'link') el.append(h('p', { class: 'pgslink' }, '🔗 ' + (t || (typeof b.url === 'string' ? b.url : 'Link'))));
+    else if (b.type === 'code') el.append(h('pre', { class: 'pgscode' }, t));
+    if (el.lastElementChild !== was) pgStaticNums(el.lastElementChild, b.notes, notes);
   }
+  if (notes.length) el.append(h('div', { class: 'pgssrc' }, h('b', {}, 'Sources'), h('ol', {}, ...notes.map(n => h('li', {}, n))))); // #28
   return el;
 }
 
@@ -500,8 +506,9 @@ function pgSection(blocks, id) {
 }
 function pgSnapshot(doc, id) {
   const sec = doc && pgSection(doc.blocks, id); if (!sec) return null;
-  const out = sec.slice(0, 16).map(b => { if (b.type === 'embed') return { type: 'note', text: '⧉ Embedded from another tool' }; const c = structuredClone(b); delete c.id; return c; });
-  const est = out.reduce((a, b) => a + ({ h1: 64, h2: 52, h3: 44, divider: 30, image: 300, table: 40 * ((b.rows || []).length || 1) }[b.type] || 0) + (b.type === 'list' || b.type === 'todo' ? 34 * (b.items || []).length + 10 : PG_TEXT.includes(b.type) || b.type === 'note' ? 34 * Math.max(1, Math.ceil(String(b.text || '').length / 60)) : 0), 40);
+  const out = sec.slice(0, 16).map(b => { const notes = pgNotesOf(b).map(({ text, url }) => (url ? { text, url } : { text })), own = notes.length ? { notes } : {};
+    if (b.type === 'embed') return { type: 'note', text: '⧉ Embedded from another tool', ...own }; const c = structuredClone(b); delete c.id; delete c.notes; delete c.mentions; return Object.assign(c, own); }); // a copy without footnotes is the same as before #28
+  const est = out.reduce((a, b) => a + ({ h1: 64, h2: 52, h3: 44, divider: 30, image: 300, table: 40 * ((b.rows || []).length || 1) }[b.type] || 0) + (b.type === 'list' || b.type === 'todo' ? 34 * (b.items || []).length + 10 : PG_TEXT.includes(b.type) || b.type === 'note' ? 34 * Math.max(1, Math.ceil(String(b.text || '').length / 60), b.type === 'code' ? b.text.split('\n').length : 1) : 0), 40) + pgSourcesHeight(out);
   return { type: 'page', w: 760, h: Math.min(1000, est), content: { title: doc.title || '', blocks: out } };
 }
 function pgRev(snap) { const s = JSON.stringify(snap ? snap.content.blocks : null); let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x; }

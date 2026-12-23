@@ -17,14 +17,14 @@ export const MAP_SHAPES = ['rect', 'rounded', 'diamond', 'circle', 'terminal'];
 export const MAP_CURVES = ['curved', 'straight', 'elbow'];
 export const OUTLINE_KINDS = ['text', 'todo', 'heading'];
 export const PAGE_TEMPLATES = ['blank', 'portfolio', 'presentation', 'notes', 'sop'];
-export const PAGE_BLOCKS = ['h1', 'h2', 'h3', 'p', 'list', 'todo', 'quote', 'image', 'divider', 'callout', 'table', 'embed', 'sticky', 'columns', 'link'];
+export const PAGE_BLOCKS = ['h1', 'h2', 'h3', 'p', 'list', 'todo', 'quote', 'image', 'divider', 'callout', 'table', 'embed', 'sticky', 'columns', 'link', 'code'];
 export const STICKY_COLORS = ['yellow', 'pink', 'green', 'blue'];
 export const PAGE_WIDTHS = ['normal', 'wide'];
 /** #122: a background's texture on a map, a page or a slide (plain is not stored). */
 export const TEXTURES = ['dots', 'grid', 'lines', 'plain', 'paper', 'grain'];
 export const DECK_SIZES = ['16:9', '4:3', '1:1', 'A4'];
 export const TRANSITIONS = ['none', 'fade', 'slide', 'zoom'];
-export const TOOL_LIMITS = { mapNodes: 5000, outlineItems: 10000, depth: 12, blocks: 5000, slides: 500, items: 300, rows: 200, cols: 30 };
+export const TOOL_LIMITS = { mapNodes: 5000, outlineItems: 10000, depth: 12, blocks: 5000, slides: 500, items: 300, rows: 200, cols: 30, notes: 20, mentions: 20 };
 
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const str = (v, max = LIMITS.short) => typeof v === 'string' ? v.slice(0, max) : undefined;
@@ -122,12 +122,27 @@ export function validateOutline(d) {
 }
 
 /* ---------- Page: blocks in a column (step A); free layout comes later (step B) ---------- */
+/** #28: a block's footnotes: { id, text, url?, card?, board? }. The words and the address are the footnote's own copy; card is
+ *  the link card they came from (it may be gone). One with no words and no address is dropped. */
+function pageNotes(v) {
+  const list = uniq(arr(v, TOOL_LIMITS.notes).map(n => {
+    if (!n || typeof n !== 'object' || !id(n.id)) return null;
+    const o = { id: n.id, text: str(n.text) ?? '' }; set(o, 'url', safeUrl(n.url)); if (!o.text && !o.url) return null;
+    set(o, 'card', id(n.card)); if (o.card) set(o, 'board', id(n.board)); return o;
+  }));
+  return list.length ? list : undefined;
+}
+/** #27: the cards and boards a block mentions, each { card, board?, title? } like an idea's link in a map; one of each. */
+function pageMentions(v) {
+  const seen = new Set(), list = arr(v, TOOL_LIMITS.mentions).map(m => (m && typeof m === 'object' && m.url === undefined ? mapLink(m) : undefined)).filter(m => m && !seen.has(m.card) && seen.add(m.card));
+  return list.length ? list : undefined;
+}
 function block(b) {
   if (!b || !id(b.id)) return null;
   const type = pick(b.type, PAGE_BLOCKS); if (!type) return null;
   const x = { id: b.id, type };
   switch (type) {
-    case 'h1': case 'h2': case 'h3': case 'p': case 'quote': case 'callout': case 'sticky': x.text = text(b.text) ?? ''; break;
+    case 'h1': case 'h2': case 'h3': case 'p': case 'quote': case 'callout': case 'sticky': case 'code': x.text = text(b.text) ?? ''; break;
     case 'columns': { const c = arr(b.cols, 3).map(s => (typeof s === 'string' ? s : '').slice(0, LIMITS.text)); while (c.length < 2) c.push(''); x.cols = c; break; } // 2 or 3 columns of text
     case 'list': x.ordered = b.ordered === true; x.items = arr(b.items, LIMITS.items).filter(s => typeof s === 'string').map(s => s.slice(0, LIMITS.short)); break;
     case 'todo': x.items = arr(b.items, LIMITS.items).filter(i => i && typeof i === 'object').map(i => ({ t: str(i.t) ?? '', d: i.d === true })); break;
@@ -141,6 +156,7 @@ function block(b) {
   if (type === 'link') { x.text = str(b.text) ?? ''; x.kind = pick(b.kind, ['web', 'speckle']) ?? 'web'; } // a link card; it opens in a new tab, nothing is loaded into the page
   if (['h1', 'h2', 'h3', 'p', 'quote', 'callout', 'sticky'].includes(type)) set(x, 'align', pick(b.align, ['center', 'right']));
   set(x, 'url', safeUrl(b.url));
+  if (type !== 'divider') { set(x, 'notes', pageNotes(b.notes)); set(x, 'mentions', pageMentions(b.mentions)); } // only there when the block has some
   return x;
 }
 export function validatePage(d) {
