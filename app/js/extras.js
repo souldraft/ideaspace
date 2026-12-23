@@ -230,7 +230,7 @@ function popover(anchor, content, { instant = false, sheet = false } = {}) { // 
   const onRail = !!(anchor && anchor.closest && anchor.closest('#tools, .trail'));
   pop._anchor = anchor || null; pop._side = onRail ? 'right' : 'below';
   // #103: on a phone or tablet a menu (···, Arrange, line options…) is a bottom sheet, only as tall as its content
-  if ((sheet && matchMedia('(max-width: 480px)').matches) || (!onRail && matchMedia('(max-width: 800px)').matches && pop.querySelector('[role="menu"], .mitem'))) {
+  if ((sheet && matchMedia('(max-width: 480px)').matches) || (!onRail && matchMedia('(max-width: 800px)').matches && pop.querySelector('[role="menu"], .mitem, .addmenu'))) {
     pop.classList.add('sheetpop'); pop._side = 'sheet';
     if (!instant && typeof enter === 'function') enter(pop, { from: 'up', dur: 3 });
   } else if (onRail) {

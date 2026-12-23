@@ -2423,6 +2423,53 @@ header .statuspill .fchip .fname{min-width:0;overflow:hidden;text-overflow:ellip
 .card.flash:is(.sel,.msel){animation:none}
 }
 
+/* ---------- #39 #41 Add menu, design C: a small box, pinned chips, a pin on every row, one tidy scroll list (#24) ---------- */
+@layer skin{
+.pop:has(>.addmenu){padding:var(--sp-2)}
+.addmenu{min-height:0;gap:var(--sp-1);padding:0}
+.pop .addmenu.addmenu:focus-visible{outline:none}
+.addmenu>*{flex:none}
+.addmenu .fmh{padding:var(--sp-1) var(--sp-2)}
+.addmenu .fmh b{font-size:var(--fs-l)}
+.addmenu .fmh p{margin:2px 0 0}
+.addmenu .fmsearch{margin:0}
+.fmchips{display:flex;flex-wrap:wrap;gap:var(--sp-1);padding:var(--sp-1) 0}
+.fmchips[hidden],.fmhint[hidden],.addmenu kbd[hidden]{display:none}
+.fmchip{display:inline-flex;align-items:center;gap:var(--sp-1);height:var(--h-std);padding:0 var(--sp-2);border:1px solid var(--line2);border-radius:var(--r-pill);background:var(--raised2);color:var(--ink);font:500 var(--fs-s)/1 var(--font-ui);cursor:pointer;transition:background var(--dur-3) var(--ease)}
+.fmchip:hover{background:var(--hover)}
+.fmchip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fmchip kbd{font:500 var(--fs-xs)/1 var(--font-ui);color:var(--muted)}
+.fmchip .lic{margin:0}
+.fmadd{border-style:dashed;border-color:var(--muted);background:none;color:var(--muted)}
+.fmadd[aria-pressed=true]{color:var(--ink);background:var(--hover)}
+.addmenu :is(.fmchip,.fmpin):focus-visible{outline:2px solid var(--c-ember);outline-offset:-2px}
+.fmhint{margin:0;padding:0 var(--sp-2) var(--sp-1);color:var(--muted);font-size:var(--fs-s);line-height:1.45}
+.fmsay{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.addmenu .fmlist{flex:0 1 auto;min-height:96px;max-height:min(50vh,320px);overflow:hidden auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.fmrow{display:flex;align-items:center;flex:none;border-radius:var(--r-m);transition:background var(--dur-3) var(--ease)}
+.fmrow:hover{background:var(--hover)}
+.fmrow .fmi{flex:1;min-width:0;gap:var(--sp-2)}
+.addmenu .fmt b{color:var(--ink)}
+.addmenu .fmrow .fmi:hover{background:none}
+.fmpin{flex:none;display:grid;place-items:center;width:var(--h-compact);height:var(--h-compact);margin-right:var(--sp-1);padding:0;border:none;border-radius:var(--r-s);background:none;color:var(--muted);cursor:pointer;opacity:0;transition:opacity var(--dur-2) var(--ease)}
+.fmrow:hover .fmpin,.fmrow:focus-within .fmpin,.pinning .fmpin,.fmpin[aria-pressed=true]{opacity:1}
+.fmpin:hover{color:var(--ink);background:var(--hover)}
+.fmpin[aria-pressed=true]{color:var(--ink)}
+.fmpin[aria-pressed=true] svg{fill:currentColor}
+@media (hover:none),(max-width:800px){
+  .fmpin{opacity:1;width:var(--h-touch);height:var(--h-touch);margin-right:0}
+  .fmpin svg{width:14px;height:14px}
+  .fmchip{height:var(--h-touch);padding:0 var(--sp-3)}
+}
+@media (max-height:520px){.addmenu .fmh p{display:none}.addmenu .fmlist{min-height:64px}}
+@media (hover:none){.fmchip kbd,.fmi kbd,.fmhkey{display:none}.fmrow:hover,.fmpin:hover{background:none}}
+@media (max-width:800px){
+  .addmenu{width:100%;max-width:none}
+  .addmenu .fmsearch{height:var(--h-touch)}
+  .addmenu .fmlist{max-height:none}
+}
+}
+
 /* ==================== HOW TO ADD RULES (#104) ====================
    Put new rules at the end of this file, inside a layer block:
 
