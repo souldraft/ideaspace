@@ -195,7 +195,7 @@ function setZoom(z, cx, cy) {
    rests, or at once when you press the mouse or a key. Reduced motion: no easing. */
 let wheelZ = null;
 function stopWheelZoom() { // the real zoom and scroll take the view as it is now
-  const g = wheelZ; if (!g) return; wheelZ = null; cancelAnimationFrame(g.raf);
+  const g = wheelZ; if (!g) return; wheelZ = null; cancelAnimationFrame(g.raf); clearTimeout(g.rest);
   ['pointerdown', 'keydown'].forEach(k => removeEventListener(k, stopWheelZoom, true));
   if (g.a) g.a.cancel(); g.cv.style.willChange = ''; if (g.cv !== canvas() || !g.cv.isConnected) return;
   sizeCanvas(true); g.w.scrollLeft = g.x; g.w.scrollTop = g.y; queueSync();
@@ -215,16 +215,16 @@ function wheelZoom(k, cx, cy) {
   const keep = (v, size, view, z) => Math.max(0, Math.min(v, Math.max(0, size * z + Math.max(400 * z, view) - view))); // where the scroll can go (the room sizeCanvas gives)
   const z1 = Math.round(to * 100) / 100, x0 = g.x, y0 = g.y, x1 = keep(px * z1 - dx, g.mx, g.cw, z1), y1 = keep(py * z1 - dy, g.my, g.ch, z1);
   const at = (x, y, z) => ({ transform: `translate(${g.x0 - x}px, ${g.y0 - y}px) scale(${z})` }), old = g.a;
-  g.to = to; cancelAnimationFrame(g.raf);
+  g.to = to; cancelAnimationFrame(g.raf); clearTimeout(g.rest);
   g.a = g.cv.animate([at(x0, y0, from), at(x1, y1, z1)], { duration: 140, easing: 'cubic-bezier(.33,1,.68,1)', fill: 'forwards' }); if (old) old.cancel(); // the browser moves the picture by itself
   const step = now => { // follows along, for whatever reads the zoom meanwhile
     if (wheelZ !== g) return;
     const t = Math.min(1, Math.max(0, (now - t0) / 140)), e = 1 - Math.pow(1 - t, 3);
     zoom = from + (z1 - from) * e; g.x = x0 + (x1 - x0) * e; g.y = y0 + (y1 - y0) * e;
-    if (t === 1) { zoom = z1; return stopWheelZoom(); }
+    if (t === 1) { zoom = z1; g.x = x1; g.y = y1; g.rest = setTimeout(stopWheelZoom, 200); } // the costly real resize waits until the wheel has rested
     const zl = $('#zlabel'); if (zl) zl.textContent = Math.round(zoom * 100) + '%';
     if (selected) { setIz(g.cv); queueSync(); }
-    g.raf = requestAnimationFrame(step);
+    if (t < 1) g.raf = requestAnimationFrame(step);
   };
   g.raf = requestAnimationFrame(step);
 }

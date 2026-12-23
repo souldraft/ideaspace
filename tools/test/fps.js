@@ -1,8 +1,9 @@
 // #126 (VISION 7a): frames per second on a 100-card board: wheel zoom, card drag, tool switch, menu. A measurement, not a pass/fail test.
+// Uses the real graphics chip (a hidden Chrome draws in software otherwise). Run it alone on a quiet computer.
 // Usage: node test/fps.js [appUrl]
 const puppeteer = require('puppeteer-core'), sleep = ms => new Promise(r => setTimeout(r, ms)), APP = process.argv[2] || 'http://localhost:8765/app/';
 (async () => {
-  const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true }), p = await b.newPage(); await p.setViewport({ width: 1300, height: 860 });
+  const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }), p = await b.newPage(); await p.setViewport({ width: 1300, height: 860 });
   await p.evaluateOnNewDocument(() => { for (const k of ['saveme.seenHowTo', 'ideaspace.seenStart', 'ideaspace.tourDone']) localStorage.setItem(k, '1'); });
   await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof started !== 'undefined' && started, { timeout: 30000 });
   await p.evaluate(async () => { const bd = makeCard('board', cur, { title: 'fps' }); save(); openBoard(bd.id); await new Promise(r => setTimeout(r, 400)); for (let i = 0; i < 100; i++) makeCard(['note', 'todo', 'link'][i % 3], cur, { x: 60 + (i % 10) * 320, y: 60 + Math.floor(i / 10) * 220, text: 'Card ' + i, title: 'Card ' + i }); save(); render(); setZoom(1);
