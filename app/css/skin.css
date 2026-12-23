@@ -115,6 +115,9 @@ aside{border-right:1px solid var(--line)}
 /* ---------- controls ---------- */
 html:root body .btn,html:root body .inp,html:root body select,html:root body .pill,html:root body .search input,html:root body .btn:not(.pri),html:root body .pbtn,html:root body .tag{border-radius:var(--r-m);border:1px solid var(--line2);background:var(--raised2);color:var(--ink)}
 .btn{height:var(--h-std);padding:0 var(--sp-4);font-weight:600;transition:background var(--dur-3) var(--ease),border-color var(--dur-3) var(--ease)}
+/* an icon never touches its label */
+:where(.btn,.vbtn,.tvback){display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2)}
+:where(.btn,.vbtn,.tvback)[hidden]{display:none}
 .btn:hover{border-color:var(--c-brass);background:var(--hover)}
 .btn.pri,.fbtn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .btn.pri:hover,.fbtn.pri:hover{background:var(--c-ember)}

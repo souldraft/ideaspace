@@ -387,7 +387,7 @@ function seed() {
   add({ type: 'board', board: 'home', x: 650, y: 70, w: 180, title: 'Inspiration', icon: '🎨', color: '#c9a678' });
   add({ type: 'todo', board: 'home', x: 430, y: 290, w: 300, title: 'Getting started', items: [
     { id: uid(), t: 'Drag the 📌 Ideaspace button to my bookmarks bar (⚙)', d: false },
-    { id: uid(), t: 'Try a template (right toolbar)', d: false },
+    { id: uid(), t: 'Try a template (left toolbar)', d: false },
     { id: uid(), t: 'Save a web page into a board', d: false },
     { id: uid(), t: 'Drag a card onto a board to move it', d: false }] });
   add({ type: 'link', board: 'home', x: 70, y: 400, w: 300, url: 'https://developer.mozilla.org/', title: 'MDN Web Docs', text: 'Example link card' });
