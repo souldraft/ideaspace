@@ -63,7 +63,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await check('Spellcheck is off by default', async () => ev(id => document.body.spellcheck === false && document.querySelector(`.card[data-id="${id}"] textarea`).spellcheck === false, note));
   await check('Settings → Spellcheck turns it on, and it stays on after a reload', async () => {
     await ev(() => openSettings()); await sleep(300);
-    const label = await ev(() => { const t = $('#spellToggle'); return t && !t.checked && /Spellcheck/.test(t.parentNode.textContent); });
+    const label = await ev(() => { const t = $('#spellToggle'); return t && !t.checked && /Check spelling on cards/.test(t.parentNode.textContent); });
     await ev(() => $('#spellToggle').scrollIntoView({ block: 'center' })); await sleep(100);
     await p.click('#spellToggle'); await sleep(150); await shot('polish-spellcheck.png');
     const on = await ev(id => document.querySelector(`.card[data-id="${id}"] textarea`).spellcheck === true, note);

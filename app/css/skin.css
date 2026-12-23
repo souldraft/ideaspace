@@ -1779,3 +1779,43 @@ html:root body #backupNag{padding:8px 8px 8px 16px;flex-wrap:nowrap;color:var(--
 #backupNag p{margin:0;line-height:1.4}
 #backupNag .btn{flex:none}
 @media (max-width:800px){html:root body #backupNag{top:136px;flex-wrap:wrap;justify-content:flex-end;width:calc(100vw - 24px);box-sizing:border-box}#backupNag p{flex:1 1 100%}}
+
+/* #123 top bar: How to use, GitHub, Support and Collaborate are quiet buttons of their own. Up to 1200px the first
+   three are in the ··· menu instead; Collaborate always stays. Up to 830px Settings is in the menu too. The bar is one
+   line at every width, and the save status is never cut off: the logo's word, then the search box, then the save
+   status's words give way first. */
+html:root body .tbright .tbx{display:inline-grid!important}
+html:root body #moreMenu .inmenu:is(#howBtn,#ghBtn,#supportBtn){display:none!important}
+html:root body #moreMenu .insmall{display:none!important}
+html:root body header .crumbs{flex-shrink:9999}
+html:root body header .statuspill{flex:0 1 auto}
+html:root body header .statuspill .fchip{flex:0 1 auto;min-width:0}
+html:root body header .statuspill .fchip .fname{min-width:0;overflow:hidden;text-overflow:ellipsis;padding-right:1px}
+@media (max-width:1460px){html:root body header .logo span{display:none}}
+@media (max-width:1299px){
+  /* search is an icon; focused, it opens over the buttons to its left, so nothing in the bar moves */
+  .search{width:36px;height:36px;flex:none}
+  .search svg{z-index:2;pointer-events:none}
+  .search input{position:absolute;top:0;right:0;width:36px;padding:0;color:transparent;cursor:pointer;transition:none}
+  .search input:focus{width:240px;padding:0 36px 0 12px;color:var(--ink);cursor:text;z-index:1}
+}
+@media (max-width:1200px){
+  html:root body .tbright .tbx{display:none!important}
+  html:root body #moreMenu .inmenu:is(#howBtn,#ghBtn,#supportBtn){display:flex!important}
+}
+@media (max-width:990px){html:root body header .statuspill .fchip .fname{display:none}}
+@media (max-width:920px){#presentBtn .t{display:none}html:root body header #viewSwitch .vbtn{padding-left:8px;padding-right:8px}}
+@media (max-width:830px){
+  html:root body header #settingsBtn{display:none}
+  html:root body #moreMenu .insmall{display:flex!important}
+}
+@media (max-width:800px){
+  html:root body header{grid-template-columns:minmax(150px,1fr) minmax(0,auto) max-content}
+  html:root body header .statuspill{height:44px} /* its parts are 44px to tap; a 32px pill pushed the dot and count down */
+}
+@media (max-width:800px) and (min-width:721px){
+  html:root body header{padding:0 8px;gap:4px} /* room for all five tabs on a portrait tablet */
+  html:root body header #viewSwitch .vbtn{padding-left:4px;padding-right:4px}
+}
+@media (max-width:480px){html:root body .tbright{gap:0}}
+@media (max-width:380px){#shareBtn{padding:0 6px}html:root body header .crumbs{display:none}}

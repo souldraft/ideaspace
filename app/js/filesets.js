@@ -46,8 +46,51 @@ function setPayload(scope) {
   return { format: SET_FORMAT, version: SET_VERSION, app: 'Ideaspace ' + APP_VERSION, scope: scope.type, title: one ? boardTitle(scope.space) : 'Everything',
     spaces: setRoots(scope).map(r => spaceEntry(r, one ? scope.boards : null, one ? scope.loose : true)) };
 }
+/** #123: “Everything” also holds the maps, outlines, pages and decks (with their links and pictures), as the full backup does. */
+async function setPayloadFull(scope) {
+  const full = scope.type === 'all' && store.tools ? await fullBackupData() : {}, p = setPayload(scope); // boards read last, so they are the newest
+  if (hasTools(full.tools)) p.tools = full.tools;
+  if (full.incomplete) Object.defineProperty(p, 'incomplete', { value: true }); // some documents could not be read (not written to the file)
+  return p;
+}
+const TOOL_KINDS = ['maps', 'outlines', 'pages', 'decks'];
+const hasTools = t => !!t && typeof t === 'object' && TOOL_KINDS.some(k => Array.isArray(t[k]) && t[k].length);
+/** A changed map, outline, page or deck also writes a linked “everything” file (boards do this in save()). */
+function watchToolDocs() {
+  const st = store.tools; if (!st || st.filesWatched) return; st.filesWatched = true;
+  for (const fn of ['putToolDoc', 'deleteToolDoc', 'putLink', 'deleteLink']) {
+    const was = st[fn]; if (typeof was !== 'function') continue;
+    st[fn] = async function (...a) { const r = await was.apply(this, a); if (FILES.links.has('set:all')) scheduleFileWrites(); return r; };
+  }
+}
+/** Brings a file's maps, outlines, pages and decks in through restoreTools(), without replacing anything of yours: one that
+ *  is already here unchanged is skipped, and one that differs comes in as a copy, “… (from file)”. Returns how many came in. */
+async function bringTools(tools) {
+  if (!hasTools(tools) || !store.tools) return 0;
+  const TOOL_OF = { maps: 'map', outlines: 'outline', pages: 'page', decks: 'slides' }, ids = new Map(), out = {};
+  const same = d => { const { rev, createdAt, updatedAt, deletedAt, ...rest } = d; return canonJSON(rest); };
+  const mine = (await fullBackupData()).tools || {}; // with the pictures written in, as they are in the file
+  for (const k of TOOL_KINDS) {
+    const all = new Map((await store.tools.toolDocs(k, { withDeleted: true })).map(d => [d.id, d])), here = new Map((mine[k] || []).map(d => [d.id, d]));
+    out[k] = [];
+    for (const d of Array.isArray(tools[k]) ? tools[k] : []) {
+      if (!d || typeof d !== 'object' || !ID_RE.test(String(d.id))) continue;
+      const old = here.get(d.id) || all.get(d.id);
+      if (!old) { out[k].push(d); continue; }
+      if (same(old) === same(d)) { if (old.deletedAt) out[k].push(d); continue; } // in the Trash: it comes back
+      const id = uid(); ids.set(TOOL_OF[k] + ':' + d.id, id); out[k].push({ ...d, id, title: String(d.title || 'Untitled').slice(0, 180) + ' (from file)' });
+    }
+  }
+  // a reference ({ tool, doc }) to a document that got a new id follows it
+  const follow = v => { if (Array.isArray(v)) return v.map(follow); if (!v || typeof v !== 'object') return v;
+    const o = {}; for (const [k, x] of Object.entries(v)) o[k] = follow(x); const n = typeof v.tool === 'string' && ids.get(v.tool + ':' + v.doc); if (n) o.doc = n; return o; };
+  for (const k of TOOL_KINDS) out[k] = follow(out[k]);
+  const known = new Set((await store.tools.links()).map(l => l.id));
+  out.links = (Array.isArray(tools.links) ? tools.links : []).filter(l => l && typeof l === 'object').map(l => { const n = follow(l), moved = canonJSON(n) !== canonJSON(l); return moved ? { ...n, id: 'ln-' + uid() } : n; }).filter(l => !known.has(l.id));
+  return restoreTools(out);
+}
 // fingerprint of a set's content (order of keys and cards does not count), the same way as for a board
-const setHash = p => hashOf({ title: p.title, icon: '', color: '', cards: [], conns: [], view: p.spaces.map(e => [e.title, e.root, byIdSort(e.cards), byIdSort(e.conns), e.view]) });
+const setHash = p => hashOf({ title: p.title, icon: p.tools ? canonJSON(p.tools) : '', color: '', cards: [], conns: [], view: p.spaces.map(e => [e.title, e.root, byIdSort(e.cards), byIdSort(e.conns), e.view]) });
 
 /* --- Reading. Never throws: { data } or { error } --- */
 function parseSetFile(d, name) {
@@ -60,7 +103,7 @@ function parseSetFile(d, name) {
     if (r.data) { spaces.push(r.data); skipped += r.data.skipped || 0; }
   }
   if (!spaces.length) return { error: `${name} is missing its boards. It may be damaged. Nothing was changed.` };
-  return { data: { set: true, scope: d.scope === 'all' ? 'all' : 'space', title: String(d.title || 'Ideaspace file').slice(0, 200), spaces, skipped } };
+  return { data: { set: true, scope: d.scope === 'all' ? 'all' : 'space', title: String(d.title || 'Ideaspace file').slice(0, 200), spaces, skipped, tools: hasTools(d.tools) ? d.tools : null } }; // each document is checked by the store when it is added
 }
 function parseAnyFile(text, name) {
   let d; try { d = JSON.parse(text); } catch { return parseBoardFile(text, name); }
@@ -89,9 +132,7 @@ function addIntoRoot(d, root) {
 async function linkSetToFile(scope, handle) {
   const key = setKey(scope);
   for (const [other, rec] of FILES.links) if (other !== key) { try { if (await rec.handle.isSameEntry(handle)) { toast(`That file is already used by ${linkLabel(other)}. Choose another name.`); return false; } } catch {} }
-  const rec = { id: key, scope, handle, name: handle.name, lastHash: null, lastModified: 0, blocked: null };
-  await FILES.put(rec); await writeFile(key, { force: true, ask: true });
-  return FILES.status.get(key) === 'saved';
+  return startLink({ id: key, scope, handle, name: handle.name, lastHash: null, lastModified: 0, blocked: null });
 }
 // a linked set's file was changed outside Ideaspace (a set is not merged card by card: keep yours, or take theirs as a copy)
 async function setChangedOutside(id, rec, file) {
@@ -105,7 +146,7 @@ async function setChangedOutside(id, rec, file) {
     done(); checkpoint();
     const list = parsed.data.set ? parsed.data.spaces : [Object.assign({}, parsed.data, { cards: parsed.data.cards })];
     const ids = list.map(e => { const sid = addSpaceNamed(e.title + ' (from file)'); if (parsed.data.set) addIntoRoot(e, sid); else addBoardFromData(e, sid); return sid; });
-    save(); rec.lastModified = file.lastModified; await FILES.put(rec); writeFile(id, { force: true });
+    save(); await bringTools(parsed.data.tools); rec.lastModified = file.lastModified; await FILES.put(rec); writeFile(id, { force: true });
     openBoard(ids[0]); toast(`The file’s version was added as ${ids.length > 1 ? ids.length + ' new spaces' : 'a new space'}. Your version stays in ${rec.name}.`);
   };
   const close = modal('The file was changed outside Ideaspace', h('div', {},
@@ -117,8 +158,9 @@ async function setChangedOutside(id, rec, file) {
 }
 
 /* --- The "Save to a file" dialog: this board, a space (and which of its boards), or everything --- */
-function openSaveDialog() {
-  const board = fileRootOf(cur) || topBoardOf(cur);
+function openSaveDialog(id) {
+  const board = (typeof id === 'string' && S.cards[id] && alive(S.cards[id]) && id) || fileRootOf(cur) || topBoardOf(cur);
+  let canPick = FS_OK; // no file window in this browser (Safari, Firefox), or it would not open: Download instead, and why
   const spaceNow = isRoot(curSpace) && curSpace !== 'unsorted' ? curSpace : firstSpace();
   const boardsIn = sid => children(sid).filter(c => c.type === 'board').sort((a, b) => (a.title || '').localeCompare(b.title || ''));
   const nBoards = S.spaces.reduce((n, sp) => n + boardsIn(sp.id).length, 0);
@@ -129,15 +171,15 @@ function openSaveDialog() {
   const list = h('div', { class: 'svboards', role: 'group', 'aria-label': 'Boards to include' });
   const spaceBox = h('div', { class: 'svspace' }, spSel, list);
   const fname = h('input', { class: 'inp', 'aria-label': 'File name', maxLength: 120, spellcheck: false });
-  const okBtn = h('button', { class: 'btn pri' }, FS_OK ? 'Save' : 'Download');
+  const okBtn = h('button', { class: 'btn pri' }, canPick ? 'Save' : 'Download');
   const body = h('div', { class: 'nbdlg svdlg' },
     h('fieldset', {}, h('legend', {}, 'What to save'),
       opt('board', 'This board', board ? `“${boardTitle(board)}” and everything inside it.` : 'Open a board to save just that board.'),
       opt('space', 'A space', 'Choose a space, then the boards to include.'), spaceBox,
-      opt('all', 'Everything', `All ${S.spaces.length} space${S.spaces.length === 1 ? '' : 's'} and ${nBoards} board${nBoards === 1 ? '' : 's'}.`)),
+      opt('all', 'Everything', `All ${S.spaces.length} space${S.spaces.length === 1 ? '' : 's'} and ${nBoards} board${nBoards === 1 ? '' : 's'}, with your maps, outlines, pages and slides.`)),
     h('label', { class: 'nblab' }, 'File name', fname),
-    FS_OK ? h('p', { class: 'muted svnote' }, 'You pick where the file goes. Ideaspace then keeps saving to it as you work.')
-      : h('div', { class: 'nbnote' }, h('p', {}, 'This browser can’t keep saving to a file (Chrome and Edge can), so Ideaspace downloads a copy. Download again later to update it.')));
+    canPick ? h('p', { class: 'muted svnote' }, 'You pick where the file goes. Ideaspace then keeps saving to it as you work.')
+      : h('div', { class: 'nbnote' }, h('p', {}, 'This browser can’t keep saving to a file (Chrome and Edge can), so Ideaspace downloads a copy instead.')));
   const what = () => (body.querySelector('input[name=svwhat]:checked') || {}).value || 'space';
   let edited = false;
   const suggest = () => safeName(what() === 'board' ? boardTitle(board) : what() === 'space' ? boardTitle(spSel.value) : 'Ideaspace - everything') + '.ideaspace.json';
@@ -170,16 +212,22 @@ function openSaveDialog() {
       const picked = bs.filter(i => i.checked).map(i => i.dataset.b);
       scope = { type: 'space', space: spSel.value, boards: picked.length === bs.length ? null : picked, loose: lo ? lo.checked : true }; // every board ticked: boards added later are saved too
     } else if (w === 'all') scope = { type: 'all' };
-    if (!FS_OK) {
+    if (!canPick) {
       close();
-      downloadBlob(new Blob([payloadText(scope ? setPayload(scope) : boardFilePayload(board))], { type: 'application/json' }), name);
+      const p = scope ? await setPayloadFull(scope) : boardFilePayload(board);
+      downloadBlob(new Blob([payloadText(p)], { type: 'application/json' }), name);
       markExported(scope ? scope.type === 'all' ? 'all' : scope.space : board);
       doneFlash($('#fileChip'), 'Saved ✓'); // #80
-      return toast(`Downloaded ${name}. Open it later with Open file.`);
+      return toast(p.incomplete ? 'This file has your boards, but some maps, outlines, pages or slides could not be read.' : `Downloaded ${name}. Open it later with Open file.`);
     }
     let handle; // the save window opens straight from this click, as browsers require
     try { handle = await window.showSaveFilePicker({ suggestedName: name, types: FILE_TYPES }); }
-    catch (e) { if (e && e.name !== 'AbortError') toast('Couldn’t open the save window: ' + e.message); return; }
+    catch (e) {
+      if (e && e.name === 'AbortError') return; // cancelled: nothing changes and the question stays open
+      canPick = false; okBtn.textContent = 'Download'; okBtn.focus();
+      const note = body.querySelector('.svnote'); if (note) note.replaceWith(h('div', { class: 'nbnote', role: 'status' }, h('p', {}, 'Your browser didn’t open its save window here, so Ideaspace can download a copy instead.')));
+      return;
+    }
     close();
     const key = scope ? setKey(scope) : board;
     const ok = scope ? await linkSetToFile(scope, handle) : await linkBoardToFile(board, handle);
@@ -213,10 +261,10 @@ async function placeOpened(data, where, space, name, link) {
   if (!data.set) {
     const id = addBoardFromData(data, where === 'new' ? addSpaceNamed(data.title) : space); save(); go = id;
     if (link) { await FILES.put({ id, handle: link.handle, name: link.handle.name, lastModified: link.file.lastModified, lastHash: hashOf(boardFilePayload(id)), blocked: null }); setFileStatus(id, 'saved', ''); linked = true; }
-  } else if (where === 'here') { data.spaces.forEach(e => addIntoRoot(e, space)); save(); go = space; }
+  } else if (where === 'here') { data.spaces.forEach(e => addIntoRoot(e, space)); save(); await bringTools(data.tools); go = space; }
   else {
-    const ids = data.spaces.map(e => addIntoRoot(e, addSpaceNamed(e.title))); save(); go = ids[0];
-    if (link && ids.length === 1) {
+    const ids = data.spaces.map(e => addIntoRoot(e, addSpaceNamed(e.title))); save(); await bringTools(data.tools); go = ids[0];
+    if (link && ids.length === 1 && !data.tools) { // an “everything” file with maps, pages… is not linked to one space, which would drop them
       const scope = { type: 'space', space: ids[0], boards: null, loose: true }, key = setKey(scope);
       await FILES.put({ id: key, scope, handle: link.handle, name: link.handle.name, lastModified: link.file.lastModified, lastHash: setHash(setPayload(scope)), blocked: null });
       setFileStatus(key, 'saved', ''); linked = true;

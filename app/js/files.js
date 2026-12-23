@@ -103,7 +103,8 @@ async function writeFile(id, opts = {}) {
   if (set) { if (set.type === 'space' && !spaceById(set.space)) return setFileStatus(id, 'paused', 'The space was deleted, so its file is left alone.'); }
   else if (!b || !alive(b)) return setFileStatus(id, 'paused', b ? 'The board is in the Trash, so its file is left alone.' : 'The board was deleted.');
   if (rec.blocked && !opts.force) return setFileStatus(id, 'error', rec.blocked);
-  const p = set ? setPayload(set) : boardFilePayload(id), hsh = set ? setHash(p) : hashOf(p);
+  const p = set ? await setPayloadFull(set) : boardFilePayload(id), hsh = set ? setHash(p) : hashOf(p);
+  if (p.incomplete) return setFileStatus(id, 'error', 'Some maps, outlines, pages or slides could not be read just now, so the file was left as it is.'); // never replace a full file with less
   if (hsh === rec.lastHash && !opts.force) return setFileStatus(id, 'saved');
   if (!(await hasPermission(rec, opts.ask))) return setFileStatus(id, 'perm');
   setFileStatus(id, 'saving');
@@ -146,6 +147,7 @@ async function fileChangedOutside(id, rec, file) {
 /* On start: look at every linked file once (permission, outside changes, damaged files) */
 async function initFiles() {
   if (!('indexedDB' in window)) return;
+  watchToolDocs();
   let recs = []; try { recs = await FILES.all(); } catch { return; }
   for (const rec of recs) {
     if (rec.scope ? rec.scope.type === 'space' && !spaceById(rec.scope.space) : !S.cards[rec.id]) { await FILES.del(rec.id); continue; }
@@ -174,19 +176,20 @@ async function checkFile(rec, ask) {
 /* --- Menu actions --- */
 async function linkBoardToFile(id, handle) {
   for (const [other, rec] of FILES.links) if (other !== id) { try { if (await rec.handle.isSameEntry(handle)) { toast(`That file is already used by “${boardTitle(other)}”. Choose another name.`); return false; } } catch {} }
-  const rec = { id, handle, name: handle.name, lastHash: null, lastModified: 0, blocked: null };
+  return startLink({ id, handle, name: handle.name, lastHash: null, lastModified: 0, blocked: null });
+}
+/** #123: link and write for the first time. Saying no to the browser's question, or a write that fails, leaves a file
+ *  that was already linked exactly as it was. */
+async function startLink(rec) {
+  const id = rec.id, prev = FILES.links.get(id), st = FILES.status.get(id), note = FILES.note.get(id);
+  if (!(await hasPermission(rec, true))) { toast('Not saved: your browser wasn’t allowed to write to that file. Nothing was changed.', 'Try again', () => openSaveDialog()); return false; }
   await FILES.put(rec); await writeFile(id, { force: true, ask: true });
-  return FILES.status.get(id) === 'saved';
+  if (FILES.status.get(id) === 'saved') return true;
+  if (prev) { await FILES.put(prev); setFileStatus(id, st || 'dirty', note || ''); }
+  return false;
 }
-async function saveBoardAs(id) {
-  id = id || fileRootOf(cur) || topBoardOf(cur);
-  if (!id || isSetKey(id)) return openSaveDialog();
-  if (!FS_OK) return downloadBoardFile(id);
-  let handle;
-  try { handle = await window.showSaveFilePicker({ suggestedName: safeName(boardTitle(id)) + '.ideaspace.json', types: FILE_TYPES }); }
-  catch (e) { if (e && e.name !== 'AbortError') toast('Couldn’t open the save window: ' + e.message); return; }
-  if (await linkBoardToFile(id, handle)) toast(`“${boardTitle(id)}” now saves to ${handle.name}.`);
-}
+/** Save to a file, asking what to save first (#123): the board given (or the one you are in) is chosen to start with. */
+function saveBoardAs(id) { openSaveDialog(isSetKey(id) ? undefined : id); }
 async function openBoardFile() {
   if (!FS_OK) { $('#boardFileIn').click(); return; }
   let handle;

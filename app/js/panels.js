@@ -75,7 +75,7 @@ function openSettings() {
     h('h4', {}, 'Writing'),
     h('label', { style: 'display:flex;gap:10px;align-items:flex-start;cursor:pointer' },
       h('input', { type: 'checkbox', id: 'spellToggle', checked: spellOn(), style: '--mt:2px', onchange(e) { setSpellcheck(e.target.checked); toast(e.target.checked ? 'Spellcheck is on' : 'Spellcheck is off'); } }),
-      h('span', {}, h('b', {}, 'Spellcheck'), ' — underline spelling mistakes as you type. It uses your browser’s own spellchecker; if you turned on your browser’s enhanced (online) spell check, the browser may send what you type to its maker.')),
+      h('span', {}, h('b', {}, 'Check spelling on cards'), ' — underline spelling mistakes as you type, on cards and everywhere else you write. Kept on this device. It uses your browser’s own spellchecker; if you turned on your browser’s enhanced (online) spell check, the browser may send what you type to its maker.')),
     h('h4', {}, 'Version history'),
     h('p', {}, 'A copy of everything is kept every hour you work, for 30 days, on this device.'),
     h('button', { class: 'btn', onclick: () => { document.querySelector('.modal-bg').remove(); openHistory(); } }, ...il('history', 'Open version history')),
@@ -502,7 +502,7 @@ function initApp() {
   $('#fileChip').onclick = e => openFileMenu(e.currentTarget);
   $('#boardFileIn').addEventListener('change', e => { e.target.files[0] && importBoardFileFallback(e.target.files[0]); e.target.value = ''; });
   $('#unsortedBtn').onclick = () => openBoard('unsorted');
-  $('#settingsBtn').onclick = openSettings;
+  $('#settingsBtn').onclick = openSettings; $('#settingsMenu').onclick = openSettings; // #123: on small screens Settings is in the ··· menu
   $('#howBtn').onclick = () => startTour(); /* #107: How to use starts the tour (its last step links to the full tips) */ if ($('#keysBtn')) $('#keysBtn').onclick = () => openShortcuts(); if ($('#focusBtn')) $('#focusBtn').onclick = () => setFocusMode(true); $('#howTop').onclick = () => startTour(); $('#supportTop').onclick = openSupport;
   $('#collabBtn').onclick = () => typeof openCollab === 'function' ? openCollab() : null;
   $('#ghBtn').onclick = openRepos;
