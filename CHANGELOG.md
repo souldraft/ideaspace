@@ -8,6 +8,7 @@
 - Big pictures shrink as you add them; a picture kept on another device says so; a gentle backup reminder every three weeks, which you can turn off. (#124)
 - A toolbar for every tool, with the same keys across tools and a full toolbar in Outline. (#125)
 - Much smoother zooming, most of all on big boards; Ctrl+wheel zoom glides around the pointer. (#126)
+- Fixed: the start screen showed the word "nullnull" when nothing was pinned. (#89)
 - Cleaner, layered styles under the hood; the look stays the same. (#104)
 - Phones and tablets: 44 px tap targets, menus as bottom sheets, long press for a card's menu. (#103)
 - Full backup in one file: every board and picture, plus maps, outlines, pages and decks; Import backup brings them all back. (#121)

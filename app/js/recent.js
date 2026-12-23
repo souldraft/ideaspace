@@ -94,11 +94,11 @@ function drawHome(docs) {
   let rec = recentAll().filter(x => !pinKeys.has(x.k + ':' + x.id)).map(x => raItem(x, docs)).filter(Boolean);
   if (rec.length < 8 && S.spaces) S.spaces.forEach(sp => { if (!pinKeys.has('board:' + sp.id) && !rec.some(x => x.id === sp.id)) { const it = raItem({ k: 'board', id: sp.id, at: 0 }, docs); it && rec.push(it); } });
   rec = rec.slice(0, 8);
-  box.replaceChildren(
+  box.replaceChildren(...[ // replaceChildren() would write a missing part as "null"
     pins.length ? h('h2', {}, 'Pinned') : null,
     pins.length ? h('div', { class: 'strecent hmlist hmpinned', role: 'list', 'aria-label': 'Pinned' }, ...pins.map(it => homeRow(it, true))) : null,
     h('h2', {}, 'Recent'),
-    rec.length ? h('div', { class: 'strecent hmlist hmrecent', role: 'list', 'aria-label': 'Recent' }, ...rec.map(it => homeRow(it, false))) : h('p', { class: 'muted' }, 'Boards and documents you open show here.'));
+    rec.length ? h('div', { class: 'strecent hmlist hmrecent', role: 'list', 'aria-label': 'Recent' }, ...rec.map(it => homeRow(it, false))) : h('p', { class: 'muted' }, 'Boards and documents you open show here.')].filter(Boolean));
 }
 /** Palette: pin (or unpin) the board or document you're looking at. */
 function pinHere() {
