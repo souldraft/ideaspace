@@ -12,8 +12,10 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
 3. Done: #89 final check; merged to main and live on 23 Dec 2026 (sw step2-104).
    Then #90 (a new card always comes into view) and #128 (big boards move at about 60 frames a second), 23 Dec, sw step2-105. Before them: tag `before-smooth-pan`.
    Full run on that version: 106 of 106 suites; board-zoom and smoothness needed a second try. board-zoom's crumb check is a timing weakness in the test (2 of 12 on the version before, 0 of 12 now, three at a time); smoothness compared pictures too strictly, now fixed; its Ctrl+wheel check counts drawn frames and can fail (2 of 9) with three tests at once.
-   Then the next open rows (#24, #29, #30, #34, #36, #39, #41, #47 to #52, #70, #129 to #131, #134), 23 Dec, sw step2-106. Before them: tag `before-batch-19`. Next: #132 (Fit near the top left corner), #133 (Note tag over long text), #27 (page + menu), #28 (cite a source).
+   Then the next open rows (#24, #29, #30, #34, #36, #39, #41, #47 to #52, #70, #129 to #131, #134), 23 Dec, sw step2-106. Before them: tag `before-batch-19`.
    Full run on that version: 113 of 113 suites; camera-glide and note-in-view needed a second try (timing, with three suites at once). Unit tests 108/108.
+   Then #27, #28 (page + menu, footnotes and sources), #132, #133 (Fit, Note tag), 23 Dec, sw step2-107. Before them: tag `before-batch-20`. The board's view is read with camXY() and set with camTo(), not from the raw scroll. Open rows now: #12 and #19 (hosted relay), #40 and #42 (housekeeping).
+   Full run on that version: FULLRUN
 4. Only after Shiva's "go": live-collaboration design note (VISION 5b); the domain move (set DOMAIN_MOVE, then VISION 0b and 0c).
 5. Open choices for Shiva: orange for selected tabs and tools; the storage chip's words ("Saved here" or "Browser only").
 

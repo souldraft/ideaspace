@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- Pages have a + menu: link, picture, table, divider, code, date, footnote, mention, or send to Slides. (#27)
+- Footnotes on pages: write a note, paste an address or cite a saved link; a Sources list follows, also on slides. (#28)
+- Fit puts a small board in the middle, wherever its cards are. (#132)
+- The small Note tag no longer covers a long first line. (#133)
 - The Add menu has your pinned items on top; pin anything you use often. (#39, #41)
 - Resize the minimap by its corner; click the zoom percentage for a menu, or press Z and then E, S, R or 1. (#50, #52)
 - Map ideas can link to a card, a board or a web address. (#29)

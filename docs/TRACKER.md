@@ -31,8 +31,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 24 | Fit centres content; Draw flyout contrast; Add-menu scrollbar; link text clipping | UX | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 25 | Present with no frames: friendly screen | UX | P2 | Done | 2.9.2 (sw step2-53) | 53265b2 |
 | 26 | Page: "/" menu in lists; "[ ] " on a to-do line leaves literal text | Bug | P1 | Done | 2.9.2 (sw step2-42) | b7c6911 |
-| 27 | Floating bar + "+" Insert menu (Link, Image, Table, Divider, Code, Date, Footnote, Mention, Send to...) | Idea | P1 | Todo |  |  |
-| 28 | Cite source / footnote from a Board link card; Sources footer in Present | Idea | P1 | Todo |  |  |
+| 27 | Floating bar + "+" Insert menu (Link, Image, Table, Divider, Code, Date, Footnote, Mention, Send to...) | Idea | P1 | Done | 2.9.2 (sw step2-107) | bae1518 |
+| 28 | Cite source / footnote from a Board link card; Sources footer in Present | Idea | P1 | Done | 2.9.2 (sw step2-107) | bae1518 |
 | 29 | Map node can link to a Board card or URL | Miss | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 30 | First-run tour and starter boards (thesis, investigation, blog post) | Idea | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 31 | Research Inbox board for the bookmarklet and extension | Idea | P2 | Later |  |  |
@@ -136,8 +136,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 129 | Text in a filled shape could not be read in the dark theme (light text on a pale fill) | Bug | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 130 | Choices in the small bar menus (line, arrow, shape, align) were grey browser buttons; on dark the icons could not be seen | Bug | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 131 | Live session: a viewer could add things on their own screen with a tool key; a viewer made an editor could not type; "null" beside the faces; "Ben left" on Ben's own screen after reconnecting | Bug | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
-| 132 | Fit cannot centre a small board that sits near the top left corner: the board needs room to the left of and above its first card (the open part of #24) | UX | P2 | Todo |  |  |
-| 133 | The small "Note" tag covers the end of a long first line on a note without a heading | UX | P2 | Todo |  |  |
+| 132 | Fit cannot centre a small board that sits near the top left corner: the board needs room to the left of and above its first card (the open part of #24) | UX | P2 | Done | 2.9.2 (sw step2-107) | 6ca0abb |
+| 133 | The small "Note" tag covers the end of a long first line on a note without a heading | UX | P2 | Done | 2.9.2 (sw step2-107) | 823c744 |
 | 134 | Map: a short centre idea such as "Season" broke into two lines | Bug | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 
 ## Notes per row
