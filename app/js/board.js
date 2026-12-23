@@ -575,35 +575,80 @@ const INSERT_KINDS = [ // [kind, label, description, group, shortcut]
   ['heading', 'Heading', 'A title on this card', 'On this card', ''], ['sub', 'Sub-heading', 'A smaller line under the heading', 'On this card', ''],
 ];
 function addMenuIcon(k) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', '18'); s.setAttribute('height', '18'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ADD_ICON[k] || ''; return s; } // fixed icon markup from this file, never user data
+/* #39: the pinned kinds, shown as chips at the top of the Add menu. Kept on this device like the other preferences;
+   a missing or damaged value means the three it starts with, and a kind this version doesn't know is skipped. */
+const ADD_PINS_KEY = 'ideaspace.addPins', ADD_PINS_START = ['note', 'link', 'todo'];
+let addPinsNow = null; // this visit's pins, for a browser that refuses to store them
+function addPins() {
+  let v = addPinsNow; try { const t = localStorage.getItem(ADD_PINS_KEY); if (t != null) v = JSON.parse(t); } catch {}
+  return Array.isArray(v) ? [...new Set(v)].filter(k => INSERT_KINDS.some(x => x[0] === k)) : [...ADD_PINS_START];
+}
+function setAddPins(list) { addPinsNow = list; try { localStorage.setItem(ADD_PINS_KEY, JSON.stringify(list)); } catch {} }
 /** target: a card id, or { x, y } on the canvas. anchor: an element, or { clientX, clientY }. */
 function openAddMenu(target, anchor) {
   const c = typeof target === 'string' ? S.cards[target] : null; if (typeof target === 'string' && !c) return;
-  if (anchor && !(anchor instanceof Element)) { const a = h('div', { style: `position:fixed;left:${anchor.clientX}px;top:${anchor.clientY}px;width:1px;height:1px` }); document.body.append(a); setTimeout(() => a.remove(), 0); anchor = a; }
+  const before = document.activeElement; let spot = null;
+  if (anchor && !(anchor instanceof Element)) { const a = h('div', { style: `position:fixed;left:${anchor.clientX}px;top:${anchor.clientY}px;width:1px;height:1px` }); document.body.append(a); setTimeout(() => a.remove(), 0); anchor = a; spot = a.getBoundingClientRect(); }
   const headed = c && ['note', 'link', 'image'].includes(c.type), inside = c && c.type === 'frame';
   const kinds = INSERT_KINDS.filter(([k]) => headed || (k !== 'heading' && k !== 'sub'));
-  const run = k => { pop.remove(); if (c) insertFrom(c.id, k); else addAtPoint(target, k); };
-  const item = ([k, label, sub, , key]) => h('button', { class: 'fmi', role: 'menuitem', dataset: { kind: k }, onclick: () => run(k) },
-    h('span', { class: 'fmic' }, addMenuIcon(k)), h('span', { class: 'fmt' }, h('b', {}, label), h('span', {}, sub)), key ? h('kbd', {}, key) : null);
+  const nameOf = k => kinds.find(x => x[0] === k)[1], chipKinds = () => pins.filter(k => kinds.some(x => x[0] === k)); // Heading isn't offered where the card has none
+  let pins = addPins(), done = false;
+  const run = k => { if (done) return; done = true; pop.remove(); if (c) insertFrom(c.id, k); else addAtPoint(target, k); };
+  // a row: the item itself, and beside it (not inside it) its pin
+  const row = ([k, label, sub]) => h('div', { class: 'fmrow', dataset: { row: k } },
+    h('button', { type: 'button', class: 'fmi', dataset: { kind: k }, onclick: () => run(k) }, h('span', { class: 'fmic' }, addMenuIcon(k)), h('span', { class: 'fmt' }, h('b', {}, label), h('span', {}, sub)), h('kbd', {})),
+    h('button', { type: 'button', class: 'fmpin', 'aria-label': 'Pin ' + label, onclick: () => togglePin(k) }, lic('pin')));
   const search = h('input', { class: 'fmsearch', type: 'search', placeholder: 'Search to add…', 'aria-label': 'Search what to add', autocomplete: 'off' });
-  const list = h('div', { class: 'fmlist' });
-  const fill = () => {
-    const q = search.value.trim().toLowerCase(); list.innerHTML = '';
-    const shown = kinds.filter(([k, l, d]) => !q || (l + ' ' + d + ' ' + k).toLowerCase().includes(q));
-    let group = null;
-    for (const kd of shown) { if (kd[3] !== group) { group = kd[3]; list.append(h('div', { class: 'fmg', role: 'presentation' }, group)); } list.append(item(kd)); }
-    if (!shown.length) list.append(h('div', { class: 'fmnone' }, 'Nothing matches.'));
+  const chips = h('div', { class: 'fmchips', role: 'group', 'aria-label': 'Pinned' }), list = h('div', { class: 'fmlist', role: 'group', 'aria-label': 'What to add' });
+  const hint = h('p', { class: 'fmhint', hidden: true }, 'Choose the pin beside an item to keep it up here.', h('span', { class: 'fmhkey' }, ' On the keyboard, press P on it.'));
+  const say = h('span', { class: 'fmsay', role: 'status' });
+  const drawChips = () => chips.replaceChildren(
+    ...chipKinds().map((k, i) => h('button', { type: 'button', class: 'fmchip', dataset: { chip: k }, title: `Add: ${nameOf(k)} (${i + 1})`, 'aria-keyshortcuts': String(i + 1), onclick: () => run(k) }, addMenuIcon(k), h('span', {}, k === 'todo' ? 'To-do' : nameOf(k)), h('kbd', { 'aria-hidden': 'true' }, String(i + 1)))),
+    h('button', { type: 'button', class: 'fmchip fmadd', title: 'Pin an item here', 'aria-label': 'Pin an item here', 'aria-pressed': String(!hint.hidden), onclick: () => pinning(hint.hidden) }, lic('plus'), h('span', {}, 'Pin')));
+  const syncRows = () => { const on = chipKinds(); list.querySelectorAll('.fmrow').forEach(r => {
+    const k = r.dataset.row, i = on.indexOf(k), pin = r.querySelector('.fmpin'), key = i >= 0 ? String(i + 1) : INSERT_KINDS.find(x => x[0] === k)[4], kbd = r.querySelector('kbd');
+    pin.setAttribute('aria-pressed', String(i >= 0)); pin.title = (i >= 0 ? 'Unpin ' : 'Pin ') + nameOf(k) + ' (P)'; kbd.textContent = key; kbd.hidden = !key; }); };
+  const pinning = on => { hint.hidden = !on; menu.classList.toggle('pinning', on); const b = chips.querySelector('.fmadd'); b.setAttribute('aria-pressed', String(on)); stayInside(); };
+  const togglePin = k => {
+    const on = !pins.includes(k), r = list.querySelector(`.fmrow[data-row="${k}"]`), y = r && r.getBoundingClientRect().top, from = document.activeElement.closest('.fmchip'), at = from ? [...chips.children].indexOf(from) : -1;
+    pins = on ? [...pins, k] : pins.filter(x => x !== k); setAddPins(pins); drawChips(); syncRows(); say.textContent = nameOf(k) + (on ? ' pinned' : ' unpinned');
+    if (at >= 0) chips.children[Math.min(at, chips.children.length - 1)].focus();
+    if (r) list.scrollTop += r.getBoundingClientRect().top - y; // a new line of chips doesn't push the row away from the pointer
+    stayInside();
   };
-  fill();
+  const fill = () => {
+    const q = search.value.trim().toLowerCase(); list.replaceChildren(); chips.hidden = !!q; // the matches come right under the search
+    const shown = kinds.filter(([k, l, d]) => !q || (l + ' ' + d + ' ' + k).toLowerCase().includes(q));
+    if (q) { const byName = kd => (kd[1].toLowerCase().includes(q) ? 0 : 1); shown.sort((a, b) => byName(a) - byName(b)); } // "link" + Enter adds a link, not Paste, which only mentions one
+    let group = null;
+    for (const kd of shown) { if (!q && kd[3] !== group) { group = kd[3]; list.append(h('div', { class: 'fmg' }, group)); } list.append(row(kd)); }
+    if (!shown.length) list.append(h('div', { class: 'fmnone' }, 'Nothing matches.'));
+    syncRows();
+  };
+  drawChips(); fill();
   const where = inside ? (c.kind === 'group' ? 'Add to this group' : 'Add to this slide') : 'Add';
-  const pop = popover(anchor, h('div', { class: 'fmenu imenu addmenu', role: 'menu', 'aria-label': where },
-    h('div', { class: 'fmh' }, h('b', {}, where), h('p', {}, inside ? 'Goes inside, so it moves and shows with it.' : c ? 'Goes next to this card, joined by a line.' : 'Goes where you opened this menu.')), search, list));
+  const menu = h('div', { class: 'fmenu imenu addmenu', role: 'dialog', 'aria-label': where, tabindex: -1 },
+    h('div', { class: 'fmh' }, h('b', {}, where), h('p', {}, inside ? 'Goes inside, so it moves and shows with it.' : c ? 'Goes next to this card, joined by a line.' : 'Goes where you opened this menu.')), search, chips, hint, list, say);
+  const pop = popover(anchor, menu);
+  const stayInside = () => { if (pop.classList.contains('sheetpop')) return; const y = parseFloat(pop.style.top) || 0; pop.style.top = Math.max(8, Math.min(y, innerHeight - 8 - pop.offsetHeight)) + 'px'; };
+  if (spot) { const again = () => { if (!pop.isConnected) return removeEventListener('resize', again); if (!pop.classList.contains('sheetpop')) placePop(pop, spot, pop._side, { alignRight: spot.left > innerWidth / 2 }); }; addEventListener('resize', again); } // from a card, the board keeps it in place
   search.addEventListener('input', fill);
-  search.focus();
+  (matchMedia('(hover: none) and (pointer: coarse)').matches ? menu : search).focus({ preventScroll: true }); // on a phone the on-screen keyboard would cover the sheet: tap the search to type
   pop.addEventListener('keydown', e => {
-    const all = [...pop.querySelectorAll('.fmi')], n = all.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!all.length) return; const d = e.key === 'ArrowDown' ? 1 : -1; all[n < 0 ? (d > 0 ? 0 : all.length - 1) : (n + d + all.length) % all.length].focus(); }
-    else if (e.key === 'Enter' && document.activeElement === search) { e.preventDefault(); const f = all[0]; if (f) run(f.dataset.kind); }
-    else if (e.key === 'Escape') { e.preventDefault(); pop.remove(); if (anchor && anchor.isConnected) anchor.focus(); }
+    if (e.isComposing) return;
+    const el = document.activeElement, rows = [...list.querySelectorAll('.fmi')], tops = chips.hidden ? [] : [...chips.children];
+    const holder = el.closest('.fmrow'), n = holder ? rows.indexOf(holder.querySelector('.fmi')) : -1, t = tops.indexOf(el), bare = !e.ctrlKey && !e.metaKey && !e.altKey;
+    const to = x => { e.preventDefault(); if (x) x.focus(); };
+    if (e.key === 'Escape') { e.preventDefault(); pop.remove(); const back = [anchor, before].find(x => x && x.isConnected && x !== document.body && x.tabIndex >= 0); if (back) back.focus({ preventScroll: true }); else if (el.blur) el.blur(); return; }
+    if (bare) e.stopPropagation(); // a letter, Tab or Delete here is for this menu, not for the board under it
+    if (e.key === 'ArrowDown') to(n < 0 ? rows[0] : rows[(n + 1) % rows.length]);
+    else if (e.key === 'ArrowUp') to(n > 0 ? rows[n - 1] : n === 0 ? tops[0] || search : t >= 0 ? search : rows[rows.length - 1]);
+    else if (e.key === 'ArrowRight' && el !== search) { if (t >= 0) to(tops[(t + 1) % tops.length]); else if (holder) to(holder.querySelector('.fmpin')); }
+    else if (e.key === 'ArrowLeft' && el !== search) { if (t >= 0) to(tops[(t - 1 + tops.length) % tops.length]); else if (holder) to(holder.querySelector('.fmi')); }
+    else if (e.key === 'Enter' && el === search) { e.preventDefault(); if (rows[0]) run(rows[0].dataset.kind); }
+    else if (bare && /^[1-9]$/.test(e.key) && !search.value && chipKinds()[e.key - 1]) { e.preventDefault(); if (!e.repeat) run(chipKinds()[e.key - 1]); }
+    else if (bare && e.key.toLowerCase() === 'p' && el !== search && (holder || el.dataset.chip)) { e.preventDefault(); if (!e.repeat) togglePin(holder ? holder.dataset.row : el.dataset.chip); }
+    else if (bare && e.key.length === 1 && e.key !== ' ' && el !== search) search.focus(); // any other letter searches, wherever you are in the menu
   });
   return pop;
 }

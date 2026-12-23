@@ -25,6 +25,8 @@ const SHORTCUTS = [
     ['P', 'Pen on or off'],
     ['V', 'Select (leave the pen or a shape tool)'],
     ['/', 'Add menu at the pointer'],
+    ['1 to 9', 'In the Add menu: add that pinned item (while the search is empty)'],
+    ['P (in the Add menu)', 'Pin or unpin the item you’re on'],
     ['Enter', 'Type in the selected card'],
     ['Tab', 'Add a connected idea to the selected card'],
     ['Delete / Backspace', 'Delete what’s selected'],
