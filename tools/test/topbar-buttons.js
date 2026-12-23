@@ -40,7 +40,8 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.arg
   for (const w of [1300, 1201, 1100, 900, 768, 390]) await check(`${w} px: one line, nothing covered or cut off; the three buttons are ${w > 1200 ? 'in the bar, not in ···' : 'in ···'}; Collaborate is in the bar`, async () => {
     await p.setViewport({ width: w, height: 820 }); await sleep(350); const r = await bar(), m = await menu(); await shot(p, `topbar-${w}.png`);
     const wide = w > 1200;
-    return need(!r.hits.length && !r.clipped.length && !r.cut && r.oneLine && r.inside && r.height === 64 && r.collab && r.three.every(x => x === wide) && m.slice(0, 3).every(x => x !== wide) && m[3] !== r.settings, { r, m }); });
+    r.tabs = await ev(() => { const t = document.querySelector('#viewSwitch'); return t.scrollWidth <= t.clientWidth + 1; });
+    return need(r.tabs && !r.hits.length && !r.clipped.length && !r.cut && r.oneLine && r.inside && r.height === 64 && r.collab && r.three.every(x => x === wide) && m.slice(0, 3).every(x => x !== wide) && m[3] !== r.settings, { r, m }); });
   await check('No width from 360 to 1500 px has a button over the tabs, the save status or search', async () => {
     const bad = []; for (let w = 360; w <= 1500; w += 20) { await p.setViewport({ width: w, height: 820 }); await sleep(60); const r = await bar(); if (r.hits.length || r.clipped.length || !r.oneLine || !r.inside || !r.collab) bad.push([w, r.hits, r.clipped, r.oneLine, r.inside]); }
     return need(!bad.length, bad); });

@@ -1789,6 +1789,9 @@ html:root body header .statuspill .fchip .fname{min-width:0;overflow:hidden;text
 @media (max-width:800px){
   html:root body header{grid-template-columns:minmax(150px,1fr) minmax(0,auto) max-content}
   html:root body header .statuspill{height:44px} /* its parts are 44px to tap; a 32px pill pushed the dot and count down */
+}
+@media (max-width:800px) and (min-width:721px){
+  html:root body header{padding:0 8px;gap:4px} /* room for all five tabs on a portrait tablet */
   html:root body header #viewSwitch .vbtn{padding-left:4px;padding-right:4px}
 }
 @media (max-width:480px){html:root body .tbright{gap:0}}
