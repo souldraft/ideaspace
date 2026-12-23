@@ -120,14 +120,14 @@ function addChild(pid, dir) {
   const at = freeNear(cur, x, y, w, hh, null, false); // the next free place on that side, never on top of another card
   const n = makeNodeLike(pid, at.x, at.y); if (noteEmpty(n)) freshNotes.add(n.id);
   addConn(pid, n.id, connStyleFrom(pid));
-  save(); selected = n.id; render(); focusCard(n.id);
+  save(); selected = n.id; render(); focusCard(n.id); showNew(n.id); // #90
 }
 function addSibling(id) {
   const inc = Object.values(S.conns).find(k => k.to === id);
   if (inc && rectOf(inc.from)) return addChild(inc.from);
   const r = rectOf(id); if (!r) return;
   const at = freeNear(cur, r.x, r.y + r.h + 30, r.w, Math.min(r.h, 90), null, false);
-  const n = makeNodeLike(id, at.x, at.y); save(); selected = n.id; render(); focusCard(n.id);
+  const n = makeNodeLike(id, at.x, at.y); save(); selected = n.id; render(); focusCard(n.id); showNew(n.id); // #90
 }
 function connTargetAt(px, py, self) {
   for (const el of document.elementsFromPoint(px, py)) { const card = el.closest && el.closest('.card'); if (card && card.dataset.id !== self && card.dataset.type !== 'frame') return card.dataset.id; }
