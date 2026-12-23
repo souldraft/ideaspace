@@ -9,7 +9,7 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
 
 1. Done: #100 spacing, #122 canvas background, #123 top bar, #124 storage on this device, #125 a toolbar for every tool, #127 full Export backup. All merged on `feature/editing-collab`.
 2. Done: #104 CSS layers (new rules go inside an @layer block, see the note at the end of skin.css; before it: tag `before-104-css-layers`), #126 smoothness pass (VISION 7a).
-3. Then: #89 final check (reduced motion, perf, audit, screenshots, one green full run) and merge to main (standing yes when everything is green).
+3. Done: #89 final check; merged to main and live on 23 Dec 2026 (sw step2-104).
 4. Only after Shiva's "go": live-collaboration design note (VISION 5b); the domain move (set DOMAIN_MOVE, then VISION 0b and 0c).
 5. Open choices for Shiva: orange for selected tabs and tools; the storage chip's words ("Saved here" or "Browser only").
 
@@ -17,7 +17,10 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
 - Tests: 103 suites on the merged version, 102 passed; save-location failed on timing only and passes 25/25 with its wait fixed (app code unchanged). Unit tests 107/107, offline list OK, website 15/15.
 - Design audit: 0 problems in contrast, focus rings, tap sizes, text sizes and sideways scroll. Reduced motion 10/10.
 - Not checked: Safari and Firefox (all checks ran in Chrome), and rare live-collaboration states after #104.
-- After the merge: open the live website and app, then make a fresh Export backup.
+- Live website and app opened at desktop and phone size after the merge. That found "nullnull" on the start screen: fixed, and null-text.js now guards every screen.
+- Speed against 18 Dec on 500 cards: slowest panning frames 311 to 64 ms, a zoom step 544 to 74 ms. Still under the goal: the usual panning frame is about 45 ms (22 a second in hidden Chrome), the same as before.
+- Shiva still has to make a fresh Export backup (#127).
+- Pushing: gh's saved token no longer works. Use `git -c credential.https://github.com.helper= -c credential.https://github.com.helper=manager push ...`.
 
 **Frames per second on a 100-card board (goal 55; `node test/fps.js`, 23 Dec, hidden Chrome on Shiva's laptop):** menus 58. Under the goal: Ctrl+wheel zoom 44 (was 12; the graphics side redraws newly shown parts of the board, and there is one real resize when the wheel rests), dragging a card 51 (snap guides and lines are worked out on each move), switching tools 39 (the new screen is built in one go: one frame of about 250 ms). Next to try: build the tool screen before the cross-fade starts.
 
@@ -27,7 +30,7 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
 
 Read docs/VISION.md (v1.2) first. Nothing merges to main while any suite is red (VISION 5).
 
-**Done and pushed to feature/editing-collab (not yet on main):** #91–#98, #101, #102, #105–#118 (Batches 10, 11, 15, 16, 17 and 18; #97, #98, #101, #102 of Batches 12–13), plus fixes: reduced-motion caps (#89 prep), zoom bar kept on screen at high zoom (#89 prep), test:browser entries given their `node test/` prefix (18 suites added since #91 had been skipped), card-colours expects 15 px (#98).
+**Done (on main since 23 Dec):** #91–#98, #101, #102, #105–#118 (Batches 10, 11, 15, 16, 17 and 18; #97, #98, #101, #102 of Batches 12–13), plus fixes: reduced-motion caps (#89 prep), zoom bar kept on screen at high zoom (#89 prep), test:browser entries given their `node test/` prefix (18 suites added since #91 had been skipped), card-colours expects 15 px (#98).
 
 **Merged and checked since:** #99 colours (design check: contrast 0, focus 0), #103 phone and tablet (devices 12/12), #121 domain-move backup (domain-backup 11/11), and test fixes for savefile (15/15, waits instead of fixed pauses) and editing (14/14, waits after the touch reload). Both had been timing problems in the tests, not app bugs.
 

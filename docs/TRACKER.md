@@ -93,7 +93,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 86 | Side peek panel | Idea | P2 | Done | 2.9.2 (sw step2-77) | c55b094 |
 | 87 | Recent and pinned boards on Home | Idea | P2 | Done | 2.9.2 (sw step2-78) | aaef72a |
 | 88 | Card colour palette and typography pass | UX | P2 | Done | 2.9.2 (sw step2-79) | a806e17 |
-| 89 | Quality gate: reduced motion, big-board speed, before/after screenshots | Miss | P0 | Todo |  |  |
+| 89 | Quality gate: reduced motion, big-board speed, before/after screenshots | Miss | P0 | Done | 2.9.2 (sw step2-104) | ad3f178 |
 | 90 | At high zoom with a full middle, a new note from the rail can land out of sight (nearest free spot is off screen) | Bug | P2 | Todo |  |  |
 | 91 | Slim contextual card toolbar | UI | P1 | Done | 2.9.2 (sw 80) | 9557f6a |
 | 92 | Compact Style popover on demand | UI | P1 | Done | 2.9.2 (sw 81) | 3f2500c |
