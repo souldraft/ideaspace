@@ -165,7 +165,8 @@ function coHandle(from, m, tag) {
   if (m.k === 'welcome') return coWelcome(m);
   if (m.k === 'state') { if (s.state === 'knocking') return; return coState(m); }
   if (m.k === 'signal') return coSignal(h, m);
-  if (m.k === 'people') { const was = new Map((s.people || []).filter(x => x.id !== s.me && !x.away).map(x => [x.id, x])); s.people = coPeopleIn(m.list); // #79: joins and leaves, for guests too
+  if (m.k === 'people') { (s.mine = s.mine || new Set()).add(s.me); // #131: after reconnecting you have a new id; your old one is not somebody who left
+    const was = new Map((s.people || []).filter(x => !s.mine.has(x.id) && !x.away).map(x => [x.id, x])); s.people = coPeopleIn(m.list); // #79: joins and leaves, for guests too
     const now = s.people.filter(x => x.id !== s.me && !x.away);
     now.filter(x => !was.has(x.id) && !(s.people.find(y => y.away && y.name === x.name))).forEach(x => toast(`${x.name} joined${x.viewer ? ' as a viewer' : ''}`));
     [...was.values()].filter(x => !now.some(y => y.id === x.id) && !s.people.some(y => y.away && y.name === x.name)).forEach(x => toast(`${x.name} left`));

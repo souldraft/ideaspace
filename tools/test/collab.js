@@ -218,12 +218,13 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const 
     await H.evaluate(() => { document.querySelector('#toast').classList.remove('show'); });
     return /not shared/.test(t) && /Share it/.test(t) && !guest && sid; });
   await check('Reconnecting: when the guest’s connection drops they see “Reconnecting…”, keep editing, and both sides’ changes merge when it’s back', async () => {
-    await G.evaluate(() => CO.s.ws.close());
+    await G.evaluate(() => { window._said = []; const t = toast; window.toast = (...a) => { _said.push(String(a[0])); return t(...a); }; CO.s.ws.close(); });
     const label = await until(() => G.evaluate(() => (document.querySelector('#coStatus') || {}).textContent));
     await shot(G, 'collab-8-reconnecting.png');
     await G.evaluate(a => { S.cards[a].text = 'Edited while offline'; save(); }, ids.a);
     await H.evaluate(n => { S.cards[n].text = 'Host edit meanwhile'; save(); }, benCard);
     const ok = await until(() => Promise.all([H.evaluate(a => S.cards[a].text === 'Edited while offline', ids.a), G.evaluate(n => S.cards[n].text === 'Host edit meanwhile' && CO.s.state === 'in' && !document.querySelector('#coStatus'), benCard)]).then(x => x.every(Boolean)), 12000);
+    await sleep(800); const said = await G.evaluate(() => _said.filter(t => /Ben (left|joined)/.test(t))); if (said.length) throw new Error('the guest is told about itself: ' + said.join(' | '));
     return /Reconnecting/.test(label || '') && ok; });
   await check('Reconnecting: when the host’s connection drops, the guest is told and keeps working; it all comes back together', async () => {
     await H.evaluate(() => CO.s.ws.close());
