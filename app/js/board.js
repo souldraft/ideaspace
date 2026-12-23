@@ -241,8 +241,8 @@ function wheelZoom(k, cx, cy) {
    "show this card". change() is run once to learn where the view ends, then the old view is put back; #canvas gets one
    transform that plays from the old view to the new one, and only at the end are the real zoom and scroll set (one
    redraw, the same as the old jump). Any wheel, pointerdown or key stops it where it is: the real zoom and scroll take
-   that in-between view. Reduced motion: no glide. Zoom and pan are never shared in a live session (#52), so this is local. */
-function glideView(change) {
+   that in-between view; with land (#90: a new card you may already be typing in) a key jumps to the end instead. Reduced motion: no glide. Zoom and pan are never shared in a live session (#52), so this is local. */
+function glideView(change, land) {
   const w = $('#wrap'), cv = canvas();
   if (camGlide) camGlide.stop(true);
   stopWheelZoom();
@@ -263,7 +263,7 @@ function glideView(change) {
     else { a.cancel(); camRest(cv); setView(z1, x1, y1); if (z1 !== z0) sizeCanvas(); }
     queueSync();
   } };
-  const cancel = e => { if (e && e.type === 'pointerdown' && e.target.closest && e.target.closest('#zoomIn, #zoomOut, #zlabel, #zoomFit')) return; g.stop(true); }; // quick repeated zoom clicks add up
+  const cancel = e => { if (e && e.type === 'pointerdown' && e.target.closest && e.target.closest('#zoomIn, #zoomOut, #zlabel, #zoomFit')) return; g.stop(!(land && e.type === 'keydown')); }; // quick repeated zoom clicks add up
   ['wheel', 'pointerdown', 'keydown'].forEach(k => addEventListener(k, cancel, { capture: true, passive: true }));
   a.finished.then(() => g.stop(false), () => {});
 }
@@ -603,7 +603,7 @@ function addAtPoint(pt, kind) {
   if (kind === 'video') {
     return askUrl('Add a video', 'Paste a YouTube or video address (https://…)').then(u => {
       if (!u) return;
-      const n = makeCard('link', cur, Object.assign({ w: 360, url: u, title: readableTitle(u) }, freeNear(cur, x, y, 360, 260))); save(); selected = n.id; render(); if (!n.img) fillPreview(n);
+      const n = makeCard('link', cur, Object.assign({ w: 360, url: u, title: readableTitle(u) }, freeNear(cur, x, y, 360, 260))); save(); selected = n.id; render(); showNew(n.id); if (!n.img) fillPreview(n);
     });
   }
   addCard(kind, x, y, kind === 'board' ? { title: '' } : {});
@@ -676,7 +676,7 @@ function insertFrom(id, kind) {
   if (kind === 'paste') return pasteFrom(id);
   const spot = insertSpot(id);
   if (!spot.inside) Object.assign(spot, freeNear(cur, spot.x, spot.y, { board: 180, link: 300, video: 360, image: 280 }[kind] || 240, 120, null, false)); // never on top of another card
-  const done = n => { if (!spot.inside) addConn(id, n.id, connStyleFrom(id)); save(); selected = n.id; render(); focusCard(n.id); };
+  const done = n => { if (!spot.inside) addConn(id, n.id, connStyleFrom(id)); save(); selected = n.id; render(); focusCard(n.id); showNew(n.id); };
   if (kind === 'image') { pendingImagePos = { x: spot.x, y: spot.y }; pendingImageFrom = spot.inside ? null : id; $('#fileIn').click(); return; }
   if (kind === 'link' || kind === 'video') {
     askUrl(kind === 'video' ? 'Add a video' : 'Add a link', kind === 'video' ? 'Paste a YouTube or video address (https://…)' : 'Paste a web address (https://…)').then(u => {
@@ -1291,7 +1291,7 @@ function freeNear(board, x, y, w, h, skip, isFrame, view) {
   const within = arguments[8];
   const gap = 16, rs = children(board).filter(k => k.id !== skip && !k.trashed && k.type !== 'draw' && (isFrame ? k.type === 'frame' : k.type !== 'frame'))
     .map(k => (board === cur && rectOf(k.id)) || { x: k.x || 0, y: k.y || 0, w: k.w || 280, h: k.h || 120 });
-  const free = (px, py) => px >= 0 && py >= 0 && (!within || (px >= within.x && py >= within.y && px + w <= within.x + within.w && py + h <= within.y + within.h)) && !rs.some(r => px < r.x + r.w + gap && r.x < px + w + gap && py < r.y + r.h + gap && r.y < py + h + gap);
+  const free = (px, py) => px >= 0 && py >= 0 && (!within || (px >= within.x && py >= within.y && px + w <= within.x + within.w && py + h <= within.y + within.h && !within.holes.some(r => px < r.x + r.w && r.x < px + w && py < r.y + r.h && r.y < py + h))) && !rs.some(r => px < r.x + r.w + gap && r.x < px + w + gap && py < r.y + r.h + gap && r.y < py + h + gap);
   x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
   if (free(x, y)) return { x, y };
   const step = 24;
@@ -1304,6 +1304,46 @@ function freeNear(board, x, y, w, h, skip, isFrame, view) {
     if (best) return best;
   }
   return within ? null : { x, y };
+}
+/** #90: the bars that float over the board (minimap, zoom, spaces, the tool switch on a phone…), as rectangles on the screen. */
+function viewCovers() {
+  const v = $('#wrap').getBoundingClientRect();
+  return [...document.querySelectorAll('#main > :not(#wrap), .tbcenter, #tools, .trail')].filter(e => { const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.opacity !== '0'; })
+    .map(e => e.getBoundingClientRect()).filter(r => r.width && r.height && r.left < v.right && r.right > v.left && r.top < v.bottom && r.bottom > v.top);
+}
+/** The part of the board you see now, in board units, with the bars over it as holes: where a card from the rail goes first. */
+function seenView() {
+  const w = $('#wrap'), v = w.getBoundingClientRect(), x = w.scrollLeft / zoom, y = w.scrollTop / zoom;
+  return { x: x + 8, y: y + 8, w: w.clientWidth / zoom - 16, h: w.clientHeight / zoom - 16,
+    holes: viewCovers().map(r => ({ x: x + (r.left - v.left) / zoom, y: y + (r.top - v.top) / zoom, w: r.width / zoom, h: r.height / zoom })) };
+}
+/** #90: a card just added is always seen. If it isn't wholly in view and clear of the bars, the view glides the shortest
+ *  way that shows it with a margin; the zoom stays. A card bigger than the view shows its top left, where its text starts.
+ *  hh: its height, when a picture still loading makes it look lower than it will be. */
+function showNew(id, hh = 0) {
+  const r = rectOf(id); if (!r) return;
+  if (camGlide) camGlide.stop(false);
+  const w = $('#wrap'), b = w.getBoundingClientRect(), v = { l: b.left, t: b.top, w: w.clientWidth, h: w.clientHeight }, holes = viewCovers();
+  const title = canvas().querySelector(`.card[data-id="${CSS.escape(id)}"] > .ftitle`), up = title ? Math.max(0, -title.offsetTop) : 0; // a frame's name sits above it
+  const x = r.x * zoom, y = (r.y - up) * zoom, cw = r.w * zoom, ch = (Math.max(r.h, hh) + up) * zoom; // on the zoomed board
+  const px = v.l + x - w.scrollLeft, py = v.t + y - w.scrollTop; // on the screen
+  const clear = (l, t, cw, ch, m) => !holes.some(o => l < o.right + m && o.left - m < l + cw && t < o.bottom + m && o.top - m < t + ch);
+  if (px >= v.l - 1 && py >= v.t - 1 && px + cw <= v.l + v.w + 1 && py + ch <= v.t + v.h + 1 && clear(px, py, cw, ch, 0)) return;
+  const room = noteEmpty(S.cards[id]) ? 40 * zoom : 0; // an empty note grows as you type: leave it a line or two
+  let to = null;
+  for (const [m, part] of [[24, 1], [8, 1], [24, .75], [24, .5], [24, .25]]) { // all of it if that fits, else as much of its top as does
+    const pw = Math.min(cw, v.w - 2 * m), ph = Math.min(ch + room, v.h - 2 * m) * part;
+    const l0 = v.l + Math.min(m, x), l1 = Math.min(v.l + v.w - m - pw, v.l + x), t0 = v.t + Math.min(m, y), t1 = Math.min(v.t + v.h - m - ph, v.t + y); // the board has no room left of or above 0
+    const ls = [Math.max(l0, Math.min(l1, px))], ts = [Math.max(t0, Math.min(t1, py))];
+    holes.forEach(o => { ls.push(o.right + m, o.left - m - pw); ts.push(o.bottom + m, o.top - m - ph); });
+    for (const l of ls) for (const t of ts) {
+      const d = Math.hypot(l - px, t - py);
+      if (l >= l0 && l <= l1 && t >= t0 && t <= t1 && (!to || d < to.d) && clear(l, t, pw, ph, m - 1)) to = { l, t, d };
+    }
+    if (to) break;
+  }
+  if (!to) to = { l: v.l + 8, t: v.t + 8 };
+  glideView(() => { w.scrollLeft += px - to.l; w.scrollTop += py - to.t; }, true);
 }
 function addCard(type, x, y, props = {}, opts = {}) {
   if (SHAPE_KINDS.includes(type)) { props = Object.assign({ kind: type }, props); type = 'shape'; }
@@ -1324,12 +1364,13 @@ function addCard(type, x, y, props = {}, opts = {}) {
   if (el && !opts.exact) { // from the rail, a key or a command: the middle of the view; from a click or the Add menu: that spot.
     // Either way, the nearest free space: never on top of another card.
     const w = $('#wrap'), want = opts.centre ? { x: (w.scrollLeft + w.clientWidth / 2) / zoom - el.offsetWidth / 2, y: (w.scrollTop + w.clientHeight / 2) / zoom - el.offsetHeight / 2 } : { x: c.x, y: c.y };
-    const view = opts.centre ? { x: w.scrollLeft / zoom + 8, y: w.scrollTop / zoom + 8, w: w.clientWidth / zoom - 16, h: w.clientHeight / zoom - 16 } : null; // from the rail: stay in view if there's room
+    const view = opts.centre ? seenView() : null; // from the rail: stay in view if there's room
     const at = freeNear(cur, want.x, want.y, el.offsetWidth, el.offsetHeight, c.id, c.type === 'frame', view);
     if (at.x !== c.x || at.y !== c.y) { c.x = at.x; c.y = at.y; el.style.left = at.x + 'px'; el.style.top = at.y + 'px'; save(); sizeCanvas(); queueOverlays(); }
   }
   const f = el && el.querySelector(type === 'todo' ? 'input.tt' : type === 'board' ? 'input.bt' : type === 'note' || type === 'shape' ? 'textarea' : type === 'frame' ? '.ftitle input' : null);
   f && f.focus({ preventScroll: true }); // a text cursor, and the board doesn't move
+  if (el && !opts.exact && !opts.stay) showNew(c.id); // … unless the card would be out of sight (#90)
 }
 /* Link previews (picture, title, description). The 📌 button reads them from the page itself. For links you add
    by hand, the Windows app fetches them itself; otherwise Ideaspace asks microlink.io (a browser alone isn't
@@ -1427,6 +1468,7 @@ async function addImages(files, pos) {
   pendingImageFrom = null;
   if (centre && made.length) await placePicsInView(made);
   save(); render();
+  if (made.length) { const ph = (await picSize(made[0].src)) + 36; if (cur === board) showNew(made[0].id, ph); } // #90
 }
 /** #113: pictures from the rail land in the middle of what you see, whole if they fit, at any zoom; the first is selected. */
 async function placePicsInView(made) {
@@ -1434,7 +1476,7 @@ async function placePicsInView(made) {
   for (let i = 0; i < made.length; i++) {
     const n = made[i], ph = (await picSize(n.src)) + 36; // + the caption line
     const want = { x: vx + vw / 2 - 140 + i * 30, y: vy + vh / 2 - ph / 2 + i * 30 };
-    const at = freeNear(cur, want.x, want.y, 280, ph, n.id, false, { x: vx + 8, y: vy + 8, w: vw - 16, h: vh - 16 });
+    const at = freeNear(cur, want.x, want.y, 280, ph, n.id, false, seenView());
     n.x = Math.max(0, Math.round(at.x)); n.y = Math.max(0, Math.round(at.y));
   }
   setMsel([]); selected = made[0].id;
@@ -1505,16 +1547,16 @@ function picLinkPop(btn) {
 }
 function addFromText(text, pos) {
   text = (text || '').replace(/\r/g, '').trim(); if (!text) return;
-  const { x, y } = pos || viewCenter();
+  const { x, y, stay } = pos || viewCenter(); // stay: one of several, the view shows the first (#90)
   const lines = text.split('\n').filter(l => l.trim());
-  if (lines.length > 1 && lines.every(l => /^https?:\/\/\S+$/i.test(l.trim()))) { lines.slice(0, 40).forEach((u, i) => addFromText(u.trim(), { x: x + (i % 4) * 300, y: y + Math.floor(i / 4) * 280 })); return toast(`Added ${Math.min(40, lines.length)} links`); }
+  if (lines.length > 1 && lines.every(l => /^https?:\/\/\S+$/i.test(l.trim()))) { lines.slice(0, 40).forEach((u, i) => addFromText(u.trim(), { x: x + (i % 4) * 300, y: y + Math.floor(i / 4) * 280, stay: i > 0 })); return toast(`Added ${Math.min(40, lines.length)} links`); }
   const rows = lines.map(l => l.split('\t'));
   if (lines.length > 1 && rows[0].length > 1 && rows.every(r => r.length === rows[0].length)) return pasteTable(rows.slice(0, 40).map(r => r.slice(0, 12)), x, y);
   const bullet = /^\s*(?:[-*•–]\s+(?:\[[ xX]\]\s*)?|\d+[.)]\s+|\[[ xX]\]\s*)/;
   if (lines.length > 1 && lines.every(l => bullet.test(l))) { addCard('todo', x, y, { title: 'List', items: lines.map(l => ({ id: uid(), t: l.replace(bullet, '').trim(), d: /^\s*(?:[-*•–]\s+)?\[[xX]\]/.test(l) })) }); return toast('Pasted list → to-do list'); }
   if (/^https?:\/\/\S+$/i.test(text)) {
-    if (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(text)) addCard('image', x, y, { src: text });
-    else addCard('link', x, y, { url: text, title: readableTitle(text) });
+    if (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(text)) addCard('image', x, y, { src: text }, { stay });
+    else addCard('link', x, y, { url: text, title: readableTitle(text) }, { stay });
   } else addCard('note', x, y, { text });
 }
 
