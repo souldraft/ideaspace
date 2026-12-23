@@ -46,6 +46,8 @@ function shapeSvgDk(o) {
 }
 
 /* ---------- the rail ---------- */
+/** #125: what a rail tooltip says: the tool and its key; when the tool is off, its short name, key and the reason. */
+const railTip = (label, key, off) => off ? `${label.split(' — ')[0]} (${key}) — ${off}` : `${label} (${key})`;
 function railState() {
   const d = DK.deck, slide = d && deckSlide(), frozen = d && d.frozen, sel = slide && DK.sel && slide.items.find(x => x.id === DK.sel);
   const why = frozen ? 'The deck is frozen — unfreeze it to change it' : !slide ? 'Add a slide first' : '';
@@ -54,7 +56,7 @@ function railState() {
 function deckRail() {
   const { why, sel } = railState();
   const btn = (id, label, key, onclick, { on = false, off = '', cls = '', popup = false } = {}) => {
-    const tip = off ? `${label} — ${off}` : `${label} (${key})`;
+    const tip = railTip(label, key, off);
     const b = h('button', { class: 'tool dkt-' + id + (on ? ' on' : '') + (cls ? ' ' + cls : ''), type: 'button', 'aria-label': tip, 'aria-keyshortcuts': key.replace(/^Del.*/, 'Delete'), 'aria-pressed': popup ? null : String(on), 'aria-disabled': off ? 'true' : null, 'aria-haspopup': popup ? 'true' : null, 'data-tool': id },
       h('span', { class: 'ic' }, ic(RAIL_ICONS[id])));
     b.addEventListener('click', e => { if (off) { toast(off + '.'); return; } onclick(e, b); });
@@ -91,7 +93,7 @@ function railPop(anchor, content, label, { below = false } = {}) {
   return pop;
 }
 function openShapeMenu(anchor) {
-  railPop(anchor, h('div', { class: 'dkpopgrid' }, ...SHAPE_KINDS_DK.map(([k, label, d]) => h('button', { class: 'btn dkshapeb' + (DK.tool === 'shape' && DK.shape === k ? ' on' : ''), type: 'button', title: label + ' — drag on the slide, or click it', 'aria-label': label,
+  railPop(anchor, h('div', { class: 'dkpopgrid' }, ...SHAPE_KINDS_DK.map(([k, label, d]) => h('button', { class: 'btn dkshapeb' + (DK.tool === 'shape' && DK.shape === k ? ' on' : ''), type: 'button', title: label + ({ rect: ' (R)', line: ' (L)' }[k] || '') + ' — drag on the slide, or click it', 'aria-label': label, 'aria-keyshortcuts': { rect: 'R', line: 'L' }[k] || null,
     onclick: () => { document.querySelectorAll('.dkpop').forEach(x => x.remove()); DK.tool = 'shape'; DK.shape = k; DK.sel = null; drawDeck(); toast(label + ': drag on the slide (or click it).'); } }, ic(d), h('span', {}, label)))), 'Shapes');
 }
 function openBgMenu(anchor) { // #122: the same picker as the board, for this slide or every slide

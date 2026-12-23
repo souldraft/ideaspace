@@ -82,7 +82,7 @@ function snapshotBody(s) {
     el.append(svg);
   } else if (s.type === 'outline') {
     el.classList.add('dk-outline');
-    el.append(h('ul', { class: 'dkol' }, ...(c.items || []).map((x, i) => h('li', { class: 'k-' + (x.kind || 'text') + (x.done ? ' done' : '') + (i === 0 ? ' top' : ''), style: `margin-left:${Math.min(x.depth || 0, 8) * 28}px` }, (x.kind === 'todo' ? (x.done ? '☑ ' : '☐ ') : x.kind === 'heading' || i === 0 ? '' : '• ') + (x.text || '')))));
+    el.append(h('ul', { class: 'dkol' }, ...(c.items || []).map((x, i) => h('li', { class: 'k-' + (x.kind || 'text') + (x.done ? ' done' : '') + (i === 0 ? ' top' : ''), style: `margin-left:${Math.min(x.depth || 0, 8) * 28}px` }, (x.kind === 'todo' ? (x.done ? '☑ ' : '☐ ') : x.kind === 'heading' || i === 0 ? '' : x.num ? x.num + '. ' : '• ') + (x.text || '')))));
   } else if (s.type === 'map' && typeof mpSnapshotEl === 'function') {
     el.classList.add('dk-mapwrap'); el.append(mpSnapshotEl(c, s.w || 600, s.h || 400));
   } else if (s.type === 'page' && typeof pgStaticEl === 'function') {
@@ -394,7 +394,7 @@ function detachItem(it) {
   else if (s.type === 'todo') own = { type: 'list', items: (c.items || []).map(i => (i.done ? '☑ ' : '☐ ') + (i.text || '')) };
   else if (s.type === 'page') own = { type: 'text', text: (c.blocks || []).map(b => Array.isArray(b.items) ? b.items.map(i => typeof i === 'string' ? '• ' + i : (i.d ? '☑ ' : '☐ ') + (i.t || '')).join('\n') : Array.isArray(b.rows) ? b.rows.map(r => r.join(' | ')).join('\n') : (b.text || b.caption || '')).filter(Boolean).join('\n') };
   else if (s.type === 'map') own = { type: 'list', items: (c.nodes || []).map(x => (x.top ? '' : '• ') + (Array.isArray(x.lines) ? x.lines.join(' ') : '')) };
-  else if (s.type === 'outline') own = { type: 'list', items: (c.items || []).map(x => '\u2003'.repeat(Math.min(x.depth || 0, 8)) + (x.kind === 'todo' ? (x.done ? '☑ ' : '☐ ') : '') + (x.text || '')) };
+  else if (s.type === 'outline') own = { type: 'list', items: (c.items || []).map(x => '\u2003'.repeat(Math.min(x.depth || 0, 8)) + (x.kind === 'todo' ? (x.done ? '☑ ' : '☐ ') : x.num ? x.num + '. ' : '') + (x.text || '')) };
   else { const parts = [c.heading, c.title, c.pageTitle, c.sub, c.text, c.url, c.desc, c.note, c.caption].filter(v => typeof v === 'string' && v); own = { type: 'text', text: parts.join('\n') }; }
   const k = it.w / (s.w || it.w);
   if (own.type !== 'image') own.style = { size: Math.max(10, Math.round(16 * k)), ...(s.type === 'note' ? { fill: NOTE_COLORS[(s.style || {}).color] || NOTE_COLORS.white, color: '#14110F' } : {}) };
@@ -588,6 +588,8 @@ function deckKey(e) {
   if (typing) return false;
   const slide = deckSlide(), it = DK.sel && slide && slide.items.find(x => x.id === DK.sel);
   if (!mod && !e.altKey && k.length === 1) { // the rail's shortcuts
+    const shape = { r: 'rect', l: 'line' }[k]; // #125: straight to a shape (O stays Sources)
+    if (shape && !e.shiftKey) { e.preventDefault(); const { why } = railState(); if (why) toast(why + '.'); else { DK.tool = 'shape'; DK.shape = shape; DK.sel = null; drawDeck(); } return true; }
     const b = DK.root.querySelector(`.dkrail [data-tool="${{ v: 'select', h: 'heading', t: 'text', i: 'picture', s: 'shape', p: 'pen', m: 'highlight', e: 'eraser', n: 'sticky', o: 'sources', b: 'background' }[k] || ''}"]`);
     if (b) { e.preventDefault(); b.click(); return true; }
   }

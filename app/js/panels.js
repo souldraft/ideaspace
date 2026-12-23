@@ -489,9 +489,11 @@ function initApp() {
     if (e.key === 'Tab' && selected && S.cards[selected] && !['board', 'frame', 'draw'].includes(S.cards[selected].type)) { e.preventDefault(); return addChild(selected); }
     if (e.key === 'Enter' && selected && S.cards[selected]) { e.preventDefault(); return Object.values(S.conns).some(c => c.to === selected) ? addSibling(selected) : focusCard(selected); }
     if (mod || e.altKey) return;
-    const keyTool = { n: 'note', r: 'rect', d: 'diamond', o: 'ellipse', t: 'text', f: 'frame' }[k];
+    const keyTool = { n: 'note', r: 'rect', d: 'diamond', o: 'ellipse', t: 'text', f: 'frame', k: 'link', c: 'todo' }[k];
     if (keyTool) { e.preventDefault(); const p = viewCenter(); addCard(keyTool, p.x, p.y, {}, { centre: true }); }
     if (k === 'i' && $('#picTool')) { e.preventDefault(); $('#picTool').click(); } // #113: the Picture tool
+    if (k === 's') { e.preventDefault(); $('#drawTool').click(); } // #125: every rail tool has a key
+    if (k === 'm') { e.preventDefault(); $('#tplTool').click(); }
     if (k === 'p') { e.preventDefault(); setMode(mode === 'pen' ? null : 'pen'); }
     if (k === 'v') { e.preventDefault(); setMode(null); } // #84: V selects, as in the other tools (the Select tool's tooltip promised it)
   });

@@ -392,7 +392,7 @@ function pgEmbedEl(b) {
   const r = b.ref || {}, box = h('div', { class: 'pgembed' });
   let label = '', body = null;
   if (r.tool === 'outline') { const d = PG.src.outlines.get(r.doc);
-    if (d) { label = `Outline “${d.title || 'Untitled outline'}”`; const snap = r.part ? olSnapshot(d, r.part) : { type: 'outline', content: { title: d.title || '', items: d.items.slice(0, 200).map(x => ({ text: x.text, depth: x.depth, kind: x.kind, done: x.done })) } };
+    if (d) { label = `Outline “${d.title || 'Untitled outline'}”`; const snap = r.part ? olSnapshot(d, r.part) : { type: 'outline', content: { title: d.title || '', items: (n => d.items.slice(0, 200).map((x, i) => ({ text: x.text, depth: x.depth, kind: x.kind, done: x.done, num: n[i] || undefined })))(olNums(d.items)) } };
       if (snap) body = snapshotBody(snap); } }
   else if (r.tool === 'map') { const d = PG.src.maps.get(r.doc);
     if (d) { label = `Map “${d.title || 'Untitled map'}”`; const root = r.part && d.nodes[r.part] ? r.part : (d.rootId && d.nodes[d.rootId] ? d.rootId : Object.keys(d.nodes)[0]); const snap = root && mpSnapshot(d, root);

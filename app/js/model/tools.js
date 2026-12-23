@@ -103,6 +103,8 @@ export function validateOutline(d) {
     const depth = Math.min(int(it.depth, 0, TOOL_LIMITS.depth) ?? 0, prev + 1); prev = depth;
     const x = { id: it.id, text: str(it.text, LIMITS.text) ?? '', depth, kind: pick(it.kind, OUTLINE_KINDS) ?? 'text' };
     if (x.kind === 'todo') x.done = it.done === true;
+    if (x.kind === 'heading') set(x, 'level', pick(it.level, [2, 3])); // #125: no level = heading 1, as before
+    if (x.kind === 'text' && it.num === true) x.num = true; // a numbered line; its number is worked out from its place
     set(x, 'due', date(it.due)); const t = tags(it.tags); if (t.length) x.tags = t;
     return x;
   }));
