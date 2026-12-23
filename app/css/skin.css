@@ -172,7 +172,7 @@ body:not(.dark) .cv{background-image:radial-gradient(rgba(20,17,15,.13) 1px,tran
    device). Movement jumps (only colour and opacity may fade, at most --dur-2); keyframe effects end at once and never
    loop; a steady Live glow stays (below). */
 @layer utilities{
-body[data-motion="reduce"] *,body[data-motion="reduce"] *::before,body[data-motion="reduce"] *::after{transition-property:opacity,color,background-color,border-color,outline-color,fill,stroke!important;transition-duration:var(--dur-2)!important;transition-delay:0s!important;animation-duration:0s;animation-delay:0s;animation-iteration-count:1;scroll-behavior:auto}
+body[data-motion="reduce"] *,body[data-motion="reduce"] *::before,body[data-motion="reduce"] *::after{transition-property:opacity,color,background-color,border-color,outline-color,fill,stroke!important;transition-duration:var(--dur-2)!important;transition-delay:0s!important;animation-duration:0s!important;animation-delay:0s;animation-iteration-count:1!important;scroll-behavior:auto}
 }
 
 /* ======================= b. canvas: dot grid, faint grain, soft ember glow (static layers, no animation) ======================= */
@@ -1950,7 +1950,8 @@ html:root body #stylePanel.stcompact .shead button{width:24px;height:24px;min-wi
 }
 
 @layer utilities{
-body[data-motion="reduce"] #stylePanel.stcompact{animation:none;transition:none!important}
+body[data-motion="reduce"] #stylePanel.stcompact{animation:none}
+body[data-motion="reduce"] :is(#stylePanel.stcompact,#canvas:is(.zlow,.cammove) .card:not(.sel,.msel)){transition:none!important}
 @media (prefers-reduced-motion: reduce){body:not([data-motion="full"]) #stylePanel.stcompact{animation:none;transition:none!important}}
 @media (max-width:720px){#stylePanel.stcompact{left:8px;top:auto}}
 }
@@ -2257,8 +2258,8 @@ body[data-motion="reduce"] .tgrow{display:none}
 @layer utilities{
 @media (max-width:800px){
   :is(input[type="checkbox"],input[type="radio"]):not(:where(#canvas *,.dkcanvas *,#present .slide *)){width:44px;height:44px;margin:-12px -6px -12px -12px}
-  #stylePanel,#stylePanel.stcompact{left:8px!important;top:auto!important}
-  .pop.sheetpop{left:8px!important;right:8px;top:auto!important;bottom:0}
+  #stylePanel,#stylePanel.stcompact,.pop.sheetpop{left:8px!important;top:auto!important}
+  .pop.sheetpop{right:8px;bottom:0}
 }
 }
 
@@ -2292,7 +2293,6 @@ body[data-motion="reduce"] .tgrow{display:none}
   .search input:focus{width:240px;padding:0 36px 0 12px;color:var(--ink);cursor:text;z-index:1}
 }
 @media (max-width:920px){#presentBtn .t{display:none}}
-@media (max-width:380px){#shareBtn{padding:0 6px}}
 }
 
 @layer skin{
@@ -2313,7 +2313,9 @@ header .statuspill .fchip .fname{min-width:0;overflow:hidden;text-overflow:ellip
   header #viewSwitch .vbtn{padding-left:var(--sp-1);padding-right:var(--sp-1)}
 }
 @media (max-width:480px){.tbright{gap:0}}
-@media (max-width:380px){header .crumbs{display:none}}
+@media (max-width:380px){
+  #shareBtn{padding:0 6px}header .crumbs{display:none}
+}
 }
 
 @layer utilities{
