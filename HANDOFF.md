@@ -13,6 +13,12 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
 4. Only after Shiva's "go": live-collaboration design note (VISION 5b); the domain move (set DOMAIN_MOVE, then VISION 0b and 0c).
 5. Open choices for Shiva: orange for selected tabs and tools; the storage chip's words ("Saved here" or "Browser only").
 
+**Ready for launch? (#89, 23 Dec 2026)**
+- Tests: 103 suites on the merged version, 102 passed; save-location failed on timing only and passes 25/25 with its wait fixed (app code unchanged). Unit tests 107/107, offline list OK, website 15/15.
+- Design audit: 0 problems in contrast, focus rings, tap sizes, text sizes and sideways scroll. Reduced motion 10/10.
+- Not checked: Safari and Firefox (all checks ran in Chrome), and rare live-collaboration states after #104.
+- After the merge: open the live website and app, then make a fresh Export backup.
+
 **Frames per second on a 100-card board (goal 55; `node test/fps.js`, 23 Dec, hidden Chrome on Shiva's laptop):** menus 58. Under the goal: Ctrl+wheel zoom 44 (was 12; the graphics side redraws newly shown parts of the board, and there is one real resize when the wheel rests), dragging a card 51 (snap guides and lines are worked out on each move), switching tools 39 (the new screen is built in one go: one frame of about 250 ms). Next to try: build the tool screen before the cross-fade starts.
 
 **Running the tests:** put the browser profiles on the fast drive (set TMP and TEMP to a folder on C:) and block the internet in the test browser (`--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost`). On the slow drive D: three suites at once gave dozens of false failures; on C: they pass in a third of the time. Don't click at 1250,840 as "empty canvas": the minimap is there.
