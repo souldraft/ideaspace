@@ -414,8 +414,8 @@ function connGeom(a, b, k) {
   return { ds: `M${p1.x},${p1.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${p2.x},${p2.y}`, p1, p2, d1: { x: -u.x, y: -u.y }, d2: u,
     mid: { x: (p1.x + 3 * c1.x + 3 * c2.x + p2.x) / 8, y: (p1.y + 3 * c1.y + 3 * c2.y + p2.y) / 8 } };
 }
-function arrowHead(p, d) {
-  const a = Math.atan2(-d.y, -d.x), L = 12, s = 0.45;
+function arrowHead(p, d, L = 12) {
+  const a = Math.atan2(-d.y, -d.x), s = 0.45;
   return `M${p.x + L * Math.cos(a + s)},${p.y + L * Math.sin(a + s)} L${p.x},${p.y} L${p.x + L * Math.cos(a - s)},${p.y + L * Math.sin(a - s)}`;
 }
 /* #72: a line you just made draws itself from its start to its end in --dur-3: a mask path grows along it
@@ -447,13 +447,14 @@ function drawConns() {
     const a = rect(k.from), b = rect(k.to); if (!a || !b) continue;
     if (vr && !meets({ x: Math.min(a.x, b.x) - 200, y: Math.min(a.y, b.y) - 200, w: Math.abs(a.x - b.x) + Math.max(a.w, b.w) + 400, h: Math.abs(a.y - b.y) + Math.max(a.h, b.h) + 400 }, vr)) continue; // can't cross the screen
     const g = connGeom(a, b, k), col = k.color || LINE_COLORS[0];
-    const line = { stroke: col, 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
-    const grp = sv('g', { class: 'conn' + (selConn === k.id ? ' sel' : ''), 'data-id': k.id });
-    const lnEl = sv('path', Object.assign({ d: g.ds, class: 'ln', 'stroke-dasharray': k.dash ? '8 7' : '' }, line)), heads = [];
+    const wide = k.width === 4, thin = k.width === 1; // #47
+    const line = { stroke: col, 'stroke-width': wide ? 4 : thin ? 1 : 2, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+    const grp = sv('g', { class: 'conn' + (wide ? ' wide' : thin ? ' thin' : '') + (selConn === k.id ? ' sel' : ''), 'data-id': k.id });
+    const lnEl = sv('path', Object.assign({ d: g.ds, class: 'ln', 'stroke-dasharray': k.dash ? (wide ? '12 11' : '8 7') : '' }, line)), heads = [];
     if (selConn === k.id) grp.append(sv('path', { d: g.ds, class: 'halo' })); // #72: a soft ember halo under a selected line
     grp.append(sv('path', { d: g.ds, class: 'hit' }), lnEl);
-    if (k.head !== 'none') heads.push(sv('path', Object.assign({ d: arrowHead(g.p2, g.d2) }, line)));
-    if (k.head === 'both') heads.push(sv('path', Object.assign({ d: arrowHead(g.p1, g.d1) }, line)));
+    if (k.head !== 'none') heads.push(sv('path', Object.assign({ d: arrowHead(g.p2, g.d2, wide ? 17 : 12) }, line)));
+    if (k.head === 'both') heads.push(sv('path', Object.assign({ d: arrowHead(g.p1, g.d1, wide ? 17 : 12) }, line)));
     heads.forEach(e => grp.append(e));
     svg.append(grp);
     if (NEW_CONNS.size) drawIn(k, lnEl, heads, svg);
@@ -487,27 +488,39 @@ function barPop(anchor, body) { if (BAR_POP) BAR_POP.remove(); BAR_POP = popover
 function barClose() { if (BAR_POP) { BAR_POP.remove(); BAR_POP = null; } }
 const barItem = (icon, label, fn, cls = '') => h('button', { type: 'button', class: 'mitem ' + cls, role: 'menuitem', onclick: () => { barClose(); fn(); } }, il(icon, label));
 const barCaret = () => h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, lic('caret'));
+const lwIcon = w => { const s = sv('svg', { class: 'lic', viewBox: '0 0 24 24', width: 16, height: 16, 'aria-hidden': 'true' }); s.append(sv('path', { d: 'M4 12h16', fill: 'none', stroke: 'currentColor', 'stroke-width': w * 1.2, 'stroke-linecap': 'round', style: `stroke-width:${w * 1.2}` })); return s; };
+/** #47: put a new note in the middle of a line: the line becomes two with the same look; its label stays on the first. */
+function insertOnLine(k, mid) {
+  if (!S.conns[k.id] || !S.cards[k.from] || !S.cards[k.to]) return; checkpoint();
+  const n = makeCard('note', cur, Object.assign({ w: 220, color: 'white', text: '' }, freeNear(cur, Math.max(0, mid.x - 110), Math.max(0, mid.y - 55), 220, 110)));
+  const look = lineLook(k); addConn(k.from, n.id, k.label ? Object.assign({ label: k.label }, look) : look); addConn(n.id, k.to, look);
+  delete S.conns[k.id]; selConn = null; save(); selected = n.id; render(); focusCard(n.id); showNew(n.id);
+}
 function connToolbar(k, mid) {
-  /* #93: [Label] | [arrow ▾] [line ▾] [colour ▾] | [···: Swap, Remove bend, Delete last] */
+  /* #93, #47: [Label] | [arrow ▾] [line ▾] [colour ▾] | [+ note on the line] [···: Use this look, Swap, Remove bend, Delete last] */
   const set = (key, val) => { k[key] = val; save(); drawConns(); };
   const HEADS = [['end', lic('arrowR'), 'Arrow'], ['both', lic('wide'), 'Arrows both ways'], ['none', lic('lineSolid'), 'Plain line (mind map)']], h0 = HEADS.find(x => x[0] === (k.head || 'end')) || HEADS[0];
   const SHAPES = [['curved', lic('curve'), 'Curved'], ['straight', lic('lineStraight'), 'Straight'], ['elbow', lic('elbow'), 'Elbow (right angles)']], shNow = k.straight ? 'straight' : k.elbow ? 'elbow' : 'curved', s0 = SHAPES.find(x => x[0] === shNow);
+  const WIDTHS = [[1, lwIcon(1), 'Thin'], [0, lwIcon(2), 'Normal thickness'], [4, lwIcon(4), 'Thick']]; // #47
   const opt = (on, txt, title, fn) => h('button', { type: 'button', class: on ? 'on' : '', title, 'aria-label': title, 'aria-pressed': String(on), onclick: () => { barClose(); fn(); } }, txt && txt.nodeType ? txt.cloneNode(true) : txt);
   const row = (...els) => h('div', { class: 'dotrow' }, ...els);
   const headB = h('button', { type: 'button', title: 'Arrow: ' + h0[2], 'aria-label': 'Arrow: ' + h0[2], 'aria-haspopup': 'true', onclick: () => barPop(headB, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Arrow' }, row(...HEADS.map(([v, t, n]) => opt((k.head || 'end') === v, t, n, () => set('head', v)))))) }, h0[1].cloneNode(true), barCaret());
   const lineB = h('button', { type: 'button', title: 'Line: ' + s0[2] + (k.dash ? ', dashed' : ''), 'aria-label': 'Line style', 'aria-haspopup': 'true', onclick: () => barPop(lineB, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Line style' },
     row(...SHAPES.map(([v, t, n]) => opt(shNow === v, t, n, () => { if (v === 'curved') { k.elbow = false; set('straight', false); } else if (v === 'straight') { k.elbow = false; set('straight', true); } else { k.straight = false; delete k.bend; set('elbow', true); } }))),
-    row(opt(!k.dash, lic('lineSolid'), 'Solid', () => set('dash', false)), opt(!!k.dash, lic('lineDash'), 'Dashed', () => set('dash', true))))) }, s0[1].cloneNode(true), k.dash ? lic('lineDash') : '', barCaret());
+    row(opt(!k.dash, lic('lineSolid'), 'Solid', () => set('dash', false)), opt(!!k.dash, lic('lineDash'), 'Dashed', () => set('dash', true))),
+    row(...WIDTHS.map(([v, t, n]) => opt((k.width || 0) === v, t, n, () => { if (v) set('width', v); else { delete k.width; save(); drawConns(); } }))))) }, s0[1].cloneNode(true), k.dash ? lic('lineDash') : '', barCaret());
   const col = k.color || LINE_COLORS[0];
   const colB = h('button', { type: 'button', class: 'tbcol', title: 'Colour', 'aria-label': 'Colour', 'aria-haspopup': 'true', onclick: () => barPop(colB, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Colour' }, row(...LINE_COLORS.map(c2 => h('button', { type: 'button', class: 'dot' + (col === c2 ? ' on' : ''), style: `background-color:${c2}`, title: 'Colour', 'aria-label': 'Colour ' + c2, 'aria-pressed': String(col === c2), onclick: () => { barClose(); set('color', c2); } }))))) }, h('span', { class: 'cdot', style: `background:${col}` }));
   const more = h('button', { type: 'button', class: 'tbmore', title: 'More', 'aria-label': 'More actions', 'aria-haspopup': 'menu', onclick: () => barPop(more, h('div', { class: 'menu ctbmenu', role: 'menu', 'aria-label': 'More actions' },
+    barItem('check', 'Use this look for new lines', () => { const was = myLineLook(); setLineLook(k); toast('New lines will look like this one.', 'Undo', () => setLineLook(was)); }),
+    myLineLook() ? barItem('close', 'Use the normal look for new lines', () => { setLineLook(null); toast('New lines are back to the normal look.'); }) : null,
     barItem('refresh', 'Swap direction', () => { [k.from, k.to] = [k.to, k.from]; save(); drawConns(); }),
     k.bend ? barItem('refresh', 'Remove the bend', () => { delete k.bend; save(); drawConns(); }) : null,
     h('hr'), barItem('trash', 'Delete line', () => deleteConn(k.id), 'danger'))) }, lic('more'));
   const tb = h('div', { class: 'ctb free', style: `left:${mid.x}px;top:${mid.y - 16}px` },
     h('button', { type: 'button', title: 'Add a label', onclick: () => editConnLabel(k) }, k.label ? il('edit', 'Label') : '+ Label'),
     h('span', { class: 'tsep', 'aria-hidden': 'true' }), headB, lineB, colB,
-    h('span', { class: 'tsep', 'aria-hidden': 'true' }), more);
+    h('span', { class: 'tsep', 'aria-hidden': 'true' }), h('button', { type: 'button', class: 'tbins', title: 'Add a note on this line', 'aria-label': 'Add a note on this line', onclick: () => insertOnLine(k, mid) }, lic('plus')), more);
   tb.addEventListener('pointerdown', e => e.stopPropagation());
   return tb;
 }
@@ -718,6 +731,8 @@ function boardPreview(c, kids) {
   node.style.setProperty('--bc', c.color || 'var(--sel-bg)');
   BPV_CACHE.set(c.id, { key, node }); return node.cloneNode(true);
 }
+/** #129: a shape keeps its own fill in both themes, so its text follows the fill, not the theme: 'light', 'dark', or null without a fill. */
+function fillTone(f) { if (!f || f === 'none' || f === 'transparent') return null; const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(f), x = m && (m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1]); return x && luminance('#' + x) < 0.18 ? 'dark' : 'light'; }
 function cardEl(c) {
   const el = h('div', { class: 'card ' + c.type + (selected === c.id ? ' sel' : ''), dataset: { id: c.id, type: c.type, kind: c.kind || '' }, style: `left:${c.x}px;top:${c.y}px;width:${c.w}px;z-index:${c.type === 'frame' ? 0 : (c.z || 1)}` });
   const ta = (key, ph) => {
@@ -778,8 +793,8 @@ function cardEl(c) {
     el.append(...headFields(c), h('div', { class: 'img' }, cardPicture(c), ta('text', 'Add a caption…')));
   } else if (c.type === 'shape') {
     if (c.kind !== 'text') { el.style.height = c.h + 'px'; el.append(shapeSvg(c)); }
-    const t = ta('text', c.kind === 'text' ? 'Type here' : '');
-    t.style.cssText = `font-size:${c.fs || 16}px;color:${c.kind === 'text' ? c.stroke : '#1e1e1e'};text-align:${c.kind === 'text' ? 'left' : 'center'};font-family:${c.sketch ? 'var(--hand)' : 'inherit'};font-weight:${c.bold ? 700 : 400}`;
+    const t = ta('text', c.kind === 'text' ? 'Type here' : ''), tone = c.kind === 'text' ? null : fillTone(c.fill); if (tone) el.dataset.fill = tone; // #129
+    t.style.cssText = `font-size:${c.fs || 16}px;color:${c.kind === 'text' ? c.stroke : tone === 'dark' ? 'var(--c-cream)' : '#1e1e1e'};text-align:${c.kind === 'text' ? 'left' : 'center'};font-family:${c.sketch ? 'var(--hand)' : 'inherit'};font-weight:${c.bold ? 700 : 400}`;
     el.append(h('div', { class: 'stext' }, t));
   } else if (c.type === 'frame') {
     el.style.height = c.h + 'px';

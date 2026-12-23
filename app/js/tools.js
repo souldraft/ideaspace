@@ -101,7 +101,12 @@ function makeNodeLike(pid, x, y) {
   if (p.type === 'shape') return makeCard('shape', cur, { kind: p.kind === 'text' ? 'rect' : p.kind, x, y, w: Math.min(p.w, 220), h: p.kind === 'text' ? 70 : Math.min(p.h, 90), stroke: p.stroke, fill: p.fill, sketch: p.sketch, fs: Math.max(14, Math.min(p.fs || 16, 20) - 2), text: '' });
   return makeCard('note', cur, { x, y, w: 220, color: p.type === 'note' ? p.color : 'white', text: '' });
 }
-function connStyleFrom(pid) { const inc = Object.values(S.conns).find(k => k.to === pid) || Object.values(S.conns).find(k => k.from === pid); return inc ? { head: inc.head, color: inc.color, straight: inc.straight } : {}; }
+/* #47: "Use this look for new lines": the arrow, shape, dash, thickness and colour you like, kept on this device. */
+const LOOK_KEY = 'ideaspace.lineLook';
+const lineLook = k => { const { head, color, dash, straight, elbow, width } = sanitizeConn(Object.assign({}, k, { from: 'a1', to: 'b1', id: 'c1' })) || {}; return JSON.parse(JSON.stringify({ head, color, dash, straight, elbow, width })); };
+function myLineLook() { try { const v = JSON.parse(localStorage.getItem(LOOK_KEY)); return v && typeof v === 'object' ? lineLook(v) : null; } catch { return null; } }
+function setLineLook(k) { try { if (k) localStorage.setItem(LOOK_KEY, JSON.stringify(lineLook(k))); else localStorage.removeItem(LOOK_KEY); } catch {} }
+function connStyleFrom(pid) { const mine = myLineLook(); if (mine) return mine; const inc = Object.values(S.conns).find(k => k.to === pid) || Object.values(S.conns).find(k => k.from === pid); return inc ? { head: inc.head, color: inc.color, straight: inc.straight } : {}; }
 function addChild(pid, dir) {
   const r = rectOf(pid); if (!r || !S.cards[pid]) return;
   const kids = Object.values(S.conns).filter(k => k.from === pid).map(k => rectOf(k.to)).filter(Boolean);

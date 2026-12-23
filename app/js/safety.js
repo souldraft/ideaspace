@@ -29,12 +29,14 @@ function sanitizeCard(c, keepTrash) {
   ['x', 'y'].forEach(k => { if (out[k] == null) out[k] = 0; });
   return out;
 }
+const LINE_WIDTHS = [1, 4];
 function sanitizeConn(k) {
   if (!k || typeof k !== 'object' || !ID_RE.test(String(k.from || '')) || !ID_RE.test(String(k.to || ''))) return null;
   const out = { id: ID_RE.test(String(k.id || '')) ? k.id : uid(), from: k.from, to: k.to, head: ['end', 'both', 'none'].includes(k.head) ? k.head : 'end' };
   const col = safeColor(k.color); if (col) out.color = col;
   if (typeof k.label === 'string' && k.label) out.label = k.label.slice(0, 80);
   ['dash', 'straight', 'elbow'].forEach(f => { if (k[f] === true) out[f] = true; });
+  if (LINE_WIDTHS.includes(k.width)) out.width = k.width; // #47: thin or thick; no width is the normal line
   if (k.bend && typeof k.bend === 'object') out.bend = { dx: num(k.bend.dx) || 0, dy: num(k.bend.dy) || 0 };
   return out;
 }

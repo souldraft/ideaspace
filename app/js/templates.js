@@ -21,7 +21,7 @@ const TEMPLATES = [
     T.link(b[0], T.shape('rect', 1210, 90, 170, 56, 'Idea', Object.assign(o(0), { fs: 14 })), L);
     T.link(b[0], T.shape('rect', 1210, 180, 170, 56, 'Idea', Object.assign(o(0), { fs: 14 })), L);
     T.link(b[2], T.shape('rect', 20, 110, 150, 56, 'Idea', Object.assign(o(2), { fs: 14 })), L);
-    T.text(240, 650, 760, 'Tip: click an idea and press Tab to add a child, Enter for a sibling. Drag the ⊕ handle to connect anything.', { fs: 14, stroke: '#8a8580' });
+    T.text(240, 650, 760, 'Tip: click an idea and press Tab to add a child, Enter for a sibling. Drag the ⊕ handle to connect anything.', { fs: 14, stroke: '#5d5953' });
   } },
   { id: 'pitch', icon: '🚀', title: 'Pitch deck', desc: '11 slides: problem, solution, market, business model, team, the ask. Press ▶ Present.', boardIcon: '🚀', color: '#f0b44c', build(T) {
     const W = 800, H = 450, GX = 120, GY = 140;
@@ -45,7 +45,7 @@ const TEMPLATES = [
       if (prompt) T.text(x + 50, y + (i ? 120 : 150), W - 100, prompt, { fs: 18, stroke: '#5d5953' });
       if (name === 'Problem') ['Pain 1', 'Pain 2', 'Pain 3'].forEach((p, k) => T.shape('rect', x + 50 + k * 240, y + 230, 210, 140, p, { fill: '#fde0e3' }));
       if (name === 'Solution') { const a = T.shape('rect', x + 60, y + 230, 260, 140, 'Before', { fill: '#ececec' }), b = T.shape('rect', x + 480, y + 230, 260, 140, 'After', { fill: '#def3d4' }); T.link(a, b, { color: '#1e1e1e' }); }
-      if (name === 'Market') [['TAM', 'everyone who could use it', 300], ['SAM', 'who you can reach', 230], ['SOM', 'who you will win first', 170]].forEach(([t, d, s], k) => T.shape('ellipse', x + 40 + k * 250, y + 120 + (300 - s) / 2, s + 20, s, `${t}\n${d}`, { fill: ['#dbe9fd', '#def3d4', '#fff4bf'][k], fs: 15 }));
+      if (name === 'Market') [['TAM', 'everyone who could use it', 300], ['SAM', 'who you can reach', 230], ['SOM', 'who you will win first', 170]].forEach(([t, d, s], k) => T.shape('ellipse', x + [30, 350, 600][k], y + 120 + (300 - s) / 2, s, s, `${t}\n${d}`, { fill: ['#dbe9fd', '#def3d4', '#fff4bf'][k], fs: 15 }));
       if (name === 'Traction') T.todo(x + 50, y + 130, 360, 'Milestones', ['First 10 users', 'First paying customer', 'Monthly growth %']);
       if (name === 'Competition') ['Us — fast & simple', 'Competitor A', 'Competitor B', 'Doing nothing'].forEach((t, k) => T.shape('ellipse', x + 70 + (k % 2) * 360, y + 140 + Math.floor(k / 2) * 135, 300, 105, t, { fill: k ? 'none' : '#fff4bf', fs: 15 }));
       if (name === 'Team') ['Name — role', 'Name — role', 'Name — role'].forEach((t, k) => T.shape('ellipse', x + 60 + k * 240, y + 150, 200, 200, t + '\nwhy you', { fill: '#ebe2fc', fs: 15 }));
@@ -66,6 +66,43 @@ const TEMPLATES = [
     [['🏆 Wins', '#def3d4', 820, 120], ['💡 What I learned', '#dbe9fd', 820, 330], ['❓ Questions', '#fde0e3', 120, 120], ['➡️ Next week', '#ebe2fc', 120, 330]]
       .forEach(([t, f, x, y]) => T.link(c, T.shape('rect', x, y, 240, 110, t, { fill: f, fs: 17 }), { head: 'none', color: '#8a8580' }));
     T.note(380, 480, 420, 'Save useful links here with the 📌 Ideaspace button. In a few months, open 📈 Growth to see how much you have built.', 'yellow');
+  } },
+  /* #30: starter boards for writing and finding out. Notes hold a prompt to write over. */
+  { id: 'thesis', icon: '🎓', title: 'Thesis plan', desc: 'Question, sources, argument and chapters, with a list of next steps.', boardIcon: '🎓', color: '#8fb3d9', build(T) {
+    const L = { head: 'none', color: '#8a8580' };
+    T.text(60, 30, 700, 'Thesis plan', { fs: 30, bold: true });
+    const q = T.shape('ellipse', 480, 110, 340, 130, 'Your research question', { fill: '#fff4bf', fs: 20, bold: true });
+    const why = T.note(60, 120, 300, 'Why it matters\nWho needs the answer, and what is not known yet?', 'yellow');
+    const claim = T.note(940, 120, 300, 'Your answer in one sentence\nChange it as you learn more.', 'green');
+    T.link(why, q, L); T.link(q, claim, { color: '#2f9e44', label: 'leads to' });
+    T.text(60, 310, 300, 'Sources', { fs: 22, bold: true }); T.text(480, 310, 300, 'Argument', { fs: 22, bold: true }); T.text(940, 310, 300, 'Chapters', { fs: 22, bold: true });
+    const src = ['Source 1\nWhat does it say? Where can I use it?', 'Source 2\nDoes it agree with source 1?', 'Source 3\nWhat is missing here?'].map((t, i) => T.note(60, 360 + i * 150, 300, t, 'blue'));
+    const arg = ['Point 1', 'Point 2', 'What speaks against it'].map((t, i) => T.shape('rect', 500, 360 + i * 150, 300, 90, t, { sketch: false, fill: i < 2 ? '#def3d4' : '#fde0e3', fs: 16 }));
+    src.forEach((x, i) => T.link(x, arg[i], { color: '#1971c2', label: i ? '' : 'supports' }));
+    T.todo(940, 360, 300, 'Chapters', ['Introduction', 'What others have found', 'Method', 'Results', 'Discussion', 'Conclusion']);
+    T.todo(940, 660, 300, 'Next steps', ['Agree the question', 'Read three key sources', 'Write one rough page']);
+  } },
+  { id: 'investigation', icon: '🔎', title: 'Investigation', desc: 'What you know, what you think and what to check, on one timeline.', boardIcon: '🔎', color: '#c9a678', build(T) {
+    T.text(60, 30, 800, 'Investigation: what happened?', { fs: 30, bold: true });
+    [['What we know', '#def3d4', ['A fact, and where it comes from', 'Another fact']], ['What we think', '#fff4bf', ['A possible reason', 'Another possible reason']], ['What to check', '#dbe9fd', ['Who can confirm this?', 'Which record shows it?']]].forEach(([t, f, notes], i) => {
+      const x = 60 + i * 400; T.text(x, 95, 300, t, { fs: 22, bold: true }); T.shape('rect', x, 145, 360, 325, '', { sketch: false, fill: f, stroke: '#d6d0c8' });
+      if (i < 2) notes.forEach((n, k) => T.note(x + 30, 175 + k * 140, 300, n, 'white')); else T.todo(x + 30, 175, 300, 'To check', notes);
+    });
+    T.text(60, 520, 300, 'Timeline', { fs: 22, bold: true });
+    const steps = ['First sign', 'What changed', 'When it was noticed', 'Now'].map((t, i) => T.shape('rect', 60 + i * 300, 580, 220, 90, t, { sketch: false, fill: '#ececec', fs: 16 }));
+    steps.slice(1).forEach((x, i) => T.link(steps[i], x, { color: '#1971c2', straight: true }));
+    T.note(60, 730, 560, 'Conclusion\nWrite it only when every line above has a source.', 'pink');
+  } },
+  { id: 'blog', icon: '✍️', title: 'Blog post', desc: 'From idea to published: reader, outline, pictures and a checklist.', boardIcon: '✍️', color: '#e8a87c', build(T) {
+    T.text(60, 30, 400, 'Blog post', { fs: 30, bold: true });
+    const idea = T.note(60, 110, 320, 'The idea in one sentence\nWhat will the reader know or do at the end?', 'yellow'), who = T.note(60, 290, 320, 'The reader\nWho are they, and what do they search for?', 'pink');
+    T.text(500, 70, 320, 'Outline', { fs: 22, bold: true });
+    const parts = ['Opening: a short story or a question', 'Main point 1', 'Main point 2', 'Main point 3', 'Ending: one thing to try today'].map((t, i) => T.shape('rect', 500, 110 + i * 130, 340, 80, t, { sketch: false, fill: i === 0 || i === 4 ? '#fff4bf' : '#dbe9fd', fs: 16 }));
+    parts.slice(1).forEach((x, i) => T.link(parts[i], x, { color: '#1971c2', straight: true })); T.link(idea, parts[0], { color: '#1971c2' });
+    T.text(960, 70, 320, 'Pictures and links', { fs: 22, bold: true });
+    T.shape('rect', 960, 110, 320, 200, 'Paste or drop\na picture here', { stroke: '#b5aea6', fs: 15 });
+    T.note(960, 340, 320, 'Links to mention\nPaste them on the board to save them as cards.', 'blue');
+    T.todo(960, 500, 320, 'Before you publish', ['Read it aloud once', 'Cut what is not needed', 'Check names, dates and links', 'Add a clear title', 'Describe each picture in words']);
   } },
   { id: 'mood', icon: '🎨', title: 'Mood board', desc: 'Colours, words and pictures for a look and feel.', boardIcon: '🎨', color: '#e9a6b3', build(T) {
     T.text(60, 40, 600, 'Mood board', { fs: 30, bold: true });

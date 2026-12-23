@@ -400,7 +400,7 @@ body:not(.dark) .conn path[stroke="#5d5953"]:not([stroke-dasharray]){stroke:#8E6
 .card textarea::placeholder,.card input::placeholder,.card .nhead::placeholder,.card .nsub::placeholder{color:rgba(20,17,15,.40)}
 .card.sel{box-shadow:0 0 0 2px var(--c-ember),var(--elev-3)}
 .card.msel{box-shadow:0 0 0 2px var(--c-sea),var(--elev-3)}
-body.dark .card.shape textarea{color:var(--c-cream)!important}
+body.dark .card.shape:not([data-fill]) textarea{color:var(--c-cream)!important}
 }
 
 /* ======================= h. logo: spark card ======================= */
@@ -2391,7 +2391,7 @@ header .statuspill .fchip .fname{min-width:0;overflow:hidden;text-overflow:ellip
 }
 
 @layer utilities{
-[data-ink=light][data-ink][data-ink] .card.shape textarea,
+[data-ink=light][data-ink][data-ink] .card.shape:not([data-fill]) textarea,
 [data-ink][data-ink][data-ink].pstage .card.shape:not(:has(.shp [fill]:not([fill="none"]):not([fill="transparent"]))) textarea,
 [data-ink=dark][data-ink][data-ink] .card.shape:not(:has(.shp [fill]:not([fill="none"]):not([fill="transparent"]))) textarea[style*="rgb(30, 30, 30)"]{color:var(--tc,var(--cvink))!important}
 [data-ink] #canvas .card:not(.frame):not(.shape):not(.draw).sel{box-shadow:0 0 0 calc(2px * var(--iz,1)) var(--cbg),0 0 0 calc(4px * var(--iz,1)) var(--cvink),var(--elev-1)}
@@ -2421,6 +2421,20 @@ header .statuspill .fchip .fname{min-width:0;overflow:hidden;text-overflow:ellip
 /* ---------- #104: a jumped-to card that is also selected keeps its selection ring instead of flashing ---------- */
 @layer utilities{
 .card.flash:is(.sel,.msel){animation:none}
+}
+
+/* ---------- #47: thin and thick lines on a board (the normal grey line is dotted, so its dots grow too) ---------- */
+@layer skin{
+.conn.thin path[stroke="#5d5953"]:not([stroke-dasharray]){stroke-width:1;stroke-dasharray:1 4}
+.conn.wide path[stroke="#5d5953"]:not([stroke-dasharray]){stroke-width:3.6;stroke-dasharray:.5 8}
+.conn.thin.sel .ln{stroke-width:2}
+.conn.wide.sel .ln{stroke-width:5}
+}
+
+/* ---------- #130: plain choices in the small bar menus (line, arrow, shape, align) had the browser's own grey buttons ---------- */
+@layer components{
+.ctbpop .dotrow button:not(.dot){border:0;background:none;color:inherit}
+.ctbpop .dotrow button:not(.dot):hover{background:var(--hover)}
 }
 
 /* ==================== HOW TO ADD RULES (#104) ====================
