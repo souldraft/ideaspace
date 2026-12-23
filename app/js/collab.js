@@ -197,6 +197,9 @@ function coPeople() { const s = CO.s; if (!s) return; if (s.role === 'host') { c
 
 /* ---------- direct connection (WebRTC data channel) ---------- */
 function coIce() { return coRelayHere() ? [] : [{ urls: 'stun:stun.cloudflare.com:3478' }]; } // on this computer no STUN server is needed
+/** The first direct connection after Chrome starts can hold the page for seconds (it asks the graphics card what it can do).
+    Do that while people wait anyway, not at “Let in”. Nothing is contacted: no server is named and no offer is made. */
+function coWarm() { if (CO.warm || !('RTCPeerConnection' in window)) return; CO.warm = true; setTimeout(() => { try { new RTCPeerConnection({ iceServers: [] }).close(); } catch {} }, 500); }
 function coRtc(p, initiator) {
   if (!('RTCPeerConnection' in window)) return;
   coClosePeer(p);
@@ -496,7 +499,7 @@ async function coStart(scope, kind, keep) {
   s.link = (!coRelayHere() && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? SHARE_BASE : location.origin + location.pathname) + '#join=' + coB64(s.secret);
   coUi();
   try { await coConnect(); } catch (e) { CO.s = null; coUi(); return coRelayProblem(e); }
-  s.state = 'in'; s.last = coSnapshot(); coUi(); coStatus();
+  s.state = 'in'; s.last = coSnapshot(); coUi(); coStatus(); coWarm();
   if (!coShared().has(cur)) openBoard(scope[0]);
 }
 /** Host: change what is shared, during the session. Everyone gets the new state at once. */
@@ -523,7 +526,7 @@ async function coJoin(secretB64, pin, name) {
   try { await coConnect(); } catch (e) { CO.s = null; return coJoinFailed(e.message === 'no-room' ? 'ended' : e.message === 'full' ? 'full' : e.message === 'busy' ? 'busy' : 'unreachable'); }
   if (!s.hostId) { CO.s = null; try { s.ws.close(); } catch {} return coJoinFailed('ended'); }
   s.peers.set(s.hostId, { id: s.hostId, state: 'in', name: 'Host', direct: false });
-  await coSend(s.hostId, { k: 'knock', name: s.name });
+  await coSend(s.hostId, { k: 'knock', name: s.name }); coWarm();
 }
 /** The join didn't work: end the attempt and show why, with what you can do next. */
 function coJoinFailed(kind, extra) { if (CO.s) coShutdown(); if (CO.dlg) CO.dlg.status = Object.assign({ kind }, extra || {}); coUi(); }
