@@ -1742,15 +1742,15 @@ html:root body .card :focus-visible{outline-color:var(--c-link-paper)}
   html:root body :is(a.bmk,a.pgurl){display:inline-flex;align-items:center}
   html:root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),.inp):not(#canvas *):not(.dkcanvas *):not(#present .slide *):not(.pgbody *):not(.olrow *){min-height:var(--h-touch)}
   /* colour dots: 44px to tap, 24px to see; the ring sits just outside the dot */
-  html:root body :is(.tcsw,.mpsw),html:root body #stylePanel.stcompact .tcsw{width:44px;height:44px;min-width:44px;min-height:44px;padding:var(--sp-3);margin:calc(-1*var(--sp-1));border:0;background-clip:content-box;outline:1px solid color-mix(in srgb,var(--ink) 25%,transparent);outline-offset:-10px;box-shadow:none}
+  html:root body :is(.tcsw,.mpsw),html:root body #stylePanel.stcompact .tcsw{width:44px;height:44px;min-width:44px;min-height:44px;padding:calc(var(--sp-2) + 2px);margin:calc(-1*var(--sp-1));border:0;background-clip:content-box;outline:1px solid color-mix(in srgb,var(--ink) 25%,transparent);outline-offset:-10px;box-shadow:none}
   html:root body :is(.tcsw,.mpsw).on,html:root body #stylePanel.stcompact .tcsw.on{outline:2px solid var(--ink);outline-offset:-8px}
   html:root body :is(.tcsw,.mpsw):focus-visible{outline:2px solid var(--c-ember);outline-offset:-8px}
   /* checkboxes and radio buttons in the interface: a 20px box inside a 44px hit area */
-  html:root body :is(input[type="checkbox"],input[type="radio"]):not(#canvas *):not(.dkcanvas *):not(#present .slide *){appearance:none;-webkit-appearance:none;position:relative;flex:none;width:44px!important;height:44px!important;margin:-12px -6px -12px -12px!important;padding:12px;border:0;border-radius:var(--r-s);background:var(--raised) content-box;outline:1.5px solid var(--muted);outline-offset:-12px;cursor:pointer;vertical-align:middle}
-  html:root body input[type="radio"]:not(#canvas *){border-radius:50%}
-  html:root body :is(input[type="checkbox"],input[type="radio"]):not(#canvas *):checked{background-color:var(--ink);outline-color:var(--ink)}
-  html:root body input[type="checkbox"]:not(#canvas *):checked::after{content:'';position:absolute;left:19px;top:15px;width:5px;height:10px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
-  html:root body input[type="radio"]:not(#canvas *):checked::after{content:'';position:absolute;inset:18px;border-radius:50%;background:var(--bg)}
+  html:root body :is(input[type="checkbox"],input[type="radio"]):not(:where(#canvas *,.dkcanvas *,#present .slide *)){appearance:none;-webkit-appearance:none;position:relative;flex:none;width:44px!important;height:44px!important;margin:-12px -6px -12px -12px!important;padding:12px;border:0;border-radius:var(--r-s);background:var(--raised) content-box;outline:1.5px solid var(--muted);outline-offset:-12px;cursor:pointer;vertical-align:middle}
+  html:root body input[type="radio"]:not(:where(#canvas *)){border-radius:50%}
+  html:root body :is(input[type="checkbox"],input[type="radio"]):not(:where(#canvas *)):checked{background-color:var(--ink);outline-color:var(--ink)}
+  html:root body input[type="checkbox"]:not(:where(#canvas *)):checked::after{content:'';position:absolute;left:19px;top:15px;width:5px;height:10px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+  html:root body input[type="radio"]:not(:where(#canvas *)):checked::after{content:'';position:absolute;inset:18px;border-radius:50%;background:var(--bg)}
   html:root body :is(input[type="checkbox"],input[type="radio"]):focus-visible{outline:2px solid var(--c-ember);outline-offset:-12px}
   /* toolbars stay one row; if they are wider than the screen they scroll sideways inside themselves */
   html:root body :is(.ctb,.slimbar,#mselbar,.ibar){flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;max-width:calc((100vw - 16px) / var(--iz,1))}

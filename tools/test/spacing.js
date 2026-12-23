@@ -60,6 +60,9 @@ function literals(css) {
     await m.ev(() => { openSettings(); }); await sleep(700);
     const r = await m.ev(() => { const d = document.querySelector('.modal'), c = d.getBoundingClientRect(); return { l: c.left, r: c.right, pad: getComputedStyle(d).padding, side: document.scrollingElement.scrollWidth }; });
     if (r.l < 0 || r.r > 390 || r.pad !== '24px' || r.side > 390) throw new Error(JSON.stringify(r)); });
+  await T('390 wide: a ticked box looks ticked (filled), an empty one does not', async () => {
+    const r = await m.ev(() => { const i = document.querySelector('.modal input[type=checkbox]'), was = i.checked, bg = v => { i.checked = v; return getComputedStyle(i).backgroundColor; }; const on = bg(true), off = bg(false); i.checked = was; return { on, off }; });
+    if (r.on === r.off) throw new Error(JSON.stringify(r)); });
   await T('No page errors', async () => { const e = errors.concat(m.errors); if (e.length) throw new Error(e.join(' | ')); });
   await b.close();
   for (const [ok, n, w] of results) console.log((ok ? 'PASS  ' : 'FAIL  ') + n + (w ? '  →  ' + w.slice(0, 1500) : ''));
