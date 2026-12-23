@@ -1023,7 +1023,7 @@ html:root body .pgpopcol .btn.dkopt{justify-content:flex-start;text-align:left;h
 .pgpaper.pdark{--ink:#F3ECDF;--muted:#CFC5B8;--line2:rgba(243,236,223,.18);--raised:rgba(255,255,255,.06);--raised2:rgba(255,255,255,.08);--hover:rgba(255,255,255,.08);--brass:#E2B866;color:var(--c-cream)}
 .pgpaper.painted .pgtext::placeholder,.pgpaper.painted .pgcap::placeholder,.pgpaper.painted .pgitem::placeholder{color:var(--muted)}
 .pgpaper.painted .btn{color:var(--ink);background:var(--raised);border-color:var(--line2)}
-.pgsticky{position:relative;padding:12px 16px;border-radius:var(--r-xs) var(--r-xs) var(--r-m) var(--r-xs);box-shadow:var(--elev-1);color:#14110F;max-width:420px}
+.pgsticky{position:relative;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-xs) var(--r-xs) var(--r-m) var(--r-xs);box-shadow:var(--elev-1);color:#14110F;max-width:420px}
 .pgsticky.c-yellow,.pgssticky.c-yellow{background:#FFE9A8}.pgsticky.c-pink,.pgssticky.c-pink{background:#FFD3E0}.pgsticky.c-green,.pgssticky.c-green{background:#CFEFD4}.pgsticky.c-blue,.pgssticky.c-blue{background:#CFE3FA}
 .pgsticky .pgtext{color:#14110F}.pgsticky .pgtext::placeholder{color:#5A5048}
 .pgsticky .pgurl{color:#14110F}
@@ -1749,7 +1749,7 @@ html:root body .card :focus-visible{outline-color:var(--c-link-paper)}
   html:root body :is(.tcsw,.mpsw).on,html:root body #stylePanel.stcompact .tcsw.on{outline:2px solid var(--ink);outline-offset:-8px}
   html:root body :is(.tcsw,.mpsw):focus-visible{outline:2px solid var(--c-ember);outline-offset:-8px}
   /* checkboxes and radio buttons in the interface: a 20px box inside a 44px hit area */
-  html:root body :is(input[type="checkbox"],input[type="radio"]):not(:where(#canvas *,.dkcanvas *,#present .slide *)){appearance:none;-webkit-appearance:none;position:relative;flex:none;width:44px!important;height:44px!important;margin:-12px -6px -12px -12px!important;padding:12px;border:0;border-radius:var(--r-s);background:var(--raised) content-box;outline:1.5px solid var(--muted);outline-offset:-12px;cursor:pointer;vertical-align:middle}
+  html:root body :is(input[type="checkbox"],input[type="radio"]):not(:where(#canvas *,.dkcanvas *,#present .slide *)){appearance:none;-webkit-appearance:none;position:relative;flex:none;width:44px!important;height:44px!important;margin:-12px -6px -12px -12px!important;padding:var(--sp-3);border:0;border-radius:var(--r-s);background:var(--raised) content-box;outline:1.5px solid var(--muted);outline-offset:-12px;cursor:pointer;vertical-align:middle}
   html:root body input[type="radio"]:not(:where(#canvas *)){border-radius:50%}
   html:root body :is(input[type="checkbox"],input[type="radio"]):not(:where(#canvas *)):checked{background-color:var(--ink);outline-color:var(--ink)}
   html:root body input[type="checkbox"]:not(:where(#canvas *)):checked::after{content:'';position:absolute;left:19px;top:15px;width:5px;height:10px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
@@ -1773,12 +1773,12 @@ html:root body .card :focus-visible{outline-color:var(--c-link-paper)}
   html:root body #viewSwitch>*{flex:none}
 }
 /* #124 storage: a picture that isn't on this device, and the backup reminder */
-.dkmiss.picmiss{box-sizing:border-box;flex-direction:column;gap:8px;min-height:96px;padding:12px;border:1px dashed var(--c-stone);border-radius:var(--r-s);background:var(--c-paper2);color:var(--c-ink-muted);font:400 var(--fs-s)/1.4 var(--font-ui);text-align:center;white-space:normal}
+.dkmiss.picmiss{box-sizing:border-box;flex-direction:column;gap:var(--sp-2);min-height:96px;padding:var(--sp-3);border:1px dashed var(--c-stone);border-radius:var(--r-s);background:var(--c-paper2);color:var(--c-ink-muted);font:400 var(--fs-s)/1.4 var(--font-ui);text-align:center;white-space:normal}
 .dkmiss.picmiss svg{width:24px;height:24px;flex:none}
 .dkmiss.picwait{border-color:transparent;min-height:96px}
 .card.image .picmiss{height:auto;min-height:140px}
 .pgfig .picmiss{height:auto;min-height:160px}
-html:root body #backupNag{padding:8px 8px 8px 16px;flex-wrap:nowrap;color:var(--ink)}
+html:root body #backupNag{padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);flex-wrap:nowrap;color:var(--ink)}
 #backupNag p{margin:0;line-height:1.4}
 #backupNag .btn{flex:none}
 @media (max-width:800px){html:root body #backupNag{top:136px;flex-wrap:wrap;justify-content:flex-end;width:calc(100vw - 24px);box-sizing:border-box}#backupNag p{flex:1 1 100%}}
@@ -1807,7 +1807,7 @@ html:root body header .statuspill .fchip .fname{min-width:0;overflow:hidden;text
   html:root body #moreMenu .inmenu:is(#howBtn,#ghBtn,#supportBtn){display:flex!important}
 }
 @media (max-width:990px){html:root body header .statuspill .fchip .fname{display:none}}
-@media (max-width:920px){#presentBtn .t{display:none}html:root body header #viewSwitch .vbtn{padding-left:8px;padding-right:8px}}
+@media (max-width:920px){#presentBtn .t{display:none}html:root body header #viewSwitch .vbtn{padding-left:var(--sp-2);padding-right:var(--sp-2)}}
 @media (max-width:830px){
   html:root body header #settingsBtn{display:none}
   html:root body #moreMenu .insmall{display:flex!important}
@@ -1817,8 +1817,8 @@ html:root body header .statuspill .fchip .fname{min-width:0;overflow:hidden;text
   html:root body header .statuspill{height:44px} /* its parts are 44px to tap; a 32px pill pushed the dot and count down */
 }
 @media (max-width:800px) and (min-width:721px){
-  html:root body header{padding:0 8px;gap:4px} /* room for all five tabs on a portrait tablet */
-  html:root body header #viewSwitch .vbtn{padding-left:4px;padding-right:4px}
+  html:root body header{padding:0 var(--sp-2);gap:var(--sp-1)} /* room for all five tabs on a portrait tablet */
+  html:root body header #viewSwitch .vbtn{padding-left:var(--sp-1);padding-right:var(--sp-1)}
 }
 @media (max-width:480px){html:root body .tbright{gap:0}}
 @media (max-width:380px){#shareBtn{padding:0 6px}html:root body header .crumbs{display:none}}
@@ -1863,7 +1863,7 @@ html:root body [data-ink] #canvas .card:not(.frame):not(.shape):not(.draw).sel{b
 :is(.mpscroll,.pgpaper,.dkcanvas,.pstage,.ppage)[data-pat=paper]{background-image:repeating-linear-gradient(0deg,var(--pc2) 0 1px,transparent 1px 4px),radial-gradient(var(--pc2) .7px,transparent 1.1px),radial-gradient(var(--pc2) .6px,transparent 1px);background-size:auto,13px 9px,19px 23px;background-position:0 0,4px 2px,11px 7px}
 :is(.mpscroll,.pgpaper,.dkcanvas,.pstage,.ppage)[data-pat=grain]{background-image:radial-gradient(var(--pc) .6px,transparent 1px),radial-gradient(var(--pc2) .8px,transparent 1.2px),radial-gradient(var(--pc) .5px,transparent .9px);background-size:7px 7px,11px 13px,17px 5px;background-position:0 0,3px 5px,9px 2px}
 /* the panel: two rows of swatches (six across); orange only marks the chosen swatch */
-html:root body .bgcols{display:grid;grid-template-columns:repeat(6,28px);gap:8px;justify-content:space-between;padding:4px}
+html:root body .bgcols{display:grid;grid-template-columns:repeat(6,28px);gap:var(--sp-2);justify-content:space-between;padding:var(--sp-1)}
 html:root body .bgcol{justify-self:center;border-color:var(--c-field-border)} /* a dark swatch still shows on a dark panel */
 html:root body .bgsw{border-color:var(--c-field-border)}
 html:root body .bgcol.on{box-shadow:0 0 0 2px var(--raised),0 0 0 4px var(--c-ember)}
@@ -1871,16 +1871,16 @@ html:root body .bgcol:focus-visible{outline:2px solid var(--ink);outline-offset:
 html:root body .bgcol.on:focus-visible{outline-offset:6px;box-shadow:0 0 0 2px var(--raised),0 0 0 4px var(--c-ember)}
 html:root body .bgcustom .bghint:empty{display:none}
 .pgbgchip{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid var(--c-field-border)}
-html:root body .pgbgbtn{display:inline-flex;align-items:center;gap:8px}
+html:root body .pgbgbtn{display:inline-flex;align-items:center;gap:var(--sp-2)}
 @media (max-width:800px){
   html:root body .bgpick{width:min(320px,calc(100vw - 58px))}
-  html:root body .bgcols{grid-template-columns:repeat(6,44px);gap:4px}
+  html:root body .bgcols{grid-template-columns:repeat(6,44px);gap:var(--sp-1)}
   html:root body .bgcol{width:44px;height:44px}
-  html:root body .bgrow{grid-template-columns:repeat(6,44px);gap:4px}
+  html:root body .bgrow{grid-template-columns:repeat(6,44px);gap:var(--sp-1)}
   html:root body .bgsw{width:44px;height:44px}
   html:root body .bgfoot{flex-wrap:wrap}
 }
-@media (max-width:480px){html:root body .sheetpop .bgpick{width:100%;padding:8px}}
+@media (max-width:480px){html:root body .sheetpop .bgpick{width:100%;padding:var(--sp-2)}}
 
 /* #125 a toolbar for every tool: keys in the board rail's tooltips, the Outline toolbar's new parts */
 #tools .tool[aria-keyshortcuts]:not(#picTool):hover::after,#tools .tool[aria-keyshortcuts]:not(#picTool):focus-visible::after{content:attr(aria-label) " (" attr(aria-keyshortcuts) ")"}
@@ -1890,7 +1890,7 @@ html:root body .ol-heading.lv2 .oltext{font:600 var(--fs-l)/1.4 var(--font-ui)}
 html:root body .ol-heading.lv3 .oltext{font:600 var(--fs-m)/1.5 var(--font-ui)}
 .ol-heading.lv2,.ol-heading.lv3{margin-top:4px}
 .olrow.ctx .oltext{color:var(--muted)}
-.olfilter{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:8px 0;color:var(--ink);font-size:var(--fs-s)}
+.olfilter{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-3);margin:8px 0;color:var(--ink);font-size:var(--fs-s)}
 .oltagrow{flex-wrap:wrap;max-width:280px}
 @media (max-width:800px){
   html:root body .olbar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
