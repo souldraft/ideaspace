@@ -65,7 +65,8 @@ const results = [];
     await page.evaluate(() => newBoardDialog()); await sleep(200);
     await page.type('.nbdlg input.inp', 'File board');
     await page.click('.nbopt input[value=file]'); await page.evaluate(() => [...document.querySelectorAll('.modal .btn')].find(b => b.textContent === 'Create').click());
-    await page.waitForFunction(() => FILES.status.get(cur) === 'saved', { timeout: 15000 }).catch(() => {}); await sleep(200); // the write itself, however slow the machine
+    // "saved" must hold for a second: the browser's own save ends a moment after the first write, and the file is then written once more
+    await page.waitForFunction(() => { if (FILES.status.get(cur) !== 'saved') { window.__since = 0; return false; } window.__since = window.__since || performance.now(); return performance.now() - window.__since > 1000; }, { timeout: 15000, polling: 50 }).catch(() => {});
     const f = JSON.parse(await readFile(page, 'File board.ideaspace.json'));
     const st = await page.evaluate(() => [boardTitle(cur), FILES.status.get(cur), $('#fileChip').textContent]);
     return f.format === 'ideaspace-board' && f.version === 1 && f.title === 'File board' && st[0] === 'File board' && st[1] === 'saved' && st[2].includes('File board.ideaspace.json'); // autosaving: the chip shows the file's name

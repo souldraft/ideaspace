@@ -3,14 +3,20 @@
 @font-face{font-family:"Instrument Serif";src:url("../app/vendor/fonts/InstrumentSerif-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Instrument Serif";src:url("../app/vendor/fonts/InstrumentSerif-Italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}
 :root{
-  --c-ink:#14110F;--c-walnut:#2A231C;--c-paper:#F7F1E5;--c-paper2:#EDE5D3;--c-text:#F3ECDF;--c-muted:#B9B0A2;
+  --c-ink:#14110F;--c-walnut:#2A231C;--c-paper:#F7F1E5;--c-paper2:#EDE5D3;--c-cream:#F3ECDF;--c-stone:#B9B0A2;--c-white:#FFFFFF;--c-black:#000000;
+  --c-ink-muted:#6A6157;--c-label-paper:#7F6030;--c-link-paper:#B93A0E;   /* on paper that stays light in both themes (cards, slides) */
+  --c-signal-ok:#2FB36B;--c-signal-wait:#E0A100;--c-signal-bad:#D9604A;--c-signal-info:#1C7ED6;--c-signal-hit:#FFD43B;   /* status dots, selection box, search hit */
   --c-ember:#F15A24;--c-brass:#C9A25F;--c-sea:#6FB3A8;
   --font-ui:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --font-title:"Instrument Serif",Georgia,"Times New Roman",serif;
   /* #98 type scale: six sizes, each with its line height. --fs-s/-m/-l/-xl keep their names (now 13/15/18/24). */
   --fs-xs:12px;--fs-s:13px;--fs-m:15px;--fs-l:18px;--fs-xl:24px;--fs-2xl:32px;
   --lh-xs:16px;--lh-s:18px;--lh-m:22px;--lh-l:24px;--lh-xl:30px;--lh-2xl:38px;
-  --sp:8px;
+  /* #100 spacing scale and control heights: every padding, gap and margin in the interface is one of these (0, 1 and 2px stay
+     for optical nudges). Compact 28 for toolbars and popovers, standard 32 for buttons, fields and menu items, touch 44
+     at 800px and narrower. Cards, slides, map ideas and page text keep their own measures: they are the document. */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;--sp:var(--sp-2);
+  --h-compact:28px;--h-std:32px;--h-touch:44px;
   /* #55 design tokens (decision 003). Corners: one scale; an inner corner = outer corner minus the padding between. */
   --r-xs:6px;--r-s:8px;--r-m:12px;--r-l:18px;--r-pill:999px;
   --r-card:var(--r-l);--r-ctl:var(--r-m);                 /* old names, kept */
@@ -35,7 +41,7 @@
   --paper:linear-gradient(180deg,var(--c-paper),var(--c-paper2));
   /* light theme: warm paper canvas, ink text */
   --bg:#F3ECDF;--raised:#FBF7EF;--raised2:#F1E9DA;--ink:#14110F;--muted:#6A6157;--line:rgba(20,17,15,.12);--line2:rgba(20,17,15,.18);
-  --accent:var(--c-ember);--accent2:#D9481A;--on-accent:#14110F;--hover:rgba(20,17,15,.05);--brass:#8E6E33;
+  --accent:var(--c-ember);--accent2:#D9481A;--on-accent:#14110F;--hover:rgba(20,17,15,.05);--brass:var(--c-label);
   /* Elevation: one shadow scale. 0 flat with a line, 1 resting, 2 hover / selected / dragged, 3 menus, panels, dialogs. */
   --elev-0:none;
   --elev-1:0 1px 1px rgba(20,17,15,.04),0 2px 6px rgba(20,17,15,.06),0 10px 24px rgba(20,17,15,.06);
@@ -45,20 +51,34 @@
   /* Colour roles: --accent (ember) only for the main action (Present), the active tab, the keyboard focus ring and
      the text caret. Selection uses ink, not ember. */
   --sel-bg:rgba(20,17,15,.08);--guide:#1a5fb4;--sel-ring:rgba(20,17,15,.35);--placeholder:rgba(106,97,87,.7);
-  --focus-ring:0 0 0 2px var(--bg),0 0 0 4px var(--c-ember);
+  /* #99 colour roles (decision 003). Interface colours use these; card tints and the palettes users pick from keep
+     their own values. Ember (--c-ember) only fills the main button and Present; --c-accent is the focus ring and links. */
+  --c-bg:var(--bg);--c-surface:var(--raised);--c-surface-2:var(--raised2);--c-text:var(--ink);--c-muted:var(--muted);
+  --c-label:#7F6030;--c-accent:#B93A0E;--c-accent-text-on:#14110F;--c-on-dark:#F3ECDF;--c-dark-surface:#2A231C;
+  --c-danger:#B3392F;--c-success:#24704A;--c-warn:#8A5A12;--c-info:#1A5FB4;
+  --c-border:#DDD5C8;--c-field-border:#8C8276;--c-sel-bg:var(--sel-bg);--c-sel-ring:var(--sel-ring);--c-guide:var(--guide);
+  /* shadow effects that are not elevation (elevation is --elev-0…3 only) */
+  --fx-fade-left:-10px 0 8px var(--c-surface);--fx-live-glow:inset 0 0 18px 2px rgba(255,77,109,.28);--fx-live-glow-strong:inset 0 0 40px 8px rgba(255,77,109,.55);
+  --focus-ring:0 0 0 2px var(--bg),0 0 0 4px var(--c-accent);
   /* Eight warm card tints (used by #88). Card text is ink on paper in both themes; each passes 4.5:1 with ink. */
   --tint-1:#FBF7EF;--tint-2:#F6E7C8;--tint-3:#F5D9C4;--tint-4:#F2D3D0;--tint-5:#E6DCEB;--tint-6:#D8E4EE;--tint-7:#D5E8DF;--tint-8:#E4E6CF;
   --tint-ink:#14110F;
-  --hi:inset 0 1px 0 rgba(255,255,255,.7);
+  --hi:inset 0 1px 0 rgba(255,255,255,.7)
 }
 body.dark{
   --bg:#14110F;--raised:#2A231C;--raised2:#211B16;--ink:#F3ECDF;--muted:#B9B0A2;--line:rgba(243,236,223,.12);--line2:rgba(243,236,223,.18);
-  --hover:rgba(243,236,223,.06);--brass:#C9A25F;
+  --hover:rgba(243,236,223,.06);
   --elev-1:0 1px 1px rgba(0,0,0,.25),0 4px 10px rgba(0,0,0,.25),0 14px 30px rgba(0,0,0,.25);
   --elev-2:0 1px 3px rgba(0,0,0,.3),0 8px 20px rgba(0,0,0,.33),0 24px 50px rgba(0,0,0,.3);
   --elev-3:0 2px 6px rgba(0,0,0,.35),0 16px 40px rgba(0,0,0,.45),0 40px 80px rgba(0,0,0,.35);
   --shadow:var(--elev-1);--shadow-hi:var(--elev-3);   /* the aliases are resolved here, so they follow the dark values */
   --sel-bg:rgba(243,236,223,.08);--guide:#6fb0ff;--sel-ring:rgba(243,236,223,.35);--placeholder:rgba(185,176,162,.7);
   --hi:inset 0 1px 0 rgba(243,236,223,.06);
-  background:var(--bg);color:var(--ink);
+  --c-label:#C9A25F;--c-accent:#FF9A70;--c-danger:#E58A7B;--c-success:#6FBF8A;--c-warn:#E2B866;--c-info:#6FB0FF;
+  --c-border:#3A332B;--c-field-border:#7A7166;
+  /* aliases are resolved where they are declared, so they are declared again for dark */
+  --c-bg:var(--bg);--c-surface:var(--raised);--c-surface-2:var(--raised2);--c-text:var(--ink);--c-muted:var(--muted);
+  --c-sel-bg:var(--sel-bg);--c-sel-ring:var(--sel-ring);--c-guide:var(--guide);--brass:var(--c-label);
+  --focus-ring:0 0 0 2px var(--bg),0 0 0 4px var(--c-accent);--fx-fade-left:-10px 0 8px var(--c-surface);
+  background:var(--bg);color:var(--ink)
 }

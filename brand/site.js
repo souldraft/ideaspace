@@ -38,7 +38,7 @@
     if (v.dataset.loaded) return; v.dataset.loaded = '1';
     var w = smallMq.matches ? 720 : 1280, base = v.dataset.clip + '-' + w;
     v.poster = base + '-poster.webp';
-    [['webm', 'video/webm'], ['mp4', 'video/mp4']].forEach(function (t) { var s = d.createElement('source'); s.src = base + '.' + t[0]; s.type = t[1]; v.appendChild(s); });
+    [['mp4', 'video/mp4'], ['webm', 'video/webm']].forEach(function (t) { var s = d.createElement('source'); s.src = base + '.' + t[0]; s.type = t[1]; v.appendChild(s); }); // MP4 first: some graphics chips can't decode the WebM and showed only the still picture
     v.load();
   }
   function play(v) { load(v); var p = v.play(); if (p && p.catch) p.catch(function () {}); }

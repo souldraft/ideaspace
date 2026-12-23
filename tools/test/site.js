@@ -123,8 +123,8 @@ const fail = (msg, x) => { throw new Error(msg + (x === undefined ? '' : ' ' + J
     const got = await p.evaluate(() => [location.href, ...performance.getEntriesByType('resource').map(e => e.name)]); await ctx.close();
     let first = 0; for (const u of new Set(got)) { if (!u.startsWith(SITE)) continue; let f = decodeURIComponent(u.slice(SITE.length).split(/[?#]/)[0]) || 'index.html'; try { first += fs.statSync(path.join(ROOT, f)).size; } catch (e) {} }
     const dir = path.join(ROOT, 'site/media'), man = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
-    // whole page on a desktop: each picture once (AVIF, else WebP), each clip once (WebM) with its poster, fonts, CSS, JS
-    let all = 0; for (const [k, f] of Object.entries(man.files)) { if (!/-(2080|1280|920)$/.test(k)) continue; const by = f.bytes; const pick = n => Object.entries(by).find(([x]) => x.endsWith(n)); const e = f.clip ? [pick('.webm'), pick('-poster.webp')] : [pick('.avif') || pick('.webp')]; for (const x of e) if (x) all += x[1]; }
+    // whole page on a desktop: each picture once (AVIF, else WebP), each clip once (MP4) with its poster, fonts, CSS, JS
+    let all = 0; for (const [k, f] of Object.entries(man.files)) { if (!/-(2080|1280|920)$/.test(k)) continue; const by = f.bytes; const pick = n => Object.entries(by).find(([x]) => x.endsWith(n)); const e = f.clip ? [pick('.mp4'), pick('-poster.webp')] : [pick('.avif') || pick('.webp')]; for (const x of e) if (x) all += x[1]; }
     for (const f of ['brand/site.css', 'brand/tokens.css', 'brand/site.js', 'index.html', 'app/vendor/fonts/InterVariable.woff2', 'app/vendor/fonts/InstrumentSerif-Regular.woff2']) all += fs.statSync(path.join(ROOT, f)).size;
     console.log(`      first load on a phone ${(first / 1024).toFixed(0)} KB; whole page ${(all / 1048576).toFixed(2)} MB`);
     if (first > 1.2 * 1048576 || all > 6 * 1048576) fail('too heavy', { first, all }); });
