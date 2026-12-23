@@ -47,79 +47,128 @@ function hexColour(v) {
 function luminance(hex) { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(x => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
 /** Too light for a dark board, or too dark for a light one (paper cards, dots and the board chrome stop reading well). */
 const lowContrastBg = (hex, tone) => tone === 'dark' ? luminance(hex) > 0.08 : luminance(hex) < 0.45;
-/** The colour at the same position in the other tone's set (or that set's first colour). */
-function matchColour(colour, tone) {
-  const other = tone === 'dark' ? 'light' : 'dark', i = BG_COLOURS[other].findIndex(([, c]) => c === colour);
-  return BG_COLOURS[tone][Math.max(0, i)][1];
+/** #122: dark or light, from the colour itself: decides the ink and the texture's tint, whatever the app's theme is. */
+const toneOf = hex => mpDarkBg(hex) ? 'dark' : 'light';
+/** Only what the picker itself writes: anything else in a stored or imported background is ignored. */
+function cleanBg(v) {
+  const o = {}; if (!v || typeof v !== 'object' || Array.isArray(v)) return o;
+  if (typeof v.color === 'string' && Object.hasOwn(BG, v.color)) o.color = v.color; // a colour name from before 2.10
+  if (v.pat === 'none' || BG_PATS.some(([k]) => k === v.pat)) o.pat = v.pat;
+  if (v.tone === 'dark' || v.tone === 'light') o.tone = v.tone;
+  if (typeof v.colour === 'string' && hexColour(v.colour)) o.colour = hexColour(v.colour);
+  return o;
 }
-/** This board's background: its own choice, else the workspace default, else dots in the app's theme. */
+/** This board's background: its own choice, else the workspace default, else dots in the app's theme.
+    tone: the set it was picked for; ink: dark or light, as the colour really is; set: someone picked it. */
 function canvasBgOf(id) {
-  const b = (S.boardBg || {})[id] || {}, d = S.bgDefault || {}, dark = document.body.classList.contains('dark');
+  const b = cleanBg((S.boardBg || {})[id]), d = cleanBg(S.bgDefault), dark = document.body.classList.contains('dark');
   const own = !!(b.pat || b.tone || b.colour), src = own ? b : d;
   let pat = src.pat || 'dots'; if (pat === 'none') pat = 'plain';
   const tone = src.tone || (dark ? 'dark' : 'light');
-  let colour = hexColour(src.colour);
-  if (!colour && own && tone === 'light' && b.color && BG[b.color] && b.color !== 'paper') colour = hexColour(BG[b.color]); // a colour picked before 2.10
-  return { pat, tone, colour: colour || BG_COLOURS[tone][0][1], own };
+  let colour = src.colour;
+  if (!colour && own && tone === 'light' && b.color && b.color !== 'paper') colour = hexColour(BG[b.color]); // a colour picked before 2.10
+  colour = colour || BG_COLOURS[tone][0][1];
+  return { pat, tone, colour, own, ink: toneOf(colour), set: own || !!(d.pat || d.tone || d.colour) };
+}
+/** #122: the one place a background reaches the page: the texture's tint and the ink on it follow data-tone / data-ink. */
+function paintBg(el, { colour, pat, ink }, inkToo = true) {
+  el.dataset.tone = ink; el.style.setProperty('--cbg', colour); el.dataset.pat = pat;
+  if (inkToo) el.dataset.ink = ink; else delete el.dataset.ink;
 }
 function applyCanvasBg() {
   const bg = canvasBgOf(cur), cv = canvas(), m = $('#main');
-  cv.style.backgroundColor = ''; cv.dataset.pat = bg.pat;
-  m.dataset.tone = bg.tone; m.style.backgroundColor = '';
-  m.style.setProperty('--cbg', bg.colour);
+  cv.style.backgroundColor = ''; m.style.backgroundColor = '';
+  paintBg(m, bg, (bg.ink === 'dark') !== document.body.classList.contains('dark')); // the ink changes only when the board and the theme differ
+  cv.dataset.pat = bg.pat; delete m.dataset.pat; m.toggleAttribute('data-picked', bg.set);
+  const seen = bg.colour + bg.set; if (seen !== BG_SEEN) { BG_SEEN = seen; if (mmOn) drawMinimap(); }
+  if (BG_OPEN && BG_OPEN.sig && BG_OPEN.pop.isConnected && BG_OPEN.sig !== JSON.stringify(bg)) BG_OPEN.refresh(); // Undo with the picker open: show what is there now
 }
-/** Canvas picker: COLOUR (five per tone + custom), TEXTURE (six patterns, dark or light), per board, with a workspace default. */
-function openBgPicker(anchor, { customOpen = false, tone = null, again = false } = {}) {
-  const bg = canvasBgOf(cur);
-  const reopen = opts => { POP_REMOVE.call(pop); openBgPicker(anchor, { tone: showTone, ...opts, again: true }); }; // redraw in place, no motion
-  const setBg = ch => { S.boardBg = S.boardBg || {}; const o = { pat: bg.pat, tone: bg.tone, colour: bg.colour, ...ch }; S.boardBg[cur] = o; save(); applyCanvasBg(); };
-  const preset = BG_COLOURS[bg.tone].find(([, c]) => c === bg.colour), isCustom = !preset;
-  const swatch = ([name, c]) => h('button', { class: 'bgcol' + (c === bg.colour ? ' on' : ''), type: 'button', style: `--sw:${c}`, title: name, 'aria-label': 'Colour: ' + name, 'aria-pressed': String(c === bg.colour), onclick: () => { setBg({ colour: c }); reopen(); } });
-  const customBtn = h('button', { class: 'bgcol custom' + (isCustom ? ' on' : ''), type: 'button', style: isCustom ? `--sw:${bg.colour}` : '', title: 'Custom colour', 'aria-label': 'Custom colour', 'aria-expanded': String(customOpen), 'aria-pressed': String(isCustom), onclick: () => reopen({ customOpen: !customOpen }) });
+let BG_OPEN = null, BG_SEEN = ''; // the open picker; the colour the minimap was last drawn on
+/** What the picker changes on the Board. Map, Page and Slides give their own (toolBgTarget). */
+const boardBgTarget = () => {
+  const put = o => { checkpoint(); S.boardBg = S.boardBg || {}; S.boardBg[cur] = o; save(); applyCanvasBg(); };
+  return { what: 'board', title: 'Canvas', get: () => canvasBgOf(cur), set: put,
+    reset: () => { const o = Object.assign({}, S.boardBg && S.boardBg[cur]); delete o.pat; delete o.tone; delete o.colour; delete o.color; put(o); },
+    note: bg => bg.own ? 'Saved on this board' : 'Workspace default',
+    all: { label: 'Use for all boards', done: 'Used for all boards', title: 'New boards, and boards without their own choice, use this',
+      is: bg => { const d = cleanBg(S.bgDefault); return d.pat === bg.pat && d.tone === bg.tone && d.colour === bg.colour; },
+      run: bg => { checkpoint(); S.bgDefault = { pat: bg.pat, tone: bg.tone, colour: bg.colour }; save(); applyCanvasBg(); toast('Default canvas for all boards saved'); } } };
+};
+/** #122: the picker for a map, a page or a slide: { colour, texture } live on the document as background + texture.
+    get() -> that object; change(fn) edits it (undoable) and redraws, so the button is looked up again afterwards. */
+function toolBgTarget({ what, title, get, change: edit, button, base, all, extra }) {
+  const change = fn => { edit(fn); toolBarState(); }; // Undo in the top bar is ready at once
+  return { what, title, extra, anchor: () => document.querySelector(button),
+    get: () => { const o = get(), own = hexColour(o.background), dark = document.body.classList.contains('dark'), colour = own || (base ? base() : BG_COLOURS[dark ? 'dark' : 'light'][0][1]), ink = toneOf(colour);
+      return { colour, ink, tone: ink, pat: BG_PATS.some(([k]) => k === o.texture) ? o.texture : 'plain', own: !!own }; },
+    set: ({ colour, pat }) => change(() => { const o = get(); o.background = colour; if (pat === 'plain') delete o.texture; else o.texture = pat; }),
+    reset: () => change(() => { const o = get(); delete o.background; delete o.texture; }),
+    note: bg => bg.own ? 'Saved on this ' + what : 'Not set', all };
+}
+/** A map's, page's or slide's saved background on its own surface (nothing when none is set, as before). */
+function paintToolBg(el, o, ink) {
+  const c = hexColour(o.background); if (!c) return;
+  const pat = BG_PATS.some(([k]) => k === o.texture) ? o.texture : null, tone = ink || toneOf(c);
+  el.dataset.tone = tone; el.dataset.ink = tone; el.style.setProperty('--cbg', c); if (pat) el.dataset.pat = pat;
+}
+/** The background picker: COLOUR (five dark, five light, the set that fits first, and Custom), TEXTURE (six, drawn in
+    the colour), for all / reset, and the app's theme. Used by Board, Map, Page and Slides. */
+function openBgPicker(anchor, { target = boardBgTarget(), customOpen = false, focus = null, again = false } = {}) {
+  if (again && target.anchor) anchor = target.anchor() || anchor;
+  const bg = target.get(); BG_OPEN = null;
+  const reopen = opts => { if (!pop.isConnected || pop.classList.contains('closing')) return; POP_REMOVE.call(pop); openBgPicker(anchor, { target, customOpen, ...opts, again: true }); }; // redraw in place, no motion
+  const change = (ch, opts) => { BG_OPEN = null; target.set({ pat: bg.pat, tone: bg.tone, colour: bg.colour, ...ch }); reopen(opts); };
+  const shown = bg.own || target.what === 'board', isCustom = shown && !BG_COLOURS[bg.tone].some(([, c]) => c === bg.colour);
+  const first = bg.tone, second = first === 'dark' ? 'light' : 'dark'; // the set that fits the board comes first
+  const swatch = tone => ([name, c]) => { const on = shown && c === bg.colour && tone === bg.tone;
+    return h('button', { class: 'bgcol' + (on ? ' on' : ''), type: 'button', dataset: { set: tone }, style: `--sw:${c}`, title: name, 'aria-label': 'Colour: ' + name, 'aria-pressed': String(on), onclick: () => change({ colour: c, tone }, { customOpen: false, focus: 'c:' + name }) }); };
+  const customBtn = h('button', { class: 'bgcol custom' + (isCustom ? ' on' : ''), type: 'button', style: isCustom ? `--sw:${bg.colour}` : '', title: 'Custom colour', 'aria-label': 'Custom colour', 'aria-expanded': String(customOpen), 'aria-pressed': String(isCustom), onclick: () => reopen({ customOpen: !customOpen, focus: customOpen ? 'c:Custom colour' : 'hex' }) });
   // custom: a colour wheel and a hex box; checked before saving; a hint (not a block) when it fights the board's tone
   let custom = null;
   if (customOpen) {
-    const hint = h('span', { class: 'bghint', 'aria-live': 'polite' });
+    const hint = h('span', { class: 'bghint', role: 'status' });
     const wheel = h('input', { type: 'color', value: bg.colour.toLowerCase(), 'aria-label': 'Pick a colour' });
     const hex = h('input', { class: 'bghex', type: 'text', value: bg.colour, maxLength: 7, spellcheck: false, autocomplete: 'off', 'aria-label': 'Hex colour, like #2A231C' });
-    const check = () => { const c = hexColour(hex.value); hex.classList.toggle('bad', !c); hint.textContent = !c ? 'Use a hex colour like #2A231C' : lowContrastBg(c, bg.tone) ? `Low contrast for a ${bg.tone} board` : ''; return c; };
+    const check = () => { const c = hexColour(hex.value); hex.classList.toggle('bad', !c); hex.setAttribute('aria-invalid', String(!c)); hint.textContent = !c ? 'Use a hex colour like #2A231C' : lowContrastBg(c, bg.tone) ? `Low contrast for a ${bg.tone} ${target.what}` : ''; return c; };
     wheel.addEventListener('input', () => { hex.value = wheel.value.toUpperCase(); check(); });
     hex.addEventListener('input', () => { const c = check(); if (c) wheel.value = c.toLowerCase(); });
-    const apply = () => { const c = check(); if (!c) return hex.focus(); setBg({ colour: c }); reopen({ customOpen: true }); };
+    const apply = () => { const c = check(); if (!c) return hex.focus(); change({ colour: c }, { customOpen: true, focus: 'hex' }); };
     hex.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); apply(); } });
     custom = h('div', { class: 'bgcustom' }, wheel, hex, h('button', { class: 'pbtn', type: 'button', onclick: apply }, 'Use'), hint);
     check();
   }
-  // texture tiles: unchanged rows (dark, light); each previews in the colour it would get
-  const tileColour = tone => tone === bg.tone ? bg.colour : matchColour(bg.colour, tone);
-  const tile = (pat, name, tone) => h('button', { class: 'bgsw' + (bg.pat === pat && bg.tone === tone ? ' on' : ''), dataset: { pat, tone }, style: `--cbg:${tileColour(tone)}`, type: 'button', title: `${name} — ${tone}`, 'aria-label': `${name}, ${tone}`, 'aria-pressed': String(bg.pat === pat && bg.tone === tone),
-    onclick: () => { setBg({ pat, tone, colour: tileColour(tone) }); reopen(); } }, h('span', {}, name));
-  const row = tone => h('div', { class: 'bgrow' }, ...BG_PATS.map(([k, n]) => tile(k, n, tone)));
-  const showTone = tone || bg.tone; // #63: one row of textures; the switch picks which tone's row is shown (it applies nothing by itself)
-  const toneBtn = t => h('button', { class: 'pbtn' + (showTone === t ? ' on' : ''), type: 'button', 'aria-pressed': String(showTone === t), onclick: () => reopen({ tone: t }) }, t === 'dark' ? 'Dark' : 'Light');
-  const d = S.bgDefault || {}, isDefault = d.pat === bg.pat && d.tone === bg.tone && hexColour(d.colour) === bg.colour;
-  const pop = popover(anchor, h('div', { class: 'bgpick', role: 'dialog', 'aria-label': 'Canvas background' },
-    h('div', { class: 'bghead' }, h('b', {}, 'Canvas'), h('span', {}, bg.own ? 'Saved on this board' : 'Workspace default')),
+  const tile = ([pat, name]) => { const on = bg.pat === pat;
+    return h('button', { class: 'bgsw' + (on ? ' on' : ''), dataset: { pat, tone: bg.ink }, style: `--cbg:${bg.colour}`, type: 'button', title: name, 'aria-label': 'Texture: ' + name, 'aria-pressed': String(on), onclick: () => change({ pat }, { focus: 't:' + pat }) }, h('span', {}, name)); };
+  const all = target.all, isAll = all && all.is(bg), dark = document.body.classList.contains('dark');
+  const theme = on => h('button', { class: 'pbtn' + (dark === on ? ' on' : ''), type: 'button', 'aria-pressed': String(dark === on), onclick: e => { const k = 'theme:' + (on ? 'Dark' : 'Light'); themeSwitch(on, e.currentTarget).then(() => { const o = BG_OPEN; if (o && o.pop.isConnected) o.refresh({ focus: k }); }); } }, on ? 'Dark' : 'Light');
+  const pop = popover(anchor, h('div', { class: 'bgpick', role: 'dialog', 'aria-label': target.what === 'board' ? 'Canvas background' : target.title },
+    h('div', { class: 'bghead' }, h('b', {}, target.title), h('span', {}, target.note(bg))),
     h('div', { class: 'bglab' }, 'Colour'),
-    h('div', { class: 'bgcols', role: 'group', 'aria-label': 'Colour' }, ...BG_COLOURS[bg.tone].map(swatch), customBtn),
+    h('div', { class: 'bgcols', role: 'group', 'aria-label': 'Colour' }, ...BG_COLOURS[first].map(swatch(first)), customBtn, ...BG_COLOURS[second].map(swatch(second))),
     custom,
-    h('div', { class: 'bglab bgtexhead' }, h('span', {}, 'Texture'), h('span', { class: 'bgtone', role: 'group', 'aria-label': 'Texture tone' }, toneBtn('dark'), toneBtn('light'))),
-    row(showTone),
+    h('div', { class: 'bglab' }, 'Texture'),
+    h('div', { class: 'bgrow', role: 'group', 'aria-label': 'Texture' }, ...BG_PATS.map(tile)),
+    target.extra ? target.extra() : null,
     h('div', { class: 'bgfoot' },
-      h('button', { class: 'pbtn', type: 'button', title: 'New boards, and boards without their own choice, use this', onclick: () => { S.bgDefault = { pat: bg.pat, tone: bg.tone, colour: bg.colour }; save(); applyCanvasBg(); toast('Default canvas for all boards saved'); reopen(); } }, isDefault ? '✓ Used for all boards' : 'Use for all boards'),
-      h('button', { class: 'pbtn', type: 'button', disabled: !bg.own, title: 'Go back to the workspace default', onclick: () => { const o = Object.assign({}, S.boardBg[cur]); delete o.pat; delete o.tone; delete o.colour; delete o.color; S.boardBg[cur] = o; save(); applyCanvasBg(); reopen(); } }, 'Reset board')),
-    h('div', { class: 'bgtheme' }, h('span', {}, 'App theme'),
-      h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? ' on' : ''), type: 'button', onclick: e => { themeSwitch(true, e.currentTarget).then(reopen); } }, 'Dark'),
-      h('button', { class: 'pbtn' + (document.body.classList.contains('dark') ? '' : ' on'), type: 'button', onclick: e => { themeSwitch(false, e.currentTarget).then(reopen); } }, 'Light'))), { instant: again });
-  const first = customOpen ? pop.querySelector('.bghex') : pop.querySelector('.bgcol.on') || pop.querySelector('.bgcol'); first && first.focus();
+      all ? h('button', { class: 'pbtn', type: 'button', title: all.title, onclick: () => { BG_OPEN = null; all.run(bg); reopen({ focus: 'all' }); } }, ...(isAll ? il('check', all.done) : [all.label])) : null,
+      h('button', { class: 'pbtn bgreset', type: 'button', disabled: !bg.own, title: target.what === 'board' ? 'Go back to the workspace default' : 'Remove the background', onclick: () => { BG_OPEN = null; target.reset(); reopen({ customOpen: false, focus: 'reset' }); } }, 'Reset ' + target.what)),
+    h('div', { class: 'bgtheme' }, h('span', {}, 'App theme'), theme(true), theme(false))), { instant: again, sheet: true });
+  BG_OPEN = { pop, sig: target.what === 'board' ? JSON.stringify(bg) : null, refresh: reopen };
+  // arrow keys walk the swatches (six in a row) and the textures; one of each is in the Tab order
+  const groups = [...pop.querySelectorAll('.bgcols, .bgrow')].map(g => [...g.children]);
+  for (const g of groups) { const at = g.find(b => b.classList.contains('on')) || g[0]; g.forEach(b => { b.tabIndex = b === at ? 0 : -1; b.addEventListener('focus', () => g.forEach(x => { x.tabIndex = x === b ? 0 : -1; })); }); }
+  const btns = [...pop.querySelectorAll('.pbtn')], [kind, val] = (focus || '').split(':');
+  const to = kind === 'hex' ? pop.querySelector('.bghex') : kind === 'c' ? groups[0].find(b => b.title === val) : kind === 't' ? groups[1].find(b => b.dataset.pat === val) : kind === 'theme' ? btns.find(b => b.textContent === val)
+    : kind === 'all' ? pop.querySelector('.bgfoot .pbtn') : kind === 'keep' ? null : groups[0].find(b => b.classList.contains('on')) || groups[0][0];
+  if (to) to.focus();
   pop.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { e.preventDefault(); pop.remove(); anchor && anchor.focus && anchor.focus(); return; }
-    const cols = [...pop.querySelectorAll('.bgcol')], ci = cols.indexOf(document.activeElement);
-    if (ci >= 0) { const mv = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (mv) { e.preventDefault(); cols[(ci + mv + cols.length) % cols.length].focus(); } return; }
-    const all = [...pop.querySelectorAll('.bgsw')], n = all.indexOf(document.activeElement);
-    if (n < 0) return; const mv = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 6, ArrowUp: -6 }[e.key];
-    if (mv) { e.preventDefault(); all[(n + mv + all.length) % all.length].focus(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); pop.remove(); const a = target.anchor && target.anchor() || anchor; a && a.focus && a.focus(); return; }
+    const g = groups.find(x => x.includes(document.activeElement)); if (!g || e.ctrlKey || e.metaKey || e.altKey) return;
+    const i = g.indexOf(document.activeElement), n = g.length, mv = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 6, ArrowUp: -6 }[e.key];
+    let j = null; if (e.key === 'Home') j = 0; else if (e.key === 'End') j = n - 1; else if (mv && Math.abs(mv) === 1) j = (i + mv + n) % n; else if (mv) j = i + mv >= 0 && i + mv < n ? i + mv : i;
+    if (j != null) { e.preventDefault(); e.stopPropagation(); g[j].focus(); }
   });
+  return pop;
 }
 /**
  * Place a popover or menu inside the viewport next to an anchor rectangle: 'below' (flips above when there is more room
@@ -174,14 +223,14 @@ function fadeOnClose(pop) {
     const a = shrinkOut(pop); (a ? a.finished : Promise.resolve()).then(() => POP_REMOVE.call(pop), () => POP_REMOVE.call(pop));
   };
 }
-function popover(anchor, content, { instant = false } = {}) {
+function popover(anchor, content, { instant = false, sheet = false } = {}) { // sheet: on a phone this one is a bottom sheet too, also from a rail
   document.querySelectorAll('.pop').forEach(p => POP_REMOVE.call(p)); // a new popover replaces the old one at once
   const pop = h('div', { class: 'pop float' }, content); document.body.append(pop);
   const r = anchor ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2 };
   const onRail = !!(anchor && anchor.closest && anchor.closest('#tools, .trail'));
   pop._anchor = anchor || null; pop._side = onRail ? 'right' : 'below';
   // #103: on a phone or tablet a menu (···, Arrange, line options…) is a bottom sheet, only as tall as its content
-  if (!onRail && matchMedia('(max-width: 800px)').matches && pop.querySelector('[role="menu"], .mitem')) {
+  if ((sheet && matchMedia('(max-width: 480px)').matches) || (!onRail && matchMedia('(max-width: 800px)').matches && pop.querySelector('[role="menu"], .mitem'))) {
     pop.classList.add('sheetpop'); pop._side = 'sheet';
     if (!instant && typeof enter === 'function') enter(pop, { from: 'up', dur: 3 });
   } else if (onRail) {
@@ -335,7 +384,7 @@ function openPalette() {
     ['page', 'Make a Page from this board', () => pageFromBoard()], ['map', 'Make a Map from this board', () => mapFromBoard()], ['list', 'Make an Outline from this board', () => outlineFromBoard()],
     ['download', 'Export (PDF, PNG, Word, Markdown…)', openExport], ['share', 'Share this board as a link', shareBoard], ['history', 'Version history', openHistory],
     ['group', 'Group the selection', groupSelection, 'Ctrl+G'], ['tree', 'Arrange the mind map (both sides)', () => arrangeSelected('both')], ['arrowR', 'Arrange as a tree, to the right', () => arrangeSelected('right')], ['arrowD', 'Arrange as a tree, downwards', () => arrangeSelected('down')],
-    ['moon', 'Dark mode on / off', () => themeSwitch()], ['palette', 'Canvas background', () => openBgPicker($('#bgBtn'))], ['minimap', 'Minimap on / off', () => toggleMinimap()],
+    ['moon', 'Dark mode on / off', () => themeSwitch()], ['palette', 'Canvas background', () => { const b = document.querySelector('.toolmode .trail [data-tool=background]'); if (b) b.click(); else openBgPicker($('#bgTool')); }], ['minimap', 'Minimap on / off', () => toggleMinimap()],
     ['brush', 'Style the selected card', () => { if (selected) openStyle(selected); else toast('Select a card first, then press its palette button.'); }],
     ['fit', 'Zoom to fit', zoomFit], ['undo', 'Undo', undo, 'Ctrl+Z'], ['sparkle', 'Templates', () => $('#tplTool').click()], ['settings', 'Settings', openSettings], ['help', 'How to use (the 1-minute tour)', () => startTour()], ['tip', 'Tips: how Ideaspace works', openHowTo], ['external', 'My projects on GitHub', openRepos], ['keyboard', 'Keyboard shortcuts', () => openShortcuts(), '?'], ['focus', 'Focus mode (hide the bars)', () => setFocusMode(true), 'Ctrl+.'], ['star', 'Pin or unpin this on Home', () => pinHere()], ['⌂', 'Home: pinned and recent', () => openStart()],
     ['search', 'Find on this board', () => openFind(), 'Ctrl+F'], ['redo', 'Redo', redo, 'Ctrl+Y'], ['search', 'Search everything', () => $('#q').focus()],
@@ -510,8 +559,9 @@ function drawMinimap() {
   }
   if (!mmBound) { mmBound = true; wrap.addEventListener('scroll', () => { cancelAnimationFrame(mmRaf); mmRaf = requestAnimationFrame(drawMinimap); }); }
   m.hidden = false;
-  const g = m.getContext('2d'), dark = document.body.classList.contains('dark');
+  const g = m.getContext('2d'), bg = canvasBgOf(cur), dark = bg.set ? bg.ink === 'dark' : document.body.classList.contains('dark');
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if (bg.set) { g.fillStyle = bg.colour; g.fillRect(0, 0, W, H); } // #122: the board's own colour, with marks that show on it
   const rects = boardRects();
   const v = { x: wrap.scrollLeft / zoom, y: wrap.scrollTop / zoom, w: wrap.clientWidth / zoom, h: wrap.clientHeight / zoom };
   const b = contentBounds(rects) || v, ux = Math.min(b.x, v.x), uy = Math.min(b.y, v.y), uw = Math.max(b.x + b.w, v.x + v.w) - ux, uh = Math.max(b.y + b.h, v.y + v.h) - uy;
@@ -520,7 +570,7 @@ function drawMinimap() {
   rects.forEach(({ id, r }) => { const c = S.cards[id]; if (!c) return; const x = X(r.x), y = Y(r.y), w = Math.max(2, r.w * k), hh = Math.max(2, r.h * k);
     if (c.type === 'frame') { g.strokeStyle = c.kind === 'group' ? (c.color || '#9db8e0') : dark ? '#666' : '#bdb5aa'; g.lineWidth = 1; g.strokeRect(x, y, w, hh); return; }
     g.fillStyle = c.type === 'note' ? (NOTE_COLORS[c.color] || '#ffffff') : c.type === 'board' ? (c.color || '#c9a678') : dark ? '#55555a' : '#d9d3cb'; g.fillRect(x, y, w, hh); });
-  g.strokeStyle = getComputedStyle(document.body).getPropertyValue('--ink').trim() || (dark ? '#F3ECDF' : '#14110F'); // the view box is ink, not the accent (#58)
+  g.strokeStyle = !bg.set && getComputedStyle(document.body).getPropertyValue('--ink').trim() || (dark ? '#F3ECDF' : '#14110F'); // the view box is ink, not the accent (#58)
   g.lineWidth = 1.5; g.strokeRect(X(v.x), Y(v.y), v.w * k, v.h * k);
 }
 

@@ -133,7 +133,7 @@ function itemEl(it) {
 function slideCanvas(deck, slide, { cls = '' } = {}) {
   const [CW, CH] = DECK_PX[deck.size] || DECK_PX['16:9'];
   const c = h('div', { class: 'dkcanvas ' + cls + (DK_THEMES[deck.theme] && deck.theme !== 'paper' ? ' dkth-' + deck.theme : ''), style: `width:${CW}px;height:${CH}px` }); // #96: the deck's theme
-  if (slide.background) { c.style.background = slide.background; c.style.color = inkOn(slide.background); }
+  if (slide.background) { c.style.backgroundColor = slide.background; c.style.color = inkOn(slide.background); paintToolBg(c, slide, inkOn(slide.background) === '#F7F1E5' ? 'dark' : 'light'); } // #122: texture
   for (const it of slide.items || []) c.append(itemEl(it));
   return c;
 }

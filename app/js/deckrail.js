@@ -15,7 +15,6 @@ const RAIL_ICONS = {
 const SHAPE_KINDS_DK = [['rect', 'Rectangle', 'M4 6h16v12H4z'], ['ellipse', 'Circle', 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z'], ['line', 'Line', 'M5 19L19 5'], ['arrow', 'Arrow', 'M5 19L19 5|M10 5h9v9']];
 const INK_COLORS = ['#14110F', '#F15A24', '#2E6E64', '#3D63C9', '#B3392F', '#F7F1E5'];
 const MARK_COLORS = ['#FFE14D', '#8FE388', '#7FD3F7', '#FF9CC8', '#FFB570'];
-const SLIDE_BGS = ['#F7F1E5', '#FFFFFF', '#14110F', '#2B2420', '#1F3B36', '#23314F', '#F15A24', '#FFE9B8'];
 Object.assign(DK, { tool: 'select', shape: 'rect', pen: { color: '#14110F', width: 4 }, mark: { color: '#FFE14D', width: 22 }, panel: null });
 
 /* ---------- drawing shapes and strokes (also used by Present, thumbnails and export through ownBody) ---------- */
@@ -95,16 +94,13 @@ function openShapeMenu(anchor) {
   railPop(anchor, h('div', { class: 'dkpopgrid' }, ...SHAPE_KINDS_DK.map(([k, label, d]) => h('button', { class: 'btn dkshapeb' + (DK.tool === 'shape' && DK.shape === k ? ' on' : ''), type: 'button', title: label + ' — drag on the slide, or click it', 'aria-label': label,
     onclick: () => { document.querySelectorAll('.dkpop').forEach(x => x.remove()); DK.tool = 'shape'; DK.shape = k; DK.sel = null; drawDeck(); toast(label + ': drag on the slide (or click it).'); } }, ic(d), h('span', {}, label)))), 'Shapes');
 }
-function openBgMenu(anchor) {
-  const slide = deckSlide(); if (!slide) return;
-  const set = v => { commit(() => { if (v) slide.background = v; else delete slide.background; }); };
-  const custom = h('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(slide.background || '') ? slide.background : '#F7F1E5', 'aria-label': 'Any colour' });
-  custom.addEventListener('change', () => set(custom.value));
-  railPop(anchor, h('div', {}, h('div', { class: 'mhead' }, 'Slide background'),
-    h('div', { class: 'dkswatches' }, ...SLIDE_BGS.map(c => h('button', { class: 'dksw' + (slide.background === c ? ' on' : ''), type: 'button', style: `--sw:${c}`, title: c, 'aria-label': 'Background ' + c, onclick: () => set(c) }))),
-    h('div', { class: 'dkbtns', style: 'margin-top:8px' }, h('label', { class: 'dklab', style: 'flex-direction:row;align-items:center;gap:8px' }, custom, 'Any colour'),
-      h('button', { class: 'btn', type: 'button', onclick: () => set(null) }, 'Default'),
-      h('button', { class: 'btn', type: 'button', title: 'Use this background on every slide', onclick: () => commit(d => { for (const s of d.slides) { if (slide.background) s.background = slide.background; else delete s.background; } }) }, 'Use on all slides'))), 'Slide background');
+function openBgMenu(anchor) { // #122: the same picker as the board, for this slide or every slide
+  if (!deckSlide()) return;
+  const copy = (s, from) => { for (const k of ['background', 'texture']) if (from[k]) s[k] = from[k]; else delete s[k]; };
+  openBgPicker(anchor, { target: toolBgTarget({ what: 'slide', title: 'Slide background', get: () => deckSlide(), change: fn => commit(fn), button: '.dkrail [data-tool=background]',
+    base: () => ({ walnut: '#2A231C', plain: '#F3ECDF' }[DK.deck.theme] || '#F7F1E5'),
+    all: { label: 'Use on all slides', done: 'Used on all slides', title: 'Use this background on every slide', is: () => { const a = deckSlide(); return !!a.background && DK.deck.slides.length > 1 && DK.deck.slides.every(s => s.background === a.background && s.texture === a.texture); },
+      run: () => { const a = { ...deckSlide() }; commit(d => { for (const s of d.slides) copy(s, a); }); toolBarState(); } } }) });
 }
 
 /* ---------- the top strip ---------- */

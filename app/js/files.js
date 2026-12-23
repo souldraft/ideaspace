@@ -39,7 +39,7 @@ function parseBoardFile(text, name = 'This file') {
   const kept = cards.filter(c => ids.has(c.board) && c.id !== d.root);
   const keptIds = new Set(kept.map(c => c.id));
   const conns = (Array.isArray(d.conns) ? d.conns : []).map(sanitizeConn).filter(k => k && keptIds.has(k.from) && keptIds.has(k.to));
-  const bg = {}; if (d.view && d.view.bg && typeof d.view.bg === 'object') for (const [k, v] of Object.entries(d.view.bg)) if (ids.has(k) && v && typeof v === 'object') bg[k] = { color: typeof v.color === 'string' ? v.color.slice(0, 20) : undefined, pat: typeof v.pat === 'string' ? v.pat.slice(0, 10) : undefined };
+  const bg = {}; if (d.view && d.view.bg && typeof d.view.bg === 'object') for (const [k, v] of Object.entries(d.view.bg)) if (ids.has(k) && v && typeof v === 'object') bg[k] = cleanBg(v); // #122: colour, texture and tone come back too; anything else is ignored
   return { data: { title: String(d.title || 'Untitled board').slice(0, 200), icon: typeof d.icon === 'string' ? d.icon.slice(0, 8) : '', color: safeColor(d.color) || '', root: d.root, cards: kept, conns, bg, skipped: d.cards.length - kept.length } };
 }
 

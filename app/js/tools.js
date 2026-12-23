@@ -330,6 +330,7 @@ function present(startId, { whole = false } = {}) {
   if (!framesOf(cur).length && !whole) return noFramesScreen(); // #25 / #65: a friendly screen instead of a tip
   setMode(null);
   const cl = snapshotCanvas(), stage = h('div', { class: 'pstage' }, cl), num = h('span', { class: 'pnum' }), clock = h('span', { class: 'pclock' }, '0:00'), prog = h('div', { class: 'pprog', role: 'progressbar', 'aria-valuemin': '1' });
+  const bg = canvasBgOf(cur); // #122: a background someone picked shows behind the slides too
   let i = Math.max(0, slides.findIndex(s => s.id === startId)), idleT, busy = false, typed = '', typedT;
   let fx = localStorage.getItem('ideaspace.transition') || 'move';
   const t0 = Date.now(), tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 1000);
@@ -400,6 +401,7 @@ function present(startId, { whole = false } = {}) {
   }
   document.addEventListener('keydown', key, true); addEventListener('resize', jump); ov.addEventListener('pointermove', wake);
   ov.addEventListener('click', e => { if (e.target.closest('.pbar, a, .pgrid')) return; if (ov.classList.contains('blank')) return ov.classList.remove('blank'); go(e.clientX > ov.clientWidth / 3 ? i + 1 : i - 1); });
+  if (bg.set) { paintBg(stage, bg); ov.classList.add('hasbg'); ov.style.setProperty('--cbg', bg.colour); }
   document.body.append(ov);
   jump(); wake(); showNotes();
   if (ov.requestFullscreen) ov.requestFullscreen().then(() => document.addEventListener('fullscreenchange', fsChange)).catch(() => {});
@@ -407,8 +409,8 @@ function present(startId, { whole = false } = {}) {
 
 function printSlides(slides) {
   const PW = 1122.5, PH = 631; // 297 × 167 mm (16:9) at 96 dpi
-  const box = h('div', { id: 'print' });
-  slides.forEach(s => { const cl = snapshotCanvas(), k = Math.min(PW / s.w, PH / s.h); cl.style.transform = `translate(${PW / 2 - (s.x + s.w / 2) * k}px,${PH / 2 - (s.y + s.h / 2) * k}px) scale(${k})`; box.append(h('div', { class: 'ppage' }, cl)); });
+  const box = h('div', { id: 'print' }), bg = canvasBgOf(cur); // #122
+  slides.forEach(s => { const cl = snapshotCanvas(), k = Math.min(PW / s.w, PH / s.h); cl.style.transform = `translate(${PW / 2 - (s.x + s.w / 2) * k}px,${PH / 2 - (s.y + s.h / 2) * k}px) scale(${k})`; const pg = h('div', { class: 'ppage' }, cl); if (bg.set) paintBg(pg, bg); box.append(pg); });
   document.querySelectorAll('#print').forEach(e => e.remove());
   document.body.append(box);
   const done = () => { box.remove(); removeEventListener('afterprint', done); };

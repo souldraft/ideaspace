@@ -110,13 +110,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     return n1 === n - 1 && off; });
   await check('Page background (B): a colour with readable text, saved; Wide makes the page wider', async () => {
     await ev(() => document.querySelector('.pgrail [data-tool=select]').focus()); await p.keyboard.press('b'); await sleep(200);
-    await ev(() => document.querySelector('.dkpop .sw[aria-label=Pine]').click()); await sleep(200);
+    await ev(() => document.querySelector('.bgpick .bgcol[title=Forest]').click()); await sleep(200);
     const r = await ev(() => { const pp = document.querySelector('.pgpaper'); return { dark: pp.classList.contains('pdark'), ink: getComputedStyle(pp.querySelector('.pgtext')).color }; });
     await ev(() => [...document.querySelectorAll('.pgpanel .pbtn')].find(x => x.textContent === 'Wide').click()); await sleep(200);
     const w = await ev(() => [document.querySelector('.pgwrap').classList.contains('pgwide'), document.querySelector('.pgwrap').getBoundingClientRect().width]);
     const d = await saved();
     await ev(() => pgSetPage({ background: null, width: null })); await sleep(150);
-    return r.dark && r.ink === 'rgb(243, 236, 223)' && w[0] && w[1] > 1000 && d.background === '#1F3B36' && d.width === 'wide'; });
+    return r.dark && r.ink === 'rgb(243, 236, 223)' && w[0] && w[1] > 1000 && d.background === '#0F1A16' && d.width === 'wide'; });
   await check('The panel holds the template (moved from the header), and SOP still shows its fields', async () => {
     await p.select('.pgpanel .pgtpl', 'sop'); await sleep(200); const r = await ev(() => !!document.querySelector('.pgprops') && PG.doc.props.version === '1.0');
     await p.select('.pgpanel .pgtpl', 'blank'); await sleep(150); return r && !(await ev(() => document.querySelector('.pgmeta .pgtpl'))); });

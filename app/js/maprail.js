@@ -12,7 +12,6 @@ const MAP_RAIL_ICONS = {
 };
 const MAP_SHAPES_UI = [['rounded', 'Rounded', MAP_RAIL_ICONS.node], ['rect', 'Rectangle', 'M4 6h16v12H4z'], ['diamond', 'Diamond (decision)', 'M12 3l9 9-9 9-9-9z'], ['circle', 'Circle', 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z'], ['terminal', 'Start / end', 'M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7z']];
 const MAP_CURVES_UI = [['curved', 'Curved', 'M4 18C10 18 14 6 20 6'], ['straight', 'Straight', 'M4 18L20 6'], ['elbow', 'Elbow', 'M4 18h8V6h8']];
-const MAP_BGS = ['#F7F1E5', '#FFFFFF', '#EEF3F8', '#E9F2EC', '#14110F', '#2B2420', '#1F3B36', '#23314F'];
 Object.assign(MP, { tool: 'select', shape: 'rounded', curve: 'curved', pen: { color: '#F15A24', width: 4 }, pick: null, linkFrom: null });
 const MAP_KEYS = { v: 'select', n: 'node', c: 'connector', g: 'group', l: 'label', p: 'pen', a: 'layout', m: 'mode', b: 'background' };
 
@@ -62,14 +61,8 @@ function mpCurveMenu(anchor) {
   railPop(anchor, h('div', { class: 'dkpopgrid' }, ...MAP_CURVES_UI.map(([k, label, d]) => h('button', { class: 'btn dkshapeb' + (MP.tool === 'connector' && MP.curve === k ? ' on' : ''), type: 'button', 'aria-label': label + ' connector',
     onclick: () => { document.querySelectorAll('.dkpop').forEach(x => x.remove()); MP.curve = k; mpSetTool('connector'); toast(label + ': drag from one idea to another (or click one, then the other).'); } }, ic(d), h('span', {}, label)))), 'Connectors');
 }
-function mpBgMenu(anchor) {
-  const doc = MP.doc, set = v => { document.querySelectorAll('.dkpop').forEach(x => x.remove()); mpChange(() => { if (v) doc.background = v; else delete doc.background; }); };
-  const custom = h('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(doc.background || '') ? doc.background : '#F7F1E5', 'aria-label': 'Any colour' });
-  custom.addEventListener('change', () => set(custom.value));
-  railPop(anchor, h('div', {}, h('div', { class: 'mhead' }, 'Canvas background'),
-    h('div', { class: 'dkswatches' }, ...MAP_BGS.map(c => h('button', { class: 'dksw' + (doc.background === c ? ' on' : ''), type: 'button', style: `--sw:${c}`, title: c, 'aria-label': 'Background ' + c, onclick: () => set(c) }))),
-    h('div', { class: 'dkbtns', style: 'margin-top:8px' }, h('label', { class: 'dklab', style: 'flex-direction:row;align-items:center;gap:8px' }, custom, 'Any colour'),
-      h('button', { class: 'btn', type: 'button', onclick: () => set(null) }, 'Default'))), 'Canvas background');
+function mpBgMenu(anchor) { // #122: the same picker as the board
+  openBgPicker(anchor, { target: toolBgTarget({ what: 'map', title: 'Canvas', get: () => MP.doc, change: fn => mpChange(fn), button: '.mprail [data-tool=background]' }) });
 }
 function mpTrash() {
   const p = MP.pick, o = mpPickObj(p), doc = MP.doc;

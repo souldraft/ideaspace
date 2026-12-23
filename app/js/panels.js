@@ -85,7 +85,7 @@ function openSettings() {
       h('button', { class: 'btn', onclick: exportData }, ...il('download', 'Export backup')),
       h('button', { class: 'btn', onclick: () => $('#importIn').click() }, ...il('upload', 'Import backup'))),
     store.desktop ? null : h('label', { style: 'display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin-top:12px' }, // #124
-      h('input', { type: 'checkbox', id: 'backupToggle', checked: nagOn(), style: 'width:18px;height:18px;margin-top:3px;flex:none', onchange(e) { setBackupReminder(e.target.checked); toast(e.target.checked ? 'Backup reminder is on' : 'Backup reminder is off'); } }),
+      h('input', { type: 'checkbox', id: 'backupToggle', checked: nagOn(), style: '--mt:2px', onchange(e) { setBackupReminder(e.target.checked); toast(e.target.checked ? 'Backup reminder is on' : 'Backup reminder is off'); } }),
       h('span', {}, h('b', {}, 'Backup reminder'), ' — ask every 3 weeks if you want to download a backup. Never asks when your boards save to a file.')),
     h('p', { id: 'usage', style: 'font-size:var(--fs-s);margin-top:10px' }),
     storageSection());

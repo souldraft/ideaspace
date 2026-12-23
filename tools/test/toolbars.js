@@ -75,7 +75,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const it = await ev(() => DK.deck.slides[0].items.at(-1).own); return it.type === 'sticky' && it.text === 'Ask about budget' && it.style.fill === '#C9F0C2'; });
   await check('Slide background (B) and Layout (Two columns) change the slide; Transition is in the top strip', async () => {
     await ev(() => { DK.sel = null; DK.slide = 1; drawDeck(); });
-    await p.click('.dkrail [data-tool=background]'); await sleep(150); await ev(() => document.querySelector('.dkpop .dksw[aria-label="Background #1F3B36"]').click()); await sleep(150);
+    await p.click('.dkrail [data-tool=background]'); await sleep(150); await ev(() => document.querySelector('.bgpick .bgcol[title=Forest]').click()); await sleep(150);
     await p.click('.dklayout'); await sleep(150); await ev(() => [...document.querySelectorAll('.dkpop .dkopt')].find(x => /Two columns/.test(x.textContent)).click()); await sleep(150);
     await p.click('.dkstripbar .dkfxb'); await sleep(150);
     const pop = await ev(() => { const r = document.querySelector('.dkpop').getBoundingClientRect(), a = document.querySelector('.dkfxb').getBoundingClientRect(); return r.top >= a.bottom && r.bottom <= innerHeight; });
@@ -83,7 +83,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     await ev(() => [...document.querySelectorAll('.dkpop .dkopt')].find(x => x.textContent === 'Zoom').click()); await sleep(150);
     const r = await ev(() => { const s = DK.deck.slides[1]; return [s.background, s.items.length, s.transition, getComputedStyle(document.querySelector('.dkcanvas.edit')).backgroundColor]; });
     await shot('toolbars-slides.png');
-    return r[0] === '#1F3B36' && r[1] === 3 && r[2] === 'zoom' && r[3] === 'rgb(31, 59, 54)'; });
+    return r[0] === '#0F1A16' && r[1] === 3 && r[2] === 'zoom' && r[3] === 'rgb(15, 26, 22)'; });
   await check('Layout popover: under its button, caption inside, option rows; Esc and an outside click close it; buttons keep their words as tooltips', async () => {
     await p.click('.dklayout'); await sleep(150);
     const r = await ev(() => { const pop = document.querySelector('.dkpop'), a = document.querySelector('.dklayout').getBoundingClientRect(), pr = pop.getBoundingClientRect(); return { under: pr.top >= a.bottom, cap: !!pop.querySelector('.dkcap'), rows: pop.querySelectorAll('.dkopt').length }; });
@@ -195,14 +195,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const tidy = await ev(() => Object.values(MP.doc.nodes).every(n => !Number.isFinite(n.x)));
     await ev(() => document.querySelector('.mprail [data-tool=mode]').click()); await sleep(150); const kind = await ev(() => MP.doc.kind);
     await ev(() => document.querySelector('.mprail [data-tool=background]').click()); await sleep(150);
-    await ev(() => document.querySelector('.dkpop .dksw[aria-label="Background #1F3B36"]').click()); await sleep(200);
+    await ev(() => document.querySelector('.bgpick .bgcol[title=Forest]').click()); await sleep(200);
     const bg = await ev(() => [MP.doc.background, getComputedStyle(document.querySelector('.mpscroll')).backgroundColor, document.querySelector('.mpscroll').classList.contains('darkbg')]);
     await shot('toolbars-map.png');
-    if (!(before === null && tidy && kind === 'flow' && bg[0] === '#1F3B36' && bg[1] === 'rgb(31, 59, 54)' && bg[2])) throw new Error(JSON.stringify({ before, tidy, kind, bg })); return true; });
+    if (!(before === null && tidy && kind === 'flow' && bg[0] === '#0F1A16' && bg[1] === 'rgb(15, 26, 22)' && bg[2])) throw new Error(JSON.stringify({ before, tidy, kind, bg })); return true; });
   await check('Shapes, connector styles, groups, labels, strokes and the background are saved and come back', async () => {
     await ev(async () => { await mpSave(); }); await sleep(300);
     const d = await ev(async () => await store.tools.toolDoc('maps', 'tbm'));
-    const ok = Object.values(d.nodes).some(n => n.shape === 'diamond') && d.edges.some(e => e.style && e.style.curve === 'straight') && d.groups.length === 1 && d.labels[0].text === 'Week 1' && d.ink.length === 1 && d.background === '#1F3B36';
+    const ok = Object.values(d.nodes).some(n => n.shape === 'diamond') && d.edges.some(e => e.style && e.style.curve === 'straight') && d.groups.length === 1 && d.labels[0].text === 'Week 1' && d.ink.length === 1 && d.background === '#0F1A16';
     if (!ok) throw new Error(JSON.stringify(d)); return true; });
   await check('Phone width: the map rail becomes a bar along the bottom', async () => {
     await p.setViewport({ width: 390, height: 820 }); await sleep(300);

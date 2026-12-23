@@ -22,12 +22,9 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     if (!ok) throw new Error(JSON.stringify(g)); return true; });
   await check('It is compact: at most 300px wide, one row of 40px texture tiles', async () => {
     const g = await geo(); if (!(g.w <= 300 && g.rows === 1 && g.tiles.length === 6 && g.tiles.every(x => x === 40))) throw new Error(JSON.stringify(g)); return true; });
-  await check('The Light/Dark switch shows the other row without changing the board', async () => {
-    const before = await p.evaluate(() => JSON.stringify(canvasBgOf(cur)));
-    const other = await p.evaluate(() => { const on = document.querySelector('.bgtone .pbtn.on').textContent; return on === 'Dark' ? 'Light' : 'Dark'; });
-    await p.evaluate(t => [...document.querySelectorAll('.bgtone .pbtn')].find(b => b.textContent === t).click(), other); await sleep(250);
-    const r = await p.evaluate(() => ({ tone: document.querySelector('.bgsw').dataset.tone, bg: JSON.stringify(canvasBgOf(cur)), pops: document.querySelectorAll('.pop').length }));
-    if (!(r.tone === other.toLowerCase() && r.bg === before && r.pops === 1)) throw new Error(JSON.stringify({ r, before, other })); return true; });
+  await check('A choice redraws the panel in place: still one panel, on its button (#122 replaced the Light/Dark texture switch)', async () => {
+    const a = await geo(); await p.evaluate(() => [...document.querySelectorAll('.bgcol')].find(b => b.title === 'Sage').click()); await sleep(250); const z = await geo();
+    const n = await p.evaluate(() => [document.querySelectorAll('.pop').length, canvasBgOf(cur).colour].join()); if (!(n === '1,#E3E8DC' && z.l === a.l && z.t === a.t && z.side === 'left')) throw new Error(JSON.stringify({ a, z, n })); return true; });
   await check('Esc closes it (with a short fade) and focus returns to the Canvas button', async () => {
     await p.keyboard.press('Escape'); await sleep(400);
     const r = await p.evaluate(() => ({ open: !!document.querySelector('.pop'), focus: document.activeElement && document.activeElement.id })); if (!(r.open === false && r.focus === 'bgTool')) throw new Error(JSON.stringify(r)); return true; });
