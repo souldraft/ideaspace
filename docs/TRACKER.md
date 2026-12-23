@@ -132,7 +132,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 125 | A toolbar for every tool: Board, Map, Outline, Page, Slides, with shared shortcuts (VISION 4a) | Feature | P1 | Done | 2.9.2 (sw step2-101) | 07872b3 |
 | 126 | Smoothness pass: measure, fix, measure again on a 100-card board (VISION 7a) | UX | P1 | Done | 2.9.2 (sw step2-102) | 2d56f47 |
 | 127 | The everyday Export backup left out maps, outlines, pages and decks | Bug | P0 | Done | 2.9.2 (sw step2-100) | 7480db0 |
-| 128 | Moving around big boards (500 to 5,000 cards) at about 60 frames a second | UX | P1 | In progress |  |  |
+| 128 | Moving around big boards (500 to 5,000 cards) at about 60 frames a second | UX | P1 | Done | 2.9.2 (sw step2-105) | cafbd45 |
 
 ## Notes per row
 

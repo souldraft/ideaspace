@@ -10,6 +10,7 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
 1. Done: #100 spacing, #122 canvas background, #123 top bar, #124 storage on this device, #125 a toolbar for every tool, #127 full Export backup. All merged on `feature/editing-collab`.
 2. Done: #104 CSS layers (new rules go inside an @layer block, see the note at the end of skin.css; before it: tag `before-104-css-layers`), #126 smoothness pass (VISION 7a).
 3. Done: #89 final check; merged to main and live on 23 Dec 2026 (sw step2-104).
+   Then #90 (a new card always comes into view) and #128 (big boards move at about 60 frames a second), 23 Dec, sw step2-105. Before them: tag `before-smooth-pan`.
 4. Only after Shiva's "go": live-collaboration design note (VISION 5b); the domain move (set DOMAIN_MOVE, then VISION 0b and 0c).
 5. Open choices for Shiva: orange for selected tabs and tools; the storage chip's words ("Saved here" or "Browser only").
 
@@ -18,7 +19,7 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
 - Design audit: 0 problems in contrast, focus rings, tap sizes, text sizes and sideways scroll. Reduced motion 10/10.
 - Not checked: Safari and Firefox (all checks ran in Chrome), and rare live-collaboration states after #104.
 - Live website and app opened at desktop and phone size after the merge. That found "nullnull" on the start screen: fixed, and null-text.js now guards every screen.
-- Speed against 18 Dec on 500 cards: slowest panning frames 311 to 64 ms, a zoom step 544 to 74 ms. Still under the goal: the usual panning frame is about 45 ms (22 a second in hidden Chrome), the same as before.
+- Speed against 18 Dec on 500 cards: slowest panning frames 311 to 64 ms, a zoom step 544 to 74 ms. The usual panning frame was still about 45 ms then; #128 brought it to 17 ms.
 - Shiva still has to make a fresh Export backup (#127).
 - Pushing: gh's saved token no longer works. Use `git -c credential.https://github.com.helper= -c credential.https://github.com.helper=manager push ...`.
 

@@ -12,6 +12,7 @@
 - Cleaner, layered styles under the hood; the look stays the same. (#104)
 - Final check done: tests, contrast, reduced motion and speed on big boards. (#89)
 - A new card always comes into view, even when the board is full where you are. (#90)
+- Moving around big boards is smooth: about 60 frames a second with 5,000 cards. (#128)
 - Phones and tablets: 44 px tap targets, menus as bottom sheets, long press for a card's menu. (#103)
 - Full backup in one file: every board and picture, plus maps, outlines, pages and decks; Import backup brings them all back. (#121)
 - Colours come from named roles in light and dark; contrast fixed everywhere; a few fixed shadow levels. (#99)
