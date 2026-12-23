@@ -15,7 +15,7 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
    Then the next open rows (#24, #29, #30, #34, #36, #39, #41, #47 to #52, #70, #129 to #131, #134), 23 Dec, sw step2-106. Before them: tag `before-batch-19`.
    Full run on that version: 113 of 113 suites; camera-glide and note-in-view needed a second try (timing, with three suites at once). Unit tests 108/108.
    Then #27, #28 (page + menu, footnotes and sources), #132, #133 (Fit, Note tag), 23 Dec, sw step2-107. Before them: tag `before-batch-20`. The board's view is read with camXY() and set with camTo(), not from the raw scroll. Open rows now: #12 and #19 (hosted relay), #40 and #42 (housekeeping).
-   Full run on that version: FULLRUN
+   Full run on that version: 115 of 115 suites; four needed a second try (three were cut off when the computer slept, note-in-view is timing). Unit tests 109/109, website 15/15.
 4. Only after Shiva's "go": live-collaboration design note (VISION 5b); the domain move (set DOMAIN_MOVE, then VISION 0b and 0c).
 5. Open choices for Shiva: orange for selected tabs and tools; the storage chip's words ("Saved here" or "Browser only").
 
