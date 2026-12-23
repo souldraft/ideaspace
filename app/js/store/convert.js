@@ -146,7 +146,7 @@ export async function v1ToV2(S, opts = {}) {
 /** v2 document -> v1 state (what today's UI reads). Asset refs become the stored data URLs again. */
 export function v2ToV1(doc) {
   const assets = new Map((doc.assets || []).map(a => [a.hash, a.data]));
-  const unasset = v => isAssetRef(v) ? (assets.get(v.slice(ASSET_PREFIX.length)) ?? '') : v;
+  const unasset = v => isAssetRef(v) ? (assets.get(v.slice(ASSET_PREFIX.length)) ?? v) : v; // #124: a picture that isn't on this device keeps its reference, so it is not lost and can come back
   const boards = new Map((doc.boards || []).map(b => [b.id, b]));
   const S = { cards: {} };
   const ws = doc.workspace || {}, wext = ws.ext || {};

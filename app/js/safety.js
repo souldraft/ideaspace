@@ -4,7 +4,8 @@ const ID_RE = /^[\w-]{1,64}$/;
 const CARD_TYPES = ['note', 'link', 'todo', 'image', 'board', 'shape', 'frame', 'draw'];
 // a colour is a #hex code, a plain colour/palette name, or rgb()/hsl() with numbers — nothing else (no expression(), var(), url())
 const safeColor = v => typeof v === 'string' && v.length <= 40 && (v === '' || /^#[0-9a-f]{3,8}$/i.test(v) || /^[a-z]{3,20}$/i.test(v) || /^(rgb|hsl)a?\([\d.,%\s/-]+\)$/i.test(v)) ? v : undefined;
-const safeImg = v => typeof v === 'string' && (safeUrl(v) || /^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=\s]+$/.test(v)) ? v : undefined;
+const safeImg = v => typeof v === 'string' && (safeUrl(v) || /^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=\s]+$/.test(v) || /^asset:[0-9a-f]{64}$/.test(v)) ? v : undefined;
+// (an "asset:" reference only names a picture kept on some device; it is never used as an address, #124)
 const num = (v, lo = -1e7, hi = 1e7) => typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : undefined;
 function sanitizeCard(c, keepTrash) {
   if (!c || typeof c !== 'object' || Array.isArray(c) || !ID_RE.test(String(c.id || '')) || !CARD_TYPES.includes(c.type)) return null;

@@ -53,8 +53,10 @@ async function presentBoard() {
 
 /* ---------------- drawing a slide item (static: used by the editor, the strip and Present) ---------------- */
 let DK_ASSETS = new Map();
-const assetSrc = v => { if (typeof v !== 'string') return null; if (v.startsWith('data:image/')) return v; const a = DK_ASSETS.get(v) || DK_ASSETS.get(v.replace(/^asset:/, '')); return a && a.data || null; };
+const assetSrc = v => { if (typeof v !== 'string') return null; if (v.startsWith('data:image/')) return v; const k = v.replace(/^asset:/, ''), a = DK_ASSETS.get(v) || DK_ASSETS.get(k) || (ENGINE && ENGINE.model && ENGINE.model.assets.get(k)); return a && a.data || null; };
 const inkOn = bg => { const m = /^#?([0-9a-f]{6})$/i.exec(bg || ''); if (!m) return '#14110F'; const n = parseInt(m[1], 16), l = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; return l < 0.5 ? '#F7F1E5' : '#14110F'; };
+// #124: a web address is never loaded here, so it stays a plain "Picture" box; a picture that isn't on this device says so
+const slidePicture = (v, alt) => /^https?:/i.test(v || '') ? h('div', { class: 'dkmiss' }, 'Picture') : pictureEl(v, src => h('img', { src, alt: alt || '' }), alt);
 function snapshotBody(s) {
   const c = s.content || {}, st = s.style || {}, el = h('div', { class: 'dkc dk-' + (s.type || 'note') });
   const txt = (cls, v) => v ? h('div', { class: cls }, String(v)) : null;
@@ -68,8 +70,8 @@ function snapshotBody(s) {
   } else if (s.type === 'todo') {
     el.append(...[txt('dkh', c.title), h('ul', { class: 'dkl' }, ...(c.items || []).map(i => h('li', { class: i.done ? 'done' : '' }, (i.done ? '☑ ' : '☐ ') + (i.text || ''))))].filter(Boolean));
   } else if (s.type === 'image') {
-    const src = assetSrc(c.image);
-    el.append(...[src ? h('img', { src, alt: c.caption || c.heading || '' }) : h('div', { class: 'dkmiss' }, 'Picture'), txt('dkh', c.heading), txt('dkt', c.caption)].filter(Boolean));
+    const alt = c.caption || c.heading || '';
+    el.append(...[slidePicture(c.image, alt), txt('dkh', c.heading), txt('dkt', c.caption)].filter(Boolean));
   } else if (s.type === 'shape') {
     el.style.background = st.fill && st.fill !== 'none' ? st.fill : 'transparent'; el.style.borderColor = st.stroke || '#5d5953';
     if (c.kind === 'ellipse') el.style.borderRadius = '50%';
@@ -113,7 +115,7 @@ function ownBody(o) {
   }
   if (o.type === 'ink') { el.append(inkSvg(o)); el.style.background = ''; return el; }
   if (o.type === 'shape' && o.kind) { el.style.background = ''; el.style.color = ''; el.append(shapeSvgDk(o)); return el; }
-  if (o.type === 'image') { const src = assetSrc(o.src); el.append(src ? h('img', { src, alt: '' }) : h('div', { class: 'dkmiss' }, 'Picture')); }
+  if (o.type === 'image') el.append(slidePicture(o.src));
   else if (o.type === 'list') el.append(h('ul', { class: 'dkl' }, ...(o.items || []).map(t => h('li', {}, t))));
   else el.textContent = o.text || '';
   return el;
@@ -368,11 +370,8 @@ function addOwn(own, x, y, w, hh) {
   const ta = DK.root.querySelector('.dkedit'); if (ta) ta.focus();
 }
 function pickPicture() {
-  const inp = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp' });
-  inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 8e6) return toast('That picture is too big (8 MB at most).');
-    const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { const [CW, CH] = DECK_PX[DK.deck.size]; const k = Math.min(1, (CW * 0.6) / img.width, (CH * 0.6) / img.height);
-      addOwn({ type: 'image', src: r.result }, Math.round((CW - img.width * k) / 2), Math.round((CH - img.height * k) / 2), Math.round(img.width * k), Math.round(img.height * k)); }; img.src = r.result; }; r.readAsDataURL(f); };
-  inp.click();
+  choosePicture(src => { const img = new Image(); img.onload = () => { const [CW, CH] = DECK_PX[DK.deck.size]; const k = Math.min(1, (CW * 0.6) / img.width, (CH * 0.6) / img.height);
+    addOwn({ type: 'image', src }, Math.round((CW - img.width * k) / 2), Math.round((CH - img.height * k) / 2), Math.round(img.width * k), Math.round(img.height * k)); }; img.src = src; });
 }
 function removeItem(it) {
   commit(() => { const s = deckSlide(); s.items = s.items.filter(x => x !== it); DK.sel = null; });
@@ -391,7 +390,7 @@ function updateItems(items) {
 function detachItem(it) {
   const s = it.ref.snapshot || {}, c = s.content || {};
   let own;
-  if (s.type === 'image' && assetSrc(c.image)) own = { type: 'image', src: assetSrc(c.image) };
+  if (s.type === 'image' && (assetSrc(c.image) || isPicRef(c.image))) own = { type: 'image', src: assetSrc(c.image) || c.image };
   else if (s.type === 'todo') own = { type: 'list', items: (c.items || []).map(i => (i.done ? '☑ ' : '☐ ') + (i.text || '')) };
   else if (s.type === 'page') own = { type: 'text', text: (c.blocks || []).map(b => Array.isArray(b.items) ? b.items.map(i => typeof i === 'string' ? '• ' + i : (i.d ? '☑ ' : '☐ ') + (i.t || '')).join('\n') : Array.isArray(b.rows) ? b.rows.map(r => r.join(' | ')).join('\n') : (b.text || b.caption || '')).filter(Boolean).join('\n') };
   else if (s.type === 'map') own = { type: 'list', items: (c.nodes || []).map(x => (x.top ? '' : '• ') + (Array.isArray(x.lines) ? x.lines.join(' ') : '')) };

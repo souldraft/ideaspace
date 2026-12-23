@@ -92,9 +92,9 @@ function docBlocks(boardId, withSubs, depth = 0, seen = new Set()) {
       const lines = c.text.trim().split('\n'), titled = c.type === 'note' && lines.length > 1 && lines[0].trim().length <= 70 && /^[\p{Lu}\p{N}\p{Extended_Pictographic}•\-*#>]/u.test(lines.slice(1).join('\n').trim());
       b.head = lines[0].trim(); b.rest = lines.slice(1).join('\n').trim(); b.titled = titled;
       if (c.type === 'note' && (c.title || '').trim()) { b.head = c.title.trim(); b.rest = c.text.trim(); b.titled = true; }
-    } else if (c.type === 'link') { b.head = c.title || hostOf(c.url) || c.url; b.url = c.url; b.desc = (c.desc || '').trim(); b.rest = (c.text || '').trim(); b.img = c.img; }
+    } else if (c.type === 'link') { b.head = c.title || hostOf(c.url) || c.url; b.url = c.url; b.desc = (c.desc || '').trim(); b.rest = (c.text || '').trim(); b.img = picSrc(c.img); }
     else if (c.type === 'todo') { b.head = c.title || 'To-do list'; b.items = (c.items || []).filter(i => (i.t || '').trim()); b.titled = true; }
-    else if (c.type === 'image') { b.head = (c.text || '').trim(); b.img = c.src; }
+    else if (c.type === 'image') { b.head = (c.text || '').trim(); b.img = picSrc(c.src); }
     else if (c.type === 'board') { const n = children(c.id).filter(x => x.type !== 'draw').length; b.head = (c.icon ? c.icon + ' ' : '📁 ') + (c.title || 'Untitled board'); b.n = n; if (withSubs && n) later.push(c); }
     if ((c.type === 'link' || c.type === 'image') && (c.heading || '').trim()) b.kicker = c.heading.trim();
     if (['note', 'link', 'image'].includes(c.type) && (c.sub || '').trim()) { b.rest = [c.sub.trim(), b.rest].filter(Boolean).join('\n'); if (c.type === 'note') b.titled = true; }
@@ -196,7 +196,7 @@ async function toHtmlDoc(blocks, title) {
     if (b.card === 'note' || b.card === 'shape') inner = b.titled ? `<b class="ttl">${esc(b.head)}</b>${b.rest ? `<p>${lines(b.rest)}</p>` : ''}` : `<p>${lines(b.head)}${b.rest ? '<br>' + lines(b.rest) : ''}</p>`;
     else if (b.card === 'link') inner = `${b.img && b.lvl === 0 ? `<a class="lkimg" href="${esc(safeUrl(b.url) || '#')}"><img src="${esc(b.img)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></a>` : ''}<div class="host">${esc(hostOf(b.url))}</div><a class="ttl" href="${esc(safeUrl(b.url) || '#')}">${esc(b.head)}</a>${b.desc ? `<p class="desc">${lines(b.desc)}</p>` : ''}${b.rest ? `<p>${lines(b.rest)}</p>` : ''}`;
     else if (b.card === 'todo') { const n = b.items.filter(i => i.d).length; inner = `<b class="ttl">${esc(b.head)}</b><span class="prog">${n}/${b.items.length}</span><ul class="checks">${b.items.map(i => `<li class="${i.d ? 'done' : ''}"><span class="box">${i.d ? '✓' : ''}</span>${esc(i.t)}</li>`).join('')}</ul>`; }
-    else if (b.card === 'image') inner = `<img src="${esc(b.img)}" alt="" loading="lazy">${b.head ? `<div class="cap">${esc(b.head)}</div>` : ''}`;
+    else if (b.card === 'image') inner = `${b.img ? `<img src="${esc(b.img)}" alt="" loading="lazy">` : `<p>${PIC_MISSING}</p>`}${b.head ? `<div class="cap">${esc(b.head)}</div>` : ''}`;
     if (b.kicker) inner = `<b class="ttl">${esc(b.kicker)}</b>` + inner;
     else if (b.card === 'board') inner = `<b class="ttl">${esc(b.head)}</b><span class="prog">${b.n ? plural(b.n, 'card') : 'empty'}</span>`;
     const bg = b.card === 'note' && noteHex(b.color) ? ` style="background:${noteHex(b.color)}"` : '';

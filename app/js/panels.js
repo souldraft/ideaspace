@@ -84,6 +84,9 @@ function openSettings() {
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
       h('button', { class: 'btn', onclick: exportData }, ...il('download', 'Export backup')),
       h('button', { class: 'btn', onclick: () => $('#importIn').click() }, ...il('upload', 'Import backup'))),
+    store.desktop ? null : h('label', { style: 'display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin-top:12px' }, // #124
+      h('input', { type: 'checkbox', id: 'backupToggle', checked: nagOn(), style: 'width:18px;height:18px;margin-top:3px;flex:none', onchange(e) { setBackupReminder(e.target.checked); toast(e.target.checked ? 'Backup reminder is on' : 'Backup reminder is off'); } }),
+      h('span', {}, h('b', {}, 'Backup reminder'), ' — ask every 3 weeks if you want to download a backup. Never asks when your boards save to a file.')),
     h('p', { id: 'usage', style: 'font-size:var(--fs-s);margin-top:10px' }),
     storageSection());
   modal('Settings', body, [h('button', { class: 'btn pri', onclick: () => document.querySelector('.modal-bg').remove() }, 'Done')]);
@@ -426,6 +429,7 @@ async function importData(file) {
     S = migrate(data); await saveNow();
     if (tools && typeof restoreTools === 'function') await restoreTools(tools);
     document.querySelectorAll('.modal-bg').forEach(m => m.remove()); if (typeof closeStart === 'function') closeStart(); route(); toast('Backup imported'); await afterBoardsReplaced();
+    if (typeof markExported === 'function') markExported('all'); // #124: the file you just opened is a backup of all this
   } catch { toast('That file is not a Ideaspace backup'); }
 }
 

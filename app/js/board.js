@@ -702,7 +702,7 @@ function cardEl(c) {
     title.addEventListener('keydown', e => { if (e.key === 'Enter') title.blur(); });
     const kids = children(c.id); el.append(boardPreview(c, kids), title, h('div', { class: 'meta' }, countText(c.id, kids)));
   } else if (c.type === 'image') {
-    el.append(...headFields(c), h('div', { class: 'img' }, h('img', { class: 'fadein', src: c.src, alt: '', draggable: false, onload() { this.classList.add('ld'); sizeCanvas(); }, onerror() { this.classList.add('ld'); } }), ta('text', 'Add a caption…')));
+    el.append(...headFields(c), h('div', { class: 'img' }, cardPicture(c), ta('text', 'Add a caption…')));
   } else if (c.type === 'shape') {
     if (c.kind !== 'text') { el.style.height = c.h + 'px'; el.append(shapeSvg(c)); }
     const t = ta('text', c.kind === 'text' ? 'Type here' : '');
@@ -736,6 +736,11 @@ function cardEl(c) {
   styleCard(el, c);
   if (selected === c.id) el.append(toolbar(c));
   return el;
+}
+/** #124: a picture card's picture, or "Picture is on your other device" when it isn't here (a web picture stays a web picture). */
+function cardPicture(c) {
+  const make = src => h('img', { class: 'fadein', src, alt: '', draggable: false, onload() { this.classList.add('ld'); sizeCanvas(); }, onerror() { if (/^blob:/.test(src)) this.replaceWith(missingPicture(null, make, c.text)); else this.classList.add('ld'); } });
+  return pictureEl(c.src, make, c.heading || c.text);
 }
 function rerender(id, focus) {
   const old = canvas().querySelector(`.card[data-id="${id}"]`); if (!old) return;
@@ -1271,7 +1276,7 @@ async function pageShot(url) {
   if (!safeUrl(shot)) return '';
   try { // keep a small copy in the board, so the picture never expires
     const b = await (await fetch(shot)).blob();
-    return await resizeImage(new File([b], 'shot.png', { type: b.type || 'image/png' }), 720);
+    return await shrinkPicture(new File([b], 'shot.png', { type: b.type || 'image/png' }), 720);
   } catch { return shot; }
 }
 async function getPreview(url) {
@@ -1339,10 +1344,11 @@ const picSize = src => new Promise(res => { const i = new Image(); i.onload = ()
 async function addImages(files, pos) {
   const centre = pendingImageCentre && !pos; pendingImageCentre = false; // #113: from the Picture tool: the middle of the view
   let { x, y } = pos || viewCenter();
-  const made = [];
+  const made = [], board = cur; // the board you were on, even if you open another while a big picture is made smaller
+  videoTip(files);
   for (const f of files) {
     if (!f.type.startsWith('image/')) continue;
-    try { const src = await resizeImage(f); const n = makeCard('image', cur, { x, y, src, w: 280 }); made.push(n); if (pendingImageFrom && S.cards[pendingImageFrom]) addConn(pendingImageFrom, n.id, connStyleFrom(pendingImageFrom)); x += 30; y += 30; }
+    try { const src = await shrinkPicture(f); const n = makeCard('image', board, { x, y, src, w: 280 }); made.push(n); if (pendingImageFrom && S.cards[pendingImageFrom]) addConn(pendingImageFrom, n.id, connStyleFrom(pendingImageFrom)); x += 30; y += 30; }
     catch { toast('Could not read ' + f.name); }
   }
   pendingImageFrom = null;
@@ -1364,7 +1370,7 @@ async function placePicsInView(made) {
  *  anything else is named in one short message. All start at the drop point, a little apart. */
 async function addDroppedFiles(files, pos) {
   const imgs = files.filter(f => f.type.startsWith('image/')), texts = files.filter(f => !f.type.startsWith('image/') && (f.type.startsWith('text/') || /\.(txt|md|markdown|csv|tsv|json)$/i.test(f.name)));
-  const other = files.filter(f => !imgs.includes(f) && !texts.includes(f));
+  const other = files.filter(f => !imgs.includes(f) && !texts.includes(f) && !isVideoFile(f)); // #124: videos get their own message
   let { x, y } = pos || viewCenter();
   if (imgs.length) { await addImages(imgs, { x, y }); x += 30 * imgs.length; y += 30 * imgs.length; }
   for (const f of texts.slice(0, 20)) {
@@ -1373,6 +1379,7 @@ async function addDroppedFiles(files, pos) {
   }
   if (texts.length) { save(); render(); }
   if (other.length) toast(other.length === 1 ? `${other[0].name} can’t go on a board: drop pictures, text files, links or text.` : `${other.length} files can’t go on a board: drop pictures, text files, links or text.`);
+  videoTip(files);
 }
 /** #82: dragging files, pictures, links or text in from outside shows “Drop to add” over the board (a dashed ember
  *  border 12px in, fading in over --dur-2). Drags that start inside the app don't show it. It hides on drop, on

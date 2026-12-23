@@ -1769,3 +1769,13 @@ html:root body .card :focus-visible{outline-color:var(--c-link-paper)}
   html:root body #viewSwitch::-webkit-scrollbar{display:none}
   html:root body #viewSwitch>*{flex:none}
 }
+/* #124 storage: a picture that isn't on this device, and the backup reminder */
+.dkmiss.picmiss{box-sizing:border-box;flex-direction:column;gap:8px;min-height:96px;padding:12px;border:1px dashed var(--c-stone);border-radius:var(--r-s);background:var(--c-paper2);color:var(--c-ink-muted);font:400 var(--fs-s)/1.4 var(--font-ui);text-align:center;white-space:normal}
+.dkmiss.picmiss svg{width:24px;height:24px;flex:none}
+.dkmiss.picwait{border-color:transparent;min-height:96px}
+.card.image .picmiss{height:auto;min-height:140px}
+.pgfig .picmiss{height:auto;min-height:160px}
+html:root body #backupNag{padding:8px 8px 8px 16px;flex-wrap:nowrap;color:var(--ink)}
+#backupNag p{margin:0;line-height:1.4}
+#backupNag .btn{flex:none}
+@media (max-width:800px){html:root body #backupNag{top:136px;flex-wrap:wrap;justify-content:flex-end;width:calc(100vw - 24px);box-sizing:border-box}#backupNag p{flex:1 1 100%}}

@@ -650,7 +650,7 @@ async function shareBoard() {
   if (cur === 'unsorted' || !children(cur).length) return toast('Open a board with something on it to share it.');
   if (!window.CompressionStream) return toast('This browser can’t make share links — use ⇩ Export → Web page instead.');
   let dropped = 0;
-  const cards = descendants(cur).map(id => S.cards[id]).filter(c => c && alive(c)).map(c => { const n = JSON.parse(JSON.stringify(c)); if (/^data:/.test(n.src || '')) { n.src = ''; dropped++; } if (/^data:/.test(n.img || '')) delete n.img; delete n.locked; return n; }).filter(c => !(c.type === 'image' && !c.src));
+  const cards = descendants(cur).map(id => S.cards[id]).filter(c => c && alive(c)).map(c => { const n = JSON.parse(JSON.stringify(c)); if (/^(data|asset):/.test(n.src || '')) { n.src = ''; dropped++; } if (/^(data|asset):/.test(n.img || '')) delete n.img; delete n.locked; return n; }).filter(c => !(c.type === 'image' && !c.src));
   const ids = new Set(cards.map(c => c.id)), conns = Object.values(S.conns).filter(k => ids.has(k.from) && ids.has(k.to));
   const data = new TextEncoder().encode(JSON.stringify({ v: 1, title: boardTitle(cur), root: cur, cards, conns }));
   const packed = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());

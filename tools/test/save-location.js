@@ -184,16 +184,16 @@ const results = [];
     return !c.url && !c.img && !c.color && c.title.startsWith('<img') && !('extra' in c) && !k.color && k.label === 'ok' && sanitizeCard({ id: '../x', type: 'note' }) === null && sanitizeCard({ id: 'ok', type: 'script' }) === null;
   }));
 
-  await check('Backup reminder: shows for an old browser-only board, dismiss snoozes it', async () => {
+  await check('Backup reminder: shows for an old browser-only board (3 weeks, #124), Not now snoozes it', async () => {
     await page.evaluate(() => {
-      const b = makeCard('board', curSpace, { title: 'Old board' }); b.created = Date.now() - 10 * DAY;
-      for (let i = 0; i < 4; i++) { const n = makeCard('note', b.id, { x: i * 220, y: 50, text: 'old ' + i }); n.created = Date.now() - 10 * DAY; }
-      localStorage.removeItem('ideaspace.lastExport'); save(); openBoard(b.id);
+      const b = makeCard('board', curSpace, { title: 'Old board' }); b.created = Date.now() - 22 * DAY;
+      for (let i = 0; i < 4; i++) { const n = makeCard('note', b.id, { x: i * 220, y: 50, text: 'old ' + i }); n.created = Date.now() - 22 * DAY; }
+      localStorage.removeItem('ideaspace.lastExport'); localStorage.removeItem('ideaspace.firstVisit'); save(); openBoard(b.id); // #124: not this browser's first weeks
     });
     await sleep(500);
     const shown = await page.evaluate(() => !!document.querySelector('#backupNag'));
     await shot(page, 'backup-reminder.png');
-    await page.click('#backupNag .hbtn'); await sleep(200);
+    await page.click('#backupNag .btn.tert'); await sleep(200);
     await page.evaluate(() => { openBoard(curSpace); }); await sleep(300); await page.evaluate(() => { openBoard(Object.values(S.cards).find(c => c.title === 'Old board').id); }); await sleep(400);
     const after = await page.evaluate(() => !!document.querySelector('#backupNag'));
     if (!shown || after) throw new Error('shown=' + shown + ' stillShownAfterDismiss=' + after + ' ' + JSON.stringify(await page.evaluate(() => ({ cur, froot: fileRootOf(cur), top: topBoardOf(cur), log: exportLog(), modal: !!document.querySelector('.modal') }))));
