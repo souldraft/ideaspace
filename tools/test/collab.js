@@ -103,10 +103,10 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const 
   await check('The glow never covers buttons: a click at a top-bar button reaches the button; under reduce motion the glow is steady', async () => {
     const hit = await H.evaluate(() => { const b = document.querySelector('#collabBtn').getBoundingClientRect(); const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!(el && el.closest('#collabBtn')); });
     const edge = await H.evaluate(() => { const el = document.elementFromPoint(3, 400); return !el || el.id !== 'coGlow'; });
-    await H.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]); await sleep(150); // motion.js follows the device on its change event (#56)
-    const anim = await H.evaluate(() => getComputedStyle(document.querySelector('#coGlow')).animationName);
+    await H.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]); // motion.js follows the device on its change event (#56), which can come late on a busy computer
+    const anim = await until(() => H.evaluate(() => { const n = getComputedStyle(document.querySelector('#coGlow')).animationName; return n === 'none' && n; }), 3000);
     await H.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
-    return hit && edge && anim === 'none'; });
+    if (!(hit && edge && anim === 'none')) throw new Error(JSON.stringify({ hit, edge, anim })); return true; });
   await check('#18: the Live chip sits in the top bar, fully visible when there is room, else the Collaborate button says it (1280, 1000, 390 px)', async () => {
     const look = () => H.evaluate(() => { const c = document.querySelector('#coChip'); const cr = c.getBoundingClientRect(), hr = document.querySelector('header').getBoundingClientRect(); const hit = document.elementFromPoint(cr.left + cr.width / 2, cr.top + cr.height / 2);
       return { inHeader: !!c.closest('header'), within: cr.top >= hr.top - 1 && cr.bottom <= hr.bottom + 1, seen: !!(hit && hit.closest('#coChip')), whole: c.scrollWidth <= c.clientWidth + 1 && cr.width > 40, text: c.innerText, tip: c.title, compact: document.body.classList.contains('co-compact'), btnLabel: document.querySelector('#collabBtn').getAttribute('aria-label') || '', btnSeen: (b => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!(e && e.closest('#collabBtn')); })(document.querySelector('#collabBtn')) }; });
@@ -191,6 +191,19 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const 
     await shot(G, 'collab-7-viewer.png');
     await H.evaluate(() => coSetRole(coGuests()[0], 'editor')); await until(() => G.evaluate(() => !CO.s.viewer));
     return stillThere && tools === 'none' && host !== 'viewer edit'; });
+  await check('#131: a viewer made an editor can type at once, without the board being redrawn first; a locked card stays locked', async () => {
+    const lk = await H.evaluate(b => { const n = makeCard('note', b, { x: 80, y: 420, text: 'Locked one', locked: true }); save(); render(); return n.id; }, ids.board); await until(() => G.evaluate(i => !!document.querySelector(`.card[data-id="${i}"]`), lk));
+    await H.evaluate(() => coSetRole(coGuests()[0], 'viewer')); await until(() => G.evaluate(() => CO.s.viewer && document.body.classList.contains('co-viewer')));
+    const ro = await G.evaluate(a => { const t = [...document.querySelectorAll(`.card[data-id="${a}"] textarea`)]; return t.length > 0 && t.every(x => x.readOnly); }, ids.a);
+    const n0 = await G.evaluate(() => { document.activeElement.blur(); select(null); return Object.keys(S.cards).length; }); await G.keyboard.type('nrdotfkcismp', { delay: 25 }); await G.evaluate(() => { document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: (d => (d.setData('text/plain', 'https://example.org/x'), d))(new DataTransfer()), bubbles: true, cancelable: true })); addCard('note', 50, 50); useTemplate(TEMPLATES[0]); }); await sleep(500);
+    const v = await G.evaluate(() => ({ n: Object.keys(S.cards).length, open: document.querySelectorAll('.pop, .modal, #rightbar:not([hidden])').length, mode })); await G.focus('#q'); await G.keyboard.type('nots', { delay: 20 }); await G.keyboard.press('Backspace'); const q = await G.evaluate(() => { const x = $('#q'), t = x.value; x.value = ''; x.dispatchEvent(new Event('input')); x.blur(); return t; });
+    if (!(v.n === n0 && !v.open && !v.mode && q === 'not')) throw new Error('a viewer could still change things: ' + JSON.stringify({ n0, v, q }));
+    const faces = await G.evaluate(() => (document.querySelector('#coFaces') || {}).textContent); if (/null|undefined/.test(faces || '')) throw new Error('faces: ' + faces);
+    await H.evaluate(() => coSetRole(coGuests()[0], 'editor')); await until(() => G.evaluate(() => !CO.s.viewer));
+    const was = await G.evaluate(a => S.cards[a].text, ids.a); await G.evaluate(a => focusCard(a), ids.a); await G.keyboard.type(' typed', { delay: 20 }); await G.evaluate(() => document.activeElement.blur());
+    const got = await until(() => H.evaluate((a, t) => S.cards[a].text === t, ids.a, was + ' typed')); const locked = await G.evaluate(i => [...document.querySelectorAll(`.card[data-id="${i}"] textarea`)].every(x => x.readOnly), lk);
+    await G.evaluate((a, t) => { S.cards[a].text = t; save(); }, ids.a, was); await until(() => H.evaluate((a, t) => S.cards[a].text === t, ids.a, was)); await H.evaluate(i => { delete S.cards[i]; save(); render(); }, lk); await sleep(500);
+    if (!(ro && got && locked)) throw new Error(JSON.stringify({ ro, got, locked })); return true; });
   await check('Scope: the host adds a space during the session; the guest gets it; taking it away again stops sharing it', async () => {
     await H.evaluate((h, p) => coSetScope([h, p], 'some'), ids.home, ids.priv);
     const got = await until(() => G.evaluate(o => S.cards[o] && S.cards[o].text === 'Not shared' && S.spaces.some(x => x.name === 'Private · live'), ids.other));

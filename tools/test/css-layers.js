@@ -21,6 +21,8 @@ T('app.css starts with the layer order: ' + ORDER.join(', '), () => { const [h, 
 T('Every rule is in one of the six layers', () => { let n = 0;
   const loose = blocks.flatMap(([f, l]) => l.slice(f === 'app.css' ? 1 : 0).filter(([h]) => { const m = /^@layer ([\w-]+)$/.exec(h); if (m && ORDER.includes(m[1])) { n++; return false; } return true; }).map(([h]) => f + ': ' + h.slice(0, 80)));
   if (loose.length) throw new Error(`${loose.length} outside: ${loose.slice(0, 5).join(' | ')}`); return n + ' layer blocks'; });
+T('Every layer is closed: none sits inside another', () => { const inside = blocks.flatMap(([f, l]) => l.filter(([, b]) => /@layer\b/.test(b || '')).map(([h, b]) => f + ': ' + h + ' holds ' + /@layer [^{;]*/.exec(b)[0]));
+  const open = css.filter(([, t]) => (t.match(/\{/g) || []).length !== (t.match(/\}/g) || []).length).map(([f]) => f + ' has a missing brace'); if (inside.length || open.length) throw new Error([...inside, ...open].join(' | ')); });
 const count = re => css.reduce((a, [, t]) => a + (t.match(re) || []).length, 0);
 T('Fewer than 20 !important', () => { const n = count(/!\s*important/g); if (n >= 20) throw new Error(n + ' left'); return n + ' left'; });
 T('Fewer than 40 "html:root body"', () => { const n = count(/html:root body/g); if (n >= 40) throw new Error(n + ' left'); return n + ' left'; });

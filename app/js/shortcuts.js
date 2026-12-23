@@ -45,6 +45,8 @@ const SHORTCUTS = [
     ['Arrows', 'Select the nearest idea that way'],
     ['Alt+↑ / Alt+↓', 'Move the idea among its siblings'],
     ['Space', 'Fold or unfold a branch'],
+    ['Alt+Shift+L', 'Link the idea to a card or a web address, or change its link'],
+    ['Alt+Shift+O', 'Open the idea’s link'],
     ['Delete / Backspace', 'Delete the idea'],
     ['Ctrl+Z / Ctrl+Y', 'Undo / redo'],
     ['V N C G L P A M B', 'Rail tools (shown on each button)'],

@@ -446,22 +446,28 @@ setInterval(() => { if (CO.s) coDrawCursors(); }, 1000);
 const coViewing = () => !!(CO.s && CO.s.role === 'guest' && CO.s.viewer && coLive() && coShared().has(cur));
 function coViewerUi() {
   const on = coViewing(); document.body.classList.toggle('co-viewer', on);
-  if (on) document.querySelectorAll('#canvas textarea, #canvas input').forEach(x => { x.readOnly = true; });
+  if (on) document.querySelectorAll('#canvas textarea, #canvas input').forEach(x => { if (!x.readOnly) { x.readOnly = true; x.dataset.coro = '1'; } });
+  else document.querySelectorAll('#canvas [data-coro]').forEach(x => { x.readOnly = false; delete x.dataset.coro; }); // #131: made an editor: type at once (a locked card stays locked)
 }
 ['pointerdown', 'dblclick', 'keydown', 'paste', 'drop', 'dragover', 'contextmenu'].forEach(type => document.addEventListener(type, e => {
-  if (!coViewing()) return;
+  if (!coViewing() || document.body.classList.contains('toolmode')) return; // maps, outlines, pages and decks are the viewer's own
   const inCanvas = e.target.closest && e.target.closest('#wrap');
+  if (!inCanvas && isTypingTarget(e.target)) return; // #131: search and other fields work as usual
   if (type === 'keydown') {
     if (e.target.closest && e.target.closest('.modal, .pop, .cobody')) return;
     const k = e.key, mod = e.ctrlKey || e.metaKey;
-    const editKey = ['Delete', 'Backspace', 'Enter', 'Tab'].includes(k) || (mod && /^[zyxvdg]$/i.test(k)) || (!mod && k.length === 1 && inCanvas);
+    const editKey = ['Delete', 'Backspace', 'Enter', 'Tab'].includes(k) || (mod && /^[zyxvdg]$/i.test(k)) || (!mod && k.length === 1 && (inCanvas || /^[nrdotfkcismp]$/i.test(k))); // #131: and no tool key
     if (editKey) { e.preventDefault(); e.stopImmediatePropagation(); }
     return; }
-  if (!inCanvas) return;
+  if (!inCanvas && type !== 'paste') return;
   if (type === 'pointerdown') { const card = e.target.closest('.card'); if (e.target.closest('.ctb, .cnh, .rz, .cplus, .grip, .cbend')) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (card) { e.preventDefault(); e.stopImmediatePropagation(); const c = S.cards[card.dataset.id]; if (c && c.type === 'board' && e.target.closest('.tile')) return openBoard(c.id); select(card.dataset.id); } return; }
   e.preventDefault(); e.stopImmediatePropagation();
 }, true));
+/* #131: whatever is left that changes a board (command palette, templates, menus) says why it does nothing. */
+for (const fn of ['addCard', 'addAtPoint', 'insertFrom', 'addImages', 'addChild', 'duplicateCards', 'trashCard', 'trashMany', 'groupSelection', 'arrangeCards', 'arrangeSelected', 'arrangeMap', 'useTemplate', 'useMyTemplate', 'useGroupTemplate']) {
+  const was = window[fn]; if (typeof was === 'function') window[fn] = function (...a) { if (coViewing()) return void toast('You are a viewer here: you can look, not change.'); return was.apply(this, a); };
+}
 new MutationObserver(() => { if (coViewing()) coViewerUi(); }).observe(document.documentElement, { childList: true, subtree: true });
 
 /* ---------- starting, joining, ending ---------- */
@@ -624,7 +630,7 @@ function coFaces() {
   const had = new Set([...el.querySelectorAll('.coface[data-who]')].map(f => f.dataset.who));
   el.dataset.sig = sig; el.setAttribute('aria-label', 'In this session: ' + list.map(x => x.name + (x.away ? ' (reconnecting)' : '')).join(', '));
   el.replaceChildren(...list.slice(0, 3).map(x => h('span', { class: 'coface' + (x.away ? ' away' : ''), 'data-who': x.id, style: `--co:${CO_COLORS.includes(x.color) ? x.color : CO_COLORS[0]}`, title: x.name + (x.viewer ? ' (viewer)' : '') + (x.away ? ' (reconnecting)' : ''), 'aria-hidden': 'true' }, (x.name || '?').trim().charAt(0).toUpperCase() || '?')),
-    list.length > 3 ? h('span', { class: 'coface more', title: list.slice(3).map(x => x.name).join(', '), 'aria-hidden': 'true' }, '+' + (list.length - 3)) : null);
+    ...(list.length > 3 ? [h('span', { class: 'coface more', title: list.slice(3).map(x => x.name).join(', '), 'aria-hidden': 'true' }, '+' + (list.length - 3))] : []));
   if (typeof motionOK === 'function' && motionOK()) el.querySelectorAll('.coface[data-who]').forEach(f => { if (fresh || !had.has(f.dataset.who)) f.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: dur(3), easing: getComputedStyle(document.documentElement).getPropertyValue('--ease-spring').trim() || 'ease-out' }); });
 }
 function openCollab(join) {

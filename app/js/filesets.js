@@ -65,7 +65,7 @@ function watchToolDocs() {
 }
 /** Brings a file's maps, outlines, pages and decks in through restoreTools(), without replacing anything of yours: one that
  *  is already here unchanged is skipped, and one that differs comes in as a copy, “… (from file)”. Returns how many came in. */
-async function bringTools(tools) {
+async function bringTools(tools, cards = null) { // cards: where the file's cards went (their id in the file → their id here)
   if (!hasTools(tools) || !store.tools) return 0;
   const TOOL_OF = { maps: 'map', outlines: 'outline', pages: 'page', decks: 'slides' }, ids = new Map(), out = {};
   const same = d => { const { rev, createdAt, updatedAt, deletedAt, ...rest } = d; return canonJSON(rest); };
@@ -85,6 +85,11 @@ async function bringTools(tools) {
   const follow = v => { if (Array.isArray(v)) return v.map(follow); if (!v || typeof v !== 'object') return v;
     const o = {}; for (const [k, x] of Object.entries(v)) o[k] = follow(x); const n = typeof v.tool === 'string' && ids.get(v.tool + ':' + v.doc); if (n) o.doc = n; return o; };
   for (const k of TOOL_KINDS) out[k] = follow(out[k]);
+  if (cards) out.maps = out.maps.map(m => { // #29: an idea that links to a card follows it when the card got a fresh id; otherwise the link stays as it is
+    if (!m.nodes || typeof m.nodes !== 'object') return m; const nodes = {};
+    for (const [k, n] of Object.entries(m.nodes)) { const l = n && n.link; nodes[k] = l && typeof l === 'object' && (cards.has(l.card) || cards.has(l.board)) ? { ...n, link: { ...l, card: cards.get(l.card) || l.card, ...(l.board ? { board: cards.get(l.board) || l.board } : {}) } } : n; }
+    return { ...m, nodes };
+  });
   const known = new Set((await store.tools.links()).map(l => l.id));
   out.links = (Array.isArray(tools.links) ? tools.links : []).filter(l => l && typeof l === 'object').map(l => { const n = follow(l), moved = canonJSON(n) !== canonJSON(l); return moved ? { ...n, id: 'ln-' + uid() } : n; }).filter(l => !known.has(l.id));
   return restoreTools(out);
@@ -112,9 +117,10 @@ function parseAnyFile(text, name) {
 
 /* --- Putting a file's cards into a space. Ids are kept when they are free; what is added sits beside what is there --- */
 function addSpaceNamed(name) { const sp = { id: 's' + uid(), name: String(name || 'Space').slice(0, 60) }; S.spaces.push(sp); return sp.id; }
-function addIntoRoot(d, root) {
+function addIntoRoot(d, root, moved) { // moved: a Map that is told where each card went (#29)
   const clash = id => !!S.cards[id] || isRoot(id), map = { [d.root]: root }, used = new Set();
   d.cards.forEach(c => { const id = clash(c.id) || used.has(c.id) ? uid() : c.id; map[c.id] = id; used.add(id); });
+  if (moved) for (const [k, v] of Object.entries(map)) moved.set(k, v);
   const tops = d.cards.filter(c => c.board === d.root), here = children(root).filter(c => Number.isFinite(c.x));
   let dx = 0, dy = 0;
   if (tops.length && here.length) {
@@ -256,14 +262,14 @@ function askOpenWhere(data, name, done) {
 }
 async function placeOpened(data, where, space, name, link) {
   closeStart(); checkpoint();
-  const had = new Set(Object.keys(S.cards));
+  const had = new Set(Object.keys(S.cards)), moved = new Map();
   let go, linked = false;
   if (!data.set) {
     const id = addBoardFromData(data, where === 'new' ? addSpaceNamed(data.title) : space); save(); go = id;
     if (link) { await FILES.put({ id, handle: link.handle, name: link.handle.name, lastModified: link.file.lastModified, lastHash: hashOf(boardFilePayload(id)), blocked: null }); setFileStatus(id, 'saved', ''); linked = true; }
-  } else if (where === 'here') { data.spaces.forEach(e => addIntoRoot(e, space)); save(); await bringTools(data.tools); go = space; }
+  } else if (where === 'here') { data.spaces.forEach(e => addIntoRoot(e, space, moved)); save(); await bringTools(data.tools, moved); go = space; }
   else {
-    const ids = data.spaces.map(e => addIntoRoot(e, addSpaceNamed(e.title))); save(); await bringTools(data.tools); go = ids[0];
+    const ids = data.spaces.map(e => addIntoRoot(e, addSpaceNamed(e.title), moved)); save(); await bringTools(data.tools, moved); go = ids[0];
     if (link && ids.length === 1 && !data.tools) { // an “everything” file with maps, pages… is not linked to one space, which would drop them
       const scope = { type: 'space', space: ids[0], boards: null, loose: true }, key = setKey(scope);
       await FILES.put({ id: key, scope, handle: link.handle, name: link.handle.name, lastModified: link.file.lastModified, lastHash: setHash(setPayload(scope)), blocked: null });

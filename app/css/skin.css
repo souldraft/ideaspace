@@ -2437,6 +2437,38 @@ header .statuspill .fchip .fname{min-width:0;overflow:hidden;text-overflow:ellip
 .ctbpop .dotrow button:not(.dot):hover{background:var(--hover)}
 }
 
+/* #29 an idea's link: an icon on the idea's edge (outside its size) and the Link popover. The icon is 22px like the fold
+   button; the area you can press is bigger and is divided by the zoom (--mpk), so on the screen it stays 24px, or 44px
+   on a phone. */
+@layer skin{
+.mplk{--hit:24px;position:absolute;left:0;top:50%;translate:-50% -50%;display:grid;place-items:center;box-sizing:border-box;width:max(24px,calc(var(--hit)/var(--mpk,1)));height:max(24px,calc(var(--hit)/var(--mpk,1)));padding:0;margin:0;border:0;background:none;box-shadow:none;color:var(--ink);cursor:pointer;touch-action:manipulation;text-decoration:none}
+.mplk.end{left:100%}
+.mplkd{display:grid;place-items:center;box-sizing:border-box;width:22px;height:22px;border:1px solid var(--line2);border-radius:var(--r-pill);background:var(--raised2);color:var(--ink)}
+.mplkd .lic{width:14px;height:14px}
+.mplk:hover .mplkd{border-color:var(--ink)}
+.mplk.gone .mplkd{border:1px dashed var(--c-danger);color:var(--c-danger)}
+.mplk:focus-visible{outline:none}
+.mplk:focus-visible .mplkd{outline:2px solid var(--ink);outline-offset:2px}
+.mpstage:not(.tool-select) .mplk{pointer-events:none}
+.mplinkpop{width:min(320px,calc(100vw - 48px));box-sizing:border-box}
+.mplist{display:flex;flex-direction:column;max-height:240px;overflow:auto;overscroll-behavior:contain}
+.mplist[hidden],.mplsay[hidden]{display:none}
+.mplhead{padding:var(--sp-1) var(--sp-2);color:var(--muted);font-size:var(--fs-xs)}
+.mplopt,.mplto{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
+.mplopt{flex:none;padding:var(--sp-1) var(--sp-2);border-radius:var(--r-s);cursor:pointer}
+.mplopt:hover{background:var(--hover)}
+.mplopt.on{background:var(--sel-bg);box-shadow:inset 0 0 0 1px var(--sel-ring)}
+:is(.mplopt,.mplto) .lic{flex:none;width:16px;height:16px}
+:is(.mplopt,.mplto)>span{display:flex;flex-direction:column;min-width:0}
+:is(.mplopt,.mplto)>span>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.mplopt,.mplto) small{color:var(--muted);font-size:var(--fs-xs)}
+.mplwhy,.mplsay{margin:0;font-size:var(--fs-s);color:var(--muted)}
+.mplrow{display:flex;flex-direction:column;gap:var(--sp-1)}
+.mplrow .dklab{overflow-wrap:anywhere}
+body.peekopen #toolView{right:var(--peek-w,0px)}
+@media (max-width:800px){.mplk{--hit:var(--h-touch)}.mplopt{min-height:var(--h-touch)}}
+}
+
 /* ==================== HOW TO ADD RULES (#104) ====================
    Put new rules at the end of this file, inside a layer block:
 

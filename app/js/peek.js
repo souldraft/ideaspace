@@ -3,7 +3,7 @@
 // (the card updates as you type); a board shows as a small scrollable map of its cards with an Open button. The panel
 // pushes the work area narrower (it doesn't cover it), slides in over --dur-4, is 320–720 px wide (drag its edge or
 // use the arrow keys on it) and remembers its width on this device. Esc or × closes it. Classic script after focus.js.
-const PEEK = { id: null, el: null, from: null };
+const PEEK = { id: null, el: null, from: null, onClose: null };
 const PEEK_KEY = 'ideaspace.peekWidth', PEEK_MIN = 320, PEEK_MAX = 720;
 const peekNarrow = () => innerWidth < 760; // on a small screen the panel covers the board instead of squeezing it
 function peekWidth() {
@@ -18,8 +18,9 @@ function peekPlace() {
   Object.assign(PEEK.el.style, { width: w + 'px', top: Math.round(r.top) + 'px', bottom: Math.max(0, Math.round(innerHeight - r.bottom)) + 'px' });
   const grip = PEEK.el.querySelector('.pkgrip'); if (grip) grip.setAttribute('aria-valuenow', String(w));
 }
-/** What the panel shows for a card. Text from cards goes in as text, never as HTML. */
-function peekBody(c) {
+/** What the panel shows for a card. Text from cards goes in as text, never as HTML. goBoard: from another tool, how to
+ *  leave it for the board (a board opens, a card is shown on its board). */
+function peekBody(c, goBoard) {
   const edit = (key, label, multi) => {
     const f = h(multi ? 'textarea' : 'input', { class: 'inp' + (multi ? ' pktext' : ''), 'aria-label': label, value: c[key] || '' }); // spellcheck follows Settings, from <body>
     if (key === 'url') f.spellcheck = false;
@@ -46,19 +47,19 @@ function peekBody(c) {
       mx = Math.max(mx, x + w); my = Math.max(my, y + 80);
     });
     const inner = map; inner.style.width = Math.max(260, mx + 16) + 'px'; inner.style.height = Math.max(160, my + 16) + 'px';
-    return [h('div', { class: 'pkmapwrap' }, inner), h('button', { class: 'btn pri', type: 'button', onclick: () => { closePeek(); openBoard(c.id); } }, 'Open board')];
+    return [h('div', { class: 'pkmapwrap' }, inner), h('button', { class: 'btn pri', type: 'button', onclick: () => { closePeek(); if (goBoard) goBoard(); else openBoard(c.id); } }, 'Open board')];
   }
   return [h('p', {}, (typeof cardText === 'function' ? cardText(c) : c.text || '') || '—')];
 }
-function openPeek(id) {
+function openPeek(id, { goBoard = null, onClose = null } = {}) { // #29: from another tool (a map), with a way to the card's board, and what to do after closing
   const c = S.cards[id]; if (!c || !alive(c)) return;
   if (typeof inFocus === 'function' && inFocus()) setFocusMode(false);
   const again = !!PEEK.el;
   if (!again) PEEK.from = document.activeElement;
-  PEEK.id = id;
+  PEEK.id = id; PEEK.onClose = onClose;
   const title = c.type === 'board' ? c.title || 'Board' : c.title || c.heading || ({ note: 'Note', link: 'Link', image: 'Picture', todo: c.title || 'To-do list' }[c.type]) || 'Card';
   const grip = h('div', { class: 'pkgrip', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Panel width', 'aria-valuemin': String(PEEK_MIN), 'aria-valuemax': String(PEEK_MAX), tabindex: '0' });
-  const body = h('div', { class: 'pkbody' }, ...peekBody(c));
+  const body = h('div', { class: 'pkbody' }, ...peekBody(c, goBoard), goBoard && c.type !== 'board' ? h('button', { class: 'btn', type: 'button', onclick: () => { closePeek(); goBoard(); } }, il('board', 'Show on its board')) : null);
   const head = h('div', { class: 'pkhead' }, h('span', { class: 'pkicon', 'aria-hidden': 'true' }, typeIcon(c.type)), h('b', {}, title), h('small', { class: 'muted' }, boardTitle(c.board)),
     h('button', { class: 'hbtn pkclose', type: 'button', 'aria-label': 'Close side peek', title: 'Close (Esc)', onclick: () => closePeek() }, '×'));
   const panel = h('div', { id: 'peek', role: 'complementary', 'aria-label': 'Side peek: ' + title }, grip, head, body);
@@ -80,10 +81,11 @@ function openPeek(id) {
 }
 function closePeek() {
   if (!PEEK.el) return;
-  const el = PEEK.el, id = PEEK.id; PEEK.el = null; PEEK.id = null;
+  const el = PEEK.el, id = PEEK.id, after = PEEK.onClose; PEEK.el = null; PEEK.id = null; PEEK.onClose = null;
   document.body.classList.remove('peekopen'); document.body.style.removeProperty('--peek-w');
   const done = () => el.remove();
   if (typeof motionOK === 'function' && motionOK()) el.animate([{ transform: 'none' }, { transform: 'translateX(100%)' }], { duration: dur(3), easing: 'ease-in' }).finished.then(done, done); else done();
+  if (after && after() !== false) return;
   const back = id && document.querySelector(`#canvas .card[data-id="${id}"]`);
   if (back) { back.setAttribute('tabindex', back.getAttribute('tabindex') || '-1'); back.focus({ preventScroll: true }); } else if (PEEK.from && PEEK.from.isConnected) PEEK.from.focus({ preventScroll: true });
 }
