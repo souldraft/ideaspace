@@ -130,7 +130,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 123 | Top bar buttons, "Save to a file" asks what to save, card spellcheck off with a Settings toggle (VISION 6) | UX | P1 | Done | 2.9.2 (sw step2-101) | aa633c8 |
 | 124 | Storage policy on this device: pictures shrink on import, "Picture is on your other device", backup reminder (VISION 5c) | Feature | P1 | Done | 2.9.2 (sw step2-101) | 1097853 |
 | 125 | A toolbar for every tool: Board, Map, Outline, Page, Slides, with shared shortcuts (VISION 4a) | Feature | P1 | Done | 2.9.2 (sw step2-101) | 07872b3 |
-| 126 | Smoothness pass: measure, fix, measure again on a 100-card board (VISION 7a) | UX | P1 | In progress |  |  |
+| 126 | Smoothness pass: measure, fix, measure again on a 100-card board (VISION 7a) | UX | P1 | Done | 2.9.2 (sw step2-102) | 2d56f47 |
 | 127 | The everyday Export backup left out maps, outlines, pages and decks | Bug | P0 | Done | 2.9.2 (sw step2-100) | 7480db0 |
 
 ## Notes per row
