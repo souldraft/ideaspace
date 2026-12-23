@@ -21,7 +21,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', results = [];
     if (t !== SHORTCUTS) throw new Error(JSON.stringify(t)); return (await count()) === n0 && await p.evaluate(() => mode !== 'pen'); });
   await check('Board: the caret goes where you click in the text (click at the start, type, it goes first)', async () => {
     const id = await p.evaluate(() => { const c = makeCard('note', cur, { x: 900, y: 520, text: 'world' }); save(); render(); return c.id; }); await sleep(300);
-    await p.mouse.click(1250, 840); await p.keyboard.press('Escape'); await sleep(100);
+    await p.mouse.click(1000, 820); await p.keyboard.press('Escape'); await sleep(100);
     const r = await rectOfSel(`.card[data-id="${id}"] textarea:not(.nhead):not(.nsub)`);
     const pad = await p.evaluate(id => parseFloat(getComputedStyle(document.querySelector(`.card[data-id="${id}"] textarea:not(.nhead):not(.nsub)`)).paddingLeft), id);
     await p.mouse.click(r.x + pad + 1, r.y + r.height / 2); await p.keyboard.type('hello ', { delay: 10 }); await sleep(200);

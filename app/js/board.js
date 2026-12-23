@@ -668,9 +668,9 @@ function cardEl(c) {
     if (ytId(c.url)) el.append(ytBox(ytId(c.url)));
     else if (safeUrl(c.img) || /^data:image\//.test(c.img || '')) el.append(h('img', { class: 'lk-img fadein', src: c.img, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload() { this.classList.add('ld'); sizeCanvas(); }, onerror() { this.remove(); sizeCanvas(); } }));
     else if (busy) el.append(h('div', { class: 'lk-skel lk-skimg', role: 'img', 'aria-label': 'Getting a preview…' })); // #64: a skeleton the size of the preview
-    if (busy) el.append(h('div', { class: 'lk-status', role: 'status' }, 'Getting the preview…')); // #91: "Preview again" is in ··· now, so the card says it is working
     el.append(h('div', { class: 'lk' },
-      h('div', { class: 'lk-top', title: c.url || '' }, url && favicon(url) ? h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.replaceWith(letter()); } }) : letter(), h('span', {}, host || c.url || '')), // the domain; the full address on hover
+      h('div', { class: 'lk-top', title: c.url || '' }, url && favicon(url) ? h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.replaceWith(letter()); } }) : letter(), h('span', {}, host || c.url || ''),
+        busy ? h('span', { class: 'lk-status', role: 'status' }, 'Getting the preview…') : null), // the domain; the full address on hover. #91: the card says it is working, in this row so its height stays the same
       busy && !c.title ? h('div', { class: 'lk-skel lk-sktitle', 'aria-hidden': 'true' }) : h('a', { class: 'lk-title', href: url || null, 'aria-disabled': url ? null : 'true', target: '_blank', rel: 'noopener noreferrer', title: 'Click to view inside Ideaspace · Ctrl+click opens a browser tab', onclick(e) { if (!url) { e.preventDefault(); return; } if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openViewer(url, c.title); } }, c.title || c.url || 'Link'),
       busy && !c.desc ? h('div', { class: 'lk-skel lk-sklines', 'aria-hidden': 'true' }, h('i'), h('i')) : c.desc ? h('div', { class: 'lk-desc' }, c.desc) : null,
       ta('text', 'Add a note…')));
