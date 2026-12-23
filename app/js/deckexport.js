@@ -43,8 +43,14 @@ async function printDeck(deck, { notes = false } = {}) {
 function deckCss() {
   const want = /\.(dk|mp|pgstatic|pgs|pgembed)/, skip = /#dkpresent|\.dkp(stage|bar|notes|count)|\.dkstrip|\.dkside|\.dkhead|\.dkbody|\.dkthumb|\.dkslide|body\.dark|\.dkwrap|\.edit/;
   let css = '';
-  for (const sh of document.styleSheets) { let rules; try { rules = sh.cssRules; } catch { continue; }
-    for (const r of rules) if (r.selectorText && want.test(r.selectorText) && !skip.test(r.selectorText)) css += r.cssText + '\n'; }
+  // #104: the rules live in @layer blocks; the layers and their order go along, so the same rule wins in the file
+  const pick = rules => { let out = '';
+    for (const r of rules) {
+      if (r.nameList) out += r.cssText + '\n';
+      else if (r.cssRules && typeof r.name === 'string' && /^@layer/.test(r.cssText)) { const inner = pick(r.cssRules); if (inner) out += `@layer ${r.name}{\n${inner}}\n`; }
+      else if (r.selectorText && want.test(r.selectorText) && !skip.test(r.selectorText)) out += r.cssText + '\n';
+    } return out; };
+  for (const sh of document.styleSheets) { let rules; try { rules = sh.cssRules; } catch { continue; } css += pick(rules); }
   const vars = [...new Set([...css.matchAll(/var\((--[\w-]+)/g)].map(m => m[1]))];
   const dark = document.body.classList.contains('dark'); if (dark) document.body.classList.remove('dark');
   const cs = getComputedStyle(document.body), root = vars.map(v => `${v}:${cs.getPropertyValue(v).trim() || 'inherit'}`).join(';');
@@ -60,12 +66,12 @@ async function deckHtml(deck, { notes = false } = {}) {
   const gen = doc.createElement('meta'); gen.setAttribute('name', 'generator'); gen.setAttribute('content', 'Ideaspace'); doc.head.append(gen);
   doc.documentElement.setAttribute('lang', document.documentElement.lang || 'en');
   const style = doc.createElement('style');
-  style.textContent = `body{margin:0;background:#EDE6D8;color:#14110F;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  style.textContent = `@layer page{body{margin:0;background:#EDE6D8;color:#14110F;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1100px;margin:0 auto;padding:32px 20px 64px}h1{font:400 40px/1.15 Georgia,serif;margin:0 0 6px}.xmeta{color:#5E564C;margin:0 0 28px}
 .xslide{margin:0 0 36px}.xslide h2{font:600 16px/1.3 system-ui,sans-serif;margin:0 0 8px;color:#3B342D}
 .xbox{position:relative;width:100%;aspect-ratio:${CW}/${CH};overflow:hidden;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.18);background:#F7F1E5}
 .xbox>.dkcanvas{position:absolute;left:0;top:0;transform-origin:0 0}.xnotes{margin:10px 0 0;padding:10px 14px;border-left:3px solid #8E6E33;background:#fff;white-space:pre-wrap}
-@media print{body{background:#fff}main{padding:0;max-width:none}.xslide{break-after:page;margin:0}.xbox{box-shadow:none;border-radius:0}}
+@media print{body{background:#fff}main{padding:0;max-width:none}.xslide{break-after:page;margin:0}.xbox{box-shadow:none;border-radius:0}}}
 ` + deckCss();
   doc.head.append(style);
   const main = h('main', {}, h('h1', {}, title), h('p', { class: 'xmeta' }, `${plural(deck.slides.length, 'slide')} · exported from Ideaspace on ${new Date().toLocaleDateString()}`));
