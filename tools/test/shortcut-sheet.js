@@ -46,10 +46,13 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     const mapFirst = await ev(() => (document.querySelectorAll('#scSheet h4')[1] || {}).textContent); await p.keyboard.press('Escape'); await sleep(300); await ev(() => setTool('board')); await sleep(800);
     if (!(inMenu && fromMenu && inPal && mapFirst === 'Map · this screen')) throw new Error(JSON.stringify({ inMenu, fromMenu, inPal, mapFirst })); return true; });
 
-  await check('V on the board leaves the pen (Select), as its tooltip says; Link and To-do tooltips promise no keys', async () => {
+  await check('V on the board leaves the pen (Select), as its tooltip says; Link and To-do tooltips promise keys that work (#125: K and C)', async () => {
     await ev(() => setMode('pen')); await sleep(100); await ev(() => document.activeElement && document.activeElement.blur()); await p.keyboard.press('v'); await sleep(150);
     const st = await ev(() => ({ mode, link: document.querySelector('[data-tool="link"]').title, todo: document.querySelector('[data-tool="todo"]').title }));
-    if (!(st.mode !== 'pen' && st.link === 'Link' && st.todo === 'To-do list')) throw new Error(JSON.stringify(st)); return true; });
+    await p.keyboard.press('k'); await sleep(300); st.k = await ev(() => { const m = document.querySelector('.modal'); return !!m && /Add a link/.test(m.textContent); }); await p.keyboard.press('Escape'); await sleep(300);
+    const todos = () => ev(() => Object.values(S.cards).filter(c => c.type === 'todo' && !c.trashed).length), n = await todos(); await ev(() => { document.activeElement.blur(); select(null); }); await p.keyboard.press('c'); await sleep(300); st.c = await todos() - n;
+    await ev(async () => { document.activeElement.blur(); await undo(); }); await sleep(200);
+    if (!(st.mode !== 'pen' && st.link === 'Link (K)' && st.todo === 'To-do list (C)' && st.k && st.c === 1)) throw new Error(JSON.stringify(st)); return true; });
 
   await check('The sheet fits its dialog with no sideways scrolling, at 1300 px and at phone width (390 px)', async () => {
     const out = [];
