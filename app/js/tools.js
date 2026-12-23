@@ -265,7 +265,7 @@ function noFramesScreen() {
   const deckMode = typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL; // slides live in decks (the Slides tool); frames on a board are groups
   const body = h('div', { class: 'emptyscr' }, emptyArt('present'), h('p', {}, deckMode ? 'Slides live in a deck: make one, then send cards from this board to it.' : 'Each frame on a board becomes a slide: draw one around what you want to show.'),
     h('button', { class: 'linkbtn', type: 'button', onclick: () => { close(); present(null, { whole: true }); } }, 'Present the whole board instead'));
-  close = modal('No slides yet', body, [h('button', { class: 'btn pri', type: 'button', onclick: () => { close(); if (deckMode) setTool('slides').then(() => newToolDoc()); else newSlide(); } }, deckMode ? 'Make a deck' : 'Add a frame')]);
+  close = modal('No slides yet', body, [h('button', { class: 'btn pri', type: 'button', onclick: () => { close(); if (deckMode) setTool('slides').then(() => newToolDoc()); else newSlide(); } }, deckMode ? 'Make a deck' : 'Add a frame')], 'small');
   const b = document.querySelector('.modal .mact .btn.pri'); b && b.focus();
 }
 function newSlide() {

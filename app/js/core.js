@@ -495,12 +495,13 @@ function layoutToasts() {
   const place = () => { for (const c of TOAST_COPIES) { const ht = c.offsetHeight; c.style.top = (up ? edge - ht : edge) + 'px'; edge = up ? edge - ht - 8 : edge + ht + 8; } };
   if (typeof flip === 'function') flip(TOAST_COPIES, place); else place();
 }
-function modal(title, body, actions = []) {
+/** A dialog. size: '' (560px), 'small' (400px: one question) or 'wide' (720px); see #100 in the CSS. */
+function modal(title, body, actions = [], size = '') {
   const bg = h('div', { class: 'modal-bg' });
   const close = () => { bg.remove(); document.removeEventListener('keydown', esc); };
   const esc = e => { if (e.key === 'Escape') close(); };
   bg.addEventListener('pointerdown', e => { if (e.target === bg) close(); });
-  bg.append(h('div', { class: 'modal' }, h('h3', {}, title), body, actions.length ? h('div', { class: 'mact' }, actions) : null));
+  bg.append(h('div', { class: 'modal' + (size ? ' ' + size : '') }, h('h3', {}, title), body, actions.length ? h('div', { class: 'mact' }, actions) : null));
   document.body.append(bg); document.addEventListener('keydown', esc);
   return close;
 }
@@ -514,7 +515,7 @@ function askUrl(title, placeholder) {
     const ok = () => { const r = normUrl(inp.value); if (r.error) { msg.textContent = r.error; msg.hidden = false; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; } done(r.url); };
     inp.addEventListener('input', () => { if (!msg.hidden) { msg.hidden = true; inp.removeAttribute('aria-invalid'); } });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
-    close = modal(title, h('div', {}, inp, msg), [h('button', { class: 'btn tert', onclick: () => done(null) }, 'Cancel'), h('button', { class: 'btn pri', onclick: ok }, 'Add')]);
+    close = modal(title, h('div', {}, inp, msg), [h('button', { class: 'btn tert', onclick: () => done(null) }, 'Cancel'), h('button', { class: 'btn pri', onclick: ok }, 'Add')], 'small');
     setTimeout(() => { inp.value = ''; inp.focus(); }, 30);
   });
 }
@@ -524,7 +525,7 @@ function ask(title, placeholder, value = '') {
     let close;
     const done = v => { close(); res(v); };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(inp.value.trim()); });
-    close = modal(title, inp, [h('button', { class: 'btn tert', onclick: () => done(null) }, 'Cancel'), h('button', { class: 'btn pri', onclick: () => done(inp.value.trim()) }, 'OK')]);
+    close = modal(title, inp, [h('button', { class: 'btn tert', onclick: () => done(null) }, 'Cancel'), h('button', { class: 'btn pri', onclick: () => done(inp.value.trim()) }, 'OK')], 'small');
     setTimeout(() => { inp.focus(); inp.select(); }, 30);
   });
 }
