@@ -163,7 +163,7 @@ function syncOverlays() {
     // (with a solid bar). Never over the selected card itself. The bar is part of the card, so it pans with it.
     const upGap = el.classList.contains('frame') ? 42 : 16, x1 = r.left + dx, x2 = x1 + bw;
     const sides = [{ below: false, top: r.top - upGap - bh, bottom: r.top - upGap }, { below: true, top: r.bottom + 10, bottom: r.bottom + 10 + bh }];
-    const others = [...cv.querySelectorAll(':scope > .card:not(.frame)')].filter(o => o !== el).map(o => o.getBoundingClientRect()).filter(o => !out(o));
+    const others = [...cv.querySelectorAll(':scope > .card:not(.frame)')].filter(o => o !== el).concat($('#minimap') || []).map(o => o.getBoundingClientRect()).filter(o => o.width && !out(o)); // #50: nor under the minimap
     for (const sd of sides) { sd.inView = sd.top >= view.top + 4 && sd.bottom <= view.bottom - 4;
       sd.cover = others.reduce((a, o) => a + Math.max(0, Math.min(x2, o.right) - Math.max(x1, o.left)) * Math.max(0, Math.min(sd.bottom, o.bottom) - Math.max(sd.top, o.top)), 0); }
     // neither side fits (a big card at high zoom): the side with more room, slid inward so the bar stays on screen
@@ -263,7 +263,7 @@ function glideView(change, land) {
     else { a.cancel(); camRest(cv); setView(z1, x1, y1); if (z1 !== z0) sizeCanvas(); }
     queueSync();
   } };
-  const cancel = e => { if (e && e.type === 'pointerdown' && e.target.closest && e.target.closest('#zoomIn, #zoomOut, #zlabel, #zoomFit')) return; g.stop(!(land && e.type === 'keydown')); }; // quick repeated zoom clicks add up
+  const cancel = e => { if (e && e.type === 'pointerdown' && e.target.closest && e.target.closest('#zoomIn, #zoomOut, #zoomPct, #zoomFit')) return; g.stop(!(land && e.type === 'keydown')); }; // quick repeated zoom clicks add up
   ['wheel', 'pointerdown', 'keydown'].forEach(k => addEventListener(k, cancel, { capture: true, passive: true }));
   a.finished.then(() => g.stop(false), () => {});
 }
@@ -276,6 +276,79 @@ function zoomFitNow() {
   sizeCanvas();
   w.scrollLeft = Math.max(0, (b.x + b.w / 2) * zoom - w.clientWidth / 2); w.scrollTop = Math.max(0, (b.y + b.h / 2) * zoom - w.clientHeight / 2 + 20);
 }
+/* #52: the view glides until the selected cards fill the part of the board that no bar covers (200% at most). */
+const zoomSelIds = () => (msel.size ? [...msel] : selected ? [selected] : []).filter(id => S.cards[id] && alive(S.cards[id]));
+function zoomSelection() { const ids = zoomSelIds(); if (!ids.length) return toast('Select a card first.'); return glideView(() => zoomSelectionNow(ids)); }
+function zoomSelectionNow(ids) {
+  const b = rectOfIds(ids), w = $('#wrap'), v = w.getBoundingClientRect(); if (!b) return;
+  const box = s => { const e = $(s), r = e && e.getBoundingClientRect(); return r && r.width && getComputedStyle(e).visibility !== 'hidden' ? r : null; };
+  const rail = box('#tools'), tabs = box('.tbcenter'), pill = box('#zoompill'), map = box('#minimap');
+  const l = v.left + (rail && rail.height > rail.width ? Math.max(0, rail.right - v.left) : 0) + 24, t = Math.max(v.top, tabs ? tabs.bottom : 0) + 64; // room above for the card's bar
+  const r = v.left + w.clientWidth - 24, d = (pill ? Math.min(pill.top, v.bottom) : v.bottom) - 24;
+  const fit = (r, d) => { // that part of the screen, and where the cards land in it
+    const z = Math.max(0.2, Math.floor(Math.min(2, (r - l) / b.w, (d - t) / b.h) * 100) / 100); return { z, x: (l + r - b.w * z) / 2, y: (t + d - b.h * z) / 2 }; };
+  let to = fit(r, d);
+  if (map && to.x + b.w * to.z > map.left - 16 && to.y + b.h * to.z > map.top - 16) { const a = fit(map.left - 24, d), c = fit(r, map.top - 24); to = a.z >= c.z ? a : c; } // beside the minimap, or above it
+  zoom = to.z; sizeCanvas();
+  w.scrollLeft = Math.max(0, b.x * zoom - (to.x - v.left)); w.scrollTop = Math.max(0, b.y * zoom - (to.y - v.top));
+}
+/* #52: the percentage opens this menu. */
+let ZOOM_POP = null, ZOOM_HINT = null;
+function zoomMenuClose(focus) {
+  if (!ZOOM_POP) return; const p = ZOOM_POP; ZOOM_POP = null; p.remove();
+  const b = $('#zoomPct'); b.setAttribute('aria-expanded', 'false'); if (focus) b.focus({ preventScroll: true });
+}
+function zoomMenu() {
+  if (ZOOM_POP && ZOOM_POP.isConnected && !ZOOM_POP.classList.contains('closing')) return zoomMenuClose();
+  zoomHintClose();
+  const btn = $('#zoomPct'), t0 = performance.now(), none = !zoomSelIds().length, small = matchMedia('(max-width: 720px)').matches; // small: no minimap there
+  const item = (label, key, fn, props) => h('button', Object.assign({ type: 'button', class: 'mitem', role: 'menuitem', onclick: () => { zoomMenuClose(true); fn(); } }, props), h('span', {}, label), key ? h('kbd', {}, key) : null);
+  const pop = ZOOM_POP = popover(btn, h('div', { class: 'menu zoommenu', role: 'menu', 'aria-label': 'Zoom' },
+    item('50%', '', () => glideZoom(.5)), item('100%', 'Z R', () => glideZoom(1)), item('150%', '', () => glideZoom(1.5)), item('200%', '', () => glideZoom(2)), h('hr'),
+    item('Fit everything', 'Z E', zoomFit), item('Zoom to selection', 'Z S', zoomSelection, none ? { 'aria-disabled': 'true', title: 'Select a card first' } : {}),
+    small ? null : h('hr'), small ? null : item('Show minimap', '', () => toggleMinimap(), { role: 'menuitemcheckbox', class: 'mitem' + (mmOn ? ' on' : ''), 'aria-checked': String(mmOn) })));
+  btn.setAttribute('aria-expanded', 'true');
+  const close = pop.remove; pop.remove = () => { if (ZOOM_POP === pop) { ZOOM_POP = null; btn.setAttribute('aria-expanded', 'false'); } close(); }; // also closed by a click outside
+  pop.addEventListener('click', e => { // a double tap on a phone: the sheet has just opened over the percentage
+    const r = btn.getBoundingClientRect(); if (!e.detail || performance.now() - t0 > 350 || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    e.stopPropagation(); zoomMenuClose(true); glideZoom(1);
+  }, true);
+  const list = [...pop.querySelectorAll('button:not([aria-disabled])')];
+  pop.addEventListener('keydown', e => {
+    const i = list.indexOf(document.activeElement), to = { ArrowDown: (i + 1) % list.length, ArrowUp: (i - 1 + list.length) % list.length, Home: 0, End: list.length - 1 }[e.key];
+    if (to != null) { e.preventDefault(); e.stopPropagation(); list[to].focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); zoomMenuClose(true); }
+    else if (e.key === 'Tab') { e.stopPropagation(); zoomMenuClose(true); } // on to the next button; not "add a connected idea"
+    else if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); // the button's own click; not "type in the selected card"
+  });
+  list[0].focus({ preventScroll: true });
+}
+/* #52: Z, then E, S, R or 1. The hint by the zoom pill is also the time you have for the second key; any other key
+   closes it and does what it always does. S and R alone stay the Draw menu and a rectangle. */
+const ZOOM_KEYS = { e: () => zoomFit(), s: () => zoomSelection(), r: () => glideZoom(1), 1: () => glideZoom(1) };
+function zoomHintClose() { if (!ZOOM_HINT) return; clearTimeout(ZOOM_HINT.t); ZOOM_HINT.el.remove(); ZOOM_HINT = null; }
+function zoomHint() {
+  zoomMenuClose(); zoomHintClose();
+  const part = (off, label, ...keys) => h('span', { class: off ? 'off' : null }, ...keys.map(k => h('kbd', {}, k)), label);
+  const el = h('div', { class: 'zoomhint', role: 'status' }, part(false, 'Everything', 'E'), part(!zoomSelIds().length, 'Selection', 'S'), part(false, '100%', 'R', '1'));
+  document.body.append(el); const r = $('#zoompill').getBoundingClientRect(); // also in focus mode, where the pill is only faded out
+  el.style.left = Math.round(Math.max(8, Math.min(r.left, innerWidth - el.offsetWidth - 8))) + 'px'; el.style.top = Math.round(r.top - el.offsetHeight - 8) + 'px';
+  if (typeof enter === 'function') enter(el, { from: 'up', dur: 2 }); fadeOnClose(el);
+  ZOOM_HINT = { el, t: setTimeout(zoomHintClose, 1500) };
+}
+window.addEventListener('keydown', e => {
+  if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return;
+  const k = (e.key || '').toLowerCase(), mod = e.ctrlKey || e.metaKey || e.altKey;
+  if (ZOOM_HINT) {
+    if (e.repeat && k === 'z') return;
+    zoomHintClose(); const run = !mod && !isTypingTarget(e.target) && ZOOM_KEYS[k];
+    if (run || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (run) run(); return; }
+  }
+  if (k !== 'z' || mod || e.repeat || e.isComposing || pressing || !S || isTypingTarget(e.target) || document.body.classList.contains('toolmode')) return;
+  if ([...document.querySelectorAll('.modal-bg, .pop:not(.closing), .picpop, .coach, #present, #dkpresent, #startScreen, #viewer')].some(x => x !== ZOOM_POP)) return;
+  zoomHint();
+}, true);
+window.addEventListener('pointerdown', () => zoomHintClose(), true);
 function contentBounds(rects) {
   let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
   (rects || boardRects()).forEach(({ r }) => { x1 = Math.min(x1, r.x); y1 = Math.min(y1, r.y); x2 = Math.max(x2, r.x + r.w); y2 = Math.max(y2, r.y + r.h); });

@@ -386,7 +386,7 @@ function openPalette() {
     ['group', 'Group the selection', groupSelection, 'Ctrl+G'], ['tree', 'Arrange the mind map (both sides)', () => arrangeSelected('both')], ['arrowR', 'Arrange as a tree, to the right', () => arrangeSelected('right')], ['arrowD', 'Arrange as a tree, downwards', () => arrangeSelected('down')],
     ['moon', 'Dark mode on / off', () => themeSwitch()], ['palette', 'Canvas background', () => { const b = document.querySelector('.toolmode .trail [data-tool=background]'); if (b) b.click(); else openBgPicker($('#bgTool')); }], ['minimap', 'Minimap on / off', () => toggleMinimap()],
     ['brush', 'Style the selected card', () => { if (selected) openStyle(selected); else toast('Select a card first, then press its palette button.'); }],
-    ['fit', 'Zoom to fit', zoomFit], ['undo', 'Undo', undo, 'Ctrl+Z'], ['sparkle', 'Templates', () => $('#tplTool').click()], ['settings', 'Settings', openSettings], ['help', 'How to use (the 1-minute tour)', () => startTour()], ['tip', 'Tips: how Ideaspace works', openHowTo], ['external', 'My projects on GitHub', openRepos], ['keyboard', 'Keyboard shortcuts', () => openShortcuts(), '?'], ['focus', 'Focus mode (hide the bars)', () => setFocusMode(true), 'Ctrl+.'], ['star', 'Pin or unpin this on Home', () => pinHere()], ['⌂', 'Home: pinned and recent', () => openStart()],
+    ['fit', 'Zoom to fit', zoomFit, 'Z E'], ['fit', 'Zoom to selection', zoomSelection, 'Z S'], ['fit', 'Zoom to 100%', () => glideZoom(1), 'Z R'], ['undo', 'Undo', undo, 'Ctrl+Z'], ['sparkle', 'Templates', () => $('#tplTool').click()], ['settings', 'Settings', openSettings], ['help', 'How to use (the 1-minute tour)', () => startTour()], ['tip', 'Tips: how Ideaspace works', openHowTo], ['external', 'My projects on GitHub', openRepos], ['keyboard', 'Keyboard shortcuts', () => openShortcuts(), '?'], ['focus', 'Focus mode (hide the bars)', () => setFocusMode(true), 'Ctrl+.'], ['star', 'Pin or unpin this on Home', () => pinHere()], ['⌂', 'Home: pinned and recent', () => openStart()],
     ['search', 'Find on this board', () => openFind(), 'Ctrl+F'], ['redo', 'Redo', redo, 'Ctrl+Y'], ['search', 'Search everything', () => $('#q').focus()],
   ];
   // #83: one list in three groups — Commands, Go to (boards, spaces, maps, outlines, pages, decks), Cards (what you
@@ -551,7 +551,52 @@ function toggleMinimap(on = !mmOn) { mmOn = on; try { localStorage.setItem('idea
 /* #128: the cards are drawn into a picture that is kept (MM). Moving around the board only copies that picture and draws the
    view box on it (mmView). drawMinimap() reads every card again: it is called for each change (sizeCanvas, theme,
    background), by the watchers below, and once more when the board has rested, so the picture can't stay out of date. */
-const MM_W = 200, MM_H = 130, MM_REST = 150;
+const MM_REST = 150;
+/* #50: the grip on its top left corner sizes it. mmWish: the size you chose (kept on this device); mmW, mmH: the size it
+   has now, the wish held inside the limits (mmPlace: when the board's room changes, never while it only scrolls). */
+const MM_SIZE = { w: 200, h: 130, minW: 140, minH: 90, maxW: 420, maxH: 280, key: 'ideaspace.minimapSize' };
+let mmW = MM_SIZE.w, mmH = MM_SIZE.h, mmWish = mmStored();
+function mmStored() {
+  let m = null; try { m = /^(\d{2,4})x(\d{2,4})$/.exec(localStorage.getItem(MM_SIZE.key) || ''); } catch {}
+  return m ? { w: Math.max(MM_SIZE.minW, Math.min(MM_SIZE.maxW, +m[1])), h: Math.max(MM_SIZE.minH, Math.min(MM_SIZE.maxH, +m[2])) } : { w: MM_SIZE.w, h: MM_SIZE.h };
+}
+/** The wish held inside the limits: 40% of the board each way, and beside the spaces bar; up: no room there for even the normal size (the side peek is open), so it goes above that bar. */
+function mmFit({ w, h }) {
+  const v = $('#wrap').getBoundingClientRect(), bar = $('#bottombar').getBoundingClientRect(), L = MM_SIZE;
+  const roomW = Math.floor(v.width * .4) - 2, roomH = Math.floor(v.height * .4) - 2, beside = bar.width ? Math.floor(v.right - 16 - bar.right - 12) - 2 : L.maxW; // 2: its border
+  const up = beside < L.w, maxW = Math.min(L.maxW, roomW, up ? L.maxW : beside), maxH = Math.min(L.maxH, roomH);
+  return { w: Math.max(40, Math.min(maxW, Math.max(L.minW, Math.round(w)))), h: Math.max(40, Math.min(maxH, Math.max(L.minH, Math.round(h)))), up };
+}
+function mmPlace() {
+  const m = $('#minimap'), g = $('#mmGrip'); if (!m || !g || !$('#wrap').clientWidth) return;
+  const s = mmFit(mmWish); if (s.w === mmW && s.h === mmH && g._up === s.up) return;
+  mmW = s.w; mmH = s.h; g._up = s.up;
+  for (const e of [m, g]) { e.style.setProperty('--mm-w', mmW + 'px'); e.style.setProperty('--mm-h', mmH + 'px'); e.style.setProperty('--mm-b', s.up ? '64px' : '16px'); } // on these two only: on #main every card would be styled again
+  g.setAttribute('aria-label', `Minimap size, now ${mmW} by ${mmH}. Arrow keys change it, Enter sets the normal size`);
+  if (MM && mmOn && mmShown && !mmRaf) mmView();
+}
+function mmResize(w, h, keep = true) { // keep: remember it (a drag does so once, at its end)
+  mmWish = mmFit({ w, h }); mmPlace();
+  if (keep) try { localStorage.setItem(MM_SIZE.key, mmWish.w + 'x' + mmWish.h); } catch {}
+}
+function mmReset() { mmWish = { w: MM_SIZE.w, h: MM_SIZE.h }; mmPlace(); try { localStorage.removeItem(MM_SIZE.key); } catch {} }
+function mmGrip() {
+  const g = h('button', { id: 'mmGrip', type: 'button', title: 'Drag to resize the minimap, double-click for the normal size' });
+  g.addEventListener('pointerdown', e => {
+    if (e.button) return; g.setPointerCapture(e.pointerId);
+    const x = e.clientX, y = e.clientY, w = mmW, ht = mmH; let moved = false;
+    const mv = ev => { if (!moved && Math.hypot(ev.clientX - x, ev.clientY - y) < 3) return; moved = true; mmResize(w + x - ev.clientX, ht + y - ev.clientY, false); };
+    const up = () => { ['pointermove', 'pointerup', 'pointercancel'].forEach((k, i) => g.removeEventListener(k, i ? up : mv)); if (moved) mmResize(mmW, mmH); };
+    ['pointermove', 'pointerup', 'pointercancel'].forEach((k, i) => g.addEventListener(k, i ? up : mv));
+  });
+  g.addEventListener('dblclick', mmReset);
+  g.addEventListener('click', e => { if (!e.detail) mmReset(); }); // Enter or Space
+  g.addEventListener('keydown', e => {
+    const d = { ArrowLeft: [16, 0], ArrowRight: [-16, 0], ArrowUp: [0, 16], ArrowDown: [0, -16] }[e.key];
+    if (d) { e.preventDefault(); e.stopPropagation(); mmResize(mmW + d[0], mmH + d[1]); } else if (e.key === 'Enter') e.stopPropagation(); // not "type in the selected card"
+  });
+  return g;
+}
 let MM = null, mmT = 0, mmMoved = false, mmShown = true; // mmMoved: a card moved on the page since the last drawing; mmShown: not hidden by a tool, a small screen…
 function drawMinimap() {
   mmRaf = 0;
@@ -559,12 +604,13 @@ function drawMinimap() {
   if (!mmOn || !S) { if (m) m.hidden = true; return; }
   const wrap = $('#wrap');
   if (!m) {
-    m = h('canvas', { id: 'minimap', title: 'Click or drag to move around the board' }); $('main').append(m);
+    m = h('canvas', { id: 'minimap', title: 'Click or drag to move around the board' }); $('main').append(m, mmGrip());
     const goto = e => { const t = m._t; if (!t) return; const r = m.getBoundingClientRect(); const x = (e.clientX - r.left - t.ox) / t.k + t.ux, y = (e.clientY - r.top - t.oy) / t.k + t.uy; wrap.scrollLeft = x * zoom - wrap.clientWidth / 2; wrap.scrollTop = y * zoom - wrap.clientHeight / 2; };
     m.addEventListener('pointerdown', e => { e.preventDefault(); const at = { clientX: e.clientX, clientY: e.clientY }; setTimeout(() => glideView(() => goto(at)), 0); const mv = ev => { if (camGlide) camGlide.stop(true); goto(ev); }, up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); });
   }
-  if (!mmBound) { mmBound = true; mmWatch(wrap, m); }
-  m.hidden = false; mmMoved = false;
+  m.hidden = false;
+  if (!mmBound) { mmBound = true; mmPlace(); mmWatch(wrap, m); }
+  mmMoved = false;
   const bg = canvasBgOf(cur), dark = bg.set ? bg.ink === 'dark' : document.body.classList.contains('dark'), rects = boardRects(), cards = [];
   rects.forEach(({ id, r }) => { const c = S.cards[id]; if (!c) return;
     if (c.type === 'frame') cards.push({ r, line: c.kind === 'group' ? (c.color || '#9db8e0') : dark ? '#666' : '#bdb5aa' });
@@ -578,8 +624,8 @@ function mmView() {
   const { m, bounds, pic } = MM, wrap = $('#wrap'), dpr = devicePixelRatio || 1;
   const v = { x: wrap.scrollLeft / zoom, y: wrap.scrollTop / zoom, w: wrap.clientWidth / zoom, h: wrap.clientHeight / zoom };
   const b = bounds || v, ux = Math.min(b.x, v.x), uy = Math.min(b.y, v.y), uw = Math.max(b.x + b.w, v.x + v.w) - ux, uh = Math.max(b.y + b.h, v.y + v.h) - uy;
-  const k = Math.min((MM_W - 12) / uw, (MM_H - 12) / uh), ox = (MM_W - uw * k) / 2, oy = (MM_H - uh * k) / 2; m._t = { k, ox, oy, ux, uy };
-  const pw = Math.floor(MM_W * dpr), ph = Math.floor(MM_H * dpr); [m, pic].forEach(c => { if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; MM.at = ''; } }); // the browser's own zoom, or another screen
+  const k = Math.min((mmW - 12) / uw, (mmH - 12) / uh), ox = (mmW - uw * k) / 2, oy = (mmH - uh * k) / 2; m._t = { k, ox, oy, ux, uy };
+  const pw = Math.floor(mmW * dpr), ph = Math.floor(mmH * dpr); [m, pic].forEach(c => { if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; MM.at = ''; } }); // the browser's own zoom, or another screen
   const at = [k, ox, oy, ux, uy].join(); if (at !== MM.at) { MM.at = at; mmCards(pic.getContext('2d'), dpr); }
   const g = m.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, pw, ph); g.drawImage(pic, 0, 0);
@@ -587,8 +633,8 @@ function mmView() {
 }
 function mmCards(g, dpr) {
   const { k, ox, oy, ux, uy } = MM.m._t; let last = null;
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, MM_W, MM_H);
-  if (MM.fill) { g.fillStyle = MM.fill; g.fillRect(0, 0, MM_W, MM_H); } // #122: the board's own colour, with marks that show on it
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, mmW, mmH);
+  if (MM.fill) { g.fillStyle = MM.fill; g.fillRect(0, 0, mmW, mmH); } // #122: the board's own colour, with marks that show on it
   g.lineWidth = 1;
   for (const { r, line, fill } of MM.cards) {
     const x = ox + (r.x - ux) * k, y = oy + (r.y - uy) * k, w = Math.max(2, r.w * k), hh = Math.max(2, r.h * k);
@@ -618,7 +664,8 @@ function mmWatch(wrap, m) {
   }).observe(cv, { subtree: true, attributes: true, attributeFilter: ['style'] });
   if (window.ResizeObserver) {
     new ResizeObserver(() => { const on = m.getClientRects().length > 0, back = on && !mmShown; mmShown = on; if (back && mmOn && S) drawMinimap(); }).observe(m);
-    new ResizeObserver(() => mmScroll()).observe(wrap); // the side panel opened: the view box is another size
+    new ResizeObserver(() => { mmPlace(); mmScroll(); }).observe(wrap); // the window or the side panel: the view box is another size, and so may the minimap be (#50)
+    new ResizeObserver(() => mmPlace()).observe($('#bottombar')); // more spaces: the bar needs more room
   }
 }
 
