@@ -2,6 +2,13 @@
 
 Newest first, plain English, with tracker row numbers (see docs/TRACKER.md). The detailed, user-facing list stays in the root CHANGELOG.md.
 
+## 23 Dec 2026
+- **A toolbar for every tool (#125).** Every rail tool has a key shown in its tooltip, the same keys work across tools (R, O, T on Map; R, L on Slides; K for Link and C for To-do on the board), and Outline has a full top toolbar: headings, lists, to-do, tag, filter, with Trash last. Tests: rails-spec.js (new) 18/18. (commit 07872b3)
+- **Pictures and backups on this device (#124).** Big pictures shrink as you add them (at most 1600 px wide, about 1 MB); see-through pictures stay see-through, and GIFs, SVGs and anything already on your boards are left alone. A picture that isn't on this device says so and comes back by itself. A gentle Download a backup? every three weeks, with a Settings switch. Tests: picture-storage.js (new). (commit 1097853)
+- **Top bar and saving (#123).** How to use, GitHub, Support and Collaborate are their own quiet buttons (the first three move into ··· on narrower screens). Save to a file asks what to save: this board, a space, or everything, and offers Download where the browser can't save to a file. A linked file is never replaced with less than it held. Check spelling on cards is off by default, with a Settings switch. Tests: topbar-buttons.js (new). (commit aa633c8)
+- **Canvas background (#122).** A new button above Select picks the board's colour (ten swatches or your own) and texture (Dots, Grid, Lines, Plain, Paper, Grain), for one board or all of them. Map, Page and Slides use the same picker. Tests: canvas-picker.js (new). (commit 341074d)
+- **Even spacing (#100).** Every gap and padding in the interface now comes from seven steps (4 to 48 px), menu rows are all 32 px tall (44 on phones), and dialogs come in three widths. Tests: spacing.js (new). (commit ed9a9bf)
+
 ## 22 Dec 2026
 - **Backups now hold everything (#127).** Export backup used to save only boards; maps, outlines, pages and slides were left out. Now one file holds them all, and Import backup brings them back. If some can't be read, the boards are still saved and a message says so. Tests: backup-full.js (new) 3/3, which fails on the old code; domain-backup 11, baseline 20. (commit 7480db0)
 

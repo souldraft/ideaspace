@@ -104,7 +104,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 97 | Screenshot audit set and design lint | Testing | P1 | Done | 2.9.2 (sw 93) | 7ef2cc0 |
 | 98 | Type scale: six text sizes | UI | P1 | Done | 2.9.2 (sw 95) | 1d9e1f4 |
 | 99 | Colour roles, contrast fixes and four shadow levels | UI | P1 | Done | 2.9.2 (sw 98) | bbd210f |
-| 100 | Spacing scale and control heights | UI | P2 | Todo |  |  |
+| 100 | Spacing scale and control heights | UI | P2 | Done | 2.9.2 (sw step2-101) | ed9a9bf |
 | 101 | One icon set | UI | P2 | Done | 2.9.2 (sw 96) | f0b1f1f |
 | 102 | Button hierarchy | UI | P2 | Done | 2.9.2 (sw 94) | 56e6530 |
 | 103 | Phone and tablet pass | UI | P2 | Done | 2.9.2 (sw 98) | bc4921b |
@@ -126,10 +126,10 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 119 | One Undo can take back several steps: a save waiting behind a slow one records the board as it is when it runs, so later changes join its step (committed as #91, before master plan v1.1 gave #91 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-73) | b83f9e1 |
 | 120 | A slow start (a busy or slow computer) showed “Ideaspace couldn’t open” after 8 s and wiped the page, even when the boards were about to open (committed as #92, before master plan v1.1 gave #92 to another row) | Bug | P1 | Done | 2.9.2 (sw step2-75) | 491d6bd |
 | 121 | Domain move (VISION v1.2 section 0a): backup banner at the old address, Import backup on the empty start screen, round-trip test with a picture, service worker safe after the redirect | Feature | P0 | Done | 2.9.2 (sw 98) | ae70779 |
-| 122 | Canvas background picker: ten colours, custom colour, six textures, per board or for all boards (VISION 6c) | Feature | P2 | In progress |  |  |
-| 123 | Top bar buttons, "Save to a file" asks what to save, card spellcheck off with a Settings toggle (VISION 6) | UX | P1 | In progress |  |  |
-| 124 | Storage policy on this device: pictures shrink on import, "Picture is on your other device", backup reminder (VISION 5c) | Feature | P1 | In progress |  |  |
-| 125 | A toolbar for every tool: Board, Map, Outline, Page, Slides, with shared shortcuts (VISION 4a) | Feature | P1 | In progress |  |  |
+| 122 | Canvas background picker: ten colours, custom colour, six textures, per board or for all boards (VISION 6c) | Feature | P2 | Done | 2.9.2 (sw step2-101) | 341074d |
+| 123 | Top bar buttons, "Save to a file" asks what to save, card spellcheck off with a Settings toggle (VISION 6) | UX | P1 | Done | 2.9.2 (sw step2-101) | aa633c8 |
+| 124 | Storage policy on this device: pictures shrink on import, "Picture is on your other device", backup reminder (VISION 5c) | Feature | P1 | Done | 2.9.2 (sw step2-101) | 1097853 |
+| 125 | A toolbar for every tool: Board, Map, Outline, Page, Slides, with shared shortcuts (VISION 4a) | Feature | P1 | Done | 2.9.2 (sw step2-101) | 07872b3 |
 | 126 | Smoothness pass: measure, fix, measure again on a 100-card board (VISION 7a) | UX | P1 | In progress |  |  |
 | 127 | The everyday Export backup left out maps, outlines, pages and decks | Bug | P0 | Done | 2.9.2 (sw step2-100) | 7480db0 |
 

@@ -44,7 +44,8 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     const m = await p.evaluate(() => document.activeElement.id + ' ' + getComputedStyle(document.querySelector('#moreBtn')).boxShadow);
     await p.evaluate(() => document.querySelector('#moreBtn').focus()); await p.keyboard.press('Tab'); await sleep(150);
     const k = await p.evaluate(() => ({ id: document.activeElement.id, sh: getComputedStyle(document.activeElement).boxShadow }));
-    if (!(!/241, 90, 36/.test(m) && /241, 90, 36/.test(k.sh))) throw new Error(JSON.stringify({ m, k })); return true; });
+    const ring = await p.evaluate(() => { const e = document.createElement('i'); e.style.color = 'var(--c-accent)'; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; }); // the theme's own ring colour
+    if (!(!m.includes(ring) && / none$/.test(m) && k.sh.includes(ring) && /0px 0px 0px 4px/.test(k.sh))) throw new Error(JSON.stringify({ m, k })); return true; });
   await check('On a touch screen (no hover), pointing does not lift cards', async () => {
     const t2 = await b.newPage(); await t2.setRequestInterception(true); t2.on('request', r => /^(http:\/\/localhost|data:|blob:)/.test(r.url()) ? r.continue() : r.abort());
     await t2.evaluateOnNewDocument(() => { localStorage.setItem('saveme.seenHowTo', '1'); localStorage.setItem('ideaspace.seenStart', '1'); localStorage.setItem('ideaspace.previews', 'off'); });

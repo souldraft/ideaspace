@@ -54,7 +54,11 @@
 - **Calm first minutes:** a short three-step tour, one clear start button in every empty tool, and no see-through screen changes; documents grow out of their tile when you open them.
 - **One design system:** six text sizes, one icon set, named colour roles with readable contrast in light and dark, and one main button per dialog.
 - **Phones and tablets:** buttons big enough to tap, menus that open from the bottom, and a long press on a card opens its menu.
-- **Full backup in one file:** Download backup saves every board and picture plus your maps, outlines, pages and decks, and Import backup brings them all back.
+- **Full backup in one file:** Export backup saves every board and picture plus your maps, outlines, pages and decks, and Import backup brings them all back. (Backups made before 23 December 2026 held boards only, so please make a new one.)
+- **A toolbar for every tool:** Board, Map, Outline, Page and Slides each have their full set of tools, with the same keys across tools. Outline has its own toolbar.
+- **Canvas background:** ten colours or your own, and six textures, for one board or for all of them; also in Map, Page and Slides.
+- **Top bar:** How to use, GitHub, Support and Collaborate have their own buttons. Save to a file asks what to save: this board, this space or everything.
+- **Lighter pictures:** big pictures shrink as you add them, a picture kept on another device says so, and a gentle reminder suggests a backup every three weeks (you can turn it off).
 
 Full list in the [changelog](CHANGELOG.md).
 
@@ -136,6 +140,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | <kbd>Ctrl</kbd>+<kbd>K</kbd> | Command palette: any action or board |
 | <kbd>Ctrl</kbd>+<kbd>F</kbd> | Find on this board (<kbd>Enter</kbd> next, <kbd>Shift</kbd>+<kbd>Enter</kbd> previous) |
 | <kbd>N</kbd> / <kbd>R</kbd> / <kbd>D</kbd> / <kbd>O</kbd> / <kbd>T</kbd> / <kbd>F</kbd> / <kbd>P</kbd> | Note / rectangle / diamond / ellipse / text / frame (slide) / pen |
+| <kbd>K</kbd> / <kbd>C</kbd> / <kbd>I</kbd> | Link / to-do list / picture |
 | <kbd>Tab</kbd> / <kbd>Enter</kbd> | Add a connected idea / a sibling idea |
 | <kbd>Ctrl</kbd>+<kbd>G</kbd> · <kbd>Ctrl</kbd>+<kbd>D</kbd> | Group the selection · duplicate the card |
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Undo / redo |

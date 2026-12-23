@@ -2,6 +2,11 @@
 
 ## Unreleased — card editing (branch feature/editing-collab)
 - Fixed: Export backup left out maps, outlines, pages and slides. It now holds everything. If you made a backup before, please make a new one. (#127)
+- Even spacing everywhere, equal menu rows, and dialogs in three sizes. (#100)
+- Canvas background: ten colours or your own, six textures, for one board or all; also in Map, Page and Slides. (#122)
+- Top bar buttons for How to use, GitHub, Support and Collaborate; Save to a file asks what to save and offers Download when needed; spelling checks on cards are off unless you turn them on. (#123)
+- Big pictures shrink as you add them; a picture kept on another device says so; a gentle backup reminder every three weeks, which you can turn off. (#124)
+- A toolbar for every tool, with the same keys across tools and a full toolbar in Outline. (#125)
 - Phones and tablets: 44 px tap targets, menus as bottom sheets, long press for a card's menu. (#103)
 - Full backup in one file: every board and picture, plus maps, outlines, pages and decks; Import backup brings them all back. (#121)
 - Colours come from named roles in light and dark; contrast fixed everywhere; a few fixed shadow levels. (#99)
