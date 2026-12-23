@@ -35,6 +35,20 @@ const root = path.join(__dirname, '../../app');
   await check('Below 40% zoom cards are flat: no shadows; the selected card keeps its outline', async () => {
     const r = await p.evaluate(async () => { const c = document.querySelectorAll('.card'); select(c[0].dataset.id); setZoom(.3); await new Promise(r => setTimeout(r, 400)); const s = e => getComputedStyle(e).boxShadow, x = document.querySelectorAll('.card'); const o = [s(x[1]), s(document.querySelector('.card.sel'))]; setZoom(1); select(null); await new Promise(r => setTimeout(r, 400)); return [...o, s(document.querySelectorAll('.card')[1])]; });
     if (!(r[0] === 'none' && r[1] !== 'none' && r[2] !== 'none')) throw new Error(JSON.stringify(r)); });
+  await check('While the board scrolls it is one sliding layer; at rest it is not, and it looks exactly as before', async () => {
+    const box = await p.evaluate(async () => { setZoom(1); select(null); const w = $('#wrap'); w.scrollTo(400, 200); if (document.activeElement) document.activeElement.blur(); await new Promise(r => setTimeout(r, 900)); const q = w.getBoundingClientRect(); return { x: q.left + 20, y: q.top + 120, width: 700, height: 400 }; });
+    const shot = async () => Buffer.from(await p.screenshot({ clip: box })).toString('base64'), before = await shot();
+    const r = await p.evaluate(async () => { const w = $('#wrap'), wc = () => getComputedStyle(canvas()).willChange, o = [wc()]; w.scrollBy(200, 0); await new Promise(r => setTimeout(r, 60)); o.push(wc()); w.scrollTo(400, 200); await new Promise(r => setTimeout(r, 900)); o.push(wc()); return o; });
+    if (r.join() !== 'auto,transform,auto') throw new Error(r.join()); if ((await shot()) !== before) throw new Error('the picture at rest changed'); return r.join(' → '); });
+  await check('The end of a scroll does not undo the layer of a zoom that is still going', async () => {
+    const r = await p.evaluate(async () => { const cv = canvas(); $('#wrap').scrollBy(40, 0); await new Promise(r => setTimeout(r, 60)); camMoves(cv); await new Promise(r => setTimeout(r, 500)); const o = [cv.style.willChange, cv.classList.contains('panmove')]; camRest(cv); return o; });
+    if (!(r[0] === 'transform' && r[1] === false)) throw new Error(JSON.stringify(r)); });
+  await check('Big board: the card being typed in stays on the page when you scroll far away; that is asked once, not per card', async () => {
+    const r = await p.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); for (let i = 0; i < 500; i++) makeCard('note', cur, { x: (i % 25) * 320, y: 2400 + Math.floor(i / 25) * 200, text: 'More ' + i }); save(); render(); const w = $('#wrap'); w.scrollTo(0, 0); await wait(900);
+      const id = document.querySelector('.card').dataset.id; select(id); focusCard(id); await wait(200); const ta = document.activeElement; let asked = 0; const o = ta.closest; ta.closest = function (q) { asked++; return o.call(this, q); };
+      const typing = !!ta.closest(`.card[data-id="${id}"]`); selected = null; pressing = false; asked = 0; // only the typing keeps it, not the selection
+      w.scrollTo(6000, 5000); await wait(60); syncVisible(); const n = asked; await wait(500); delete ta.closest; return { virt, typing, there: ta.isConnected, asked: n, onPage: document.querySelectorAll('.card').length }; });
+    if (!(r.virt && r.typing && r.there && r.asked > 0 && r.asked < 60 && r.onPage < 200)) throw new Error(JSON.stringify(r)); return JSON.stringify(r); });
   await check('No page errors', () => { if (errors.length) throw new Error(errors.join(' | ')); });
   await b.close(); for (const [ok, n, x] of results) console.log((ok ? 'PASS  ' : 'FAIL  ') + n + (x ? '  →  ' + x : '')); console.log(`${results.filter(r => r[0]).length} passed, ${results.filter(r => !r[0]).length} failed.`); process.exit(results.every(r => r[0]) ? 0 : 1);
 })();

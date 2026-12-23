@@ -123,6 +123,10 @@ function sizeCanvas(zoomOnly) { // zoomOnly: the lines are inside the zoomed lay
 const CAM_FLAT = 50;
 function camMoves(cv) { cv.style.willChange = 'transform'; cv.classList.toggle('cammove', cv.childElementCount > CAM_FLAT); }
 function camRest(cv) { cv.style.willChange = ''; cv.classList.remove('cammove'); }
+/* #128: while the board scrolls it is one finished picture that slides; without this Chrome paints every card again in
+   every frame. Only while it moves: at rest the text is drawn sharp at its own size. Its own class, so it never undoes a zoom's. */
+let panRest = 0;
+function panMoves() { const cv = canvas(); if (!panRest) cv.classList.add('panmove'); clearTimeout(panRest); panRest = setTimeout(() => { panRest = 0; cv.classList.remove('panmove'); }, 250); }
 let izT = 0, izHold = false; const izOwn = new Set(); // izHold: a glide is only finding out where it ends
 function setIz(cv) {
   const v = String(1 / zoom);
@@ -324,7 +328,8 @@ const SIZES = new Map(); // card id -> last measured height (cards whose height 
 const modelRect = c => ({ x: c.x || 0, y: c.y || 0, w: c.w || 240, h: c.h || SIZES.get(c.id) || EST_H[c.type] || 120 });
 const meets = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 function viewRect(margin = VIRT_MARGIN) { const w = $('#wrap'); return { x: w.scrollLeft / zoom - margin, y: w.scrollTop / zoom - margin, w: w.clientWidth / zoom + 2 * margin, h: w.clientHeight / zoom + 2 * margin }; }
-function keepOnPage(id) { const a = document.activeElement; return id === selected || (typeof msel !== 'undefined' && msel.has(id)) || !!(a && a.closest && a.closest(`.card[data-id="${id}"]`)); }
+const editedCard = () => { const a = document.activeElement, el = a && a.closest && a.closest('.card'); return el ? el.dataset.id : null; };
+function keepOnPage(id, edited = editedCard()) { return id === selected || (typeof msel !== 'undefined' && msel.has(id)) || id === edited; }
 /** Rectangles of every card on this board (from the page where it is there, else from the card). */
 function boardRects() {
   if (!virt) return [...canvas().querySelectorAll('.card')].map(el => ({ id: el.dataset.id, el, r: { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } }));
@@ -350,10 +355,10 @@ function syncVisible(most = Infinity) {
   if (!virt || pressing) return;
   { const w = $('#wrap'); lastSync = { x: w.scrollLeft / zoom, y: w.scrollTop / zoom, z: zoom }; }
   const cv = canvas(), vr = viewRect(), have = new Map([...cv.querySelectorAll(':scope > .card')].map(el => [el.dataset.id, el]));
-  const add = [], drop = [];
+  const add = [], drop = [], edited = editedCard(); // #128: asked once, not for each of 5,000 cards
   for (const id of virtKids) {
     const c = S.cards[id]; if (!c || c.type === 'frame') continue;
-    const on = meets(modelRect(c), vr) || keepOnPage(id), el = have.get(id);
+    const on = meets(modelRect(c), vr) || keepOnPage(id, edited), el = have.get(id);
     if (on && !el) add.push(c); else if (!on && el) drop.push(el);
   }
   if (!add.length && !drop.length) return;

@@ -1114,6 +1114,7 @@ html:root body .card>.rz{transform:scale(var(--iz));transform-origin:10px 10px}
 }
 
 @layer utilities{
+#canvas.panmove{will-change:transform} /* #128: one sliding picture while the board scrolls */
 #canvas:is(.zlow,.cammove) .card:not(.sel,.msel){box-shadow:none;transition:none}
 }
 

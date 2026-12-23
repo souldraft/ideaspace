@@ -548,6 +548,7 @@ function initApp() {
   document.addEventListener('pointerdown', e => { if (!e.target.closest('.search')) $('#results').hidden = true; });
   window.addEventListener('hashchange', route);
   window.addEventListener('resize', sizeCanvas);
+  $('#wrap').addEventListener('scroll', panMoves, { passive: true });
   $('#wrap').addEventListener('scroll', queueSync, { passive: true }); // big boards: bring cards near the screen onto the page
   const reload = async () => {
     if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.card')) return; // don't disrupt typing
