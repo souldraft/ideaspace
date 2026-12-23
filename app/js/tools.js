@@ -441,7 +441,7 @@ function slimBar({ label, colour, main = [], more, cls = '' }) {
   if (colour) {
     const t = colour.title || 'Colour', now = colour.cur || '';
     const b = h('button', { type: 'button', class: 'tbcol', title: t, 'aria-label': t, 'aria-haspopup': 'true' }, h('span', { class: 'cdot', style: `background:${now || 'var(--raised)'}` }));
-    b.onclick = () => { let p = null; const row = h('div', { class: 'dotrow' }, ...colour.list.map(([v, n]) => h('button', { type: 'button', class: 'dot' + (now === v ? ' on' : ''), title: n, 'aria-label': t + ': ' + n, 'aria-pressed': String(now === v), style: `background:${v || 'var(--raised)'}`, onclick: () => { if (p) p.remove(); colour.pick(v); } })));
+    b.onclick = () => { let p = null; const row = h('div', { class: 'dotrow' }, ...colour.list.map(([v, n]) => h('button', { type: 'button', class: 'dot' + (now === v ? ' on' : ''), title: n, 'aria-label': t + ': ' + n, 'aria-pressed': String(now === v), style: `background-color:${v || 'var(--raised)'}`, onclick: () => { if (p) p.remove(); colour.pick(v); } })));
       p = popover(b, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': t }, row)); const f = row.querySelector('.on') || row.firstChild; if (f) f.focus({ preventScroll: true }); };
     bar.append(b);
   }
