@@ -148,7 +148,8 @@ function toolDocEmpty(t, d) {
   if (t === 'map') return !Object.values(d.nodes || {}).some(n => txt(n.text) || txt(n.note) || n.link) && !(d.labels || []).some(l => txt(l.text)) && !(d.ink || []).length;
   if (t === 'outline') return !(d.items || []).some(i => txt(i.text));
   if (t === 'page') return !(d.blocks || []).some(b => {
-    if (['h1', 'h2', 'h3', 'p', 'quote', 'callout', 'sticky'].includes(b.type)) return txt(b.text);
+    if ((b.notes || []).length || (b.mentions || []).length) return true;
+    if (['h1', 'h2', 'h3', 'p', 'quote', 'callout', 'sticky', 'code'].includes(b.type)) return txt(b.text);
     if (b.type === 'list') return (b.items || []).some(txt);
     if (b.type === 'todo') return (b.items || []).some(i => txt(i.t));
     if (b.type === 'columns') return (b.cols || []).some(txt);

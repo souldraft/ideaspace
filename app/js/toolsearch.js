@@ -30,6 +30,8 @@ function* toolTexts() {
       for (const r of b.rows || []) for (const c of r) yield ['page', p, b.id, s(c)];
       if (b.caption) yield ['page', p, b.id, s(b.caption)];
       for (const c of b.cols || []) yield ['page', p, b.id, s(c)];
+      for (const n of b.notes || []) yield ['page', p, b.id, [s(n.text), s(n.url)].filter(Boolean).join(' ')];
+      for (const m of b.mentions || []) if (m.title) yield ['page', p, b.id, s(m.title)];
     }
     for (const v of Object.values(p.props || {})) yield ['page', p, null, s(v)];
   }

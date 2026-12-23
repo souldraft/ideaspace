@@ -199,3 +199,18 @@ test('map links (#29): only http, https, mailto or a card; a map without links i
   assert.equal(JSON.stringify(validateMap(m)), JSON.stringify(m), 'a second check changes nothing');
   const old = validateMap(MAP); assert.equal(JSON.stringify(old).includes('"link"'), false); assert.equal(JSON.stringify(validateMap(JSON.parse(JSON.stringify(old)))), JSON.stringify(old));
 });
+
+test('page footnotes, mentions and code (#27 #28): checked on every save; a page without them is byte for byte the same', () => {
+  const big = Array.from({ length: 30 }, (_, i) => ({ id: 'n' + i, text: 't' + i })), page = blocks => validatePage({ id: 'p', blocks }).blocks;
+  const [a, b, c, d, e, f] = page([
+    { id: 'a', type: 'p', text: 'x', notes: [{ id: 'n1', text: 'A book', url: 'https://example.com/a', card: 'c1', board: 'b1', extra: 1 }, { id: 'n2', text: 'Said in class', board: 'b1' }, { id: 'n3', text: '', url: 'javascript:alert(1)' },
+      { id: 'n4', text: 'Kept words', url: 'data:text/html,x' }, { id: 'n1', text: 'same id' }, { id: '<b>', text: 'bad id' }, 'words', null, { id: 'n5', text: 7, url: 'https://example.com/b', card: 'not ok!', board: 'b1' }] },
+    { id: 'b', type: 'list', items: ['x'], notes: big, mentions: [{ card: 'c1', board: 'b1', title: 'Card', extra: 1 }, { card: 'c1' }, { url: 'https://example.com' }, { card: '<b>' }, 'c2', { card: 'c2' }] },
+    { id: 'c', type: 'divider', notes: [{ id: 'n', text: 'x' }], mentions: [{ card: 'c1' }] }, { id: 'd', type: 'code', text: 'if (a) {\n  b()\n}', align: 'center' }, { id: 'e', type: 'p', text: '', notes: [], mentions: 'x' },
+    { id: 'f', type: 'image', notes: { id: 'n', text: 'x' }, mentions: Array.from({ length: 30 }, (_, i) => ({ card: 'k' + i })) }]);
+  assert.deepEqual(a.notes, [{ id: 'n1', text: 'A book', url: 'https://example.com/a', card: 'c1', board: 'b1' }, { id: 'n2', text: 'Said in class' }, { id: 'n4', text: 'Kept words' }, { id: 'n5', text: '', url: 'https://example.com/b' }]);
+  assert.equal(b.notes.length, 20); assert.deepEqual(b.mentions, [{ card: 'c1', board: 'b1', title: 'Card' }, { card: 'c2' }]);
+  assert.deepEqual(c, { id: 'c', type: 'divider' }); assert.deepEqual(d, { id: 'd', type: 'code', text: 'if (a) {\n  b()\n}' }); assert.deepEqual(e, { id: 'e', type: 'p', text: '' }); assert.equal(f.notes, undefined); assert.equal(f.mentions.length, 20);
+  const once = [a, b, c, d, e, f]; assert.equal(JSON.stringify(page(once)), JSON.stringify(once), 'a second check changes nothing');
+  assert.equal(JSON.stringify(validatePage(JSON.parse(JSON.stringify(PAGE)))), JSON.stringify(PAGE));
+});

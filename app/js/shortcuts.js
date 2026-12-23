@@ -78,6 +78,7 @@ const SHORTCUTS = [
   ['Page', [
     ['Enter', 'New block'],
     ['/', 'Block menu (at the start of a block)'],
+    ['Alt+Shift+N', 'Insert menu: link, picture, code, date, footnote, mention…'],
     ['# ## ###  > -  1.  [ ]  ---', 'Type at the start: heading, quote, list, to-do, divider'],
     ['Alt+Shift+↑ / ↓', 'Move the block up or down'],
     ['↑ / ↓', 'Previous / next block'],

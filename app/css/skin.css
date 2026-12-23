@@ -2540,6 +2540,45 @@ body.peekopen #mmGrip{right:calc(18px + var(--mm-w,200px) - var(--g) + var(--pee
 @media (max-width:720px){#mmGrip{display:none}}
 }
 
+/* ---------- #27 the page's + menu, code blocks and mentions; #28 footnotes and sources ---------- */
+@layer skin{
+.pginsmenu .mitem svg{width:16px;height:16px}
+.pop>.pginsmenu{max-height:min(440px,calc(100vh - 16px))}
+.pginsmenu .mitem .pginsl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pginsmenu small{font-size:var(--fs-xs);line-height:1.3;color:var(--muted)}
+.pg-code .pgtext{font:400 var(--fs-s)/1.6 ui-monospace,Consolas,monospace;padding:var(--sp-3) var(--sp-4);border:1px solid var(--line2);border-radius:var(--r-m);background:var(--raised2);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+.pgrefs{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1);margin:0 0 var(--sp-1)}
+.pgref{display:inline-grid;place-items:center;box-sizing:border-box;min-width:24px;height:24px;padding:0 var(--sp-1);border:1px solid var(--line2);border-radius:var(--r-s);background:var(--raised2);color:var(--ink);font:600 var(--fs-xs)/1 var(--font-ui);font-variant-numeric:tabular-nums;cursor:pointer}
+.pgmen{display:inline-flex;align-items:center;max-width:100%;min-width:0;border:1px solid var(--line2);border-radius:var(--r-pill);background:var(--raised2);color:var(--ink)}
+.pgmen.gone{border-style:dashed;color:var(--muted)}
+.pgmen button{display:inline-flex;align-items:center;gap:var(--sp-1);height:24px;box-sizing:border-box;border:0;border-radius:var(--r-pill);background:none;color:inherit;font:500 var(--fs-s)/1 var(--font-ui);cursor:pointer}
+.pgmeno{min-width:0;padding:0 0 0 var(--sp-2)}
+.pgmeno>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px;line-height:1.4}
+.pgmenx{flex:none;justify-content:center;width:24px;padding:0}
+.pgmen .lic{flex:none;margin:0;width:14px;height:14px}
+:is(.pgref,.pgmen button):hover{background:var(--hover)}
+:is(.pgref,.pgmen button):focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.pgsources{margin:var(--sp-6) 0 var(--sp-4);padding-top:var(--sp-4);border-top:1px solid var(--line2);color:var(--ink)}
+.pgsources h2{margin:0 0 var(--sp-2);font:600 var(--fs-m)/1.3 var(--font-ui);color:var(--ink)}
+.pgsources ol{display:flex;flex-direction:column;gap:var(--sp-1);margin:0;padding:0;list-style:none}
+.pgsources li{display:flex;align-items:flex-start;gap:var(--sp-2);font:400 var(--fs-s)/24px var(--font-ui)}
+.pgsources .pgref{flex:none}
+.pgsrct{flex:1;min-width:0;overflow-wrap:anywhere;white-space:pre-line}
+.pgsrct>span{margin-right:var(--sp-2)}
+.pgsrct .pgurl{opacity:1;vertical-align:top;margin:0}
+.pgsrccard{flex:none}
+.pgnotet{resize:vertical;min-height:56px;height:auto;line-height:1.45;padding:var(--sp-2)}
+.pgnotec{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);font-size:var(--fs-s);color:var(--muted)}
+.pgnotec[hidden]{display:none}
+.pgnotec span{min-width:0;overflow-wrap:anywhere}
+.pgnotepop .mplist{max-height:180px}
+.pgscode{margin:0 0 8px;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-s);background:var(--c-surface-2);font:400 var(--fs-m)/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.pgssup{margin-left:2px;font:600 .7em/1 var(--font-ui);vertical-align:super}
+.pgssrc{margin-top:var(--sp-3);padding-top:var(--sp-2);border-top:1px solid var(--c-border);font-size:var(--fs-m);line-height:1.5}
+.pgstatic .pgssrc ol{margin:0;padding-left:24px;overflow-wrap:anywhere}
+@media (max-width:800px){.pgmen button{height:var(--h-touch)}.pgmenx{width:var(--h-touch)}.pgsources li{line-height:var(--h-touch)}.pgsrct{line-height:1.45;padding-top:var(--sp-3)}.pgsrct .pgurl{min-height:0;min-width:0}}
+}
+
 /* ==================== HOW TO ADD RULES (#104) ====================
    Put new rules at the end of this file, inside a layer block:
 
