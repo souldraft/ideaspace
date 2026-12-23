@@ -548,30 +548,78 @@ function arrangeMap(startId, mode = 'both') {
 /* --- Minimap --- */
 let mmOn = localStorage.getItem('ideaspace.minimap') !== '0', mmBound = false, mmRaf = 0;
 function toggleMinimap(on = !mmOn) { mmOn = on; try { localStorage.setItem('ideaspace.minimap', on ? '1' : '0'); } catch {} const b = $('#mmBtn'); b && b.classList.toggle('on', on); drawMinimap(); }
+/* #128: the cards are drawn into a picture that is kept (MM). Moving around the board only copies that picture and draws the
+   view box on it (mmView). drawMinimap() reads every card again: it is called for each change (sizeCanvas, theme,
+   background), by the watchers below, and once more when the board has rested, so the picture can't stay out of date. */
+const MM_W = 200, MM_H = 130, MM_REST = 150;
+let MM = null, mmT = 0, mmMoved = false, mmShown = true; // mmMoved: a card moved on the page since the last drawing; mmShown: not hidden by a tool, a small screen…
 function drawMinimap() {
+  mmRaf = 0;
   let m = $('#minimap');
   if (!mmOn || !S) { if (m) m.hidden = true; return; }
-  const W = 200, H = 130, dpr = devicePixelRatio || 1, wrap = $('#wrap');
+  const wrap = $('#wrap');
   if (!m) {
-    m = h('canvas', { id: 'minimap', title: 'Click or drag to move around the board' }); m.width = W * dpr; m.height = H * dpr; $('main').append(m);
+    m = h('canvas', { id: 'minimap', title: 'Click or drag to move around the board' }); $('main').append(m);
     const goto = e => { const t = m._t; if (!t) return; const r = m.getBoundingClientRect(); const x = (e.clientX - r.left - t.ox) / t.k + t.ux, y = (e.clientY - r.top - t.oy) / t.k + t.uy; wrap.scrollLeft = x * zoom - wrap.clientWidth / 2; wrap.scrollTop = y * zoom - wrap.clientHeight / 2; };
     m.addEventListener('pointerdown', e => { e.preventDefault(); const at = { clientX: e.clientX, clientY: e.clientY }; setTimeout(() => glideView(() => goto(at)), 0); const mv = ev => { if (camGlide) camGlide.stop(true); goto(ev); }, up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); });
   }
-  if (!mmBound) { mmBound = true; wrap.addEventListener('scroll', () => { cancelAnimationFrame(mmRaf); mmRaf = requestAnimationFrame(drawMinimap); }); }
-  m.hidden = false;
-  const g = m.getContext('2d'), bg = canvasBgOf(cur), dark = bg.set ? bg.ink === 'dark' : document.body.classList.contains('dark');
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  if (bg.set) { g.fillStyle = bg.colour; g.fillRect(0, 0, W, H); } // #122: the board's own colour, with marks that show on it
-  const rects = boardRects();
+  if (!mmBound) { mmBound = true; mmWatch(wrap, m); }
+  m.hidden = false; mmMoved = false;
+  const bg = canvasBgOf(cur), dark = bg.set ? bg.ink === 'dark' : document.body.classList.contains('dark'), rects = boardRects(), cards = [];
+  rects.forEach(({ id, r }) => { const c = S.cards[id]; if (!c) return;
+    if (c.type === 'frame') cards.push({ r, line: c.kind === 'group' ? (c.color || '#9db8e0') : dark ? '#666' : '#bdb5aa' });
+    else cards.push({ r, fill: c.type === 'note' ? (NOTE_COLORS[c.color] || '#ffffff') : c.type === 'board' ? (c.color || '#c9a678') : dark ? '#55555a' : '#d9d3cb' }); });
+  MM = { m, board: cur, cards, bounds: contentBounds(rects), fill: bg.set ? bg.colour : null, pic: MM ? MM.pic : document.createElement('canvas'), at: '', // at: the place the picture was drawn for; '' = draw it
+    ink: !bg.set && getComputedStyle(document.body).getPropertyValue('--ink').trim() || (dark ? '#F3ECDF' : '#14110F') }; // the view box is ink, not the accent (#58)
+  mmView();
+}
+/** The view box on the kept picture. The cards are drawn again (from memory) only when the picture's place or scale changed: past the last card, the map grows to hold the view. */
+function mmView() {
+  const { m, bounds, pic } = MM, wrap = $('#wrap'), dpr = devicePixelRatio || 1;
   const v = { x: wrap.scrollLeft / zoom, y: wrap.scrollTop / zoom, w: wrap.clientWidth / zoom, h: wrap.clientHeight / zoom };
-  const b = contentBounds(rects) || v, ux = Math.min(b.x, v.x), uy = Math.min(b.y, v.y), uw = Math.max(b.x + b.w, v.x + v.w) - ux, uh = Math.max(b.y + b.h, v.y + v.h) - uy;
-  const k = Math.min((W - 12) / uw, (H - 12) / uh), ox = (W - uw * k) / 2, oy = (H - uh * k) / 2; m._t = { k, ox, oy, ux, uy };
-  const X = x => ox + (x - ux) * k, Y = y => oy + (y - uy) * k;
-  rects.forEach(({ id, r }) => { const c = S.cards[id]; if (!c) return; const x = X(r.x), y = Y(r.y), w = Math.max(2, r.w * k), hh = Math.max(2, r.h * k);
-    if (c.type === 'frame') { g.strokeStyle = c.kind === 'group' ? (c.color || '#9db8e0') : dark ? '#666' : '#bdb5aa'; g.lineWidth = 1; g.strokeRect(x, y, w, hh); return; }
-    g.fillStyle = c.type === 'note' ? (NOTE_COLORS[c.color] || '#ffffff') : c.type === 'board' ? (c.color || '#c9a678') : dark ? '#55555a' : '#d9d3cb'; g.fillRect(x, y, w, hh); });
-  g.strokeStyle = !bg.set && getComputedStyle(document.body).getPropertyValue('--ink').trim() || (dark ? '#F3ECDF' : '#14110F'); // the view box is ink, not the accent (#58)
-  g.lineWidth = 1.5; g.strokeRect(X(v.x), Y(v.y), v.w * k, v.h * k);
+  const b = bounds || v, ux = Math.min(b.x, v.x), uy = Math.min(b.y, v.y), uw = Math.max(b.x + b.w, v.x + v.w) - ux, uh = Math.max(b.y + b.h, v.y + v.h) - uy;
+  const k = Math.min((MM_W - 12) / uw, (MM_H - 12) / uh), ox = (MM_W - uw * k) / 2, oy = (MM_H - uh * k) / 2; m._t = { k, ox, oy, ux, uy };
+  const pw = Math.floor(MM_W * dpr), ph = Math.floor(MM_H * dpr); [m, pic].forEach(c => { if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; MM.at = ''; } }); // the browser's own zoom, or another screen
+  const at = [k, ox, oy, ux, uy].join(); if (at !== MM.at) { MM.at = at; mmCards(pic.getContext('2d'), dpr); }
+  const g = m.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, pw, ph); g.drawImage(pic, 0, 0);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.strokeStyle = MM.ink; g.lineWidth = 1.5; g.strokeRect(ox + (v.x - ux) * k, oy + (v.y - uy) * k, v.w * k, v.h * k);
+}
+function mmCards(g, dpr) {
+  const { k, ox, oy, ux, uy } = MM.m._t; let last = null;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, MM_W, MM_H);
+  if (MM.fill) { g.fillStyle = MM.fill; g.fillRect(0, 0, MM_W, MM_H); } // #122: the board's own colour, with marks that show on it
+  g.lineWidth = 1;
+  for (const { r, line, fill } of MM.cards) {
+    const x = ox + (r.x - ux) * k, y = oy + (r.y - uy) * k, w = Math.max(2, r.w * k), hh = Math.max(2, r.h * k);
+    if (line) { g.strokeStyle = line; g.strokeRect(x, y, w, hh); continue; }
+    if (fill !== last) g.fillStyle = last = fill;
+    g.fillRect(x, y, w, hh);
+  }
+}
+function mmScroll() { // runs in the scroll event itself: nothing on the page has changed yet in this frame, so reading the scroll place is free
+  if (!mmOn || !mmShown || !S || mmRaf) return; // mmRaf: a full drawing is already on its way
+  if (!MM || MM.board !== cur || mmMoved) drawMinimap(); else mmView(); // mmMoved: a card is being dragged at the edge
+  mmLater(true);
+}
+/** Read the cards again once the board has rested (moving: the board moved now, so the wait starts again). Never in the middle of a glide, a drag or a wheel zoom. */
+function mmLater(moving) {
+  if (mmT && !moving) return;
+  clearTimeout(mmT); mmT = setTimeout(() => { mmT = 0; if (camGlide || wheelZ || pressing) return mmLater(); if (mmOn && mmShown && S) drawMinimap(); }, MM_REST);
+}
+function mmWatch(wrap, m) {
+  wrap.addEventListener('scroll', () => mmScroll(), { passive: true });
+  const cv = canvas(); // changes that don't size the canvas again: a card's colour, a card growing while you type, a card added or removed on its own
+  const isCard = n => n.nodeType === 1 && n.classList.contains('card'); // not the lines or the other people's pointers
+  new MutationObserver(list => { if (list.some(r => [...r.addedNodes, ...r.removedNodes].some(isCard))) mmLater(); }).observe(cv, { childList: true });
+  new MutationObserver(list => {
+    if (pressing && list.some(r => isCard(r.target))) mmMoved = true;
+    if (mmMoved || list.some(r => r.target.closest('.card'))) mmLater();
+  }).observe(cv, { subtree: true, attributes: true, attributeFilter: ['style'] });
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => { const on = m.getClientRects().length > 0, back = on && !mmShown; mmShown = on; if (back && mmOn && S) drawMinimap(); }).observe(m);
+    new ResizeObserver(() => mmScroll()).observe(wrap); // the side panel opened: the view box is another size
+  }
 }
 
 /* --- Markdown in notes (shown when the note isn't being edited) --- */
