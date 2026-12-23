@@ -527,7 +527,9 @@ function initApp() {
   $('#exportBtn').onclick = openExport;
   $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
   $('#zoomIn').onclick = () => glideZoomBy(1.2); $('#zoomOut').onclick = () => glideZoomBy(1 / 1.2); // #70
-  $('#zlabel').onclick = () => glideZoom(1); $('#zoomFit').onclick = () => zoomFit();
+  $('#zoomPct').onclick = e => { if (e.detail < 2) zoomMenu(); }; $('#zoomPct').ondblclick = () => { zoomMenuClose(); glideZoom(1); }; // #52
+  $('#zoomPct').addEventListener('keydown', e => { if (e.key === 'Enter' && e.currentTarget.matches(':focus-visible')) e.stopPropagation(); }); // reached with the keyboard: Enter opens the menu, also with a card selected
+  $('#zoomFit').onclick = () => zoomFit();
   $('#growthBtn').onclick = openGrowth;
   wrap.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); wheelZoom(Math.exp(-e.deltaY * 0.002), e.clientX, e.clientY); } }, { passive: false }); // trackpad pinch arrives as Ctrl+wheel
   // two-finger pinch on touch screens: zoom about the point between the fingers (one finger still scrolls)

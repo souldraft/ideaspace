@@ -2423,6 +2423,30 @@ header .statuspill .fchip .fname{min-width:0;overflow:hidden;text-overflow:ellip
 .card.flash:is(.sel,.msel){animation:none}
 }
 
+/* ---------- #50 the minimap's size and its grip; #52 the zoom menu and the Z hint ---------- */
+@layer skin{
+#minimap{box-sizing:content-box;bottom:var(--mm-b,16px);width:var(--mm-w,200px);height:var(--mm-h,130px)}
+#mmGrip{--g:24px;position:absolute;z-index:22;right:calc(18px + var(--mm-w,200px) - var(--g));bottom:calc(2px + var(--mm-b,16px) + var(--mm-h,130px) - var(--g));width:var(--g);height:var(--g);padding:0;border:0;border-radius:var(--r-l) 0 var(--r-s) 0;background:none;color:var(--ink);cursor:nwse-resize;touch-action:none}
+#mmGrip::before{content:"";position:absolute;left:7px;top:7px;width:8px;height:8px;box-sizing:border-box;border:solid currentColor;border-width:2px 0 0 2px;opacity:.6}
+#mmGrip:is(:hover,:active,:focus-visible)::before{opacity:1}
+#mmGrip:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+body.peekopen #mmGrip{right:calc(18px + var(--mm-w,200px) - var(--g) + var(--peek-w,0px))}
+#zoomPct{min-width:52px}
+.zoommenu{min-width:200px}
+.zoommenu hr{width:100%;margin:var(--sp-1) 0;border:0;border-top:1px solid var(--line)}
+.sheetpop .zoommenu kbd{display:none}
+.zoomhint{position:fixed;z-index:60;display:flex;gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--raised);color:var(--ink);box-shadow:var(--elev-2);font:500 var(--fs-s)/1.3 var(--font-ui);white-space:nowrap;pointer-events:none}
+.zoomhint span{display:inline-flex;align-items:center;gap:var(--sp-1)}
+.zoomhint .off{color:var(--muted)}
+.zoomhint .off kbd{border-style:dashed}
+.zoomhint kbd{min-width:20px;box-sizing:border-box;padding:1px var(--sp-1);border:1px solid var(--line2);border-radius:var(--r-xs);font:600 var(--fs-xs)/1.4 var(--font-ui);text-align:center}
+@media (max-width:800px),(pointer:coarse){#mmGrip{--g:44px}}
+}
+@layer utilities{
+#minimap[hidden]+#mmGrip,body:is(.toolmode,.focusmode) #mmGrip{display:none}
+@media (max-width:720px){#mmGrip{display:none}}
+}
+
 /* ==================== HOW TO ADD RULES (#104) ====================
    Put new rules at the end of this file, inside a layer block:
 

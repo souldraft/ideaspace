@@ -32,6 +32,9 @@ const SHORTCUTS = [
     ['Ctrl+D', 'Duplicate'],
     ['Ctrl+G', 'Group the selection'],
     ['Ctrl++ / Ctrl+- / Ctrl+0', 'Zoom in / out / back to 100%'],
+    ['Z then E', 'Zoom to fit everything'],
+    ['Z then S', 'Zoom to the selected cards'],
+    ['Z then R / Z then 1', 'Zoom to 100%'],
     ['Space+drag', 'Move around the board'],
     ['Ctrl+drag', 'Drag a copy of a card'],
     ['Ctrl+click', 'Open a link card’s page'],
@@ -107,8 +110,8 @@ function shortcutKeys(keys) {
   const out = h('span', { class: 'sckeys' });
   keys.split(' / ').forEach((alt, i) => {
     if (i) out.append(h('span', { class: 'scor' }, '/'));
-    const parts = /^[A-Za-z]/.test(alt) && alt.includes('+') ? alt.split(/\+(?=.)/) : [alt]; // Ctrl++ → Ctrl, +
-    parts.forEach((k, j) => { if (j) out.append(h('span', { class: 'scplus' }, '+')); out.append(h('kbd', {}, k)); });
+    const parts = /^[A-Za-z]/.test(alt) && alt.includes('+') ? alt.split(/\+(?=.)/) : alt.startsWith('Z then ') ? alt.split(' then ') : [alt]; // Ctrl++ → Ctrl, +; Z then E → Z, E
+    parts.forEach((k, j) => { if (j) out.append(h('span', { class: 'scplus' }, alt.startsWith('Z then ') ? 'then' : '+')); out.append(h('kbd', {}, k)); });
   });
   return out;
 }
