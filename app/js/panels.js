@@ -529,7 +529,7 @@ function initApp() {
   $('#zoomIn').onclick = () => glideZoomBy(1.2); $('#zoomOut').onclick = () => glideZoomBy(1 / 1.2); // #70
   $('#zlabel').onclick = () => glideZoom(1); $('#zoomFit').onclick = () => zoomFit();
   $('#growthBtn').onclick = openGrowth;
-  wrap.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY * 0.002), e.clientX, e.clientY); } }, { passive: false }); // trackpad pinch arrives as Ctrl+wheel
+  wrap.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); wheelZoom(Math.exp(-e.deltaY * 0.002), e.clientX, e.clientY); } }, { passive: false }); // trackpad pinch arrives as Ctrl+wheel
   // two-finger pinch on touch screens: zoom about the point between the fingers (one finger still scrolls)
   { const pts = new Map(); let base = null;
     const dist = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };

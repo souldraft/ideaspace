@@ -15,6 +15,7 @@ function route(keepView) {
   if (!isRoot(id) && !(S.cards[id] && S.cards[id].type === 'board' && alive(S.cards[id]))) id = firstSpace();
   const changed = id !== cur, prev = cur, w = $('#wrap');
   if (changed && camGlide) camGlide.stop(null);
+  if (changed) stopWheelZoom();
   // #73: going into a board inside this one zooms out of its card; going back up zooms down into the card again, and
   // the board you return to is where you left it (scroll is remembered per board for this visit)
   let pp = []; try { if (prev && (isRoot(prev) || (S.cards[prev] && alive(S.cards[prev])))) pp = path(prev); } catch (e) { pp = []; }
@@ -179,6 +180,7 @@ function syncOverlays() {
 let camGlide = null; // #70: the glide now playing, if any
 function setZoom(z, cx, cy) {
   if (camGlide) camGlide.stop(null); // a direct zoom wins over a glide still playing (#70)
+  stopWheelZoom();
   const w = $('#wrap'), r = w.getBoundingClientRect();
   if (cx == null) { cx = r.left + w.clientWidth / 2; cy = r.top + w.clientHeight / 2; }
   const px = (w.scrollLeft + cx - r.left) / zoom, py = (w.scrollTop + cy - r.top) / zoom;
@@ -186,6 +188,26 @@ function setZoom(z, cx, cy) {
   sizeCanvas(true);
   w.scrollLeft = px * zoom - (cx - r.left); w.scrollTop = py * zoom - (cy - r.top);
   queueSync();
+}
+/* #126: Ctrl+wheel and trackpad pinch ease to the new zoom (140 ms) around the pointer instead of stepping. Every tick
+   aims from where the last one was heading; the point under the pointer stays under it. Reduced motion: at once. */
+let wheelZ = null;
+function stopWheelZoom() { if (wheelZ) { cancelAnimationFrame(wheelZ.raf); wheelZ = null; } }
+function wheelZoom(k, cx, cy) {
+  const to = Math.min(ZOOM_MAX, Math.max(0.2, (wheelZ ? wheelZ.to : zoom) * k));
+  if (typeof motionOK !== 'function' || !motionOK()) return setZoom(to, cx, cy);
+  if (camGlide) camGlide.stop(true);
+  stopWheelZoom();
+  const w = $('#wrap'), r = w.getBoundingClientRect(), dx = cx - r.left, dy = cy - r.top, from = zoom, t0 = performance.now();
+  const px = (w.scrollLeft + dx) / zoom, py = (w.scrollTop + dy) / zoom, g = wheelZ = { to, raf: 0 };
+  const step = now => {
+    if (wheelZ !== g) return;
+    const x = Math.min(1, Math.max(0, (now - t0) / 140)), end = x === 1;
+    zoom = end ? Math.round(to * 100) / 100 : from * Math.pow(to / from, 1 - Math.pow(1 - x, 3));
+    sizeCanvas(true); w.scrollLeft = px * zoom - dx; w.scrollTop = py * zoom - dy; queueSync();
+    if (end) wheelZ = null; else g.raf = requestAnimationFrame(step);
+  };
+  g.raf = requestAnimationFrame(step);
 }
 /* #70: the camera glides (--dur-5, --ease-in-out) for the zoom buttons, Fit, search hits, the minimap click and
    "show this card". change() is run once to learn where the view ends, then the old view is put back; #canvas gets one
@@ -195,6 +217,7 @@ function setZoom(z, cx, cy) {
 function glideView(change) {
   const w = $('#wrap'), cv = canvas();
   if (camGlide) camGlide.stop(true);
+  stopWheelZoom();
   if (!cv || typeof motionOK !== 'function' || !motionOK() || !cv.animate) return change();
   const z0 = zoom, x0 = w.scrollLeft, y0 = w.scrollTop, qs = window.queueSync;
   window.queueSync = () => {}; izHold = true; try { change(); } finally { window.queueSync = qs; izHold = false; }

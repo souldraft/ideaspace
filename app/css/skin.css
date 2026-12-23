@@ -192,7 +192,7 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(max-content,
 #moreBtn svg{stroke:none;fill:currentColor}
 .search{margin:0 var(--sp-1)}
 .search svg{stroke:var(--muted)}
-.search input{width:180px;height:var(--h-std);border-radius:var(--r-m);background:var(--raised2);border:1px solid var(--line);transition:width var(--dur-3) var(--ease)}
+.search input{width:180px;height:var(--h-std);border-radius:var(--r-m);background:var(--raised2);border:1px solid var(--line)}
 .search input:focus{width:260px;background:var(--raised2);border-color:var(--c-brass)}
 .search input::placeholder{color:var(--muted)}
 #shareBtn{height:var(--h-std);padding:0 var(--sp-4);border:1px solid var(--line2);border-radius:var(--r-m);margin-left:var(--sp-1)}
@@ -921,6 +921,8 @@ html:root body .cbend{transform:scale(var(--iz))}
 .card.sel{box-shadow:0 0 0 calc(2px * var(--iz)) var(--c-ember),var(--elev-3)!important}
 /* below 40 %: only the selection outline */
 #canvas.zlow :is(.ctb,.cplus,.grip,.rz,.cnh,.cbend){display:none!important}
+/* #126: small cards are flat (no shadows, blur or transitions): a big board zooms out smoothly */
+html:root body #canvas.zlow .card:not(.sel,.msel){box-shadow:none!important;transition:none!important;filter:none;backdrop-filter:none}
 #stylePanel.offview{visibility:hidden}
 html:root body .card .cnh.r{transition:opacity var(--dur-3) var(--ease)}
 
@@ -1452,7 +1454,7 @@ body[data-motion="reduce"].focusmode :is(header, #tools, .trail, #spaces, #minim
 #focusPill.rest:hover,#focusPill.rest:focus-visible{opacity:1}
 
 /* #86: side peek. The panel sits right of the board and the board gets narrower (nothing is covered). */
-body.peekopen #wrap{right:var(--peek-w,0px)!important;transition:right var(--dur-4) var(--ease-out)}
+body.peekopen #wrap{right:var(--peek-w,0px)!important}
 body.peekopen #rightbar{right:calc(14px + var(--peek-w,0px))}
 body.peekopen #minimap{right:calc(16px + var(--peek-w,0px))}
 #peek{position:fixed;right:0;z-index:40;display:flex;flex-direction:column;min-width:0;background:var(--raised,var(--bg));color:var(--ink);border-left:1px solid var(--line);box-shadow:var(--elev-2)}
