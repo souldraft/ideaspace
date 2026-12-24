@@ -1,15 +1,32 @@
-const radios = [...document.querySelectorAll('input[name=t]')], custom = document.getElementById('custom'), ok = document.getElementById('ok');
+const $ = id => document.getElementById(id), radios = [...document.querySelectorAll('input[name=t]')], custom = $('custom'), ok = $('ok');
+const EVERY = { origins: ['http://*/*', 'https://*/*'] };
 let timer;
-function flash(msg) { ok.textContent = msg; clearTimeout(timer); timer = setTimeout(() => { ok.textContent = ''; }, 2500); }
-function store() {
-  const target = (radios.find(r => r.checked) || {}).value || 'web';
-  const url = custom.value.trim();
-  if (target === 'custom' && !/^https?:\/\/\S+$/i.test(url)) return flash('Type the address of your Ideaspace (https://…)');
-  chrome.storage.sync.set({ target, custom: url }, () => flash('Saved ✓'));
+function flash(msg) { ok.textContent = msg; ok.scrollIntoView({ block: 'nearest' }); clearTimeout(timer); timer = setTimeout(() => { ok.textContent = ''; }, 4000); }
+const apply = () => chrome.runtime.sendMessage({ to: 'background', do: 'register' }).catch(() => {}); // the pill and your own address start working at once
+
+async function store() {
+  const target = (radios.find(r => r.checked) || {}).value || 'web', url = custom.value.trim();
+  if (target === 'custom') {
+    let at; try { at = new URL(url); } catch { at = null; }
+    if (!at || !/^https?:$/.test(at.protocol)) return flash('Type the address of your Ideaspace (https://…)');
+    // Chrome asks you once whether the extension may use that address (asked first: it must follow your click directly)
+    if (!(await chrome.permissions.request({ origins: [at.origin + '/*'] }).catch(() => false))) return flash('Chrome needs your OK for that address. Choose it again to be asked.');
+  }
+  await chrome.storage.sync.set({ target, custom: url }); await apply(); flash('Saved ✓');
 }
-chrome.storage.sync.get(['target', 'custom'], ({ target = 'web', custom: c = '' }) => {
-  radios.forEach(r => { r.checked = r.value === target; });
-  custom.value = c;
-});
+async function storePill(e) {
+  if (e.target === $('pillEverywhere') && e.target.checked && !(await chrome.permissions.request(EVERY).catch(() => false))) { e.target.checked = false; return flash('The pill stays on pages where you have opened the panel.'); }
+  const sites = [...new Set($('pillOff').value.split(/[\s,]+/).map(x => x.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/^\*?\.|[/:?#].*$/g, '').replace(/^www\./, '')).filter(x => /^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(x)))].slice(0, 200);
+  $('pillOff').value = sites.join('\n');
+  await chrome.storage.sync.set({ pill: $('pill').checked, pillEverywhere: $('pillEverywhere').checked, pillOff: sites });
+  if (e.target === $('pillEverywhere') && !e.target.checked) await chrome.permissions.remove(EVERY).catch(() => {}); // give the permission back
+  $('pillEverywhere').disabled = !$('pill').checked; await apply(); flash('Saved ✓');
+}
+(async () => {
+  const s = await chrome.storage.sync.get({ target: 'web', custom: '', pill: true, pillEverywhere: false, pillOff: [] });
+  radios.forEach(r => { r.checked = r.value === s.target; }); custom.value = s.custom;
+  $('pill').checked = s.pill; $('pillEverywhere').checked = s.pillEverywhere && await chrome.permissions.contains(EVERY); $('pillEverywhere').disabled = !s.pill; $('pillOff').value = s.pillOff.join('\n');
+})();
 radios.forEach(r => r.addEventListener('change', store));
 custom.addEventListener('change', () => { radios.find(r => r.value === 'custom').checked = true; store(); });
+['pill', 'pillEverywhere', 'pillOff'].forEach(id => $(id).addEventListener('change', storePill));

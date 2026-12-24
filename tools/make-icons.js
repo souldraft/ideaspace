@@ -3,11 +3,12 @@
 const fs = require('fs'), path = require('path'), puppeteer = require('puppeteer-core');
 const ROOT = path.join(__dirname, '..'), B = p => path.join(ROOT, 'brand', p);
 const big = fs.readFileSync(B('ideaspace-icon.svg'), 'utf8'), small = fs.readFileSync(B('ideaspace-favicon.svg'), 'utf8');
+const X = f => fs.readFileSync(path.join(ROOT, 'extension/icons', f), 'utf8'), xBig = X('icon.svg'), xSmall = X('icon-small.svg');
 const out = [
   ...[16, 24, 32, 48].map(s => [small, s, `brand/favicon-${s}.png`]),
   ...[64, 128, 180, 192, 256, 512].map(s => [big, s, `brand/icon-${s}.png`]),
   [big, 192, 'app/icon-192.png'], [big, 512, 'app/icon-512.png'],
-  [small, 16, 'extension/icons/16.png'], [small, 32, 'extension/icons/32.png'], [small, 48, 'extension/icons/48.png'], [big, 128, 'extension/icons/128.png'],
+  [xSmall, 16, 'extension/icons/16.png'], [xSmall, 32, 'extension/icons/32.png'], [xSmall, 48, 'extension/icons/48.png'], [xBig, 128, 'extension/icons/128.png'], // board tiles and a sparkle (#136)
 ];
 (async () => {
   const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });

@@ -1,83 +1,191 @@
 // Ideaspace — Save to board (Chrome / Edge / Brave / Opera extension).
-// It reads the page you're on only when you click the button, the shortcut or the right-click menu,
-// then opens Ideaspace's own "Save to board" window. Your boards stay in Ideaspace; this extension stores
-// nothing except your choice of where Ideaspace runs (website or Windows app).
+// It reads the page you're on only when you ask (toolbar button, shortcut, right-click menu, or the selection pill) and
+// shows a small panel on that page. Clips wait in a tray kept in memory until you save them; your boards stay in
+// Ideaspace, which this file reaches through a hidden page (offscreen.html). See docs/decisions/017.
 
 const WEB_APP = 'https://souldraft.github.io/ideaspace/app/';
 const DESKTOP_APP = 'http://127.0.0.1:47123/';
+const MAX_CLIPS = 10;
+const web = u => /^https?:\/\//i.test(u || '');
+const cut = (s, n) => String(s == null ? '' : s).slice(0, n);
 
+/* ---------- where Ideaspace runs (options page) ---------- */
 async function appBase() {
   const { target = 'web', custom = '' } = await chrome.storage.sync.get(['target', 'custom']);
   if (target === 'desktop') return DESKTOP_APP;
   if (target === 'custom' && /^https?:\/\/[^\s]+$/i.test(custom)) return custom.replace(/[?#].*$/, '');
   return WEB_APP;
 }
-
-// Is the Ideaspace Windows app running? A no-cors request needs no extra permission: it fails only if nothing answers.
+// Is the Ideaspace Windows app running? It fails only if nothing answers.
 async function desktopRunning() {
-  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 1500);
-  try { await fetch(DESKTOP_APP + 'api/ping', { mode: 'no-cors', cache: 'no-store', signal: ac.signal }); return true; }
-  catch (e) { return false; } finally { clearTimeout(t); }
+  try { await fetch(DESKTOP_APP + 'api/ping', { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(1500) }); return true; } catch { return false; }
 }
 
-// Runs inside the page (same as the 📌 bookmark button): title, preview picture, description, selected text.
-function readPage() {
-  const d = document;
-  const q = s => { const e = d.querySelector(s); return e ? (e.getAttribute('content') || '') : ''; };
-  let img = q('meta[property="og:image"]') || q('meta[property="og:image:url"]') || q('meta[name="twitter:image"]') || q('meta[name="twitter:image:src"]');
-  try { if (img) img = new URL(img, location.href).href; } catch (e) { img = ''; }
-  let desc = q('meta[property="og:description"]') || q('meta[name="description"]') || q('meta[name="twitter:description"]');
-  if (!desc) { const p = d.querySelector('article p, main p, p'); desc = p ? p.innerText : ''; }
-  return { url: location.href, title: d.title || q('meta[property="og:title"]'), text: String(getSelection()), img, desc };
+/* ---------- the tray: clips waiting to be saved, kept until the browser closes ---------- */
+let trayLine = Promise.resolve(); // one change after another
+const tray = async () => (await chrome.storage.session.get('tray')).tray || [];
+function changeTray(fn) {
+  const p = trayLine.then(async () => { const t = await tray(), r = await fn(t); await chrome.storage.session.set({ tray: t }); badge(t.length); return r; });
+  trayLine = p.catch(() => {}); return p;
+}
+function badge(n) { chrome.action.setBadgeBackgroundColor({ color: '#14110F' }); chrome.action.setBadgeTextColor({ color: '#FFFFFF' }); chrome.action.setBadgeText({ text: n ? String(n) : '' }); }
+const same = (a, b) => a.kind === b.kind && a.url === b.url && (a.quote || '') === (b.quote || '') && (a.kind !== 'image' || a.img === b.img);
+const newId = () => 'c' + crypto.randomUUID().replace(/-/g, '').slice(0, 15);
+/** Add a clip on top. The same clip twice stays one; an untouched empty note makes room. */
+const addClip = c => changeTray(t => {
+  const was = t.findIndex(x => same(x, c)); if (was >= 0) { t.unshift(...t.splice(was, 1)); return 'same'; }
+  const blank = t.findIndex(x => x.kind === 'note' && !x.title && !x.note); if (blank >= 0) t.splice(blank, 1);
+  if (t.length >= MAX_CLIPS) return 'full';
+  t.unshift(Object.assign({ id: newId(), clipped: Date.now() }, c)); return 'added';
+});
+
+function clipFrom(p) {
+  const c = { kind: web(p.url) ? (p.quote ? 'quote' : 'page') : 'note', url: web(p.url) ? cut(p.url, 4000) : '', title: cut(p.title, 300), desc: '', img: '', icon: '', quote: cut(p.quote, 5000), note: '',
+    site: cut(p.site, 100), author: cut(p.author, 200), published: cut(p.published, 20) };
+  if (c.kind === 'page') { c.desc = cut(p.desc, 400); c.img = web(p.img) ? cut(p.img, 1500) : ''; }
+  if (web(p.icon) || /^data:image\//.test(p.icon || '')) c.icon = cut(p.icon, 20000);
+  if (c.url && !c.site) c.site = new URL(c.url).hostname.replace(/^www\./, '');
+  return c;
 }
 
-async function pageInfo(tab) {
+/* ---------- asking to save: button, shortcut, right-click ---------- */
+/** Read the page. null: Chrome doesn't let extensions in here (its own pages, the Web Store, PDFs). */
+async function readTab(tab) {
   try {
-    const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: readPage });
-    if (r && r.result) return r.result;
-  } catch (e) { /* Chrome's own pages and the Web Store can't be read */ }
-  return { url: tab.url, title: tab.title };
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['read.js'] });
+    const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => globalThis.ideaspaceRead() });
+    if (!r || !r.result) return null;
+    if (!r.result.icon && tab.favIconUrl) r.result.icon = tab.favIconUrl;
+    return r.result;
+  } catch { return null; }
+}
+const inPage = (tabId, what) => chrome.scripting.executeScript({ target: { tabId }, func: w => globalThis.ideaspacePanel && globalThis.ideaspacePanel[w](), args: [what] });
+async function showPanel(tabId) {
+  await chrome.scripting.executeScript({ target: { tabId }, files: ['read.js', 'panel.js', 'pill.js'] });
+  await inPage(tabId, 'open');
+}
+/** The same panel in the button's own popup, for pages that can't show it. */
+async function showPopup(tab) {
+  await chrome.action.setPopup({ tabId: tab.id, popup: 'popup.html' });
+  try { await chrome.action.openPopup({ windowId: tab.windowId }); } catch { /* an older browser: the next click on the button opens it */ }
 }
 
-async function openSave(p) {
-  const web = /^https?:\/\//i.test(p.url || '');
-  const q = new URLSearchParams({
-    save: '1',
-    url: web ? p.url : '',
-    title: (p.title || '').slice(0, 300),
-    text: (p.text || '').slice(0, 1500),
-    img: /^https?:\/\//i.test(p.img || '') ? p.img.slice(0, 1500) : '',
-    desc: (p.desc || '').replace(/\s+/g, ' ').trim().slice(0, 500)
-  });
-  if (p.kind) q.set('kind', p.kind);
-  const width = 460, height = 720;
-  let left, top;
-  try { const w = await chrome.windows.getLastFocused(); left = Math.max(0, (w.left || 0) + (w.width || 1280) - width - 40); top = (w.top || 0) + 80; } catch (e) { /* use defaults */ }
-  const base = await appBase();
-  let url = base + '?' + q;
-  // Windows app chosen but not running: show a page that explains it instead of Chrome's "can't be reached".
-  if (base === DESKTOP_APP && !(await desktopRunning())) url = chrome.runtime.getURL('notrunning.html') + '?' + q;
-  try { await chrome.windows.create({ url, type: 'popup', width, height, left, top, focused: true }); }
-  catch (e) { await chrome.windows.create({ url, type: 'popup', width, height, focused: true }); } // e.g. position off-screen on another monitor
+async function start(tab, make) {
+  if (!tab) return;
+  const page = await readTab(tab), blocked = !page || page.pdf;
+  const p = page || { url: tab.url, title: tab.title, icon: tab.favIconUrl };
+  const clip = make ? make(p) : clipFrom(p);
+  if (!make && page && page.open && (await tray()).some(x => same(x, clip))) return inPage(tab.id, 'close'); // the same button again
+  const r = await addClip(clip);
+  await chrome.storage.session.set({ full: r === 'full' });
+  if (blocked) return showPopup(tab);
+  try { await showPanel(tab.id); } catch { await showPopup(tab); }
 }
+chrome.action.onClicked.addListener(tab => start(tab));
 
-chrome.action.onClicked.addListener(async tab => openSave(await pageInfo(tab)));
-
-chrome.runtime.onInstalled.addListener(details => {
+function menus() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: 'page', title: 'Save page to Ideaspace', contexts: ['page'] });
     chrome.contextMenus.create({ id: 'selection', title: 'Save “%s” to Ideaspace', contexts: ['selection'] });
     chrome.contextMenus.create({ id: 'link', title: 'Save link to Ideaspace', contexts: ['link'] });
     chrome.contextMenus.create({ id: 'image', title: 'Save picture to Ideaspace', contexts: ['image'] });
   });
+}
+chrome.runtime.onInstalled.addListener(async details => {
+  menus();
+  chrome.storage.session.remove('boards');
+  await register();
   if (details.reason === 'install') chrome.runtime.openOptionsPage();
 });
+chrome.contextMenus.onClicked.addListener((info, tab) => start(tab, p => {
+  if (info.menuItemId === 'link' && web(info.linkUrl)) return clipFrom({ url: info.linkUrl, title: '' }); // Ideaspace gets its preview when the board opens
+  if (info.menuItemId === 'image' && web(info.srcUrl)) return Object.assign(clipFrom({ url: p.url, title: p.title, site: p.site, author: p.author, published: p.published, icon: p.icon }), { kind: 'image', img: cut(info.srcUrl, 4000) });
+  return clipFrom(Object.assign({}, p, { quote: info.menuItemId === 'selection' ? p.quote || info.selectionText : '' }));
+}));
 
-chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  if (info.menuItemId === 'link') return openSave({ url: info.linkUrl, title: '' });
-  if (info.menuItemId === 'image' && /^https?:\/\//i.test(info.srcUrl || '')) return openSave({ url: info.srcUrl, title: tab && tab.title, kind: 'image' });
-  const p = await pageInfo(tab);
-  if (info.menuItemId === 'selection') p.text = info.selectionText || p.text;
-  else if (info.menuItemId === 'page') p.text = '';
-  openSave(p);
+/* ---------- Ideaspace itself, in the hidden page ---------- */
+let making = null;
+async function ask(op, args) {
+  const base = await appBase();
+  if (base === DESKTOP_APP && !(await desktopRunning())) throw new Error('not-running');
+  if (base !== WEB_APP && base !== DESKTOP_APP && !(await chrome.permissions.contains({ origins: [new URL(base).origin + '/*'] }))) throw new Error('no-access');
+  if (!(await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length) {
+    making = making || chrome.offscreen.createDocument({ url: 'offscreen.html', reasons: ['IFRAME_SCRIPTING'], justification: 'Shows your board list and saves clips, using your own Ideaspace.' }).finally(() => { making = null; });
+    await making;
+  }
+  const r = await chrome.runtime.sendMessage({ to: 'offscreen', base, op, args });
+  if (!r || r.error) throw new Error(r ? r.error : 'no-answer');
+  return r.ok;
+}
+async function sayWhy(e) {
+  const base = await appBase(), at = base === DESKTOP_APP ? 'desktop' : base === WEB_APP ? 'web' : 'custom';
+  switch (e && e.message) {
+    case 'not-running': return 'Ideaspace app isn’t running. Start Ideaspace.exe, then try again.';
+    case 'no-access': return 'Open Settings and save your Ideaspace address again, so Chrome can allow it.';
+    case 'no-answer': return at === 'web' ? 'Can’t reach Ideaspace. Check your internet connection.' : at === 'desktop' ? 'The Ideaspace app didn’t answer. Restart it, then try again.' : 'No Ideaspace answers at your own address.';
+    case 'no-board': return 'That board is gone. Choose another one.';
+    case 'no-session': return 'The live session has ended. Choose one of your own boards.';
+    case 'viewer': return 'You are a viewer in this session, so you can’t send clips.';
+    case 'too-many': return 'The owner has many suggestions waiting. Try again in a moment.';
+    case 'not-saved': return 'Not saved: Ideaspace’s storage is full or blocked.';
+    default: return 'Ideaspace couldn’t save this. Try again.';
+  }
+}
+/** Which boards you used last, per Ideaspace address. */
+async function used(id, title) {
+  const base = await appBase(), { recent = {} } = await chrome.storage.local.get('recent');
+  recent[base] = [{ id, title: cut(title, 200) }, ...(recent[base] || []).filter(x => x.id !== id)].slice(0, 4); await chrome.storage.local.set({ recent });
+}
+async function state() {
+  const base = await appBase(), [{ recent = {} }, { boards, full, pick }] = await Promise.all([chrome.storage.local.get('recent'), chrome.storage.session.get(['boards', 'full', 'pick'])]);
+  const known = boards && boards.base === base ? boards : null, last = (recent[base] || [])[0];
+  return { clips: await tray(), full: !!full, boards: known ? known.list : null, live: known ? known.live : null, recent: (recent[base] || []).map(x => x.id),
+    pick: pick && pick.base === base ? pick : last ? { id: last.id, title: last.title } : { id: 'unsorted', title: 'Unsorted' } };
+}
+const remember = async (list, live) => { const base = await appBase(); await chrome.storage.session.set({ boards: { base, list, live } }); };
+
+/* ---------- messages from the panel, the popup, the pill and the options page ---------- */
+const does = {
+  state,
+  /** The popup was opened directly on a page that can't show the panel: clip that page. */
+  async popup() { const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); if (!(await tray()).length) await addClip(clipFrom({ url: tab && tab.url, title: tab && tab.title, icon: tab && tab.favIconUrl })); return state(); },
+  async boards() { const r = await ask('boards'); await remember(r.boards, r.live); return state(); },
+  edit({ id, title, note }) { return changeTray(t => { const c = t.find(x => x.id === id); if (c) { if (title != null) c.title = cut(title, 300); if (note != null) c.note = cut(note, 5000); } }); },
+  async remove({ id }) { await changeTray(t => { const i = t.findIndex(x => x.id === id); if (i >= 0) t.splice(i, 1); }); await chrome.storage.session.set({ full: false }); return state(); },
+  async clear() { await changeTray(t => { t.length = 0; }); await chrome.storage.session.set({ full: false }); return state(); },
+  /** Closed with × or Esc: one clip you didn't change goes away; anything you worked on waits in the tray. */
+  async dismissed({ touched }) { await changeTray(t => { if (t.length === 1 && !touched && !t[0].note) t.length = 0; }); },
+  async pick({ id, title }) { await chrome.storage.session.set({ pick: { base: await appBase(), id, title: cut(title, 200) } }); },
+  async create({ title, near }) { const r = await ask('create', { title, near }), s = await state(); await remember(r.boards, s.live); await does.pick({ id: r.id, title }); return Object.assign(await state(), { made: r.id }); },
+  async save({ board, suggest }) {
+    const clips = (await tray()).filter(c => c.url || c.title || c.note); if (!clips.length) throw new Error('empty');
+    const r = await ask(suggest ? 'suggest' : 'save', { board, clips: clips.slice().reverse() }), ids = new Set(clips.map(c => c.id)); // oldest first
+    await changeTray(t => { for (let i = t.length - 1; i >= 0; i--) if (ids.has(t[i].id)) t.splice(i, 1); }); await chrome.storage.session.set({ full: false });
+    if (!suggest) { await used(board, r.title); await does.pick({ id: board, title: r.title }); }
+    return { title: r.title, host: r.host || '', n: clips.length };
+  },
+  async openBoard({ id }) { await chrome.tabs.create({ url: await appBase() + '#b=' + encodeURIComponent(id) }); },
+  options() { chrome.runtime.openOptionsPage(); },
+  /** The pill was clicked: add the quote and show the panel on that page. */
+  async quote({ page }, from) { if (!from.tab) return; const r = await addClip(clipFrom(page)); await chrome.storage.session.set({ full: r === 'full' }); await showPanel(from.tab.id); },
+  async font() { const b = new Uint8Array(await (await fetch(chrome.runtime.getURL('fonts/InterVariable.woff2'))).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); },
+  register: () => register()
+};
+chrome.runtime.onMessage.addListener((m, from, reply) => {
+  if (!m || m.to !== 'background' || from.id !== chrome.runtime.id || !Object.hasOwn(does, m.do)) return;
+  (async () => { try { reply({ ok: await does[m.do](m, from) }); } catch (e) { reply({ error: await sayWhy(e) }); } })();
+  return true;
 });
+
+/* ---------- scripts that need your OK first (options page): the pill on every page, and your own Ideaspace address ---------- */
+async function register() {
+  const { pill = true, pillEverywhere = false, pillOff = [] } = await chrome.storage.sync.get(['pill', 'pillEverywhere', 'pillOff']), base = await appBase(), all = [];
+  if (pill && pillEverywhere && await chrome.permissions.contains({ origins: ['http://*/*', 'https://*/*'] }))
+    all.push({ id: 'pill', matches: ['http://*/*', 'https://*/*'], excludeMatches: pillOff.flatMap(x => [`*://${x}/*`, `*://*.${x}/*`]), js: ['read.js', 'pill.js'], runAt: 'document_idle' });
+  if (base !== WEB_APP && base !== DESKTOP_APP && await chrome.permissions.contains({ origins: [new URL(base).origin + '/*'] })) {
+    const matches = [new URL(base).origin + '/*'];
+    all.push({ id: 'own-link', matches, js: ['app/link.js'], allFrames: true, runAt: 'document_start' }, { id: 'own-boards', matches, js: ['app/boards.js'], allFrames: true, runAt: 'document_start', world: 'MAIN' });
+  }
+  const had = await chrome.scripting.getRegisteredContentScripts(); if (had.length) await chrome.scripting.unregisterContentScripts({ ids: had.map(x => x.id) });
+  if (all.length) await chrome.scripting.registerContentScripts(all);
+}

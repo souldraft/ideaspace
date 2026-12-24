@@ -19,7 +19,7 @@ Download `ideaspace-extension-<version>.zip` from the latest [release](https://g
 ### Store listing
 
 - **Name:** Ideaspace — Save to board (comes from the manifest)
-- **Summary:** Save the page, a link, a picture or selected text to your Ideaspace boards in one click.
+- **Summary:** Clip pages, links, pictures and quotes to your Ideaspace boards, in a small panel on the page.
 - **Category:** Workflow & Planning
 - **Language:** English
 - **Description:**
@@ -30,9 +30,10 @@ Save anything you find online onto visual boards — and actually find it again.
 Ideaspace is a free, open-source visual workspace: collect links, notes, pictures and to-dos on boards, connect ideas into mind maps, sketch hand-drawn diagrams, and present your boards as slides. This extension is the fastest way to save into it.
 
 HOW IT WORKS
-• Click the Ideaspace button in your toolbar (or press Alt+Shift+S).
-• The page is saved with its picture, title and description, so you recognise it at a glance.
-• Choose a board and press Save.
+• Click the Ideaspace button in your toolbar (or press Alt+Shift+S). A small panel opens on the page.
+• The page is clipped with its picture, title, author and date, so you can find and cite it later.
+• Gather up to ten clips from different pages, choose a board and press Enter.
+• Select text and click "+ Ideaspace" to clip a quote.
 
 RIGHT-CLICK TO SAVE
 • Save page to Ideaspace
@@ -53,6 +54,7 @@ Free and open source (MIT): https://github.com/souldraft/ideaspace
 ```
 
 - **Icon:** `extension/icons/128.png`
+- **Before uploading 1.1.0:** the screenshots below still show the old window; make new ones.
 - **Screenshots (1280×800):** `docs/store/store-1-save.png`, `docs/store/store-2-boards.png`, `docs/store/store-3-rightclick.png`
 - **Small promo tile (440×280):** `docs/store/store-tile-440x280.png`
 - **Website:** https://souldraft.github.io/ideaspace/
@@ -63,9 +65,12 @@ Free and open source (MIT): https://github.com/souldraft/ideaspace
 - **Single purpose:** Save the current page, a link, a picture or selected text to the user's Ideaspace boards.
 - **Permission justifications:**
   - `activeTab` — read the page the user is on, only when they click the button, press the shortcut or use the right-click menu, to get its address, title, picture and description.
-  - `scripting` — run the one small function that reads that information from the current page, only after the user asks to save.
+  - `scripting` — read that information and show the clip panel on the current page, only after the user asks to save.
+  - `offscreen` — hold the user's own Ideaspace in a hidden page, to list their boards and save the clips.
+  - Host access to `souldraft.github.io/ideaspace` and `127.0.0.1:47123` — the user's own Ideaspace (website and Windows app), nothing else.
+  - Optional host access — asked for only if the user switches on the selection pill for every website, or types their own Ideaspace address.
   - `contextMenus` — add "Save page / link / picture / selection to Ideaspace" to the right-click menu.
-  - `storage` — remember whether the user uses Ideaspace in the browser, in the Windows app or at another address.
+  - `storage` — remember the settings, the last boards used, and clips not saved yet (these in memory only).
 - **Remote code:** No, I am not using remote code.
 - **Data usage:** tick **Website content** only (the page address, title and selected text the user chooses to save). Then tick all three statements: not sold to third parties, not used for unrelated purposes, not used for creditworthiness or lending.
 - **Privacy policy URL:** https://souldraft.github.io/ideaspace/privacy.html

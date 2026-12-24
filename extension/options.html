@@ -19,9 +19,12 @@ label.opt span{color:#6f6a64;font-size:13px}
 ul{padding-left:20px;margin:6px 0;color:#4d4944}
 li{margin:3px 0}
 kbd{background:#f3f0ec;border:1px solid #ddd6cd;border-radius:5px;padding:0 5px;font-size:12.5px}
+.fld{display:block;font-weight:600;margin:12px 0 4px}.fld span{font-weight:400;color:#6f6a64;font-size:13px}
+#pillOff{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #8c8276;border-radius:7px;font:inherit;resize:vertical}
+:focus-visible{outline:2px solid #b93a0e;outline-offset:2px}
 .ok{color:#1f8a3b;font-weight:600;min-height:20px;margin:8px 0 0}
-a{color:#d9481a}
-.foot{margin-top:16px;font-size:12.5px;color:#9a948d}
+a{color:#b93a0e}
+.foot{margin-top:16px;font-size:12.5px;color:#6f6a64}
 </style>
 </head>
 <body>
@@ -34,14 +37,21 @@ a{color:#d9481a}
 <label class="opt"><input type="radio" name="t" value="custom"><div><b>Another address</b><span>If you run your own copy of Ideaspace.</span><input id="custom" type="url" placeholder="https://…/app/"></div></label>
 <div class="ok" id="ok"></div>
 
+<h2>The “+ Ideaspace” pill</h2>
+<label class="opt"><input type="checkbox" id="pill"><div><b>Show the pill when I select text</b><span>Select more than three words and click it to clip the quote. Without the next choice it works on pages where you have opened the panel.</span></div></label>
+<label class="opt"><input type="checkbox" id="pillEverywhere"><div><b>On every website</b><span>Chrome asks you once, because the pill has to notice when you select text. Nothing is read or sent until you click it.</span></div></label>
+<label class="fld" for="pillOff">Never on these websites <span>one per line, for example docs.google.com</span></label>
+<textarea id="pillOff" rows="3" spellcheck="false"></textarea>
+
 <h2>How to save</h2>
 <ul>
   <li>Click the <b>Ideaspace</b> button in the toolbar (pin it with the 🧩 puzzle icon), or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>.</li>
   <li>Right-click a page, link, picture or selected text → <b>Save … to Ideaspace</b>.</li>
-  <li>Choose a board with ▾ and press <b>Save to …</b>.</li>
+  <li>A small panel opens on the page. Choose a board with ▾ and press <b>Save to …</b>, or just Enter.</li>
+  <li>Clip more pages first if you like: up to 10 wait in the panel and are saved together.</li>
 </ul>
 
-<p class="foot">This extension reads a page only when you ask it to save, and sends it only to Ideaspace. It collects nothing. <a href="https://souldraft.github.io/ideaspace/privacy.html" target="_blank">Privacy</a> · <a href="https://souldraft.github.io/ideaspace/app/" target="_blank">Open Ideaspace</a> · <a href="https://github.com/souldraft/ideaspace/issues" target="_blank">Support</a></p>
+<p class="foot">This extension reads a page only when you ask it to save, and sends it only to Ideaspace. It collects nothing. Clips wait in memory until you save them or close the browser. <a href="https://souldraft.github.io/ideaspace/privacy.html" target="_blank">Privacy</a> · <a href="https://souldraft.github.io/ideaspace/app/" target="_blank">Open Ideaspace</a> · <a href="https://github.com/souldraft/ideaspace/issues" target="_blank">Support</a></p>
 <script src="options.js"></script>
 </body>
 </html>
