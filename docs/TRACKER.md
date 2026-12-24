@@ -42,7 +42,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 35 | Split the 283 KB single file into modules | Miss | P2 | Done | 2.9.2 (built earlier; checked 24 Dec) |  |
 | 36 | Phone and tablet layout, large boards (200+ cards), image and video cards, version history restore | Miss | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 37 | Ask AI (opt-in, notice that text is sent to a service) | Idea | P2 | Later |  |  |
-| 38 | Speckle, Power BI tools, CLI/MCP, paste-text-to-draft, browser extension polish | Idea | P2 | Later |  |  |
+| 38 | Speckle, Power BI tools, CLI/MCP, browser extension polish | Idea | P2 | Later |  |  |
 | 39 | Redesign the Add menu (design C confirmed, see decision 001) | UX | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 40 | Usage plan: Sonnet for fixes, one small batch per chat, stop at about 94% after commit, push, HANDOFF.md | Miss | P0 | Todo |  |  |
 | 41 | Add menu pins: always visible (smaller, lighter) on touch; hover-only on desktop | UX | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
@@ -144,6 +144,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 137 | Clips into a live session: "Shared now" boards in the extension, a guest's clip is a suggestion the owner accepts or rejects | Feature | P2 | Done | 2.9.2 (sw step2-112) | decision 017 |
 | 138 | Release extension 1.1.0: the website and README download is the new clip panel; new store pictures | Feature | P1 | Done | extension 1.1.0 | decision 017 |
 | 139 | Making a Map from a board left out cards past the 13th in a long chain (an Outline too), and to-dos past the 30th, without saying so | Bug | P1 | Done | 2.9.2 (sw step2-113) |  |
+| 140 | Paste text to draft: an outline, page, map or board from any text, on your own device (from #38) | Feature | P1 | Done | 2.9.2 (sw step2-114) | 1923b78, decision 018 |
+| 141 | A note's heading disappeared when its text had bullets or bold and it wasn't selected | Bug | P1 | Done | 2.9.2 (sw step2-114) | 1923b78 |
 
 ## Notes per row
 

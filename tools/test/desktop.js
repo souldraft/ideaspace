@@ -45,6 +45,12 @@ const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8'));
     await ev(() => mapFromBoard()); await sleep(1200);
     const t = readJson(path.join(dir, 'tools.json'));
     return t.maps.length === 1 && JSON.stringify(t.maps).includes('Quokka idea') && t.links.some(l => l.mode === 'copy') && fs.existsSync(path.join(dir, 'tools.backup.json')); });
+  await check('#140: Paste text to draft makes all four kinds, kept in the PC’s own files', async () => {
+    const T = 'Heron trip\n\nPack\n- boots\n- [ ] book a tent\n'; const kinds = await ev(() => { openDraft('x'); const k = [...document.querySelectorAll('.drto input')].map(i => i.value).join(); document.querySelector('.modal .btn.tert').click(); return k; });
+    for (const k of ['outline', 'page', 'map', 'board']) { await ev(async (T, k) => { await setTool('board'); await makeDraft(parseDraft(T), 'Heron ' + k, k); }, T, k); await sleep(700); }
+    await sleep(900); await ev(() => saveNow()); await sleep(700); const t = readJson(path.join(dir, 'tools.json')), bd = readJson(path.join(dir, 'boards.json')), has = (l, k) => (l || []).some(d => d.title === 'Heron ' + k && JSON.stringify(d).includes('boots'));
+    const ok = [has(t.outlines, 'outline'), has(t.pages, 'page'), has(t.maps, 'map'), JSON.stringify(bd).includes('Heron board')]; await ev(() => { location.hash = '#b=' + firstSpace(); }); await sleep(500);
+    if (kinds !== 'outline,page,map,board' || ok.includes(false)) throw new Error(JSON.stringify({ kinds, ok })); return true; });
   await check('Search finds the outline and the map', async () => {
     await ev(() => setTool('board')); await sleep(300);
     await p.focus('#q'); await p.keyboard.type('walrus'); await sleep(700);
