@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (in the web app now)
+## 2.10.1 — 2026-12-25
 - **Fixed:** pasting more than 40 links or a big table, or dropping several links or more than 20 text files at once, silently left out the rest. Now everything is kept. (#143)
 - **Fixed:** Ctrl+Z after pasting a link takes back the link, not first its preview. (#144)
 - Send to Slides tells you when a part is too long for one slide. (#143)

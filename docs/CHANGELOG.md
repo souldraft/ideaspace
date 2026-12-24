@@ -2,6 +2,9 @@
 
 Newest first, plain English, with tracker row numbers (see docs/TRACKER.md). The detailed, user-facing list stays in the root CHANGELOG.md.
 
+## 25 Dec 2026
+- **Release 2.10.1 (#145).** The paste and undo fixes (#143, #144) are in the Windows app. The app itself is otherwise the same as 2.10.0. Tests: windows-exe.js 9/9 as an update from 2.9.2 and 9/9 from 2.10.0, with 55 pasted links; desktop.js 10/10; self-test and 138 unit tests. (sw step2-117) Go back: git checkout before-2.10.1 -- app desktop
+
 ## 24 Dec 2026
 - **Nothing pasted or dropped is lost (#143), and undo takes back the link (#144).** All links, table cells, list lines, dropped links and text files are kept. A table over 600 cells goes into a note whole, with "Make a page of it"; lists over 400 lines and texts over 45,000 characters go on in the next card. Send to Slides says when a slide can't hold it all. A link's preview that arrives by itself is no longer an undo step. Tests: paste-all.js (new) 10/10; the losses were reproduced on the version before (55 links gave 40 cards). (sw step2-116) Go back: git checkout before-paste-all -- app
 - **Release 2.10.0 (#142).** The Windows app gets everything the web app got since 2.9.2. `build.bat` now also makes Ideaspace-Windows.zip (tools/make-windows-zip.py); the release text is docs/release-2.10.0.md. Order matters: the website goes live on the new version first, then the GitHub release, because an older web app reloads itself when it sees a newer release. Tests: windows-exe.js (new) 8/8 on the finished exe: it replaced a running 2.9.2 and kept every card; desktop.js 10/10; self-test and unit tests pass; the public downloads match the tested files. (sw step2-115) Go back: git checkout before-2.10.0 -- app desktop
