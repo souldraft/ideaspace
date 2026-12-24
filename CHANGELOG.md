@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased — card editing (branch feature/editing-collab)
+## 2.10.0 — 2026-12-24
+The biggest update so far. Everything new in the web app since 2.9.2 is now in the Windows app too.
+
+- **Five tools:** Board, Map, Outline, Page and Slides, each with its own documents and toolbar. Make a map, an outline or a page from any board.
+- **Paste text to draft:** paste notes, an email or a list and get an outline, a page, a map or a board. It happens on your device; nothing is sent.
+- **Live sessions:** press Collaborate, send the link and say the PIN. A small online relay brings the browsers together; it can't read your boards.
+- **New web clipper:** a small panel on the page; gather up to ten clips and send them to any board. It needs the browser extension 1.1.0.
+- **New look and calm motion:** light and dark, warmer cards, canvas colours and textures, a command palette (Ctrl+K), focus mode, side peek, Pinned and Recent.
+- **Full backup in one file:** boards, pictures, maps, outlines, pages and slides. Backups made before 23 December 2026 held boards only, so please make a new one.
+- **Safer:** the app refuses any code that isn't its own.
+
+**Your boards stay where they are.** The first time you open this version, slides that sat on boards move into the Slides tool; dated copies of your files are kept first.
+
+### Card editing
 - **Paste text to draft:** paste notes, an email or a list and get an outline, a page, a map or a board, with headings, points, to-dos, tables and links in place. You see the draft first. It happens on your device; nothing is sent. Find it in ··· or with Ctrl+K. (#140)
 - **Fixed:** a note's heading disappeared when its text had bullets or bold words. (#141)
 - **Sort your saved things quickly:** in Unsorted, "Move to…" is right on the card's bar. The board you used last comes first, and the next card is ready after each move. (#31)
@@ -153,24 +166,24 @@
 - **Map has its own tool rail**: Select (V), Node (N; rounded, rectangle, diamond, circle, start / end), Connector (C; curved, straight, elbow), Branch (Tab), Group box (G), Label (L), Pen (P), Layout (A, back to the automatic layout), Flow / Mind map (M), Canvas background (B), Trash (Del). Esc puts a tool down; with focus off an idea, a letter picks a tool.
 - Map lines can be clicked to change their style, colour, thickness, dashes and label, or to delete them. Group boxes follow their ideas; labels and pen strokes can be moved, resized and deleted; undo covers all of it.
 
-## Unreleased — the old board views are removed (branch feature/core-model)
+### The old board views are removed
 - The board's own **Map view**, **Outline view** and **Page view** are removed, in the browser and in the Windows app. The **Map**, **Outline** and **Page** tools replace them: on a board, ⋯ → **Make a Map / an Outline / a Page from this board** copies it into a new document (the board is not changed). Your boards and cards are untouched.
 - Tests: the undo check waits for the change instead of a fixed tenth of a second, so it no longer fails on a busy machine.
 
-## Unreleased — the tools in the Windows app (branch feature/core-model)
+### The tools in the Windows app
 - The **Windows app** now has **Map**, **Outline**, **Page** and **Slides** too, with Send to Slides, embeds, backlinks, export and search, as in the browser. They are kept in `%APPDATA%\Ideaspace\tools.json` (with a backup copy, `tools.backup.json`), next to your boards in `boards.json`.
 - The first time the new version starts, slides you made on boards move to the Slides tool (one deck per board; your boards look the same, each slide stays as a group). Before anything moves, Ideaspace keeps dated copies of `boards.json` (and `tools.json`, if there is one) in the same folder.
 - The board views (⋯ → Map view / Outline view / Page view) are gone from the Windows app’s menu; ⋯ → **Make a Map / an Outline / a Page from this board** replaces them, as in the browser.
 - Fix: the Windows app’s server sometimes reset the connection when it refused a request; it now reads the request first.
 - Use one Ideaspace window at a time for maps, outlines, pages and decks: two windows editing them at once can overwrite each other’s last change. (Boards were already safe.)
 
-## Unreleased — step 2.9: export decks, search everything (branch feature/core-model)
+### Step 2.9: export decks, search everything
 - **⇩ Export** in the deck editor: **PDF** (one page per slide, sized for the deck: 16:9, 4:3, square or A4; choose “Save as PDF” in the print window) or a **web page (.html)**: one file with every slide, which opens in any browser and works offline. Tick **Include speaker notes** to add them (a notes page after each slide in the PDF, under each slide on the web page).
 - Exports show the slides as they are: items from boards, maps, outlines and pages use the copies the slides keep. Exporting never updates anything.
 - **Search** (the box at the top) now also finds maps, outlines, pages and decks: ideas and their notes, outline lines, page text, list items and table cells, slide titles, notes and text, including what a slide shows from another tool. A result opens the document at that line, idea, block or slide.
 - Fix: the Windows app (which has no Map, Outline or Page tools yet) shows **⋯ → Map view / Outline view / Page view** again; steps 2.6–2.8 had replaced them with “Make a … from this board”, which only works in the browser.
 
-## Unreleased — step 2.8: the Page tool (branch feature/core-model)
+### Step 2.8: the Page tool
 - **Page** in the top bar now opens a real page editor: blocks in a column. A new page offers templates: **Blank**, **Portfolio**, **Presentation**, **Notes** and **SOP**. The SOP template adds **Version**, **Owner**, **Review date** (flagged once it has passed) and **Status** (Draft, In review, Approved, Retired). You can switch template later.
 - Blocks: text, Heading 1–3, bulleted and numbered lists, to-dos, quote, callout (Note, Tip, Warning), picture (with a caption and a description for screen readers), divider and table.
 - Write without the mouse: **Enter** starts the next block, **Backspace** at the start joins a block to the one above, and typing **# ** / **## ** / **### **, **- **, **1. **, **[ ] **, **> ** or **---** turns a line into that block. **/** opens the list of blocks. **Alt+Shift+↑/↓** moves a block; Ctrl+Z / Ctrl+Y undo and redo. Each block's **⋮⋮** menu turns it into another kind, adds a block below, duplicates, moves or deletes it (with Undo).
@@ -179,7 +192,7 @@
 - On a board, **⋯ → Make a Page from this board** makes a new page from the cards (headings, text, to-dos, pictures; connected ideas become a list). The board is not changed. (This replaces the board's Page view.)
 - Pictures added to a page are kept inside the page on this device (large ones are made smaller first).
 
-## Unreleased — step 2.7: the Map tool (branch feature/core-model)
+### Step 2.7: the Map tool
 - **Map** in the top bar now opens a real map editor. A new map starts with its central idea: type, then **Tab** for an idea that comes from it, **Enter** for the next idea beside it. **F2** (or just typing) edits an idea, **Delete** removes it with its branch (with Undo), the arrow keys move between ideas, **Space** folds a branch, **Alt+↑/↓** changes the order, Ctrl+Z / Ctrl+Y undo and redo. **Esc** leaves the map canvas.
 - **Mind map** or **Flow** (every line with an arrow, loops allowed), laid out **→ Right**, **↓ Down** or **◎ Radial**. Drag an idea to place it by hand; **⇶ Tidy** puts everything back in the layout. Zoom with − / + and the % button to fit.
 - The panel beside the map edits the selected idea: text, a note (shown as ✎), a colour, labels on its lines, **Join to…** another idea, and Delete.
@@ -187,19 +200,19 @@
 - On a board, **⋯ → Make a Map from this board** makes a new mind map from the cards: the board's name in the middle, connected ideas nest, groups hold their cards, to-do lists bring their items. The board is not changed. (This replaces the board's Map view.)
 - Fix: the side panels in Slides and Map no longer squeeze their fields into the middle.
 
-## Unreleased — step 2.6: the Outline tool (branch feature/core-model)
+### Step 2.6: the Outline tool
 - **Outline** in the top bar now opens a real outline editor. Type a line, **Enter** for the next, **Tab** / **Shift+Tab** to nest or lift it, **Backspace** at the start to join it to the line above. Enter in the middle of a line splits it.
 - Start a line with **[ ]** for a to-do (Ctrl+Enter ticks it), **#** for a heading, **-** for a plain line. Words like **#travel** show as tags. Each line's ⋯ menu sets the kind, a due date, sends it to Slides or deletes it (with Undo).
 - Collapse a point to hide the lines under it (it shows how many). **Alt+Shift+↑/↓** moves a point with everything under it. Ctrl+Z / Ctrl+Y undo and redo. Saved as you type.
 - **🎞 Send to Slides** from a point: the point and the lines under it become a slide. Edit them later and the slide says **Source changed**; **Update from source** takes the new lines, **Open in Outline** jumps back. A point that is on a slide shows **🎞 In 1 deck**.
 - On a board, **⋯ → Make an Outline from this board** makes a new outline from the cards: connected ideas nest under each other, groups become headings, to-do lists become to-dos. The board is not changed. (This replaces the board's Outline view.)
 
-## Unreleased — step 2.5: Send to Slides and backlinks (branch feature/core-model)
+### Step 2.5: Send to Slides and backlinks
 - **🎞 Send to Slides** on a group's toolbar, and on the bar that appears when several cards are selected: the cards become one new slide at the end of a deck — this board's deck is picked for you, or make a new one. Their layout is kept, scaled to the slide. The board itself doesn't change.
 - A card that is on a slide shows **🎞 In 1 deck** on its toolbar; click it to see which decks and slides, and open one there. Removing the item, detaching it, deleting the slide or moving the deck to the Trash takes it off the list.
 - Fix: in **Move to…**, the list was pale text on white and showed groups as “Slide 0”. It is readable in both themes now, and groups are listed under **Groups** by name.
 
-## Unreleased — step 2.4: the Slides tool (branch feature/core-model)
+### Step 2.4: the Slides tool
 - **Slides** in the top bar now opens your decks. Slides you made on boards move there by themselves the first time you open this version (a backup is kept first); each board's slides become one deck, in the same order, with their speaker notes and transitions. On the board, each slide stays as a group with the same title, so the board looks the same.
 - The deck editor: a strip of slides (new, duplicate, delete, move earlier/later), ＋ Heading, ＋ Text, ＋ Picture, drag to move, the corner to resize, arrow keys to nudge, Ctrl+Z / Ctrl+Y, speaker notes and a transition per slide.
 - A slide that shows a card from a board keeps a copy of it. When the card is edited it says **Source changed**; when the card is deleted, **Source missing** (the copy stays). Nothing updates by itself: **↻ Update from source** (one item, or all changed), **Detach** (make it the deck's own), **❄ Freeze deck** (stop checking).
@@ -208,31 +221,31 @@
 - A new frame on a board is a group. (The Windows app keeps slides on boards until a later update.)
 - The old presenter's Dissolve, Push and Move transitions become Fade, Slide and Zoom.
 
-## Unreleased — step 2.3: the tool switcher (branch feature/core-model)
+### Step 2.3: the tool switcher
 - The top bar now switches tools: **Board · Map · Outline · Page · Slides**. Board is your boards, as before.
 - Map, Outline, Page and Slides each open their **own list of documents**: make a new one, open it, rename it, move it to the Trash (with Undo). Their editors arrive in the next steps (Slides 2.4, Outline 2.6, Map 2.7, Page 2.8); what you make now is kept.
 - The board's own views moved to **⋯ → This board as**: Map view, Outline view, Page view and the Slides panel. ▶ Present works as before; your slides stay on their boards until the Slides tool arrives.
 - While another tool is open, board shortcuts and paste don't touch the board.
 - Fix: primary (ember) buttons in dialogs had lost their fill in the new look.
 
-## Unreleased — step 2.2: moving slides into Slides decks (branch feature/core-model)
+### Step 2.2: moving slides into Slides decks
 - No visible change yet. The upgrade that moves slides off boards is written and tested, but the app **does not run it until the Slides tool exists** (slice 2.4), so nobody loses Present or the Slides panel in between.
 - What it will do: each board with slides gets one deck ("<board> — slides") in slide order. Cards inside a slide become slide items that refer to the card, with a stored copy and "source changed" when the card is edited later. Notes and transitions move with the slide. On the board, each slide becomes a group with the same title, so the board looks the same. Slides in the Trash are left alone.
 - Safety: a backup first, one all-or-nothing write, a read-back check that puts everything back if it fails, and it never runs twice.
 
-## Unreleased — canvas colours (branch feature/core-model)
+### Canvas colours
 - **Canvas picker: COLOUR row** above the textures. Five colours for dark boards (Ink, Walnut, Midnight, Forest, Plum) or five for light boards (Paper, Cream, Sand, Sage, Sky), plus **Custom** (colour wheel or hex; checked before saving; a "low contrast" hint when it fights the board's tone, but still allowed). The chosen colour gets an ember ring.
 - Texture tiles are unchanged; each one previews in the colour it would get. Picking a tile in the other tone switches to the matching colour (Sage ↔ Forest).
 - Dots, grid and lines are now **tinted from the background colour** (darker on light, lighter on dark) instead of fixed greys.
 - Saved per board as colour + texture; "Use for all boards" sets the workspace default; "Reset board" goes back to it.
 
-## Unreleased — step 2.1: five tools, storage groundwork (branch feature/core-model)
+### Step 2.1: five tools, storage groundwork
 - No visible change. Groundwork for the five tools (Board, Map, Outline, Page, Slides): a schema and a validator for each (`js/model/tools.js`), slide items that keep a snapshot of their source with a status (up to date / source changed / source missing / frozen — never updated automatically), and links between tools for backlinks.
 - **Storage:** the database gets five new, empty stores (maps, outlines, pages, decks, links). If an older Ideaspace tab is still open, the app now waits and asks you to close it, instead of falling back to the old storage.
 - **File format v3:** files also carry maps, outlines, pages, decks and links. v1 and v2 files still open.
 - **Secrets never leave:** API keys, tokens and passwords are removed from exports, backups and the change log (`js/model/secrets.js`). Ideaspace stores none today; this is the guard for later.
 
-## Unreleased — step 1: controls in the new look (branch feature/core-model)
+### Step 1: controls in the new look
 - **Add menu** with a search box and groups: **Capture** (Paste — Ctrl V, Note, Link, Image, Video), **Structure** (To-do list, Board) and, for notes/links/images, **On this card** (Heading, Sub-heading). Type to filter, Enter adds the first match, arrows and Esc work. Opens from a card's "+", from a **right-click on empty board**, or with **/**; from the board, the card lands where you opened it.
 - **One "+" per card**, on the right edge, shown on hover: click it for the Add menu (the new card goes to the right, joined by a line), drag it to another card to connect. The corner ＋ stays for slides, groups and boards (and for the keyboard).
 - **Floating selection bar** restyled (walnut glass, ember for what is on, soft red delete); it now starts at the card's left edge so it is never cut off.
@@ -242,7 +255,7 @@
 - **Tool rail** in a new order: Canvas background, Select, Note, Link, To-do, Draw, Templates, then **Trash** (always there, soft red). Board and Image moved into the Add menu.
 - **Canvas background picker** (top of the rail): Dots, Grid, Lines, Plain, Paper and Grain, each **dark or light**, saved per board, with **"Use for all boards"** as the workspace default and "Reset board". Pure CSS. Older colour choices on light boards still show.
 
-## Unreleased — slice 4A: visual skin (branch feature/core-model)
+### Slice 4A: visual skin
 - **New look, dark by default.** Ink canvas with a dot grid, a very faint grain and a soft ember glow; warm paper cards with serif titles and small labels; thin dotted brass connectors. **Light theme** (warm paper canvas): ⚙ Settings → Theme.
 - **Fonts:** Instrument Serif for titles and Inter for the interface, both included in Ideaspace (no font service).
 - **Top bar:** logo, the board title with the Unsorted chip, the view switcher in the centre, then undo/redo, search, **⋯ menu** (Export, commands, tags, canvas, minimap, growth, Update, Trash, help, GitHub, support, install), ⚙, **Share** and **Present**.
@@ -253,13 +266,13 @@
 - Accessibility: text on ember buttons is now ink (5.5:1, was white at 2.9:1); keyboard focus ring on every control; reduced-motion turns off transitions and the grain.
 - No change to boards, files or what any button does.
 
-## Unreleased — core model, slice 4 (part 1, parked for the visual skin) (branch feature/core-model)
+### Core model, slice 4 (part 1, parked for the visual skin)
 - **Big boards are fast.** 500 cards: drawing the board 630 → ~25 ms, switching boards 594 → ~50 ms. 5,000 cards: usable (smooth scrolling); before, one redraw took minutes. Boards with 300+ cards only put the cards near the screen on the page; search, selecting, frames, pictures, slides and Present still see every card.
 - **View switcher: Board · Map · Outline · Slides · Page.** **Map** shows the ideas joined by lines as a tree (→ Right or ↓ Down) without moving anything; **Keep this layout** moves those cards to match (undoable). **Outline** lists the board: slides and groups hold their cards, connected ideas sit under the idea they come from; type to edit, Enter adds a card, collapse branches, ↗ shows a card on the board.
 - The "only in this browser" reminder now sits below the top bar, so it no longer covers the view buttons or gets covered by messages.
 - **Tests:** performance script (`npm run perf`), big-board test (11 checks), views test (14 checks), tree layout unit tests.
 
-## Unreleased — core model, slice 3 (branch feature/core-model)
+### Core model, slice 3
 - **Undo keeps steps, not copies.** Every change is now recorded as small operations (card added, moved, changed, deleted…). Undo and redo apply those, so they use far less memory on big boards; the undo list holds up to 200 steps (was 60).
 - **Version history › Recent changes:** every step from the last 30 days, with **Go back to before this** (and you can undo going back). The hourly copies are still there below.
 - **Other tabs** get your changes as they happen, without reloading the whole board — and a change waits while you are typing in that tab instead of being skipped.
@@ -267,7 +280,7 @@
 - If the new code can't load in a browser, undo works the old way.
 - **Tests:** 12 new unit tests for operations (43 in all) and 13 browser checks for undo, other tabs, the history list and the fallback.
 
-## Unreleased — core model, slice 2 (branch feature/core-model)
+### Core model, slice 2
 - **New storage in the browser.** Boards are now kept in a new database on your device (one record per card, line, board and picture, instead of one big block). Pictures are stored once as pictures, not as long text, so big boards load and save faster. Saving writes only what changed.
 - **Automatic, safe upgrade.** On the first start, your boards are copied over after **a full backup is made**. The upgrade is checked before it is used; if anything doesn't match, or the browser closes half-way, nothing changes and your boards stay where they were. A one-time notice offers **Download backup file**.
 - **Settings › Your data:** see the backups, download one, **restore** one (a copy of how things are now is kept first), **go back to the previous version** for 14 days, and **remove the old data** when you're sure. Nothing old is ever removed without your click.
@@ -276,14 +289,14 @@
 - **Fix:** a board kept in a file could fail to pick up an outside change after a reload, when the storage gave cards back in another order.
 - **Tests:** 31 unit tests (every migration case: empty, small, nested, pictures, 5,000 cards, a crash half-way, restore, old exports and share links) and 15 browser checks with real browser storage.
 
-## Unreleased — core model, slice 1 (branch feature/core-model)
+### Core model, slice 1
 - **Under the hood:** the app is no longer one big file. Styles are in `app/css/app.css` and the code in 11 scripts in `app/js/`, moved as-is (no change in how anything works). The plan for the rest is in `docs/architecture.md`.
 - **Windows app** serves those files (only from its own `app` folder, only CSS/JS/fonts/pictures); `build.bat` bundles them.
 - **Offline:** the offline copy now includes every CSS and script file; `tools/check-sw.mjs` stops a file from being forgotten.
 - **Safer imports:** colours in imported files, share links and backups must now be real colours (#hex, a colour name, rgb() or hsl()); anything else is dropped.
 - **Tests:** new unit tests (`node --test tests/unit`) for the checks imports go through.
 
-## Unreleased — card headings (branch feature/card-headings)
+### Card headings
 - **Long headings wrap** onto the next line instead of scrolling sideways.
 - **Sub-headings.** A smaller second line under the heading (Enter on the heading goes there; Enter again goes to the text). Shows in search, page view and exports.
 - **Drag grip.** A small handle on the top edge of the selected card, so you can move it even while typing in it.
@@ -294,7 +307,7 @@
 - **Headings on notes.** Select a note and type a heading above its text: one word, a title or a page name. Enter jumps to the text, ↑ at the start of the text jumps back. Notes without a heading look exactly as before.
 - Headings show in search, Find (Ctrl+F), page view, slides and pictures of the board, and become the titles in Word, web page and Markdown exports.
 
-## Unreleased — save location (branch feature/save-location)
+### Save location
 - **Choose where a board lives.** A new start screen (logo, “One board, two moods.”, a clear note that browser storage can be cleared) with **New board**, **Open file** and **How to use**, plus your recent boards. Click the logo to see it again.
 - **Boards in a file on your device** (Chrome and Edge): pick “A file on my device” when you make a board, or **Save to a file** later. Changes save to the `.ideaspace.json` file automatically. If the browser needs your permission again after a restart, a **Needs permission** chip asks with one click.
 - **Never lose work silently.** A status chip shows *Saved to file*, *Saving*, *Needs permission*, *Unsaved changes* or *Browser only*. If a file can't be written, Ideaspace says why and keeps your changes. If the file was changed somewhere else, you choose: keep mine, use the file's version, or keep both. Damaged files and files from a newer Ideaspace are never overwritten.

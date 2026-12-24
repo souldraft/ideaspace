@@ -24,7 +24,7 @@
 
 📄 **Pages** like Notion · ⌘K **command palette** · **Ctrl+F** find on board · 🖌️ **style panel** · 🌳 **arrange** mind maps · ⌐ **elbow lines** · 🗺 **minimap** · #️⃣ **tags** · **Markdown** in notes · **smart paste** (lists, Excel tables, YouTube) · 🌙 **dark mode** and 🎨 **backgrounds** · 🕘 **version history** · 📤 **share a board as a link**. Before that: Keynote-style **slides**, **groups** and **lock**, bendable lines and **export** to PDF, PNG, SVG, Word, web page and Markdown. Full list in the [changelog](CHANGELOG.md).
 
-## New since 2.9.2 (in the web app now; the Windows app gets it with the next release)
+## What's new in 2.10 (web app and Windows app)
 
 ✨ **Calm, smooth motion everywhere**, small and quick, never in the way:
 - **Board:** the view glides when you fit, zoom or jump to a search result; cards lift when picked up and settle when dropped; new lines draw themselves; going into a board zooms in from its card, and Back zooms out to it.

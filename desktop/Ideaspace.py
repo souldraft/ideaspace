@@ -29,7 +29,7 @@ from urllib.parse import parse_qs, urljoin, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 APP_NAME = "Ideaspace"
-VERSION = "2.9.2"
+VERSION = "2.10.0"
 OLD_NAME = "Save Me"  # the app's name before 2.0
 HOST, PORT = "127.0.0.1", 47123
 ORIGIN = f"http://{HOST}:{PORT}"

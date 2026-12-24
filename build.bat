@@ -11,7 +11,7 @@ echo Building Ideaspace.exe...
 python -m PyInstaller --noconfirm --clean --onefile --noconsole --name Ideaspace --icon desktop\icon.ico --add-data "app\index.html;app" --add-data "app\css;app\css" --add-data "app\js;app\js" --add-data "app\vendor;app\vendor" --distpath dist --workpath build desktop\Ideaspace.py || goto :fail
 echo.
 echo Done: %~dp0dist\Ideaspace.exe
-certutil -hashfile dist\Ideaspace.exe SHA256 | findstr /v "hash"
+python tools\make-windows-zip.py || goto :fail
 pause
 exit /b 0
 :fail
