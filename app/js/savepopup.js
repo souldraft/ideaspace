@@ -50,7 +50,7 @@ function initSaveView() {
   });
   fill();
   document.body.append(h('div', { class: 'sv' },
-    h('div', { class: 'sv-head' }, h('div', { class: 'logo' }, h('i', { innerHTML: '<svg width="18" height="18" viewBox="0 0 512 512" aria-hidden="true"><circle cx="256" cy="160" r="66" fill="#14110F"/><rect x="216" y="250" width="80" height="170" rx="40" fill="#14110F"/></svg>' }), h('span', {}, 'Ideaspace')), h('a', { href: BASE, target: '_blank', style: 'color:var(--muted);font-size:13px' }, 'Open app ↗')),
+    h('div', { class: 'sv-head' }, h('div', { class: 'logo' }, h('i', { innerHTML: '<svg width="30" height="30" viewBox="0 0 512 512" aria-hidden="true"><g fill="#fff"><rect x="76" y="100" width="160" height="128" rx="26"/><rect x="276" y="100" width="160" height="128" rx="26"/><rect x="76" y="284" width="160" height="128" rx="26"/></g><path d="M236 164h40M156 228v56" stroke="#fff" stroke-width="28"/><path d="M356 262Q356 348 442 348 356 348 356 434 356 348 270 348 356 348 356 262Z" fill="#FFE9A8"/></svg>' }), h('span', {}, 'Ideaspace')), h('a', { href: BASE, target: '_blank', style: 'color:var(--muted);font-size:13px' }, 'Open app ↗')),
     h('div', { class: 'sv-card' },
       img ? h('img', { class: 'sv-img', src: img, alt: '', referrerPolicy: 'no-referrer', onerror() { this.remove(); img = ''; } }) : null,
       host ? h('div', { class: 'lk-top' }, h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.style.visibility = 'hidden'; } }), h('span', {}, url)) : null,

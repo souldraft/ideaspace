@@ -902,6 +902,7 @@ function cardEl(c) {
         busy ? h('span', { class: 'lk-status', role: 'status' }, 'Getting the preview…') : null), // the domain; the full address on hover. #91: the card says it is working, in this row so its height stays the same
       busy && !c.title ? h('div', { class: 'lk-skel lk-sktitle', 'aria-hidden': 'true' }) : h('a', { class: 'lk-title', href: url || null, 'aria-disabled': url ? null : 'true', target: '_blank', rel: 'noopener noreferrer', title: 'Click to view inside Ideaspace · Ctrl+click opens a browser tab', onclick(e) { if (!url) { e.preventDefault(); return; } if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openViewer(url, c.title); } }, c.title || c.url || 'Link'),
       busy && !c.desc ? h('div', { class: 'lk-skel lk-sklines', 'aria-hidden': 'true' }, h('i'), h('i')) : c.desc ? h('div', { class: 'lk-desc' }, c.desc) : null,
+      refLine(c),
       ta('text', 'Add a note…')));
   } else if (c.type === 'todo') {
     const box = h('div', { class: 'td' });
@@ -932,7 +933,8 @@ function cardEl(c) {
     title.addEventListener('keydown', e => { if (e.key === 'Enter') title.blur(); });
     const kids = children(c.id); el.append(boardPreview(c, kids), title, h('div', { class: 'meta' }, countText(c.id, kids)));
   } else if (c.type === 'image') {
-    el.append(...headFields(c), h('div', { class: 'img' }, cardPicture(c), ta('text', 'Add a caption…')));
+    const ref = refLine(c); if (ref) ref.classList.add('im-ref');
+    el.append(...[...headFields(c), h('div', { class: 'img' }, cardPicture(c), ta('text', 'Add a caption…')), ref].filter(Boolean));
   } else if (c.type === 'shape') {
     if (c.kind !== 'text') { el.style.height = c.h + 'px'; el.append(shapeSvg(c)); }
     const t = ta('text', c.kind === 'text' ? 'Type here' : ''), tone = c.kind === 'text' ? null : fillTone(c.fill); if (tone) el.dataset.fill = tone; // #129
@@ -1558,6 +1560,13 @@ async function pageShot(url) {
     const b = await pictureBlob(shot, 20000);
     return await shrinkPicture(new File([b], 'shot.png', { type: b.type || 'image/png' }), 720);
   } catch { return shot; }
+}
+/** #137: where a clip came from: author, date published, date clipped. Nothing for cards without them. */
+function refLine(c) {
+  const date = v => { const d = typeof v === 'number' ? new Date(v) : /^\d{4}-\d\d-\d\d$/.test(v || '') ? new Date(v + 'T12:00:00') : null; return d && !isNaN(d) ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
+  const own = [typeof c.author === 'string' ? c.author : '', date(c.published)].filter(Boolean).join(' · '), when = date(+c.clipped || 0) && c.clipped ? 'Clipped ' + date(+c.clipped) : '';
+  const from = c.type === 'image' && safeUrl(c.source) ? h('a', { href: safeUrl(c.source), target: '_blank', rel: 'noopener noreferrer', title: c.source }, c.site || hostOf(c.source)) : null;
+  return own || when || from ? h('div', { class: 'lk-ref' }, from, from && (own || when) ? ' · ' : '', [own, when].filter(Boolean).join(' · ')) : null;
 }
 async function getPreview(url) {
   if (!safeUrl(url)) return null;
