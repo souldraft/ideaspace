@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- The tip QR code works offline: its small library now comes with the app instead of from jsDelivr. (#135)
 - **Safer:** the browser now refuses any code that isn't Ideaspace's own and any contact with addresses the app doesn't need. (#135)
 - **Live sessions work between different computers.** Press Collaborate, send the link and say the PIN; nothing to install or start. A small online relay brings the browsers together; it can't read anything and keeps nothing. A session ends after 4 hours, and a dead connection is noticed sooner. (#12, #19)
 - Pages have a + menu: link, picture, table, divider, code, date, footnote, mention, or send to Slides. (#27)

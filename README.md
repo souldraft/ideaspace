@@ -200,7 +200,7 @@ Get-FileHash .\Ideaspace.exe -Algorithm SHA256
 - **Site icons** on link cards are loaded from each website itself (`https://site/favicon.ico`), not from a third-party icon service, so nobody else learns what you save.
 - **Link previews** in the Windows app are fetched by your own PC, only from public websites.
 - **A second lock:** a security rule in the page (Content-Security-Policy) lets only Ideaspace's own code run, and lets the app contact only GitHub, microlink.io and the live-session relay. Pictures and web previews may come from any website, because your cards show them.
-- **The tip QR code** is drawn by a small library loaded from jsDelivr, only when you open the tip window.
+- **The tip QR code** is drawn by a small library that comes with the app, so it works offline. (The support section of the website loads it from jsDelivr.)
 - **Support** opens a pre-filled GitHub issue. GitHub issues are **public**: never include passwords or private information.
 
 ## Free and open source, with optional tips

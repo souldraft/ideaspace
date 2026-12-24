@@ -19,8 +19,8 @@ the browser itself refuses anything the app doesn't need. (Technical name: Conte
 
 A. What is allowed:
 
-- **Code:** Ideaspace's own files, and one exact library file for the tip QR code, now checked by its fingerprint
-  (integrity). Code written into the page, in a link or in a button never runs.
+- **Code:** only Ideaspace's own files. (Until 24 Dec 2026 the tip QR library came from jsDelivr, checked by its
+  fingerprint; now an unchanged copy is in app/vendor/qrcode/.) Code written into the page, in a link or in a button never runs.
 - **Contact:** api.github.com (updates), api.microlink.io (link previews), the live-session relay, and this computer.
 - **Pictures and web page previews:** any website, because cards show them.
 - **Refused:** plug-ins, forms, a changed base address.

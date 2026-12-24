@@ -194,7 +194,7 @@ let qrLib;
 function loadQr() {
   if (window.qrcode) return Promise.resolve(window.qrcode);
   return qrLib = qrLib || new Promise((res, rej) => {
-    const s = h('script', { src: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', crossOrigin: 'anonymous', integrity: 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k' });
+    const s = h('script', { src: 'vendor/qrcode/qrcode.js' });
     s.onload = () => res(window.qrcode); s.onerror = () => { qrLib = null; rej(); };
     document.head.append(s);
   });
