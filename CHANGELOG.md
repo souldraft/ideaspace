@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- **Safer:** the browser now refuses any code that isn't Ideaspace's own and any contact with addresses the app doesn't need. (#135)
 - **Live sessions work between different computers.** Press Collaborate, send the link and say the PIN; nothing to install or start. A small online relay brings the browsers together; it can't read anything and keeps nothing. A session ends after 4 hours, and a dead connection is noticed sooner. (#12, #19)
 - Pages have a + menu: link, picture, table, divider, code, date, footnote, mention, or send to Slides. (#27)
 - Footnotes on pages: write a note, paste an address or cite a saved link; a Sources list follows, also on slides. (#28)

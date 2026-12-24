@@ -199,6 +199,7 @@ Get-FileHash .\Ideaspace.exe -Algorithm SHA256
 - **Update check and projects list:** Ideaspace asks GitHub's public API for the list of Ideaspace versions (for the red number on **Update**) and, when you press the GitHub button, for the developer's public projects. Nothing about you or your boards is sent. Update checks can be turned off in the Update window.
 - **Site icons** on link cards are loaded from each website itself (`https://site/favicon.ico`), not from a third-party icon service, so nobody else learns what you save.
 - **Link previews** in the Windows app are fetched by your own PC, only from public websites.
+- **A second lock:** a security rule in the page (Content-Security-Policy) lets only Ideaspace's own code run, and lets the app contact only GitHub, microlink.io and the live-session relay. Pictures and web previews may come from any website, because your cards show them.
 - **The tip QR code** is drawn by a small library loaded from jsDelivr, only when you open the tip window.
 - **Support** opens a pre-filled GitHub issue. GitHub issues are **public**: never include passwords or private information.
 

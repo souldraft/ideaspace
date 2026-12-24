@@ -37,10 +37,7 @@ function openExport() {
 async function inlineImage(src) {
   if (!src || /^data:/.test(src)) return src;
   try {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
-    const r = await fetch(src, { mode: 'cors', signal: ctl.signal, referrerPolicy: 'no-referrer' }); clearTimeout(t);
-    if (!r.ok) return null;
-    const blob = await r.blob(); if (!/^image\//.test(blob.type)) return null;
+    const blob = /^https?:/i.test(src) ? await pictureBlob(src) : await (await fetch(src)).blob(); if (!/^image\//.test(blob.type)) return null;
     return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(blob); });
   } catch { return null; }
 }

@@ -139,7 +139,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 132 | Fit cannot centre a small board that sits near the top left corner: the board needs room to the left of and above its first card (the open part of #24) | UX | P2 | Done | 2.9.2 (sw step2-107) | 6ca0abb |
 | 133 | The small "Note" tag covers the end of a long first line on a note without a heading | UX | P2 | Done | 2.9.2 (sw step2-107) | 823c744 |
 | 134 | Map: a short centre idea such as "Season" broke into two lines | Bug | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
-| 135 | Content-Security-Policy: let the app load and contact only what it needs (promised in the live-session design note) | Security | P1 | Todo |  |  |
+| 135 | Content-Security-Policy: let the app load and contact only what it needs (promised in the live-session design note) | Security | P1 | Done | 2.9.2 (sw step2-110) | decision 016 |
 
 ## Notes per row
 

@@ -1541,12 +1541,21 @@ async function getJSON(url, opts = {}, ms = 20000) {
   try { const r = await fetch(url, Object.assign({ signal: ac.signal }, opts)); return r.ok ? await r.json() : null; }
   catch { return null; } finally { clearTimeout(t); }
 }
+/** A picture from another website as a Blob, if that site allows copying it. Loaded as a picture, not with fetch, so the
+    page's security rule can keep its list of addresses to contact short (#135). A GIF gives its first frame. */
+async function pictureBlob(src, ms = 5000) {
+  const img = new Image(); img.crossOrigin = 'anonymous'; img.referrerPolicy = 'no-referrer';
+  await new Promise((res, rej) => { const t = setTimeout(() => { img.src = ''; rej(new Error('too slow')); }, ms); img.onload = () => { clearTimeout(t); res(); }; img.onerror = () => { clearTimeout(t); rej(new Error('not allowed')); }; img.src = src; });
+  const c = document.createElement('canvas'), k = Math.min(1, 4096 / Math.max(img.naturalWidth, img.naturalHeight, 1)); // SVG pictures without a size count as 300 × 150
+  c.width = Math.max(1, Math.round((img.naturalWidth || 300) * k)); c.height = Math.max(1, Math.round((img.naturalHeight || 150) * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const b = await new Promise(res => /\.jpe?g([?#]|$)/i.test(src) ? c.toBlob(res, 'image/jpeg', .92) : c.toBlob(res, 'image/png')); if (!b) throw new Error('empty'); return b;
+}
 async function pageShot(url) {
   const j = await getJSON('https://api.microlink.io/?meta=false&screenshot=true&viewport.width=1280&viewport.height=800&url=' + encodeURIComponent(url), {}, 40000);
   const shot = j && j.status === 'success' && j.data && j.data.screenshot && j.data.screenshot.url;
   if (!safeUrl(shot)) return '';
   try { // keep a small copy in the board, so the picture never expires
-    const b = await (await fetch(shot)).blob();
+    const b = await pictureBlob(shot, 20000);
     return await shrinkPicture(new File([b], 'shot.png', { type: b.type || 'image/png' }), 720);
   } catch { return shot; }
 }
