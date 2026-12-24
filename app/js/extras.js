@@ -382,6 +382,7 @@ function openPalette() {
       : [['slides', 'New slide', () => newSlide()], ['present', 'Present', () => presentBoard()], ['slides', 'Slides panel', () => toggleSlides()]]),
     ['compass', 'Go to Maps', () => setTool('map')], ['compass', 'Go to Outlines', () => setTool('outline')], ['compass', 'Go to Pages', () => setTool('page')], ['compass', 'Go to Slides', () => setTool('slides')],
     ['page', 'Make a Page from this board', () => pageFromBoard()], ['map', 'Make a Map from this board', () => mapFromBoard()], ['list', 'Make an Outline from this board', () => outlineFromBoard()],
+    ['sparkle', 'Paste text to draft… (outline, page, map or board)', () => openDraft()],
     ['download', 'Export (PDF, PNG, Word, Markdown…)', openExport], ['share', 'Share this board as a link', shareBoard], ['history', 'Version history', openHistory],
     ['group', 'Group the selection', groupSelection, 'Ctrl+G'], ['tree', 'Arrange the mind map (both sides)', () => arrangeSelected('both')], ['arrowR', 'Arrange as a tree, to the right', () => arrangeSelected('right')], ['arrowD', 'Arrange as a tree, downwards', () => arrangeSelected('down')],
     ['moon', 'Dark mode on / off', () => themeSwitch()], ['palette', 'Canvas background', () => { const b = document.querySelector('.toolmode .trail [data-tool=background]'); if (b) b.click(); else openBgPicker($('#bgTool')); }], ['minimap', 'Minimap on / off', () => toggleMinimap()],

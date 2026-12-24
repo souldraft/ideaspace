@@ -101,13 +101,14 @@ async function renderTool() {
   docs.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   wrap.append(h('div', { class: 'tvhead' },
     h('div', {}, h('h1', { class: 'tvtitle' }, info.plural), h('p', { class: 'tvblurb' }, info.blurb)),
-    docs.length ? h('button', { class: 'btn pri tvnew', type: 'button', onclick: () => newToolDoc() }, '＋ New ' + info.one) : null)); // #106: empty → only the start buttons below
+    docs.length ? h('div', { class: 'tvheadacts' }, tool !== 'slides' ? h('button', { class: 'btn tvdraft', type: 'button', onclick: () => openDraft() }, 'From pasted text…') : null, h('button', { class: 'btn pri tvnew', type: 'button', onclick: () => newToolDoc() }, '＋ New ' + info.one)) : null)); // #106: empty → only the start buttons below
   if (!docs.length) {
     const E = TOOL_EMPTY[tool], from = fromBoardAction(tool);
     wrap.append(h('div', { class: 'tvempty' }, emptyArt(tool), h('b', {}, E[0]), h('p', {}, tool === 'slides' && !SLIDES_TOOL ? 'Slides you made on a board are on that board: open them from Board → ⋯ → Slides.' : E[1]),
       h('div', { class: 'tvemptyacts' },
         from ? h('button', { class: 'btn pri tvfromboard', type: 'button', onclick: from.run }, from.label) : null,
-        h('button', { class: 'btn tvemptynew' + (from ? '' : ' pri'), type: 'button', onclick: () => newToolDoc() }, 'Start an empty ' + info.one))));
+        h('button', { class: 'btn tvemptynew' + (from ? '' : ' pri'), type: 'button', onclick: () => newToolDoc() }, 'Start an empty ' + info.one),
+        tool !== 'slides' ? h('button', { class: 'btn tvdraft', type: 'button', onclick: () => openDraft() }, 'From pasted text…') : null)));
   } else {
     wrap.append(h('div', { class: 'tvgrid', role: 'list' }, ...docs.map(d => h('div', { class: 'tvcard', role: 'listitem', 'data-doc': d.id },
       h('button', { class: 'tvopen', type: 'button', onclick: () => { toolDocOpen = d.id; return renderTool(); } }, // #117: grows from this tile

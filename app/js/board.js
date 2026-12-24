@@ -1747,7 +1747,10 @@ function addFromText(text, pos) {
   if (/^https?:\/\/\S+$/i.test(text)) {
     if (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(text)) addCard('image', x, y, { src: text }, { stay });
     else addCard('link', x, y, { url: text, title: readableTitle(text) }, { stay });
-  } else addCard('note', x, y, { text });
+  } else {
+    addCard('note', x, y, { text });
+    if (lines.length > 5 && typeof openDraft === 'function') toast('Pasted as one note', 'Make a draft of it', () => openDraft(text), 9000); // #140
+  }
 }
 
 /* --- pointer interaction: drag cards, resize, open boards --- */

@@ -412,7 +412,7 @@ body.slidesopen #stylePanel{left:242px}
 .stbody{padding:var(--sp-1) var(--sp-3) var(--sp-3)}.sts{margin-top:var(--sp-2)}.sts label{display:block;font-size:var(--fs-xs);color:var(--muted);margin-bottom:var(--sp-1)}.strow{display:flex;gap:var(--sp-1);flex-wrap:wrap}.strow .pbtn{flex:1;padding:0 var(--sp-1)}
 .sts input[type=range]{width:100%;accent-color:var(--accent)}
 .card.note .md{display:none;padding:14px 16px;font-size:var(--fs-m);line-height:1.5;word-wrap:break-word;min-height:50px}
-.card.note.hasmd:not(.sel) .md{display:block}.card.note.hasmd:not(.sel) textarea{display:none}
+.card.note.hasmd:not(.sel) .md{display:block}.card.note.hasmd:not(.sel) textarea:not(.nhead,.nsub){display:none}
 .md .mh1{font-size:1.45em;font-weight:700;line-height:1.25;margin:2px 0 4px}.md .mh2{font-size:1.2em;font-weight:700;margin:2px 0 3px}.md .mh3{font-weight:700}
 .md .mli{display:flex;gap:7px}.md .mdot{color:var(--muted);flex:none}.md .mbox{flex:none;width:15px;height:15px;margin-top:3px;border:1.8px solid var(--c-stone);border-radius:var(--r-xs);font-size:10px;display:inline-flex;align-items:center;justify-content:center;color:var(--c-white)}
 .md .mchk.done{color:var(--muted);text-decoration:line-through}.md .mchk.done .mbox{background:var(--accent);border-color:var(--accent)}
