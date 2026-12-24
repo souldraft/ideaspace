@@ -96,7 +96,7 @@ Tags: `before-tracker` (before the tracker commit), `before-tabbar` (before #17)
 ## Merged to main and live (17 Dec 2026)
 - On the owner's go-ahead, feature/editing-collab was fast-forwarded into main at 5264d10 (156 commits since 2.9.2; main had nothing of its own). GitHub Pages rebuilt; the live app serves sw cache ideaspace-2.9.2-step2-69, and the website shows the "Smooth, calm motion" tile.
 - Checked on the live site in Chrome: the app loads with the new code, the service worker is active with the new cache, no console errors. (The in-app browser pane can't register service workers; that error is the pane's, not the site's.)
-- Not done: a numbered release (APP_VERSION / Ideaspace.py VERSION bump, rebuilt Windows exe, GitHub release with SHA-256). The Windows app and the extension download are still 2.9.2. The app's version string still says 2.9.2.
+- Release 2.10.0 (#142, 24 Dec, sw step2-115): built and tested (dist/ in the work folder, windows-exe.js 8/8), on feature/editing-collab, NOT on main yet. Waiting for a GitHub sign-in for the upload (the gh token is dead). Then in this order: push main, wait until the website shows 2.10.0, `gh release create v2.10.0` with Ideaspace-Windows.zip, Ideaspace.exe and ideaspace-extension.zip and docs/release-2.10.0.md as the text, check the download, mark #142 Done.
 - From now on: keep main and feature/editing-collab level, or ask before pushing to main again.
 
 ## Full test run (16 Dec 2026, after Batch 5 and Batch 6, #70–#77)
