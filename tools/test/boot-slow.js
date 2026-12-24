@@ -28,10 +28,10 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     if (!(/Still opening your boards/.test(mid.note) && /busy/.test(mid.note) && !mid.started && !mid.fatal && end.started && end.board && !end.note && !end.fatal)) throw new Error(JSON.stringify({ mid, end })); return true; });
 
   await check('Storage slow to answer (20 s): the note says so and suggests closing other tabs; the app still opens, with no error page', async () => {
-    const p = await page(20000, 0); await sleep(10000); const mid = await state(p);
+    const p = await page(20000, 0); await p.waitForFunction(() => !!document.querySelector('#bootSlow') || (typeof started !== 'undefined' && started), { timeout: 40000, polling: 200 }).catch(() => {}); const mid = await state(p); // as above: the 8 s count starts when the scripts run
     await p.waitForFunction(() => typeof started !== 'undefined' && started, { timeout: 60000 }).catch(() => {}); await sleep(500); const end = await state(p);
     await p.__ctx.close();
-    if (!(/another Ideaspace tab/.test(mid.note) && !mid.fatal && end.started && !end.fatal && !end.note)) throw new Error(JSON.stringify({ mid, end })); return true; });
+    if (!(/another Ideaspace tab/.test(mid.note) && !mid.started && !mid.fatal && end.started && !end.fatal && !end.note)) throw new Error(JSON.stringify({ mid, end })); return true; });
 
   await check('Storage that never answers: after 30 s the error page explains it (Try again, Report)', async () => {
     const p = await page(1e9, 0); await sleep(22000); const early = await state(p); await sleep(12000); const late = await state(p);
