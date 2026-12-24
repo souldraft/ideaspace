@@ -21,6 +21,8 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
    The relay is online (ideaspace-relay.souldraft.workers.dev, built by Cloudflare from `main`, folder relay/) and the app uses it, 23 Dec, sw step2-109; #12, #19, #53 closed. Before it: tag `before-relay-on`.
    Full run on that version: 117 of 117 suites; camera-glide, board-zoom and note-in-view needed a second try (timing). After it, two small changes (coWarm in collab.js, one privacy sentence); the live-session suites, null-text, website and unit tests were run again on them. collab.js through the real relay: 36/36, also with direct connections blocked.
    Not tried yet: two people on two different networks; Safari and Firefox. The first direct connection after Chrome starts can still hold the page for a few seconds; coWarm() moves it to the waiting time.
+   #135 the page's security rule (decision 016, tag `before-csp`), 24 Dec, sw step2-110. Any new outside address must be added to the rule in app/index.html, or the browser refuses it; tests/unit/csp.test.mjs checks this. Tests can't use fetch('data:...') in the page any more.
+   Full run on that version: 117 of 118 suites; picture-storage failed because its own helper used fetch('data:...'); fixed, 32/32 (no app change). Unit tests 121/121, website 15/15. The browser refused nothing the app does in any suite.
 4. Only after Shiva's "go": the domain move (set DOMAIN_MOVE, then VISION 0b and 0c).
 5. Open choices for Shiva: orange for selected tabs and tools; the storage chip's words ("Saved here" or "Browser only").
 
