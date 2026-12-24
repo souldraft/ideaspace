@@ -300,7 +300,8 @@ One format for export, import, file-backed boards, share links, the clipper, the
   Ideaspace" message (as Phase 1 already does).
 * **Share links:** v2 links use `#s2=<deflate-raw, base64url of a kind:"board" file>`. Old `#share=` links
   keep working.
-* **Clipper:** the extension keeps opening `?save&…` (no extension update needed); the app turns the
+* **Clipper:** since extension 1.1.0 it holds the app in a hidden page and uses its functions (decision 017). The bookmark
+  button and older extensions keep opening `?save&…`; the app turns the
   parameters into a `kind:"clip"` document and runs it through the same validator. An optional
   `#clip=<packed v2 clip>` is added for richer clips later.
 

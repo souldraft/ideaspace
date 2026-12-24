@@ -23,6 +23,8 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
    Not tried yet: two people on two different networks; Safari and Firefox. The first direct connection after Chrome starts can still hold the page for a few seconds; coWarm() moves it to the waiting time.
    #135 the page's security rule (decision 016, tag `before-csp`), 24 Dec, sw step2-110. Any new outside address must be added to the rule in app/index.html, or the browser refuses it; tests/unit/csp.test.mjs checks this. Tests can't use fetch('data:...') in the page any more.
    Full run on that version: 117 of 118 suites; picture-storage failed because its own helper used fetch('data:...'); fixed, 32/32 (no app change). Unit tests 121/121, website 15/15. The browser refused nothing the app does in any suite.
+   The tip QR library now comes with the app (24 Dec, sw step2-111).
+   #136 and #137, the in-page web clipper (decision 017, extension 1.1.0, sw step2-112): on branch `feature/inpage-clipper` only, NOT merged and not in the Web Store; waiting for Shiva's word. The panel already works with the live app; "Shared now" and the source line on cards need the app part merged. Before it: tag `before-inpage-clipper`. Left: new store screenshots, a new extension zip in a release, shared boards for the Windows app.
 4. Only after Shiva's "go": the domain move (set DOMAIN_MOVE, then VISION 0b and 0c).
 5. Open choices for Shiva: orange for selected tabs and tools; the storage chip's words ("Saved here" or "Browser only").
 

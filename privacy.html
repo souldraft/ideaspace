@@ -25,7 +25,7 @@ li{margin:5px 0}
 <nav><div><a href="./"><img src="brand/icon-64.png" alt="">Ideaspace</a></div></nav>
 <main>
   <h1>Privacy policy</h1>
-  <p class="muted">For the Ideaspace app (website and Windows app) and the “Ideaspace — Save to board” browser extension. Last updated: 10 December 2026.</p>
+  <p class="muted">For the Ideaspace app (website and Windows app) and the “Ideaspace — Save to board” browser extension. Last updated: 24 December 2026.</p>
 
   <div class="box"><b>In short:</b> Ideaspace collects no personal data. There are no accounts, no analytics, no ads and no tracking. Your boards are stored only on your own device.</div>
 
@@ -42,13 +42,13 @@ li{margin:5px 0}
 
   <h2>The browser extension</h2>
   <ul>
-    <li>The extension reads the page you are on <b>only when you ask it to save</b> — by clicking its toolbar button, pressing its keyboard shortcut, or choosing “Save … to Ideaspace” from the right-click menu.</li>
-    <li>It reads only what is needed for the card: the page’s address, title, preview picture address, short description, and any text you selected.</li>
-    <li>It passes this to Ideaspace’s own “Save to board” window (on souldraft.github.io, or the Ideaspace Windows app on your own PC at 127.0.0.1), where you choose a board. Nothing is sent anywhere else.</li>
-    <li>The only thing the extension stores is your setting for where you use Ideaspace (browser, Windows app or another address), using Chrome’s sync storage.</li>
-    <li>The extension contains no remote code, no analytics and no advertising, and does not run on pages in the background.</li>
+    <li>The extension reads the page you are on <b>only when you ask it to save</b> — by clicking its toolbar button, pressing its keyboard shortcut, choosing “Save … to Ideaspace” from the right-click menu, or clicking the “+ Ideaspace” pill next to text you selected.</li>
+    <li>It reads only what is needed for the card: the page’s address, title, preview picture address, short description, site name and icon, author, date, and any text you selected.</li>
+    <li>It shows this in a small panel on the page and, when you press Save, gives it to Ideaspace (on souldraft.github.io, the Ideaspace Windows app on your own PC at 127.0.0.1, or your own address). To list your boards it opens Ideaspace in a hidden page of your browser. If you save to somebody else’s board in a live session, the clip goes to that person through the session’s encrypted connection. Nothing is sent anywhere else.</li>
+    <li>The extension stores your settings (where you use Ideaspace, and where the pill may show) using Chrome’s sync storage, and the names of the last boards you saved to, on this device. Clips you haven’t saved yet and your board list are kept in memory only, until you close the browser.</li>
+    <li>The extension contains no remote code, no analytics and no advertising, and does not run on websites in the background. The one exception is your choice: if you tick “On every website” for the pill, it notices when you select text, and still reads and sends nothing until you click it.</li>
   </ul>
-  <p>Permissions: <b>activeTab</b> and <b>scripting</b> (read the current page when you ask to save), <b>contextMenus</b> (the right-click menu), <b>storage</b> (remember your setting).</p>
+  <p>Permissions: <b>activeTab</b> and <b>scripting</b> (read the current page when you ask to save), <b>contextMenus</b> (the right-click menu), <b>storage</b> (remember your settings and unsaved clips), <b>offscreen</b> and access to <b>souldraft.github.io/ideaspace</b> and <b>127.0.0.1:47123</b> (your own Ideaspace, to list boards and save). Access to all websites, or to your own Ideaspace address, is asked for only if you switch that on.</p>
 
   <h2>Services Ideaspace uses</h2>
   <ul>
