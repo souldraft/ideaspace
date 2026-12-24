@@ -156,6 +156,7 @@ function draftCards(d) {
   for (const b of tree) {
     if (b.k === 'h' && !b.at) { start(drClean(b.text)); sub = ''; continue; }
     if (b.k === 'h') { sub = drClean(b.text); say((note && note.text ? '\n' : '') + '#'.repeat(Math.min(3, b.at + 1)) + ' ' + sub); continue; }
+    if (b.k === 'todo' && b.text.length > 1900) { drPieces(b.text, 1200).forEach(x => say(x)); continue; }
     if (b.k === 'todo') {
       if (!col) start(''); const last = col.cards[col.cards.length - 1];
       let c = last && last.type === 'todo' && last.items.length < 200 ? last : null; if (!c) { const named = note && note.title && !note.text && last === note; if (named) col.cards.pop(); c = { type: 'todo', title: named ? note.title : 'To do', items: [] }; col.cards.push(c); note = null; } // the heading above to-dos names their card
@@ -184,10 +185,10 @@ function draftCount(d) {
 /* ---------- the window ---------- */
 let draftKept = ''; // closing by accident doesn't lose what you pasted (kept until you make something of it, or reload)
 const DRAFT_TO = { outline: ['Outline', 'list'], page: ['Page', 'page'], map: ['Map', 'map'], board: ['Board', 'board'] };
-function openDraft(text) {
+function openDraft(text, kind) {
   if (document.querySelector('.draftbox')) return;
   const before = document.activeElement, can = k => k === 'board' || !!toolStore(), kinds = Object.keys(DRAFT_TO).filter(can);
-  let to = kinds.includes(tool) ? tool : 'board', now = null, own = false, timer = 0, busy = false;
+  let to = kinds.includes(kind) ? kind : kinds.includes(tool) ? tool : 'board', now = null, own = false, timer = 0, busy = false;
   const ta = h('textarea', { class: 'inp drtext', placeholder: 'Paste or type your text here: meeting notes, an email, a list, Markdown…', 'aria-label': 'Your text', spellcheck: false }); ta.value = text || draftKept;
   const title = h('input', { class: 'inp', maxLength: 200, placeholder: 'Draft', 'aria-label': 'Title' }); title.addEventListener('input', () => { own = !!title.value.trim(); });
   const guess = h('input', { type: 'checkbox', checked: true });

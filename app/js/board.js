@@ -1602,6 +1602,7 @@ async function fillPreview(c, manual) {
   const p = await getPreview(c.url);
   PV_BUSY.delete(id); c = S.cards[id]; // S may have been reloaded meanwhile
   if (!c) return;
+  if (!manual && (burst || saveTimer)) saveNow(); // #144: your own change first, as its own undo step
   c.pv = 1;
   if (p) {
     if (p.img && (safeUrl(p.img) || /^data:image\//.test(p.img))) c.img = p.img;
@@ -1609,7 +1610,8 @@ async function fillPreview(c, manual) {
     if (p.title && (!c.title || c.title === hostOf(c.url) || c.title === c.url || c.title === readableTitle(c.url))) c.title = clean(p.title).slice(0, 200);
   } else if (manual) toast(previewsOn() ? 'No preview found for this page. It shows its address and a title made from it.' : 'Link previews are off (⚙ Settings)', previewsOn() ? 'Try again' : null, () => { const k = S.cards[id]; if (k) fillPreview(k, true); });
   if (!c.title || c.title === hostOf(c.url) || c.title === c.url) c.title = readableTitle(c.url) || c.title; // never just the bare domain or the address
-  save(); rerender(id);
+  if (manual) save(); else saveNow('preview'); // a preview that arrives by itself is no undo step: Ctrl+Z takes back the link, not its picture
+  rerender(id);
 }
 // Links saved before previews existed (or by hand in an older version) get one the first time they're shown.
 let pvRunning = false;
@@ -1678,9 +1680,10 @@ async function addDroppedFiles(files, pos) {
   const other = files.filter(f => !imgs.includes(f) && !texts.includes(f) && !isVideoFile(f)); // #124: videos get their own message
   let { x, y } = pos || viewCenter();
   if (imgs.length) { await addImages(imgs, { x, y }); x += 30 * imgs.length; y += 30 * imgs.length; }
-  for (const f of texts.slice(0, 20)) {
+  const x0 = x, y0 = y; let n = 0; // twenty in a row, then the next row beside it
+  for (const f of texts) {
     if (f.size > 200000) { toast(`${f.name} is too long for a note`); continue; }
-    try { const t = (await f.text()).replace(/\r/g, '').trim(); if (t) { makeCard('note', cur, { x: Math.round(x), y: Math.round(y), text: t.slice(0, 20000) }); x += 30; y += 30; } } catch { toast('Could not read ' + f.name); }
+    try { const t = (await f.text()).replace(/\r/g, '').trim(); for (const part of t ? noteParts(t) : []) { x = x0 + 30 * (n % 20) + 320 * Math.floor(n / 20); y = y0 + 30 * (n % 20); n++; makeCard('note', cur, { x: Math.round(x), y: Math.round(y), text: part }); } } catch { toast('Could not read ' + f.name); }
   }
   if (texts.length) { save(); render(); }
   if (other.length) toast(other.length === 1 ? `${other[0].name} can’t go on a board: drop pictures, text files, links or text.` : `${other.length} files can’t go on a board: drop pictures, text files, links or text.`);
@@ -1735,21 +1738,40 @@ function picLinkPop(btn) {
   pop.style.top = Math.max(8, Math.min(innerHeight - ph - 8, b.top)) + 'px';
   setTimeout(() => document.addEventListener('pointerdown', away, true), 0);
 }
+/* #143: nothing that is pasted or dropped is left out without a word. A note holds 45,000 characters and a to-do card 400
+   lines (backups keep up to 50,000 and 500); what is longer goes on in the next card. */
+const NOTE_FULL = 45000, LIST_FULL = 400, GRID_FULL = 600;
+function noteParts(text) { const out = []; while (text.length > NOTE_FULL) { let i = text.lastIndexOf('\n', NOTE_FULL); if (i < NOTE_FULL / 2) i = text.lastIndexOf(' ', NOTE_FULL); if (i < NOTE_FULL / 2) i = NOTE_FULL; out.push(text.slice(0, i)); text = text.slice(i).replace(/^[ \n]/, ''); } out.push(text); return out; }
 function addFromText(text, pos) {
-  text = (text || '').replace(/\r/g, '').trim(); if (!text) return;
+  const raw = String(text || '').replace(/\r/g, ''); text = raw.trim(); if (!text) return;
   const { x, y, stay } = pos || viewCenter(); // stay: one of several, the view shows the first (#90)
   const lines = text.split('\n').filter(l => l.trim());
-  if (lines.length > 1 && lines.every(l => /^https?:\/\/\S+$/i.test(l.trim()))) { lines.slice(0, 40).forEach((u, i) => addFromText(u.trim(), { x: x + (i % 4) * 300, y: y + Math.floor(i / 4) * 280, stay: i > 0 })); return toast(`Added ${Math.min(40, lines.length)} links`); }
-  const rows = lines.map(l => l.split('\t'));
-  if (lines.length > 1 && rows[0].length > 1 && rows.every(r => r.length === rows[0].length)) return pasteTable(rows.slice(0, 40).map(r => r.slice(0, 12)), x, y);
+  if (lines.length > 1 && lines.every(l => /^https?:\/\/\S+$/i.test(l.trim()))) {
+    const per = lines.length > 40 ? 8 : 4, at = i => ({ x: x + (i % per) * 300, y: y + Math.floor(i / per) * 280 });
+    lines.slice(0, 40).forEach((u, i) => addFromText(u.trim(), Object.assign(at(i), { stay: i > 0 })));
+    if (lines.length > 40) { // the rest in one go; their pictures come a few at a time when the board is opened
+      lines.slice(40).forEach((l, i) => { const u = l.trim(), p = at(i + 40), pic = /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(u); makeCard(pic ? 'image' : 'link', cur, Object.assign({ x: Math.max(0, Math.round(p.x)), y: Math.max(0, Math.round(p.y)) }, pic ? { src: u } : { url: u, title: readableTitle(u) })); });
+      save(); render();
+    }
+    return toast(`Added ${lines.length} links`);
+  }
+  const rows = raw.split('\n').filter(l => l.trim()).map(l => l.split('\t')); // untrimmed: a table's first or last cell may be empty
+  if (lines.length > 1 && rows[0].length > 1 && rows.every(r => r.length === rows[0].length)) {
+    if (rows.length * rows[0].length <= GRID_FULL) return pasteTable(rows, x, y);
+    noteParts(raw.replace(/^(?:[ \t]*\n)+|\s+$/g, '')).forEach((t, i) => addCard('note', x + i * 300, y, { text: t }, { stay: i > 0 }));
+    return toast(`This table is too big for cards (${rows.length} rows × ${rows[0].length} columns). All of it is in a note.`, 'Make a page of it', () => openDraft(raw, 'page'), 12000);
+  }
   const bullet = /^\s*(?:[-*•–]\s+(?:\[[ xX]\]\s*)?|\d+[.)]\s+|\[[ xX]\]\s*)/;
-  if (lines.length > 1 && lines.every(l => bullet.test(l))) { addCard('todo', x, y, { title: 'List', items: lines.map(l => ({ id: uid(), t: l.replace(bullet, '').trim(), d: /^\s*(?:[-*•–]\s+)?\[[xX]\]/.test(l) })) }); return toast('Pasted list → to-do list'); }
+  if (lines.length > 1 && lines.every(l => bullet.test(l) && l.length < 2000)) {
+    for (let i = 0; i < lines.length; i += LIST_FULL) addCard('todo', x + i / LIST_FULL * 320, y, { title: i ? `List, part ${i / LIST_FULL + 1}` : 'List', items: lines.slice(i, i + LIST_FULL).map(l => ({ id: uid(), t: l.replace(bullet, '').trim(), d: /^\s*(?:[-*•–]\s+)?\[[xX]\]/.test(l) })) }, { stay: i > 0 });
+    return toast(lines.length > LIST_FULL ? `Pasted list → ${Math.ceil(lines.length / LIST_FULL)} to-do lists` : 'Pasted list → to-do list');
+  }
   if (/^https?:\/\/\S+$/i.test(text)) {
     if (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(text)) addCard('image', x, y, { src: text }, { stay });
     else addCard('link', x, y, { url: text, title: readableTitle(text) }, { stay });
   } else {
-    addCard('note', x, y, { text });
-    if (lines.length > 5 && typeof openDraft === 'function') toast('Pasted as one note', 'Make a draft of it', () => openDraft(text), 9000); // #140
+    const parts = noteParts(text); parts.forEach((t, i) => addCard('note', x + i * 300, y, { text: t }, { stay: i > 0 }));
+    if (lines.length > 5 && typeof openDraft === 'function') toast(parts.length > 1 ? `Pasted as ${parts.length} notes: it was too long for one` : 'Pasted as one note', 'Make a draft of it', () => openDraft(text), 9000); // #140
   }
 }
 

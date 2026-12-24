@@ -472,6 +472,7 @@ async function mpOpenSend(id) {
   const go = h('button', { class: 'btn pri', type: 'button' }, il('slides', 'Send'));
   const close = modal('Send to Slides', h('div', { class: 'sendbox' },
     h('p', { style: 'margin-top:0' }, `This idea${n > 1 ? ` and the ${plural(n - 1, 'idea')} that come from it` : ''} become one new slide at the end of the deck. The slide keeps a copy: when you change them here, it says “Source changed” until you update it.`),
+    n > 120 ? h('p', { class: 'warn' }, `A slide has room for the first 120 of these ${n} ideas. Send smaller parts for the rest; your map keeps everything.`) : null,
     h('label', { class: 'dklab' }, 'Deck', pick), nameRow, h('label', { class: 'dklab' }, 'Slide title', title)),
     [h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go]);
   go.onclick = async () => { go.disabled = true; const r = await mpSendToSlides(id, { deckId: pick.value, deckTitle: newName.value, title: title.value }); close();

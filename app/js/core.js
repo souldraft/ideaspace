@@ -296,7 +296,7 @@ async function history_(which) {
   return p;
 }
 function afterHistory(origin) { burst = false; selected = null; selConn = null; const p = saveNow(origin); updUndo(); route(true); return p; }
-/** Save now. origin: 'edit' (an undo step), or 'undo' / 'redo' / 'restore' / 'import' / 'load' (logged, not an undo step). */
+/** Save now. origin: 'edit' (an undo step), or 'undo' / 'redo' / 'restore' / 'import' / 'load' / 'preview' / 'arrange' (logged, not an undo step). */
 /** The "Not saved" banner (#13): shown when a save fails, stays until a save works. Export backup downloads everything. */
 function notSaved(on) {
   let b = document.getElementById('saveBanner');

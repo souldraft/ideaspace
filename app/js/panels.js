@@ -449,7 +449,7 @@ function initApp() {
     const p = canvasPos(e), dt = e.dataTransfer, tool = dt.getData('text/x-saveme-tool');
     if (tool) return addCard(tool, p.x - 40, p.y - 20);
     if (dt.files && dt.files.length) return (typeof addDroppedFiles === "function" ? addDroppedFiles : addImages)([...dt.files], p);
-    addFromText(dt.getData('text/uri-list').split('\n').find(l => l && !l.startsWith('#')) || dt.getData('text/plain'), p);
+    addFromText(dt.getData('text/uri-list').split('\n').filter(l => l.trim() && !l.startsWith('#')).join('\n') || dt.getData('text/plain'), p);
   });
   if (typeof initDropZone === 'function') initDropZone(); // #82 (guarded: a half-updated offline copy must still start)
   $('#picTool') && $('#picTool').addEventListener('click', () => picLinkPop($('#picTool'))); // #113: the file picker opens (data-tool); a link box waits beside it

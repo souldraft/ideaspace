@@ -327,6 +327,7 @@ async function olOpenSend(it) {
   const n = olSubtree(OL.doc.items, olIdx(it)); const go = h('button', { class: 'btn pri', type: 'button' }, il('slides', 'Send'));
   const close = modal('Send to Slides', h('div', { class: 'sendbox' },
     h('p', { style: 'margin-top:0' }, `This point${n[1] - n[0] > 1 ? ` and the ${plural(n[1] - n[0] - 1, 'line')} under it` : ''} become one new slide at the end of the deck. The slide keeps a copy: when you change these lines, it says “Source changed” until you update it.`),
+    n[1] - n[0] > 40 ? h('p', { class: 'warn' }, `A slide has room for the first 40 of these ${n[1] - n[0]} lines. Send smaller parts for the rest; your outline keeps everything.`) : null,
     h('label', { class: 'dklab' }, 'Deck', pick), nameRow, h('label', { class: 'dklab' }, 'Slide title', title)),
     [h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go]);
   go.onclick = async () => { go.disabled = true; const r = await olSendToSlides(it.id, { deckId: pick.value, deckTitle: newName.value, title: title.value }); close();
