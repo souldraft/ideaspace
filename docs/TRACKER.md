@@ -147,6 +147,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 140 | Paste text to draft: an outline, page, map or board from any text, on your own device (from #38) | Feature | P1 | Done | 2.9.2 (sw step2-114) | 1923b78, decision 018 |
 | 141 | A note's heading disappeared when its text had bullets or bold and it wasn't selected | Bug | P1 | Done | 2.9.2 (sw step2-114) | 1923b78 |
 | 142 | Release 2.10.0: the Windows app gets everything new since 2.9.2 | Feature | P1 | Done | 2.10.0 (sw step2-115) | 2e2fc43, release v2.10.0 |
+| 143 | Pasting more than 40 links, a table over 40 × 12, or dropping several links or more than 20 text files silently left out the rest | Bug | P1 | Done | 2.10.0 web (sw step2-116) | a46457b |
+| 144 | Undo after pasting a link first took back its preview, one step for each link | Bug | P1 | Done | 2.10.0 web (sw step2-116) | a46457b |
 
 ## Notes per row
 
