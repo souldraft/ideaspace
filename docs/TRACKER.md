@@ -140,8 +140,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 133 | The small "Note" tag covers the end of a long first line on a note without a heading | UX | P2 | Done | 2.9.2 (sw step2-107) | 823c744 |
 | 134 | Map: a short centre idea such as "Season" broke into two lines | Bug | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 135 | Content-Security-Policy: let the app load and contact only what it needs (promised in the live-session design note) | Security | P1 | Done | 2.9.2 (sw step2-111) | decision 016 |
-| 136 | Browser extension as a small panel on the page (web clipper): clip cards, tray of ten, board list, selection pill, source details; no separate window | Feature | P1 | In review (branch feature/inpage-clipper) | extension 1.1.0 | decision 017 |
-| 137 | Clips into a live session: "Shared now" boards in the extension, a guest's clip is a suggestion the owner accepts or rejects | Feature | P2 | In review (branch feature/inpage-clipper) | sw step2-112 | decision 017 |
+| 136 | Browser extension as a small panel on the page (web clipper): clip cards, tray of ten, board list, selection pill, source details; no separate window | Feature | P1 | Done | extension 1.1.0 (not in a release or the Web Store yet) | decision 017 |
+| 137 | Clips into a live session: "Shared now" boards in the extension, a guest's clip is a suggestion the owner accepts or rejects | Feature | P2 | Done | 2.9.2 (sw step2-112) | decision 017 |
 
 ## Notes per row
 
