@@ -16,7 +16,7 @@
 |---|---|
 | **🌐 In your browser** | Open **[souldraft.github.io/ideaspace/app](https://souldraft.github.io/ideaspace/app/)**. No account, nothing to install. Works in Chrome, Edge, Firefox, Safari, Opera and Brave |
 | **🪟 Windows app** | Download **[Ideaspace-Windows.zip](https://github.com/souldraft/ideaspace/releases/latest/download/Ideaspace-Windows.zip)**, right-click it → **Extract All**, open the folder and double-click **Ideaspace.exe**. Or get the bare **[Ideaspace.exe](https://github.com/souldraft/ideaspace/releases/latest/download/Ideaspace.exe)** |
-| **🧩 Browser extension** | **[ideaspace-extension.zip](https://github.com/souldraft/ideaspace/releases/latest/download/ideaspace-extension.zip)** for Chrome, Edge, Brave and Opera ([how to add it](#browser-extension-chrome-edge-brave-opera)) |
+| **🧩 Browser extension** | **[ideaspace-extension.zip](https://souldraft.github.io/ideaspace/site/download/ideaspace-extension.zip)** for Chrome, Edge, Brave and Opera ([how to add it](#browser-extension-chrome-edge-brave-opera)) |
 
 > **Looking for the .exe?** It is attached to each [release](https://github.com/souldraft/ideaspace/releases/latest) under **Assets**. The green **Code → Download ZIP** button and the **Source code (zip)** files contain only the source code, not the app.
 
@@ -157,11 +157,9 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 
 **Ideaspace — Save to board** adds a toolbar button (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) and a right-click menu to save a page, a link, a picture or selected text. A small panel opens on the page: gather up to ten clips from different pages, add a note, choose a board from a searchable list and press <kbd>Enter</kbd>. Select text and click **+ Ideaspace** to clip a quote. Cards remember the author, the date published and the date clipped. It works with Ideaspace in the browser, the Windows app or your own address (choose which in its options). In a live session, a clip for somebody else's board is sent as a suggestion.
 
-The panel is new in extension 1.1.0. The download below is still 1.0.1, which opens a small window instead, until the next release; to use 1.1.0 now, load the `extension/` folder of this repository.
-
 ![The clip panel on a page](docs/decisions/img/017-states.png)
 
-Until it's in the Chrome Web Store: download **[ideaspace-extension.zip](https://github.com/souldraft/ideaspace/releases/latest/download/ideaspace-extension.zip)**, unzip it into a folder you'll keep, open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and choose the folder. The extension reads a page only when you ask it to save and collects nothing — see the [privacy policy](https://souldraft.github.io/ideaspace/privacy.html). Publishing steps and store texts are in [extension/STORE.md](extension/STORE.md).
+Until it's in the Chrome Web Store: download **[ideaspace-extension.zip](https://souldraft.github.io/ideaspace/site/download/ideaspace-extension.zip)**, unzip it into a folder you'll keep, open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and choose the folder. Updating from 1.0.1: replace the files in that folder with the new ones and press the round arrow on the extension's card. The extension reads a page only when you ask it to save and collects nothing — see the [privacy policy](https://souldraft.github.io/ideaspace/privacy.html). Publishing steps and store texts are in [extension/STORE.md](extension/STORE.md).
 
 ## Use it in your browser
 

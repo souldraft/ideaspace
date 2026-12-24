@@ -1,6 +1,6 @@
 // Shared by clipper.js and clip-share.js: Chrome with the extension loaded, a small local "website", and a way to look inside the panel.
 const puppeteer = require('puppeteer-core'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
-const SRC = path.join(__dirname, '../../extension'), sleep = ms => new Promise(r => setTimeout(r, ms));
+const SRC = process.env.EXT || path.join(__dirname, '../../extension') /* EXT: test an unpacked download instead */, sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, ms = 8000) => { const t = Date.now(); for (;;) { let v; try { v = await fn(); } catch { v = null; } if (v || Date.now() - t > ms) return v; await sleep(80); } };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8Dwn4EIwDiqEAAUtgYBxQz1+QAAAABJRU5ErkJggg==', 'base64');
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#6FB3A8"/><circle cx="320" cy="180" r="90" fill="#F7F1E5"/></svg>';

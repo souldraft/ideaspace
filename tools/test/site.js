@@ -43,7 +43,8 @@ const fail = (msg, x) => { throw new Error(msg + (x === undefined ? '' : ' ' + J
   await check('2. The 📌 Ideaspace bookmarklet href is byte-for-byte the same as at before-website-story', () => { if (!o.bm || o.bm !== n.bm) fail('differs', { old: (o.bm || '').length, new: (n.bm || '').length }); if (!o.bm.startsWith('javascript:')) fail('not a bookmarklet'); });
   await check('3. The donate section’s text and its checkbox are unchanged', () => { if (o.donate !== n.donate) fail('donate text differs', { old: o.donate, new: n.donate }); if (o.agree !== n.agree || n.agreeType !== 'checkbox') fail('checkbox differs'); });
   await check('4. Every link target from the old page is still on the new page (in-page anchors still resolve)', () => {
-    const miss = [...new Set(o.links)].filter(h => h.startsWith('#') ? h !== '#' && !n.ids.includes(h.slice(1)) : !n.links.includes(h)); if (miss.length) fail('missing', miss); });
+    const moved = { 'https://github.com/souldraft/ideaspace/releases/latest/download/ideaspace-extension.zip': 'site/download/ideaspace-extension.zip' }; // #138
+    const miss = [...new Set(o.links)].map(h => moved[h] || h).filter(h => h.startsWith('#') ? h !== '#' && !n.ids.includes(h.slice(1)) : !n.links.includes(h)); if (miss.length) fail('missing', miss); });
   await check('Links and files work at the domain root: no path starts with “/”, every local link and file answers 200', async () => {
     const urls = await newP.p.evaluate(() => [...document.querySelectorAll('a[href],img[src],source[srcset],link[href],script[src],video[data-clip]')].map(e => e.getAttribute('href') || e.getAttribute('src') || e.getAttribute('srcset') || e.dataset.clip + '-1280.mp4'));
     const local = [...new Set(urls)].filter(u => !/^(https?:|javascript:|mailto:|#|data:)/.test(u));

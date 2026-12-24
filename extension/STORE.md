@@ -4,7 +4,7 @@ Everything the Chrome Web Store asks for, ready to copy.
 
 ## 1. Make the upload file
 
-Download `ideaspace-extension-<version>.zip` from the latest [release](https://github.com/souldraft/ideaspace/releases/latest), or zip the **contents** of this `extension/` folder yourself (`manifest.json` must be at the top level of the zip, and leave out this `STORE.md`).
+Use [ideaspace-extension.zip](https://souldraft.github.io/ideaspace/site/download/ideaspace-extension.zip) (made by `python tools/make-extension.py`), or zip the **contents** of this `extension/` folder yourself (`manifest.json` must be at the top level of the zip, and leave out this `STORE.md`).
 
 ## 2. Developer account (one time)
 
@@ -54,8 +54,7 @@ Free and open source (MIT): https://github.com/souldraft/ideaspace
 ```
 
 - **Icon:** `extension/icons/128.png`
-- **Before uploading 1.1.0:** the screenshots below still show the old window; make new ones.
-- **Screenshots (1280×800):** `docs/store/store-1-save.png`, `docs/store/store-2-boards.png`, `docs/store/store-3-rightclick.png`
+- **Screenshots (1280×800):** `docs/store/store-1-panel.png`, `docs/store/store-2-boards.png`, `docs/store/store-3-quote.png`, `docs/store/store-4-saved.png` (made by `node tools/store-shots.js`)
 - **Small promo tile (440×280):** `docs/store/store-tile-440x280.png`
 - **Website:** https://souldraft.github.io/ideaspace/
 - **Support:** https://github.com/souldraft/ideaspace/issues
@@ -89,7 +88,7 @@ After it's approved, add the store link to the website and README.
 
 ## Updating later
 
-Change `version` in `manifest.json` (it must go up, e.g. 1.0.0 → 1.0.1), make a new zip, then in the dashboard choose the item → **Package** → **Upload new package** → **Submit for review**.
+Change `version` in `manifest.json` (it must go up, e.g. 1.0.0 → 1.0.1), run `python tools/make-extension.py`, then in the dashboard choose the item → **Package** → **Upload new package** → **Submit for review**.
 
 ## Microsoft Edge Add-ons (optional, free)
 
