@@ -25,7 +25,7 @@ Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to Git
    Full run on that version: 117 of 118 suites; picture-storage failed because its own helper used fetch('data:...'); fixed, 32/32 (no app change). Unit tests 121/121, website 15/15. The browser refused nothing the app does in any suite.
    The tip QR library now comes with the app (24 Dec, sw step2-111).
    #136 and #137, the in-page web clipper (decision 017, extension 1.1.0, sw step2-112): merged to main on Shiva's yes, 24 Dec. Extension 1.1.0 is the download since 24 Dec (#138; site/download/, made by tools/make-extension.py), not in the Web Store yet. Full run: 119 of 120 suites, five needed a second try; camera-glide failed on frame times, and fails as often on the version before (3 of 5 each). Before it: tag `before-inpage-clipper`. Left: the Web Store upload (Shiva's account), shared boards for the Windows app.
-   #31, #32, #35 and #139 (24 Dec, sw step2-113). Before them: tag `before-sort-unsorted`. Still open in the tracker: #37 and #38 (Later, need Shiva's choice), #40 (how we work), #42 (Shiva's Claude Doc), #54 (needs a screenshot).
+   #31, #32, #35 and #139 (24 Dec, sw step2-113). Before them: tag `before-sort-unsorted`. Full run: 122 of 122 suites; camera-glide needed a second try (frame times). Still open in the tracker: #37 and #38 (Later, need Shiva's choice), #40 (how we work), #42 (Shiva's Claude Doc), #54 (needs a screenshot).
 4. Only after Shiva's "go": the domain move (set DOMAIN_MOVE, then VISION 0b and 0c).
 5. Open choices for Shiva: orange for selected tabs and tools; the storage chip's words ("Saved here" or "Browser only").
 
