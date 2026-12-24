@@ -90,7 +90,7 @@ function render() {
   if (!kids.length) cv.append(h('div', { class: 'hint' }, // #65: a small drawing, one sentence, one action
     emptyArt(cur === 'unsorted' ? 'search' : 'board'),
     h('h2', {}, cur === 'unsorted' ? 'Nothing unsorted' : 'This board is empty'),
-    h('p', {}, cur === 'unsorted' ? 'Things you save with the 📌 Ideaspace button (without choosing a board) land here.' : 'Double-click anywhere for a note, or drag a tool from the left.'),
+    h('p', {}, cur === 'unsorted' ? 'Things you save with the browser extension or the 📌 Ideaspace button, without choosing a board, land here.' : 'Double-click anywhere for a note, or drag a tool from the left.'),
     cur === 'unsorted' ? null : h('button', { class: 'btn pri hintadd', type: 'button', onclick: () => { const nb = document.querySelector('#tools .tool[aria-label="Note"]'); if (nb) nb.click(); } }, 'Add your first card')));
   growAll(cv);
   applyCanvasBg(); sizeCanvas(); updUndo(); applyMsel(); refreshSlides(); applyTagFilter(); renderStyle();
@@ -1097,6 +1097,7 @@ function toolbar(c) {
   if (typeof SLIDES_TOOL !== 'undefined' && SLIDES_TOOL) { const bl = backlinkChip(c.id); if (bl) tb.append(bl); }
   // a locked card says so in the bar (click to unlock); unlocked, Lock is in ···
   if (c.locked) tb.append(h('button', { type: 'button', class: 'tblock', title: 'Locked — click to unlock', 'aria-label': 'Unlock', onclick: () => { c.locked = false; save(); rerender(c.id); toast('Unlocked'); } }, lic('lockOn')));
+  if (c.board === 'unsorted') { if (tb.children.length) tb.append(sep()); tb.append(inboxMove([c.id])); }
   if (tb.children.length) tb.append(sep());
   tb.append(more);
   tb.addEventListener('pointerdown', e => e.stopPropagation());
@@ -1167,7 +1168,7 @@ function applyMsel() {
   const fresh = h('div', { id: 'mselbar', class: 'float slimbar' },
     h('b', {}, msel.size + ' selected'),
     h('button', { class: 'fbtn', title: 'Put them in a named group that moves together (Ctrl+G)', onclick: () => groupSelection() }, ...il('group', 'Group')),
-    arrangeBtn(),
+    arrangeBtn(), cur === 'unsorted' ? inboxMove([...msel]) : null,
     h('span', { class: 'tsep', 'aria-hidden': 'true' }), mselMore(),
     h('button', { class: 'fbtn', title: 'Clear the selection (Esc)', 'aria-label': 'Clear the selection', onclick: () => setMsel([]) }, lic('close')));
   bar ? bar.replaceWith(fresh) : $('main').append(fresh);
@@ -1340,6 +1341,8 @@ function moveSelect(ids) {
   const sel = h('select', { title: 'Move to another board, space or group' }, h('option', { value: '' }, ids.length > 1 ? `Move ${ids.length} to…` : 'Move to…'));
   const skip = new Set(ids.flatMap(id => [id, ...descendants(id)]));
   const here = ids.length && S.cards[ids[0]] ? S.cards[ids[0]].board : null;
+  const inbox = here === 'unsorted', last = inbox && isBoardId(lastSorted) && !skip.has(lastSorted) ? lastSorted : null; // #31: sorting the inbox
+  if (last) sel.append(h('optgroup', { label: 'Last used' }, h('option', { value: last }, boardTitle(last))));
   const g1 = h('optgroup', { label: 'Boards & spaces' });
   moveTargets(null).filter(([id]) => !skip.has(id) && id !== here).forEach(([id, t]) => g1.append(h('option', { value: id }, t)));
   sel.append(g1);
@@ -1350,10 +1353,22 @@ function moveSelect(ids) {
   const slides = frames.filter(f => f.kind !== 'group').sort((a, b) => order(a, b) || slideNo(a) - slideNo(b));
   if (groups.length) { const g = h('optgroup', { label: 'Groups' }); groups.forEach(f => g.append(h('option', { value: 'frame:' + f.id }, `▣ ${f.title || 'Untitled group'} — ${where(f)}`))); sel.append(g); }
   if (slides.length) { const g = h('optgroup', { label: 'Slides' }); slides.forEach(f => g.append(h('option', { value: 'frame:' + f.id }, `▶ Slide ${slideNo(f)}${f.title ? ' · ' + f.title : ''} — ${where(f)}`))); sel.append(g); }
-  sel.addEventListener('change', () => { const v = sel.value; if (!v) return; v.startsWith('frame:') ? moveToFrame(ids, v.slice(6)) : moveMany(ids, v); });
+  sel.addEventListener('change', () => { const v = sel.value; if (!v) return; inbox ? sortFromInbox(ids, v) : v.startsWith('frame:') ? moveToFrame(ids, v.slice(6)) : moveMany(ids, v); });
   sel.addEventListener('pointerdown', e => e.stopPropagation());
   return sel;
 }
+/* #31: Unsorted is the inbox for what you save. After a move the next card is chosen, with “Move to…” ready, so a pile
+   can be sorted without going back to the mouse; the board you used last is the first choice. */
+let lastSorted = null;
+function sortFromInbox(ids, v) {
+  const order = children('unsorted').sort((a, b) => (a.y || 0) - (b.y || 0) || (a.x || 0) - (b.x || 0)).map(c => c.id), at = order.indexOf(ids[0]);
+  if (v.startsWith('frame:')) moveToFrame(ids, v.slice(6)); else { lastSorted = v; moveMany(ids, v); }
+  const next = [...order.slice(at + 1), ...order.slice(0, Math.max(0, at))].find(id => alive(S.cards[id]) && S.cards[id].board === 'unsorted');
+  if (cur !== 'unsorted' || !next) return;
+  select(next); const el = canvas().querySelector(`.card[data-id="${CSS.escape(next)}"]`); if (!el) return;
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const s = el.querySelector('.ctb .tbmove'); if (s) s.focus({ preventScroll: true });
+}
+const inboxMove = ids => { const s = moveSelect(ids); s.classList.add('tbmove'); s.setAttribute('aria-label', ids.length > 1 ? `Move ${ids.length} cards to a board` : 'Move this card to a board'); return s; };
 function moveMany(ids, board) {
   ids = ids.filter(id => S.cards[id] && id !== board && !descendants(id).includes(board));
   if (!ids.length) return;

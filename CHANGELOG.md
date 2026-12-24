@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased — card editing (branch feature/editing-collab)
+- **Sort your saved things quickly:** in Unsorted, "Move to…" is right on the card's bar. The board you used last comes first, and the next card is ready after each move. (#31)
+- **Fixed:** a Map or an Outline made from a board with a long chain of connected cards left out the last ones without saying so. Now everything is there; a map that is full (1,000 ideas) tells you how many it left out. (#139)
 - **Extension 1.1.0, a new web clipper:** a small panel on the page instead of a separate window. Gather up to ten clips from different pages, choose a board from a searchable list (or make one), and press Enter. Select text and click "+ Ideaspace" to clip a quote. Clips remember the author, the date published and the date clipped. (#136; download it from the website or README)
 - Live sessions: clip straight into a shared board. If it isn't yours, the owner sees "Suggested by …" and accepts or rejects it. (#137, needs extension 1.1.0)
 - The tip QR code works offline: its small library now comes with the app instead of from jsDelivr. (#135)

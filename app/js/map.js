@@ -496,22 +496,22 @@ async function mapFromBoard() {
   const st = store.tools; if (!st) return;
   await saveNow(); await saveChain;
   const { nodes, edges } = await boardModel(), T = store.v2api.tree, tree = T.outlineTree(nodes, edges, sizeOnBoard);
-  const rootId = uid(), mnodes = { [rootId]: { text: boardTitle(cur) } }, medges = [], from = [];
-  const walk = (id, parent, depth) => {
-    const c = S.cards[id]; if (!c || depth > 12 || Object.keys(mnodes).length >= 1000) return;
+  const rootId = uid(), mnodes = { [rootId]: { text: boardTitle(cur) } }, medges = [], from = []; let count = 1, left = 0; // #139: chains of any length; past 1,000 ideas it says what was left out
+  const walk = (id, parent) => {
+    const c = S.cards[id]; if (!c) return; if (count >= 1000) { left++; (tree.children.get(id) || []).forEach(k => walk(k, parent)); return; } count++;
     const text = c.type === 'board' ? boardTitle(c.id) : String(c[outlineKey(c)] || c.text || c.url || '').split('\n')[0].slice(0, 300);
     const nid = uid(), n = { text }; if (c.type === 'note' && NOTE_COLORS[c.color] && /^#[0-9a-f]{6}$/i.test(NOTE_COLORS[c.color]) && c.color !== 'white') n.color = NOTE_COLORS[c.color];
     mnodes[nid] = n; medges.push({ id: uid(), from: parent, to: nid }); from.push([c.id, nid]);
-    if (c.type === 'todo') (c.items || []).slice(0, 30).forEach(x => { const t = uid(); mnodes[t] = { text: (x.d ? '☑ ' : '☐ ') + (x.t || '') }; medges.push({ id: uid(), from: nid, to: t }); });
-    (tree.children.get(id) || []).forEach(k => walk(k, nid, depth + 1));
+    if (c.type === 'todo') (c.items || []).forEach(x => { if (count >= 1000) return left++; count++; const t = uid(); mnodes[t] = { text: (x.d ? '☑ ' : '☐ ') + (x.t || '') }; medges.push({ id: uid(), from: nid, to: t }); });
+    (tree.children.get(id) || []).forEach(k => walk(k, nid));
   };
-  tree.roots.forEach(id => walk(id, rootId, 0));
+  tree.roots.forEach(id => walk(id, rootId));
   const d = await st.putToolDoc('maps', { id: uid(), title: boardTitle(cur), spaceId: null, tags: [], kind: 'mind', direction: 'right', nodes: mnodes, edges: medges, rootId });
   if (!d) return toast('The map could not be made.');
   const now = Date.now();
   for (const [cid, nid] of from) await st.putLink({ id: 'ln-' + uid(), from: { tool: 'board', doc: cur, part: cid }, to: { tool: 'map', doc: d.id, part: nid }, mode: 'copy', at: now });
   MP.sel = rootId; await setTool('map'); toolDocOpen = d.id; await renderTool();
-  toast(`Made a map from “${boardTitle(cur)}” — the board is unchanged.`);
+  toast(left ? `Made a map from “${boardTitle(cur)}”. A map holds 1,000 ideas, so ${left} ${left === 1 ? 'thing was' : 'things were'} left out. The board is unchanged.` : `Made a map from “${boardTitle(cur)}” — the board is unchanged.`, null, null, left ? 12000 : undefined);
 }
 
 $('#makeMapBtn').addEventListener('click', () => { $('#moreMenu').hidden = true; if (!store.tools) return toast('Maps aren’t available here yet.'); mapFromBoard(); });

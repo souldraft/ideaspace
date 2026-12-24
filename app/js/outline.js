@@ -353,10 +353,10 @@ async function outlineFromBoard() {
   const { nodes, edges } = await boardModel(), T = store.v2api.tree, tree = T.outlineTree(nodes, edges, sizeOnBoard);
   const items = [], from = [];
   const walk = (id, depth) => {
-    const c = S.cards[id]; if (!c || depth > 12) return;
+    const c = S.cards[id]; if (!c) return; depth = Math.min(depth, 12); // #139: a longer chain goes on at the deepest level, no card is left out
     const text = c.type === 'board' ? boardTitle(c.id) : String(c[outlineKey(c)] || c.text || c.url || '').split('\n')[0].slice(0, 2000);
     const it = { id: uid(), text, depth, kind: c.type === 'frame' ? 'heading' : 'text' }; items.push(it); from.push([c.id, it.id]);
-    if (c.type === 'todo') (c.items || []).forEach(x => items.push({ id: uid(), text: x.t || '', depth: depth + 1, kind: 'todo', done: !!x.d }));
+    if (c.type === 'todo') (c.items || []).forEach(x => items.push({ id: uid(), text: x.t || '', depth: Math.min(depth + 1, 12), kind: 'todo', done: !!x.d }));
     (tree.children.get(id) || []).forEach(k => walk(k, depth + 1));
   };
   tree.roots.forEach(id => walk(id, 0));

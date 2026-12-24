@@ -35,11 +35,11 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 28 | Cite source / footnote from a Board link card; Sources footer in Present | Idea | P1 | Done | 2.9.2 (sw step2-107) | bae1518 |
 | 29 | Map node can link to a Board card or URL | Miss | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 30 | First-run tour and starter boards (thesis, investigation, blog post) | Idea | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
-| 31 | Research Inbox board for the bookmarklet and extension | Idea | P2 | Later |  |  |
-| 32 | Board to Outline grouped by connections | Idea | P2 | Later |  |  |
+| 31 | Research Inbox board for the bookmarklet and extension | Idea | P2 | Done | 2.9.2 (sw step2-113) |  |
+| 32 | Board to Outline grouped by connections | Idea | P2 | Done | 2.9.2 (built earlier; checked 24 Dec) |  |
 | 33 | Visible save status and last backup time | UX | P1 | Done | 2.9.2 (sw step2-68) | c3ddad3 (with #78) |
 | 34 | Playwright tests for editing, stacking, share round trip, backup import, two-browser collaboration | Miss | P0 | Done | 2.9.2 (sw step2-105) | c936d6c (last full run) |
-| 35 | Split the 283 KB single file into modules | Miss | P2 | Later |  |  |
+| 35 | Split the 283 KB single file into modules | Miss | P2 | Done | 2.9.2 (built earlier; checked 24 Dec) |  |
 | 36 | Phone and tablet layout, large boards (200+ cards), image and video cards, version history restore | Miss | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 37 | Ask AI (opt-in, notice that text is sent to a service) | Idea | P2 | Later |  |  |
 | 38 | Speckle, Power BI tools, CLI/MCP, paste-text-to-draft, browser extension polish | Idea | P2 | Later |  |  |
@@ -143,6 +143,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 136 | Browser extension as a small panel on the page (web clipper): clip cards, tray of ten, board list, selection pill, source details; no separate window | Feature | P1 | Done | extension 1.1.0 | decision 017 |
 | 137 | Clips into a live session: "Shared now" boards in the extension, a guest's clip is a suggestion the owner accepts or rejects | Feature | P2 | Done | 2.9.2 (sw step2-112) | decision 017 |
 | 138 | Release extension 1.1.0: the website and README download is the new clip panel; new store pictures | Feature | P1 | Done | extension 1.1.0 | decision 017 |
+| 139 | Making a Map from a board left out cards past the 13th in a long chain (an Outline too), and to-dos past the 30th, without saying so | Bug | P1 | Done | 2.9.2 (sw step2-113) |  |
 
 ## Notes per row
 
@@ -265,6 +266,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 - **#61:** Placeholders everywhere are italic and use --placeholder, which is now the text's own colour at 60% (about 5:1 on paper and on the dark board), so they read on cards, painted pages and stickies alike; the search box keeps its hidden-until-focused hint. Scrollbars are thin and warm: ink at 20%, 35% while the pointer is over the area, transparent track, light and dark (zero-specificity rules, so the spaces bar still hides its own). The rail, zoom pill, spaces bar and minimap share --raised, --elev-1, a 1px --line border and --r-l corners (pills for zoom and spaces, 40px tall). Also fixed here: the tokens unit test now ignores border-radius:inherit (#59's card layer copies the card's token corner; the unit tests were not run at #59, so this showed up now), and pagetools turns off the optional update check, which is a real request and broke its “nothing fetched” check now and then.
 
 - **#60:** Chrome buttons (top bar, rail, zoom pill, spaces bar, menus, dialogs, panel buttons, tabs) hover to --sel-bg in --dur-2, press to scale(.97) in --dur-1 and spring back on --ease-spring; --hover now equals --sel-bg, so older hover rules match. Keyboard focus shows --focus-ring (box-shadow, :focus-visible only). Cards lift 2px with --elev-2 on mouse hover; never while a card is dragged, typed in or selected (a selected card's bar would drift by 2px). Coloured buttons keep their own hover (Present, primary, trash, the dark card toolbar). Touch screens get no hover lift.
+
+- **#31, #32, #35, #139 (24 Dec):** #31: Unsorted already was the inbox for the bookmarklet and the extension; new is sorting it quickly, instead of a second inbox board. #32: an outline made from a board nests cards by their lines since step 2.6 (tests/unit/tree.test.mjs, tools/test/outline.js). #35: the app has 49 script files; index.html is 22 KB. Go back: tag `before-sort-unsorted`.
 
 - **#59:** Resting surfaces (cards, rail, zoom pill, spaces bar, minimap, deck thumbnails, map nodes) use --elev-1; menus, popovers, toasts and panels --elev-2; dialogs, the command palette, the side viewer and a card being dragged --elev-3. Menus and popovers have --r-m corners, dialogs --r-l. Cards fade in --elev-2 on hover (mouse only) and when selected through a ::before layer; ::after was already the card's type label (“Note”), so the plan's ::after became ::before. app.css has no raw drop shadows left; the current search hit lost its orange glow (#58 follow-through).
 
