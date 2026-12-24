@@ -162,6 +162,7 @@ function coHandle(from, m, tag) {
     if (m.k === 'sel') { p.sel = typeof m.id === 'string' ? m.id : null; coDecorate(); return coBroadcast({ k: 'sel', who: from, id: p.sel }, from); }
     if (m.k === 'cur') { const c = coCurMsg(m); if (!c) return; p.cur = c; coDrawCursors(); return coBroadcast(Object.assign({ k: 'cur', who: from }, c), from); }
     if (m.k === 'signal') return coSignal(p, m);
+    if (m.k === 'suggest') return clipSuggested(p, m); // #137: a clip from the browser extension, for you to accept
     if (m.k === 'bye') { coClosePeer(p); s.peers.delete(from); const mem = s.members.get(p.token); if (mem) mem.left = true; coWs({ t: 'kick', to: from }); toast(`${p.name} left the session`); return coPeople(); }
     return;
   }
@@ -183,6 +184,7 @@ function coHandle(from, m, tag) {
   if (m.k === 'patch') { if (s.state === 'knocking') { s.early.push(m); return; } return coQueue(m); }
   if (m.k === 'sel') { const x = (s.people || []).find(y => y.id === m.who); if (x) { x.sel = typeof m.id === 'string' ? m.id : null; coDecorate(); } return; }
   if (m.k === 'cur') { const x = (s.people || []).find(y => y.id === m.who), c = coCurMsg(m); if (x && c) { x.cur = c; coDrawCursors(); } return; }
+  if (m.k === 'suggested') return clipAnswered(m);
   if (m.k === 'removed') return coEnded('The host removed you from the session.');
   if (m.k === 'end') return coEnded('The host ended the session.');
 }
@@ -627,6 +629,7 @@ function coUi(error) {
     btn.setAttribute('aria-label', s && coLive() ? `Collaborate — live session, ${coPl(n, 'person', 'people')}` : 'Collaborate'); }
   if (CO.dlg && CO.dlg.body.isConnected && !CO.dlg.body.querySelector('.coaccepted')) coDialogBody(CO.dlg.body, error); // #79: the “You’re in” tick stays until the dialog closes
   if (typeof coLiveUi === 'function') coLiveUi();
+  if (typeof clipSuggestUi === 'function') clipSuggestUi();
   coFaces();
 }
 /* #79: the people in the session, stacked next to Collaborate: up to 3 faces (first letter, ringed in their colour), then +N. */

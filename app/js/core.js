@@ -376,6 +376,7 @@ function applyRemoteSoon() {
     return store.v2.allAssets().then(all => pics.forEach(id => { if (all.has(id)) ENGINE.model.assets.set(id, all.get(id)); }), e => console.warn(e)).then(applyRemoteSoon);
   }
   while (remoteQueue.length) S = ENGINE.applyRemote(remoteQueue.shift());
+  if (typeof collabAfterSave === 'function') collabAfterSave(); // #137: a clip saved into a shared board goes to the others at once
   route(true);
 }
 
