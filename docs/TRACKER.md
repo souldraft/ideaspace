@@ -150,6 +150,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 143 | Pasting more than 40 links, a table over 40 × 12, or dropping several links or more than 20 text files silently left out the rest | Bug | P1 | Done | 2.10.1 (sw step2-116) | a46457b |
 | 144 | Undo after pasting a link first took back its preview, one step for each link | Bug | P1 | Done | 2.10.1 (sw step2-116) | a46457b |
 | 145 | Release 2.10.1: the paste and undo fixes in the Windows app | Bug | P1 | Done | 2.10.1 (sw step2-117) | release v2.10.1 |
+| 146 | Very big notes, lists, outlines, pages, maps and decks were cut without a word: on import of a backup or file, and for documents on every save | Bug | P1 | Done | web (sw step2-118) | 6deb5ce |
 
 ## Notes per row
 
