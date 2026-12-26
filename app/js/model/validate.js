@@ -9,7 +9,7 @@ const str = (v, max = LIMITS.short) => typeof v === 'string' ? v.slice(0, max) :
 const num = (v, lim = LIMITS.coord) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= lim ? v : undefined;
 const bool = v => typeof v === 'boolean' ? v : undefined;
 const id = v => typeof v === 'string' && ID_RE.test(v) ? v : undefined;
-export const safeUrl = v => typeof v === 'string' && /^https?:\/\//i.test(v) && v.length <= 4000 ? v : undefined;
+export const safeUrl = v => typeof v === 'string' && /^https?:\/\//i.test(v) && v.length <= LIMITS.url ? v : undefined;
 export const safeImage = v => safeUrl(v) || (typeof v === 'string' && /^data:image\/(png|jpe?g|gif|webp|svg\+xml|avif|bmp);/i.test(v) ? v : undefined) || (isAssetRef(v) && /^asset:[0-9a-f]{64}$/.test(v) ? v : undefined);
 export const safeColor = v => typeof v === 'string' && v.length <= 40 && (v === '' || /^#[0-9a-f]{3,8}$/i.test(v) || /^[a-z]{3,20}$/i.test(v) || /^(rgb|hsl)a?\([\d.,%\s/-]+\)$/i.test(v)) ? v : undefined;
 const set = (o, k, v) => { if (v !== undefined) o[k] = v; };

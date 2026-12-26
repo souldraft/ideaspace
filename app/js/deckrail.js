@@ -247,7 +247,7 @@ function railPointer(e, canvas) {
     if (pts.length < 2) pts.push([start[0] + 1, start[1] + 1]);
     const pad = Math.ceil(pen.width / 2) + 2, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
     const bx = Math.min(...xs) - pad, by = Math.min(...ys) - pad, bw = Math.max(4, Math.max(...xs) - Math.min(...xs) + 2 * pad), bh = Math.max(4, Math.max(...ys) - Math.min(...ys) + 2 * pad);
-    const points = pts.slice(0, 2000).flatMap(([x, y]) => [Math.round((x - bx) / bw * 1000), Math.round((y - by) / bh * 1000)]);
+    const points = pts.slice(0, 20000).flatMap(([x, y]) => [Math.round((x - bx) / bw * 1000), Math.round((y - by) / bh * 1000)]);
     const it = { id: uid(), x: bx, y: by, w: bw, h: bh, own: { type: 'ink', kind: t === 'pen' ? 'pen' : 'highlight', points, style: { color: pen.color, width: pen.width } } };
     commit(() => { deckSlide().items.push(it); }); // the pen stays on: draw again
   };

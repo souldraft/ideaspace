@@ -34,7 +34,7 @@ function parseBoardFile(text, name = 'This file') {
   if (d.format != null && d.format !== BOARD_FORMAT) return { error: `${name} isn’t an Ideaspace board (unknown format). Nothing was changed.` };
   if (typeof d.version === 'number' && d.version > BOARD_VERSION) return { error: `${name} was saved by a newer Ideaspace (board format ${d.version}). Update Ideaspace to open it — the file was not changed.` };
   if (!Array.isArray(d.cards) || !ID_RE.test(String(d.root || ''))) return { error: `${name} is missing its cards. It may be damaged. Nothing was changed.` };
-  const cards = d.cards.map(sanitizeCard).filter(Boolean);
+  const cards = d.cards.map(c => sanitizeCard(c)).filter(Boolean);
   const ids = new Set(cards.map(c => c.id).concat(d.root));
   const kept = cards.filter(c => ids.has(c.board) && c.id !== d.root);
   const keptIds = new Set(kept.map(c => c.id));

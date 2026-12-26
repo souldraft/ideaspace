@@ -24,7 +24,7 @@ export const PAGE_WIDTHS = ['normal', 'wide'];
 export const TEXTURES = ['dots', 'grid', 'lines', 'plain', 'paper', 'grain'];
 export const DECK_SIZES = ['16:9', '4:3', '1:1', 'A4'];
 export const TRANSITIONS = ['none', 'fade', 'slide', 'zoom'];
-export const TOOL_LIMITS = { mapNodes: 5000, outlineItems: 10000, depth: 12, blocks: 5000, slides: 500, items: 300, rows: 200, cols: 30, notes: 20, mentions: 20 };
+export const TOOL_LIMITS = { mapNodes: 50000, outlineItems: 100000, depth: 12, blocks: 50000, slides: 5000, items: 5000, rows: 20000, cols: 500, notes: 500, mentions: 500, strokes: 20000, strokePoints: 40000, labels: 5000, groups: 2000 };
 
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const str = (v, max = LIMITS.short) => typeof v === 'string' ? v.slice(0, max) : undefined;
@@ -82,20 +82,20 @@ export function validateMap(d) {
   }));
   set(o, 'rootId', nodes[d.rootId] ? d.rootId : undefined);
   // step 2.10: group boxes (drawn around their ideas), free labels and pen strokes (map coordinates), a background
-  const groups = uniq(arr(d.groups, 200).map(g => {
+  const groups = uniq(arr(d.groups, TOOL_LIMITS.groups).map(g => {
     if (!g || !id(g.id)) return null;
     const members = [...new Set(arr(g.members, TOOL_LIMITS.mapNodes).filter(k => typeof k === 'string' && nodes[k] && !BAD_KEYS.has(k)))]; if (!members.length) return null;
     const x = { id: g.id, members }; set(x, 'label', str(g.label, 200)); set(x, 'color', safeColor(g.color)); return x;
   }));
   if (groups.length) o.groups = groups;
-  const labels = uniq(arr(d.labels, 500).map(l => {
+  const labels = uniq(arr(d.labels, TOOL_LIMITS.labels).map(l => {
     if (!l || !id(l.id) || num(l.x) === undefined || num(l.y) === undefined) return null;
     const x = { id: l.id, text: str(l.text, 500) ?? '', x: l.x, y: l.y }; set(x, 'size', int(l.size, 10, 96)); set(x, 'color', safeColor(l.color)); return x;
   }));
   if (labels.length) o.labels = labels;
-  const ink = uniq(arr(d.ink, 500).map(k => {
+  const ink = uniq(arr(d.ink, TOOL_LIMITS.strokes).map(k => {
     if (!k || !id(k.id) || [k.x, k.y].some(v => num(v) === undefined) || !(num(k.w) > 0) || !(num(k.h) > 0) || !Array.isArray(k.points)) return null;
-    const pts = k.points.slice(0, 4000).map(v => int(v, 0, 1000)); if (pts.length < 4 || pts.length % 2 || pts.some(v => v === undefined)) return null;
+    const pts = k.points.slice(0, TOOL_LIMITS.strokePoints).map(v => int(v, 0, 1000)); if (pts.length < 4 || pts.length % 2 || pts.some(v => v === undefined)) return null;
     const x = { id: k.id, x: k.x, y: k.y, w: k.w, h: k.h, points: pts }; set(x, 'color', safeColor(k.color)); set(x, 'width', int(k.width, 1, 60)); return x;
   }));
   if (ink.length) o.ink = ink;
@@ -201,7 +201,7 @@ function item(it) {
     // shapes and strokes (step 2.10): kind, and points as a flat list x0,y0,x1,y1… on a 0–1000 grid of the item's box
     if (t === 'shape') set(own, 'kind', pick(it.own.kind, ['rect', 'ellipse', 'line', 'arrow']));
     if (t === 'ink') set(own, 'kind', pick(it.own.kind, ['pen', 'highlight']) ?? 'pen');
-    if ((t === 'ink' || t === 'shape') && Array.isArray(it.own.points)) { const pts = it.own.points.slice(0, 4000).map(v => int(v, 0, 1000)); if (pts.length >= 4 && pts.length % 2 === 0 && pts.every(v => v != null)) own.points = pts; }
+    if ((t === 'ink' || t === 'shape') && Array.isArray(it.own.points)) { const pts = it.own.points.slice(0, TOOL_LIMITS.strokePoints).map(v => int(v, 0, 1000)); if (pts.length >= 4 && pts.length % 2 === 0 && pts.every(v => v != null)) own.points = pts; }
     if (t === 'ink' && !own.points) return null;
     set(own, 'items', Array.isArray(it.own.items) ? it.own.items.filter(s => typeof s === 'string').slice(0, LIMITS.items).map(s => s.slice(0, LIMITS.short)) : undefined);
     if (it.own.style && typeof it.own.style === 'object') { const s = {}; set(s, 'color', safeColor(it.own.style.color)); set(s, 'fill', safeColor(it.own.style.fill)); set(s, 'size', num(it.own.style.size, 400)); set(s, 'align', pick(it.own.style.align, ['left', 'center', 'right'])); set(s, 'bold', bool(it.own.style.bold)); set(s, 'width', num(it.own.style.width, 60)); if (Object.keys(s).length) own.style = s; }

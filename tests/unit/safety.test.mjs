@@ -44,8 +44,8 @@ test('prototype tricks and objects in unknown fields are dropped', () => {
 });
 
 test('huge text is capped and numbers are kept in range', () => {
-  const c = sanitizeCard({ id: 'abc1234', type: 'note', text: 'x'.repeat(60000), x: 1e20, y: 'NaN' });
-  assert.equal(c.text.length, 50000);
+  const c = sanitizeCard({ id: 'abc1234', type: 'note', text: 'x'.repeat(2100000), x: 1e20, y: 'NaN' });
+  assert.equal(c.text.length, 2000000);
   assert.ok(c.x === undefined || Math.abs(c.x) <= 1e13);
 });
 
@@ -62,4 +62,11 @@ test('lines need valid card ids at both ends', () => {
 test('every colour format the app itself stores still passes', () => {
   const c = sanitizeCard({ id: 'abc1234', type: 'shape', color: 'yellow', stroke: '#1e1e1e', fill: 'transparent', tcolor: '#2563c9', gc: 'rgba(0, 0, 0, .5)', bg: 'hsl(30 40% 50%)' });
   assert.deepEqual([c.color, c.stroke, c.fill, c.tcolor, c.gc, c.bg], ['yellow', '#1e1e1e', 'transparent', '#2563c9', 'rgba(0, 0, 0, .5)', 'hsl(30 40% 50%)']);
+});
+
+test('#146: boards and the other tools use the same limits', async () => {
+  const { readFileSync } = await import('node:fs'), { LIMITS } = await import('../../app/js/model/types.js');
+  const m = readFileSync(new URL('../../app/js/safety.js', import.meta.url), 'utf8').match(/CARD_LIMITS = \{([^}]+)\}/)[1];
+  const got = Object.fromEntries(m.split(',').map(x => x.split(':').map(y => y.trim())).map(([k, v]) => [k, +v]));
+  for (const [k, v] of Object.entries(got)) assert.equal(LIMITS[k], v, k);
 });

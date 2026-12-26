@@ -223,7 +223,7 @@ function mpDrag(e, stage, start) {
     if (pen) {
       if (pts.length < 2) return;
       const pad = MP.pen.width / 2 + 1, xs = pts.map(p => p.x), ys = pts.map(p => p.y), x = Math.min(...xs) - pad, y = Math.min(...ys) - pad, w = Math.max(...xs) + pad - x, hh = Math.max(...ys) + pad - y;
-      const flat = []; for (const p of pts.slice(0, 2000)) flat.push(Math.round((p.x - x) / w * 1000), Math.round((p.y - y) / hh * 1000));
+      const flat = []; for (const p of pts.slice(0, 20000)) flat.push(Math.round((p.x - x) / w * 1000), Math.round((p.y - y) / hh * 1000));
       return mpChange(() => { mpPinAll(); (doc.ink = doc.ink || []).push({ id: uid(), x: Math.round(x), y: Math.round(y), w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(hh)), points: flat, color: MP.pen.color, width: MP.pen.width }); });
     }
     const a = pts[0], b = pts[pts.length - 1], x1 = Math.min(a.x, b.x), x2 = Math.max(a.x, b.x), y1 = Math.min(a.y, b.y), y2 = Math.max(a.y, b.y);

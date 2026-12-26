@@ -31,4 +31,6 @@ export const EDGE_STYLE_FIELDS = ['color', 'head', 'dash', 'straight', 'elbow', 
 export const ASSET_PREFIX = 'asset:';
 export const isAssetRef = v => typeof v === 'string' && v.startsWith(ASSET_PREFIX);
 
-export const LIMITS = { text: 50000, short: 2000, items: 500, points: 20000, coord: 1e7, nodes: 200000 };
+// #146: far above what anyone makes by hand. They only stop a damaged or harmful file; your own work must never meet them.
+// js/safety.js (boards) uses the same numbers: change them together.
+export const LIMITS = { text: 2000000, short: 50000, items: 20000, points: 500000, url: 20000, coord: 1e7, nodes: 200000 };

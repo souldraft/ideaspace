@@ -14,8 +14,8 @@ test('a clean node passes unchanged', () => {
 test('hostile nodes are cleaned or refused', () => {
   assert.equal(validateNode({ id: 'x', type: 'script' }), null);
   assert.equal(validateNode({ id: '"><img>', type: 'note' }), null);
-  const n = validateNode(JSON.parse('{"id":"n1","type":"link","__proto__":{"p":1},"content":{"url":"javascript:alert(1)","image":"data:text/html,x","pageTitle":"' + 'x'.repeat(3000) + '"},"style":{"color":"expression(alert(1))","opacity":5},"x":1e99,"ext":{"img":"javascript:x","fn":{"constructor":1,"ok":2}}}'));
-  assert.equal(n.content.url, undefined); assert.equal(n.content.image, undefined); assert.equal(n.content.pageTitle.length, 2000);
+  const n = validateNode(JSON.parse('{"id":"n1","type":"link","__proto__":{"p":1},"content":{"url":"javascript:alert(1)","image":"data:text/html,x","pageTitle":"' + 'x'.repeat(60000) + '"},"style":{"color":"expression(alert(1))","opacity":5},"x":1e99,"ext":{"img":"javascript:x","fn":{"constructor":1,"ok":2}}}'));
+  assert.equal(n.content.url, undefined); assert.equal(n.content.image, undefined); assert.equal(n.content.pageTitle.length, 50000);
   assert.equal(n.style.color, undefined); assert.equal(n.style.opacity, undefined); assert.equal(n.x, undefined);
   assert.equal(n.ext.img, undefined); assert.deepEqual(n.ext.fn, { ok: 2 }); assert.equal(Object.prototype.p, undefined);
 });
