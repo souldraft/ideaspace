@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased (in the web app now)
+## 2.10.2 — 2026-12-26
 - **Fixed:** very big content was cut without a word. Importing a backup or a file shortened notes over 50,000 letters, lists over 500 lines and very long links; outlines over 10,000 lines, page tables over 200 rows and maps with over 500 pen strokes were cut when saved. Now all of it is kept. (#146)
 - **Fixed:** a very long pen stroke in Map or Slides lost its end. (#146)
+- **Fixed (Windows app):** at an unlucky moment the app took its own save for someone else's and read the boards again. Undo stopped working, and a change made just then could be lost. (#147)
 
 ## 2.10.1 — 2026-12-25
 - **Fixed:** pasting more than 40 links or a big table, or dropping several links or more than 20 text files at once, silently left out the rest. Now everything is kept. (#143)

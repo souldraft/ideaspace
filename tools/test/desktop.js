@@ -51,6 +51,23 @@ const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8'));
     await sleep(900); await ev(() => saveNow()); await sleep(700); const t = readJson(path.join(dir, 'tools.json')), bd = readJson(path.join(dir, 'boards.json')), has = (l, k) => (l || []).some(d => d.title === 'Heron ' + k && JSON.stringify(d).includes('boots'));
     const ok = [has(t.outlines, 'outline'), has(t.pages, 'page'), has(t.maps, 'map'), JSON.stringify(bd).includes('Heron board')]; await ev(() => { location.hash = '#b=' + firstSpace(); }); await sleep(500);
     if (kinds !== 'outline,page,map,board' || ok.includes(false)) throw new Error(JSON.stringify({ kinds, ok })); return true; });
+  // #147: the app asks every 2 s whether the file was changed by something else. These hold the answers back to get the exact timing.
+  await check('#147: a save while the app asks about the file: undo is kept, and it takes back the change', async () => {
+    const r = await ev(async () => { const real = window.fetch, w = ms => new Promise(r => setTimeout(r, ms)); let id = null, answered, hold = new Promise(r => answered = r);
+      const own = (o, u) => String(u).startsWith('/api/state') && o && o.method === 'PUT';
+      window.fetch = async (u, o) => { if (own(o, u) && id) { const x = await real(u, o); await hold; await w(400); return x; }
+        if (u === '/api/rev' && !id) { id = makeCard('note', cur, { x: 1500, y: 300, text: 'Heron race' }).id; saveNow(); await w(500); const x = await real(u, o); answered(); return x; } return real(u, o); };
+      for (let i = 0; i < 60 && !id; i++) await w(100); await hold; await w(1500); window.fetch = real; await saveChain; const there = !!S.cards[id], can = ENGINE.canUndo; await undo(); await saveChain; return { there, can, after: !!S.cards[id] }; });
+    if (!(r.there && r.can && !r.after)) throw new Error(JSON.stringify(r)); return true; });
+  await check('#147: a change made while the boards are being read again is not lost', async () => {
+    const r = await ev(async () => { const real = window.fetch, w = ms => new Promise(r => setTimeout(r, ms)); let id = null;
+      window.fetch = async (u, o) => { if (u === '/api/rev') return new Response(id ? String(store.rev) : '99999'); if (u === '/api/state' && !(o && o.method) && !id) { const x = await real(u, o); id = makeCard('note', cur, { x: 1500, y: 600, text: 'Heron unsaved' }).id; save(); return x; } return real(u, o); };
+      for (let i = 0; i < 60 && !id; i++) await w(100); await w(1500); window.fetch = real; await saveChain; return { id: !!id, there: !!S.cards[id] }; });
+    const file = JSON.stringify(readJson(path.join(dir, 'boards.json'))).includes('Heron unsaved'); if (!(r.id && r.there && file)) throw new Error(JSON.stringify({ ...r, file })); return true; });
+  await check('#147: a card saved into the file by something else still shows up by itself', async () => {
+    await sleep(2500); const f = readJson(path.join(dir, 'boards.json')), sp = f.spaces[0].id; f.cards.outside1 = { id: 'outside1', type: 'note', board: sp, x: 1500, y: 900, w: 260, z: 1, created: 1, text: 'From outside' };
+    const q = await fetch(srv.url + 'api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-SaveMe': '1' }, body: JSON.stringify(f) }); if (!q.ok) throw new Error('PUT ' + q.status);
+    await p.waitForFunction(() => S.cards.outside1, { timeout: 6000 }); return true; });
   await check('Search finds the outline and the map', async () => {
     await ev(() => setTool('board')); await sleep(300);
     await p.focus('#q'); await p.keyboard.type('walrus'); await sleep(700);

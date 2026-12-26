@@ -552,14 +552,22 @@ function initApp() {
   window.addEventListener('resize', sizeCanvas);
   $('#wrap').addEventListener('scroll', panMoves, { passive: true });
   $('#wrap').addEventListener('scroll', queueSync, { passive: true }); // big boards: bring cards near the screen onto the page
+  const typing = () => !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.card'));
   const reload = async () => {
-    if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.card')) return; // don't disrupt typing
-    S = migrate((await store.load()) || S); await startEngine(); route(true);
+    if (typing()) return; // don't disrupt typing
+    const was = store.rev, chain = saveChain, got = await store.load();
+    // #147: you changed something while the boards were being read: your change stays, and the boards are read again later
+    if (burst || saveTimer || saving || saveChain !== chain) { if (!store.desktop) setTimeout(reload, 700); return; }
+    if (typing()) { if (store.desktop) store.rev = was; else setTimeout(reload, 700); return; }
+    S = migrate(got || S); await startEngine(); route(true);
   };
   if (bc) bc.onmessage = m => { if (!onRemote(m)) reload(); };
   if (store.desktop) setInterval(async () => { // the browser's Save popup writes through Ideaspace.exe; pick those saves up
-    if (saveTimer || saving) return; // our own save is on its way
-    try { const r = await fetch('/api/rev', { cache: 'no-store', headers: { 'X-SaveMe': '1' } }); const rev = +(await r.text()); if (rev !== store.rev) reload(); } catch {}
+    if (burst || saveTimer || saving) return; // our own save is on its way
+    const was = store.rev, chain = saveChain;
+    try { const r = await fetch('/api/rev', { cache: 'no-store', headers: { 'X-SaveMe': '1' } }); const rev = +(await r.text());
+      if (burst || saveTimer || saving || saveChain !== chain) return; // #147: we saved while asking, so the answer may be about our own save: ask again next time
+      if (rev !== was) await reload(); } catch {}
   }, 2000);
   route();
 }
