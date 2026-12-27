@@ -12,4 +12,7 @@ New in 2.10, if you come from 2.9.2: Map, Outline, Page and Slides, Paste text t
 - **Browser extension 1.1.0:** `ideaspace-extension.zip` (unchanged).
 - **Web app:** updates by itself.
 
+SHA-256 of Ideaspace.exe: `1db0926820273d5cfc47ed38df9765965e1737eb1a9951ebb48db2447481e5bd`
+SHA-256 of Ideaspace-Windows.zip: `5a07ee6f582c073686a4aa0305259322cc0bf8a0bf142ebf26bf1a9b69efdd5b`
+
 *The Source code zips below contain only the code, not the app.*

@@ -3,6 +3,7 @@
 Newest first, plain English, with tracker row numbers (see docs/TRACKER.md). The detailed, user-facing list stays in the root CHANGELOG.md.
 
 ## 26 Dec 2026
+- **Release 2.10.2 (#147, #148).** The Windows app looks every 2 seconds whether something else changed the boards file. When its own save ran at that moment, it took it for someone else's and read everything again: undo was empty, and a change not yet saved was lost. Every Windows version so far had this. Now it asks again later instead (app/js/panels.js). Also in this release: #146. Tests: desktop.js 13 (3 new; 2.10.1 fails two of them), windows-exe.js 10/10 as an update from 2.9.2 and from 2.10.1, full run. (sw step2-119) Go back: git checkout before-2.10.2 -- app desktop
 - **Very big content is kept whole (#146).** The checks that stop harmful files also cut your own work when it was very big: a note of 120,000 letters came back from a backup with 50,000. The limits are now far above what anyone makes by hand; script addresses and endless texts are still stopped. The numbers are in js/model/types.js, js/model/tools.js and js/safety.js. Tests: big-content.js (6, new; the version before fails all 6), safety.test.mjs (boards and tools use the same limits), full run. (sw step2-118) Go back: git checkout before-big-content -- app
 
 ## 25 Dec 2026
