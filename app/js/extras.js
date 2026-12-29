@@ -671,18 +671,59 @@ function mmWatch(wrap, m) {
 }
 
 /* --- Markdown in notes (shown when the note isn't being edited) --- */
-const hasMd = t => /(^|\n)\s*(#{1,3} |[-*] |\d+\. |\[[ xX]\] )|\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\(https?:/.test(t || '');
+const MD_SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/; // #162: the |---|---| line under a table's first row
+const mdSep = l => l != null && l.includes('|') && l.includes('-') && MD_SEP.test(l);
+const mdRow = l => l != null && l.includes('|') && !!l.trim();
+const hasMd = t => /(^|\n)\s*(#{1,6} |[-*•] |\d+[.)] |\[[ xX]\] |> |```|(-{3,}|\*{3,}|_{3,})\s*(\n|$))|\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\(https?:/.test(t || '') || (/\|/.test(t || '') && String(t).split('\n').some((l, i, L) => i && mdSep(l) && mdRow(L[i - 1])));
+/** A table row's cells: a | written \| or inside `code` belongs to the text. */
+function mdCells(l) {
+  const out = ['']; let code = false; l = l.trim().replace(/^\|/, '');
+  for (let i = 0; i < l.length; i++) { const ch = l[i];
+    if (ch === '\\' && l[i + 1] === '|') { out[out.length - 1] += '|'; i++; continue; }
+    if (ch === '`') code = !code && l.indexOf('`', i + 1) > 0;
+    if (ch === '|' && !code) out.push(''); else out[out.length - 1] += ch; }
+  if (out.length > 1 && !out[out.length - 1].trim()) out.pop();
+  return out.map(c => c.trim());
+}
+/** How many columns the widest table in a text has (0: no table). */
+const mdCols = t => { const L = String(t || '').split('\n'); return L.reduce((n, l, i) => mdSep(l) && mdRow(L[i - 1]) ? Math.max(n, mdCells(L[i - 1]).length) : n, 0); };
+function mdInline(s) {
+  const kept = [], keep = x => '\u0001' + (kept.push(x) - 1) + '\u0002'; // code and links are finished: nothing below may change them
+  const link = (u, a) => `<a href="${u}" target="_blank" rel="noopener">${a}</a>`;
+  let r = esc(String(s).replace(/[\u0001\u0002]/g, '')).replace(/`([^`]+)`/g, (m, a) => keep(`<code>${a}</code>`))
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, a, u) => keep(link(u, a)))
+    .replace(/(^|[\s(])(https?:\/\/(?:(?!&lt;|&gt;|&quot;|&#39;)[^\s<\u0001])+)/g, (m, a, u) => { const end = (u.match(/[.,;:!?)]+$/) || [''])[0]; if (end) u = u.slice(0, -end.length); return a + keep(link(u, u)) + end; })
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>').replace(/~~([^~]+)~~/g, '<s>$1</s>').replace(/(^|\s)(#[\p{L}\p{N}_-]{1,30})/gu, '$1<span class="tagx">$2</span>');
+  for (let i = 0; i < 3 && /\u0001/.test(r); i++) r = r.replace(/\u0001(\d+)\u0002/g, (m, n) => kept[n]);
+  return r;
+}
 function mdHtml(t) {
-  const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>').replace(/~~([^~]+)~~/g, '<s>$1</s>')
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, a, u) => `<a href="${u}" target="_blank" rel="noopener">${a}</a>`).replace(/(^|\s)(#[\p{L}\p{N}_-]{1,30})/gu, '$1<span class="tagx">$2</span>');
-  return (t || '').split('\n').map(l => {
-    let m;
-    if ((m = l.match(/^\s*(#{1,3}) (.*)/))) return `<div class="mh${m[1].length}">${inline(m[2])}</div>`;
-    if ((m = l.match(/^\s*(?:[-*] )?\[([ xX])\] (.*)/))) return `<div class="mli mchk${m[1] === ' ' ? '' : ' done'}"><span class="mbox">${m[1] === ' ' ? '' : '✓'}</span>${inline(m[2])}</div>`;
-    if ((m = l.match(/^(\s*)[-*•] (.*)/))) return `<div class="mli" style="margin-left:${m[1].length * 8}px"><span class="mdot">•</span>${inline(m[2])}</div>`;
-    if ((m = l.match(/^\s*(\d+)[.)] (.*)/))) return `<div class="mli"><span class="mdot">${m[1]}.</span>${inline(m[2])}</div>`;
-    return l.trim() ? `<div>${inline(l)}</div>` : '<div class="mgap"></div>';
-  }).join('');
+  const L = (t || '').split('\n'), out = [], item = (cls, mark, text, pad = 0) => `<div class="mli${cls}"${pad ? ` style="margin-left:${Math.min(pad, 12) * 8}px"` : ''}>${mark}<span class="mtx">${mdInline(text)}</span></div>`; // #162: the text is one piece, so bold words, code and links stay in the sentence
+  for (let i = 0; i < L.length; i++) {
+    const l = L[i]; let m;
+    if (/^\s*```/.test(l)) { let j = i + 1; while (j < L.length && !/^\s*```\s*$/.test(L[j])) j++;
+      if (j < L.length) { out.push(`<pre class="mpre">${esc(L.slice(i + 1, j).join('\n'))}</pre>`); i = j; continue; } }
+    if (mdRow(l) && !mdSep(l) && mdSep(L[i + 1])) {
+      const head = mdCells(l), n = head.length, al = mdCells(L[i + 1]).map(c => /^:.*:$/.test(c) ? 'mc' : /:$/.test(c) ? 'mr' : ''); let j = i + 2; const rows = [];
+      while (j < L.length && mdRow(L[j])) rows.push(mdCells(L[j++]));
+      const w = Math.max(n, ...rows.map(r => r.length)), row = (r, tag) => '<tr>' + Array.from({ length: w }, (_, k) => `<${tag}${al[k] ? ` class="${al[k]}"` : ''}${tag === 'td' && head[k] ? ` data-h="${esc(head[k].replace(/[*`]/g, ''))}"` : ''}>${mdInline(r[k] || '')}</${tag}>`).join('') + '</tr>'; // a row longer than the first keeps all its cells
+      out.push(`<div class="mtabw mt${Math.min(w, 7)}"><table class="mtab"><thead>${row(head, 'th')}</thead><tbody>${rows.map(r => row(r, 'td')).join('')}</tbody></table></div>`); i = j - 1; continue;
+    }
+    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l)) out.push('<div class="mrule"></div>');
+    else if ((m = l.match(/^\s*(#{1,6}) (.*)/))) out.push(`<div class="mh${Math.min(3, m[1].length)}">${mdInline(m[2])}</div>`);
+    else if ((m = l.match(/^\s*> ?(.*)/))) out.push(`<div class="mquote">${mdInline(m[1])}</div>`);
+    else if ((m = l.match(/^(\s*)(?:[-*] )?\[([ xX])\] (.*)/))) out.push(item(' mchk' + (m[2] === ' ' ? '' : ' done'), `<span class="mbox">${m[2] === ' ' ? '' : '✓'}</span>`, m[3], m[1].length));
+    else if ((m = l.match(/^(\s*)[-*•] (.*)/))) out.push(item('', '<span class="mdot">•</span>', m[2], m[1].length));
+    else if ((m = l.match(/^(\s*)(\d+)([.)]) (.*)/))) out.push(item('', `<span class="mdot">${m[2]}${m[3]}</span>`, m[4], m[1].length));
+    else out.push(l.trim() ? `<div>${mdInline(l)}</div>` : '<div class="mgap"></div>');
+  }
+  return out.join('');
+}
+/** #162: a long text or a table gets a wider note; a short one the usual width. */
+function noteWidth(t) {
+  const cols = mdCols(t), lines = t.split('\n').length;
+  if (cols > 1) return Math.min(760, Math.max(480, 120 + cols * 140));
+  return t.length > 1200 || lines > 30 ? 520 : t.length > 500 || lines > 14 ? 380 : 0;
 }
 
 /* --- YouTube links play inside the card (nothing loads from YouTube until you press play) --- */

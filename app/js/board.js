@@ -1703,7 +1703,7 @@ async function addDroppedFiles(files, pos) {
   const x0 = x, y0 = y; let n = 0; // twenty in a row, then the next row beside it
   for (const f of texts) {
     if (f.size > 200000) { toast(`${f.name} is too long for a note`); continue; }
-    try { const t = (await f.text()).replace(/\r/g, '').trim(); for (const part of t ? noteParts(t) : []) { x = x0 + 30 * (n % 20) + 320 * Math.floor(n / 20); y = y0 + 30 * (n % 20); n++; makeCard('note', cur, { x: Math.round(x), y: Math.round(y), text: part }); } } catch { toast('Could not read ' + f.name); }
+    try { const t = (await f.text()).replace(/\r/g, '').trim(); for (const part of t ? noteParts(t) : []) { x = x0 + 30 * (n % 20) + 320 * Math.floor(n / 20); y = y0 + 30 * (n % 20); n++; makeCard('note', cur, Object.assign({ x: Math.round(x), y: Math.round(y), text: part }, noteWidth(part) ? { w: noteWidth(part) } : {})); } } catch { toast('Could not read ' + f.name); }
   }
   if (texts.length) { save(); render(); }
   if (other.length) toast(other.length === 1 ? `${other[0].name} can’t go on a board: drop pictures, text files, links or text.` : `${other.length} files can’t go on a board: drop pictures, text files, links or text.`);
@@ -1762,6 +1762,11 @@ function picLinkPop(btn) {
    lines (backups keep up to 50,000 and 500); what is longer goes on in the next card. */
 const NOTE_FULL = 45000, LIST_FULL = 400, GRID_FULL = 600;
 function noteParts(text) { const out = []; while (text.length > NOTE_FULL) { let i = text.lastIndexOf('\n', NOTE_FULL); if (i < NOTE_FULL / 2) i = text.lastIndexOf(' ', NOTE_FULL); if (i < NOTE_FULL / 2) i = NOTE_FULL; out.push(text.slice(0, i)); text = text.slice(i).replace(/^[ \n]/, ''); } out.push(text); return out; }
+/** Pasted text as notes side by side. #162: a long one is wider, and one with headings, lists or a table shows them at once. */
+function pasteNotes(parts, x, y, stay) {
+  for (const [i, t] of parts.entries()) { const w = noteWidth(t); addCard('note', x, y, Object.assign({ text: t }, w ? { w } : {}), { stay: stay || i > 0 }); x += (w || 260) + 40; }
+  if (parts.some(t => noteWidth(t) && hasMd(t))) select(null);
+}
 function addFromText(text, pos) {
   const raw = String(text || '').replace(/\r/g, ''); text = raw.trim(); if (!text) return;
   const { x, y, stay } = pos || viewCenter(); // stay: one of several, the view shows the first (#90)
@@ -1778,7 +1783,7 @@ function addFromText(text, pos) {
   const rows = raw.split('\n').filter(l => l.trim()).map(l => l.split('\t')); // untrimmed: a table's first or last cell may be empty
   if (lines.length > 1 && rows[0].length > 1 && rows.every(r => r.length === rows[0].length)) {
     if (rows.length * rows[0].length <= GRID_FULL) return pasteTable(rows, x, y);
-    noteParts(raw.replace(/^(?:[ \t]*\n)+|\s+$/g, '')).forEach((t, i) => addCard('note', x + i * 300, y, { text: t }, { stay: i > 0 }));
+    pasteNotes(noteParts(raw.replace(/^(?:[ \t]*\n)+|\s+$/g, '')), x, y);
     return toast(`This table is too big for cards (${rows.length} rows × ${rows[0].length} columns). All of it is in a note.`, 'Make a page of it', () => openDraft(raw, 'page'), 12000);
   }
   const bullet = /^\s*(?:[-*•–]\s+(?:\[[ xX]\]\s*)?|\d+[.)]\s+|\[[ xX]\]\s*)/;
@@ -1790,7 +1795,7 @@ function addFromText(text, pos) {
     if (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(text)) addCard('image', x, y, { src: text }, { stay });
     else addCard('link', x, y, { url: text, title: readableTitle(text) }, { stay });
   } else {
-    const parts = noteParts(text); parts.forEach((t, i) => addCard('note', x + i * 300, y, { text: t }, { stay: i > 0 }));
+    const parts = noteParts(text); pasteNotes(parts, x, y, stay);
     if (lines.length > 5 && typeof openDraft === 'function') toast(parts.length > 1 ? `Pasted as ${parts.length} notes: it was too long for one` : 'Pasted as one note', 'Make a draft of it', () => openDraft(text), 9000); // #140
   }
 }

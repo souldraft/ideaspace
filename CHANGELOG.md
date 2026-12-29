@@ -1,5 +1,8 @@
 # Changelog
 
+## Web app — 2026-12-29
+- **Fixed:** a pasted document reads well on the board: tables are tables, numbered lines with bold words or links stay in one sentence, and a long text gets a wider note. Web addresses in formatted notes can be clicked; code blocks, quotes and divider lines show too. (#162)
+
 ## 2.10.4 — 2026-12-29
 - **Fixed:** exported pictures (PNG, SVG) use Ideaspace’s own fonts and the same text size as the board. (#157)
 - **Fixed:** the start buttons on an empty Map, Outline, Page or Slides screen stand in one line. (#156)
