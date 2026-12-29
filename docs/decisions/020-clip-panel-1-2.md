@@ -30,7 +30,7 @@ clip saved to the wrong board had to be found and moved in Ideaspace.
 
 ## How to go back
 
-`git checkout before-clipper-1.2 -- extension site/download`
+`git checkout b0d9ca3 -- extension site/download`
 Files: extension/panel.js, extension/background.js, extension/app/boards.js. No app code changed, no new permissions since 1.1.0.
 
 ## Pictures
