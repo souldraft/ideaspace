@@ -157,6 +157,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 150 | Smoother: a drag froze when a preview or another tab’s change came in; pictures blinked at every redraw; the chosen card was dropped; undo jumped back to a linked card | Bug | P1 | Done | 2.10.3 (sw step2-126) | db7bdb7 |
 | 151 | Windows app: a clip saved from the browser at the same moment as your own change could be lost, because the last save won | Bug | P0 | Done | 2.10.3 (sw step2-126) | db7bdb7 |
 | 152 | Release 2.10.3: #37, #149, #150 and #151 in the Windows app | Feature | P0 | Done | 2.10.3 (sw step2-126) | db7bdb7 |
+| 153 | Browser extension 1.2.0 (first part of #38): long quotes whole, waiting clips kept when the browser closes, “Already on …”, Undo after saving | Feature | P1 | Done | extension 1.2.0 | f03d6ab |
 
 ## Notes per row
 
