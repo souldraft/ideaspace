@@ -25,6 +25,8 @@
   });
 
   const str = (v, n) => String(v == null ? '' : v).slice(0, n);
+  /** The address that opens the page at the quote. Pages that use #/… as their own address are left alone. */
+  const toQuote = (u, at) => { if (!/^text=[^\s#&]+$/.test(at || '') || /#[!/]/.test(u) || u.includes(':~:')) return u; return safeUrl(u + (u.includes('#') ? '' : '#') + ':~:' + at) || u; };
   /** A clip as the fields of a card. Empty fields are left out. */
   const fields = c => {
     const note = str(c.note, 50000).trim(), p = { id: c.id };
@@ -32,7 +34,7 @@
     put('site', str(c.site, 100)); put('author', str(c.author, 200)); put('published', str(c.published, 40)); p.clipped = +c.clipped || Date.now();
     if (c.kind === 'image') { p.src = c.img; put('text', [str(c.title, 300).trim(), note].filter(Boolean).join('\n')); put('source', safeUrl(c.url)); return ['image', p]; }
     if (c.kind === 'note' || !safeUrl(c.url)) { p.text = [str(c.title, 300).trim(), str(c.quote, 200000), note].filter(Boolean).join('\n\n'); return ['note', p]; }
-    p.url = safeUrl(c.url); p.title = str(c.title, 300).trim() || hostOf(c.url);
+    p.url = safeUrl(c.url); if (c.quote) p.url = toQuote(p.url, c.at); p.title = str(c.title, 300).trim() || hostOf(c.url);
     p.text = [c.quote ? '“' + str(c.quote, 200000).trim() + '”' : '', note].filter(Boolean).join('\n\n');
     if (c.quote) p.pv = 1; // a quote needs no page picture
     else { if (safeUrl(c.img)) p.img = safeUrl(c.img); put('desc', str(c.desc, 400)); }

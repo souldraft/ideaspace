@@ -27,7 +27,23 @@ globalThis.ideaspaceRead = globalThis.ideaspaceRead || function () {
   const old = yt && !(meta('og:url') || (one('link[rel="canonical"]') || {}).href || '').includes(yt), who = yt && one('ytd-watch-metadata ytd-channel-name a, #owner ytd-channel-name a');
   if (yt) img = `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`;
   if (old) desc = '';
+  /* Where the quote is, in the way browsers understand in an address (#:~:text=): the quote itself when it is short,
+     otherwise its first and last six words. Whole words only, and never across two paragraphs, or it isn't found. */
+  const place = () => {
+    const s = getSelection(); if (!s || !s.rangeCount || !globalThis.Intl || !Intl.Segmenter) return '';
+    const lines = String(s).split(/[\n\t]+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean); if (!lines.length) return '';
+    const seg = new Intl.Segmenter(d.documentElement.lang && /^[a-z]{2,3}(-[a-z0-9]+)*$/i.test(d.documentElement.lang) ? d.documentElement.lang : undefined, { granularity: 'word' });
+    const wordsOf = t => [...seg.segment(t.slice(0, 2000))].filter(x => x.isWordLike), endOf = t => { const from = Math.max(0, t.length - 2000); return [...seg.segment(t.slice(from))].filter(x => x.isWordLike).map(x => ({ index: from + x.index, segment: x.segment })); };
+    const r = s.getRangeAt(0), n = r.startContainer, m = r.endContainer, letter = c => /[\p{L}\p{N}]/u.test(c || '');
+    const cutStart = n.nodeType === 3 && r.startOffset > 0 && letter(n.data[r.startOffset - 1]) && letter(n.data[r.startOffset]), cutEnd = m.nodeType === 3 && r.endOffset > 0 && letter(m.data[r.endOffset - 1]) && letter(m.data[r.endOffset]); // half a word selected
+    const a = wordsOf(lines[0]), z = endOf(lines[lines.length - 1]); if (cutStart) a.shift(); if (cutEnd) { z.pop(); if (lines.length === 1 && lines[0].length <= 2000) a.pop(); } if (!a.length || !z.length) return '';
+    const enc = t => encodeURIComponent(t).replace(/-/g, '%2D'), part = (t, w) => t.slice(w[0].index, w[w.length - 1].index + w[w.length - 1].segment.length);
+    if (lines.length === 1 && a.length <= 12) return a.length > 1 || lines[0].length > 5 ? 'text=' + enc(part(lines[0], a)) : '';
+    return 'text=' + enc(part(lines[0], a.slice(0, 6))) + ',' + enc(part(lines[lines.length - 1], z.slice(-6)));
+  };
+  const at = () => { try { return place().slice(0, 1500); } catch { return ''; } };
   return {
+    at: at(),
     pdf: d.contentType === 'application/pdf', open: !!(globalThis.ideaspacePanel && globalThis.ideaspacePanel.isOpen()),
     url: location.href, title: line(d.title || meta('og:title'), 300).replace(/^\(\d+\+?\) /, ''), quote: String(getSelection() || '').trim().slice(0, 200001) /* background.js keeps 200,000 and says so when it is more */, img: img.slice(0, 1500), desc: line(desc, 400),
     site: line(meta('og:site_name', 'application-name') || location.hostname.replace(/^www\./, ''), 80), author: line(who ? who.textContent : old ? '' : named, 200), published: old ? '' : day, icon: icon ? web(icon.getAttribute('href')).slice(0, 1000) : ''

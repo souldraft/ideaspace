@@ -1,5 +1,8 @@
 # Changelog
 
+## Browser extension 1.3.0 — 2026-12-29
+- **New:** a quote you save opens its page at that text.
+- **New:** the settings page looks like the app, has dark mode, and shows your shortcut with a button to change it. (#155)
 ## Browser extension 1.2.1 — 2026-12-29
 - **New: pick pictures.** Point at the pictures on a page and click the ones you want. (#154)
 - **New: Collaborate button** in the panel: start a live session, see who is in it, copy the invite link. (#154)

@@ -44,6 +44,7 @@ const addClip = c => changeTray(t => {
 function clipFrom(p) {
   const c = { kind: web(p.url) ? (p.quote ? 'quote' : 'page') : 'note', url: web(p.url) ? cut(p.url, 4000) : '', title: cut(p.title, 300), desc: '', img: '', icon: '', quote: cut(p.quote, MAX_QUOTE), note: '',
     site: cut(p.site, 100), author: cut(p.author, 200), published: cut(p.published, 20) };
+  if (c.kind === 'quote' && /^text=/.test(p.at || '')) c.at = cut(p.at, 1500); // where the quote is on the page
   if (String(p.quote || '').length > MAX_QUOTE) c.long = true;
   if (c.kind === 'page') { c.desc = cut(p.desc, 400); c.img = web(p.img) ? cut(p.img, 1500) : ''; }
   if (web(p.icon) || /^data:image\//.test(p.icon || '')) c.icon = cut(p.icon, 20000);

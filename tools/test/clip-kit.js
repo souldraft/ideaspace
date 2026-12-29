@@ -18,6 +18,7 @@ function site() {
     if (u === '/noimage') return send('text/html', '<!DOCTYPE html><meta charset="utf-8"><title>Plain page</title><p>' + PARA, rule);
     if (u === '/gallery') return send('text/html', '<!DOCTYPE html><meta charset="utf-8"><title>Gallery</title><h1>Doors</h1><a href="/second"><img id="g1" alt="Blue door" src="/pic.svg?g1" width="240" height="160"></a> <button onclick="location.href=\'/second\'"><img id="g2" src="/pic.svg?g2" width="240" height="160"></button><div id="bg" style="width:240px;height:160px;background:url(/pic.svg?g3)"></div><img src="/i.png" width="16" height="16">', rule);
     if (u === '/broken') return send('text/html', page('Broken picture', '<meta property="og:image" content="/missing.png">'), rule);
+    if (u === '/tall') return send('text/html', '<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Tall page</title><p>Coastal wetlands are elsewhere.</p><div style="height:3000px"></div><p id="one">Mangroves, reeds and salt-marsh grass slow the water down before it reaches a town, and that saves homes.</p><p id="two">Their roots hold the ground together, year after year &amp; storm after storm.</p><div style="height:3000px"></div>', rule);
     if (u === '/missing.png') { r.writeHead(404); return r.end(); }
     send('text/html', page(u === '/second' ? 'Second story' : u.length > 1 ? 'Story ' + u.slice(1) : 'Wetlands and storms', '<meta property="og:image" content="/pic.svg">'), rule);
   });

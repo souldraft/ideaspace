@@ -468,6 +468,7 @@ addEventListener('pointerup', () => { pressing = false; queueSync(); }, true);
 // #150: redraws from outside wait for the pointer, so it must never stay “pressed” (a system list can swallow the release)
 addEventListener('pointermove', e => { if (pressing && !e.buttons) { pressing = false; queueSync(); } }, true);
 const listOpen = () => { try { return !!document.querySelector('select:open'); } catch { return false; } }; // older browsers can't tell
+const atQuote = u => /:~:text=/.test(u || ''); // #155: a clipped quote's address. Browsers go to the text only in a tab, not in the viewer
 const PICS_SEEN = new Set(), picKey = s => (s.length > 300 ? s.length + s.slice(40, 100) + s.slice(-100) : s), picSeen = src => { PICS_SEEN.add(picKey(src)); if (PICS_SEEN.size > 2000) PICS_SEEN.delete(PICS_SEEN.values().next().value); }; // #150: a picture fades in the first time only
 const picFade = src => (PICS_SEEN.has(picKey(src)) ? 'fadein ld' : 'fadein'), picNow = src => (PICS_SEEN.has(picKey(src)) ? 'sync' : 'auto');
 addEventListener('pointercancel', () => { pressing = false; queueSync(); }, true);
@@ -907,7 +908,7 @@ function cardEl(c) {
     el.append(h('div', { class: 'lk' },
       h('div', { class: 'lk-top', title: c.url || '' }, url && favicon(url) ? h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.replaceWith(letter()); } }) : letter(), h('span', {}, host || c.url || ''),
         busy ? h('span', { class: 'lk-status', role: 'status' }, 'Getting the preview…') : null), // the domain; the full address on hover. #91: the card says it is working, in this row so its height stays the same
-      busy && !c.title ? h('div', { class: 'lk-skel lk-sktitle', 'aria-hidden': 'true' }) : h('a', { class: 'lk-title', href: url || null, 'aria-disabled': url ? null : 'true', target: '_blank', rel: 'noopener noreferrer', title: 'Click to view inside Ideaspace · Ctrl+click opens a browser tab', onclick(e) { if (!url) { e.preventDefault(); return; } if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openViewer(url, c.title); } }, c.title || c.url || 'Link'),
+      busy && !c.title ? h('div', { class: 'lk-skel lk-sktitle', 'aria-hidden': 'true' }) : h('a', { class: 'lk-title', href: url || null, 'aria-disabled': url ? null : 'true', target: '_blank', rel: 'noopener noreferrer', title: atQuote(url) ? 'Opens the page at this quote, in a browser tab' : 'Click to view inside Ideaspace · Ctrl+click opens a browser tab', onclick(e) { if (!url) { e.preventDefault(); return; } if (atQuote(url) || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openViewer(url, c.title); } }, c.title || c.url || 'Link'),
       busy && !c.desc ? h('div', { class: 'lk-skel lk-sklines', 'aria-hidden': 'true' }, h('i'), h('i')) : c.desc ? h('div', { class: 'lk-desc' }, c.desc) : null,
       refLine(c),
       ta('text', 'Add a note…')));

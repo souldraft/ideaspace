@@ -30,3 +30,14 @@ async function storePill(e) {
 radios.forEach(r => r.addEventListener('change', store));
 custom.addEventListener('change', () => { radios.find(r => r.value === 'custom').checked = true; store(); });
 ['pill', 'pillEverywhere', 'pillOff'].forEach(id => $(id).addEventListener('change', storePill));
+
+/* The shortcut belongs to the browser: an extension can show it, but only you can change it, on the browser's own page. */
+async function showKey() {
+  const key = ((await chrome.commands.getAll()).find(c => c.name === '_execute_action') || {}).shortcut || '';
+  $('keyNow').textContent = key || 'No shortcut yet';
+  $('keyHelp').textContent = key ? 'Saves the page you are on. To change it, press the button and click the pencil next to Ideaspace.' : 'Another extension may use Alt+Shift+S. Press the button and click the pencil next to Ideaspace to choose one.';
+  if (key) { const k = document.createElement('kbd'); k.textContent = key; $('keyList').replaceChildren(k); } else $('keyList').textContent = 'the shortcut you choose above';
+}
+$('keyChange').addEventListener('click', () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }).catch(() => flash('Type chrome://extensions/shortcuts in the address bar.')));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) showKey(); }); // back from the browser's page
+addEventListener('focus', showKey); showKey();
