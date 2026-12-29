@@ -3,6 +3,7 @@
 Newest first, plain English, with tracker row numbers (see docs/TRACKER.md). The detailed, user-facing list stays in the root CHANGELOG.md.
 
 ## 29 Dec 2026
+- **Extension 1.2.0 (#150, decision 020), on its own branch, not merged yet.** Pick pictures from the page (mouse or arrow keys), a Collaborate button that opens or shows the live session, Undo after saving, the board’s icon on the Save button, and small animations. The app itself is unchanged, so no new sw version. Found: the Web Store still had 1.0.0, which opens a separate window. Tests: clipper.js 23/23, clip-pick.js (new) 6/6, clip-share.js 10/10. Go back: git checkout before-clipper-1.2 -- extension site/download
 - **Copy for AI (#37, decision 019).** Select cards (or nothing, for the whole board), type a question, and copy it all as one tidy text for the AI you use. The window shows exactly what is copied; Ideaspace sends nothing. “Paste the answer…” turns the reply into an outline, a page, a map or a board. Tests: copy-ai.js (18, new), editing.js (the card menu has one item more), full run: 125 of 126 suites; sort-unsorted fails now and then, in 2.10.2 too (#149). (sw step2-120) Go back: git checkout before-copy-for-ai -- app
 
 ## 26 Dec 2026

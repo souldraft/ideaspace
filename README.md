@@ -157,7 +157,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 
 ## Browser extension (Chrome, Edge, Brave, Opera)
 
-**Ideaspace — Save to board** adds a toolbar button (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) and a right-click menu to save a page, a link, a picture or selected text. A small panel opens on the page: gather up to ten clips from different pages, add a note, choose a board from a searchable list and press <kbd>Enter</kbd>. Select text and click **+ Ideaspace** to clip a quote. Cards remember the author, the date published and the date clipped. It works with Ideaspace in the browser, the Windows app or your own address (choose which in its options). In a live session, a clip for somebody else's board is sent as a suggestion.
+**Ideaspace — Save to board** adds a toolbar button (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) and a right-click menu to save a page, a link, a picture or selected text. A small panel opens on the page: gather up to ten clips from different pages, add a note, choose a board from a searchable list and press <kbd>Enter</kbd>. Press **Pick pictures from this page** and click the ones you want. Select text and click **+ Ideaspace** to clip a quote. **Undo** right after saving brings the clip back. **Collaborate** opens a live session, or shows who is in the one that is running. Cards remember the author, the date published and the date clipped. It works with Ideaspace in the browser, the Windows app or your own address (choose which in its options). In a live session, a clip for somebody else's board is sent as a suggestion.
 
 ![The clip panel on a page](docs/decisions/img/017-states.png)
 

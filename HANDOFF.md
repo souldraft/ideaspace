@@ -1,5 +1,7 @@
 # Handoff
 
+**29 Dec 2026, #150, extension 1.2.0** is on branch `claude/vigilant-einstein-6uuqxk` as a draft pull request (decision 020; before it: tag `before-clipper-1.2`). Left: Shiva’s merge, and the upload to the Chrome Web Store (texts in extension/STORE.md, pictures in docs/store/). The extension IS in the Web Store already, as 1.0.0, which opens a separate window; notes below that say it isn’t are wrong. When 1.2.0 is approved: put the store link on the website and in the README.
+
 Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to GitHub, and `feature/core-model` moved up to match). Rows 55–89 (look and motion plan, file ui-motion-prompts-2026-12-16.md) and #90 added. Read docs/TRACKER.md first; row numbers are permanent.
 
 ## Done (checked with browser tests)

@@ -58,6 +58,12 @@
       S.lastSave = board; await saveNow(); await saved(clips.map(c => c.id));
       return { title: boardTitle(board) };
     },
+    /** Undo right after saving: the new cards go to Ideaspace's Trash, so nothing is lost for good. */
+    async undo({ ids }) {
+      await fresh();
+      for (const id of ids) if (S.cards[id]) S.cards[id].trashed = Date.now();
+      await saveNow(); return {};
+    },
     /** A board of somebody else's live session: hand the clips to the tab in the session, which asks the owner. */
     async suggest({ board, clips }) {
       const r = await talk({ t: 'suggest', board, cards: clips.map(c => { const [type, p] = fields(c); return Object.assign({ type }, p); }) }, 9000);

@@ -1,5 +1,11 @@
 # Changelog
 
+## Browser extension 1.2.0 — 2026-12-29
+- **New: pick pictures.** Point at the pictures on a page and click the ones you want. (#150)
+- **New: Collaborate button** in the panel: start a live session, see who is in it, copy the invite link. (#150)
+- **New: Undo** right after saving; the clip comes back, ready for another board. (#150)
+- The Save button shows the board’s own icon and colour. (#150)
+
 ## Web app — 2026-12-29
 - **New: Copy for AI.** Your question and the selected cards, or the whole board, as one text to paste into the AI you use. You see exactly what is copied, and Ideaspace sends nothing itself. Find it under ··· or Ctrl+K. (#37)
 
