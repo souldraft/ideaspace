@@ -1,8 +1,11 @@
 # Changelog
 
-## Web app — 2026-12-29
-- **Fixed:** the start buttons on an empty Map, Outline, Page or Slides screen stand in one line. (#156)
+## 2.10.4 — 2026-12-29
 - **Fixed:** exported pictures (PNG, SVG) use Ideaspace’s own fonts and the same text size as the board. (#157)
+- **Fixed:** the start buttons on an empty Map, Outline, Page or Slides screen stand in one line. (#156)
+- **Fixed:** an empty map you leave without a click (from a search result or a link) no longer stays in your list. (#159)
+- **Fixed (Firefox):** the zoom stays exactly where you set it. (#158)
+- **Windows app:** a click on a quote saved with the browser extension opens its page at that text. (#155)
 
 ## Browser extension 1.3.0 — 2026-12-29
 - **New:** a quote you save opens its page at that text.

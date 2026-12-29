@@ -116,7 +116,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
   await check('Clicking into a card\u2019s text that is partly off screen does not scroll the board', async () => {
     await ev(() => setZoom(1)); await sleep(100);
     const nid = await ev(() => { const c = Object.values(S.cards).find(k => k.type === 'note' && k.board === cur && !k.trashed); const el = document.querySelector(`.card[data-id="${c.id}"]`), w = $('#wrap');
-      w.scrollTop = Math.max(0, el.offsetTop + el.offsetHeight - 60); return c.id; }); await sleep(150);
+      w.scrollTop = Math.max(0, el.offsetTop + el.offsetHeight - 60); w.scrollLeft = Math.max(0, el.offsetLeft - 200); return c.id; }); await sleep(150);
     const v0 = await view();
     const pt = await ev(id => { const t = document.querySelector(`.card[data-id="${id}"] textarea:not(.nhead):not(.nsub)`) || document.querySelector(`.card[data-id="${id}"] textarea`); const r = t.getBoundingClientRect(), w = $('#wrap').getBoundingClientRect(); return { x: r.x + 20, y: Math.max(w.y + 4, r.bottom - 10) }; }, nid);
     await p.mouse.click(pt.x, pt.y); await sleep(250);

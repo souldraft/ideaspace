@@ -276,7 +276,7 @@ function glideView(change, land) {
   const g = camGlide = { a, z1, stop(keep) {
     if (camGlide !== g) return; camGlide = null; ['wheel', 'pointerdown', 'keydown'].forEach(k => removeEventListener(k, cancel, true));
     if (keep === null) { a.cancel(); camRest(cv); return; } // dropped: something else sets the view
-    if (keep) { const m = new DOMMatrixReadOnly(getComputedStyle(cv).transform); a.cancel(); camRest(cv); const x = x0 - m.e, y = y0 - m.f; setView(m.a, x, y, { x: Math.max(pad0.x, pad1.x, -x), y: Math.max(pad0.y, pad1.y, -y) }); } // stay where the glide is now
+    if (keep) { const m = new DOMMatrixReadOnly(getComputedStyle(cv).transform); a.cancel(); camRest(cv); const x = x0 - m.e, y = y0 - m.f; setView(Math.round(m.a * 1e4) / 1e4, x, y, { x: Math.max(pad0.x, pad1.x, -x), y: Math.max(pad0.y, pad1.y, -y) }); } // stay where the glide is now (#158: Firefox reads 0.84 back as 0.83999997)
     else { a.cancel(); camRest(cv); setView(z1, x1, y1, pad1); if (z1 !== z0) sizeCanvas(); }
     queueSync();
   } };

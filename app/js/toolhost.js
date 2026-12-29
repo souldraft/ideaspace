@@ -161,7 +161,7 @@ function toolDocEmpty(t, d) {
 const editorDoc = t => ({ map: () => typeof MP !== 'undefined' && MP.doc, outline: () => typeof OL !== 'undefined' && OL.doc, page: () => typeof PG !== 'undefined' && PG.doc, slides: () => typeof DK !== 'undefined' && DK.deck }[t] || (() => null))();
 async function flushEditor(t) { // the editor's pending save, now
   try {
-    if (t === 'map' && MP.saveT) { if (MP.editing) mpCommit(false); await mpSave(); }
+    if (t === 'map') { if (MP.editing) mpCommit(false); if (MP.saveT) await mpSave(); } // #159: also an idea box nothing was typed in; Chrome's blur would save it later
     if (t === 'outline' && OL.saveT) await olSave();
     if (t === 'page' && PG.saveT) await pgSave();
     if (t === 'slides' && DK.saveT) await saveDeck();
@@ -171,6 +171,7 @@ async function dropIfEmpty() {
   const L = lastToolDoc; lastToolDoc = null; const st = toolStore(); if (!L || !st) return false;
   const mem = editorDoc(L.tool), d = mem && mem.id === L.id ? mem : await st.toolDoc(L.store, L.id);
   if (!d || d.deletedAt || !toolDocEmpty(L.tool, d)) return false;
+  const ed = { map: () => MP, outline: () => OL, page: () => PG, slides: () => DK }[L.tool](); if (mem === d) { clearTimeout(ed.saveT); ed.saveT = 0; } // #159: no save still waiting may bring it back
   await st.deleteToolDoc(L.store, L.id, { forever: true }); return true;
 }
 async function newToolDoc() {

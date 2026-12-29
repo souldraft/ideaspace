@@ -162,6 +162,9 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 155 | Browser extension 1.3.0 (part of #38): a saved quote opens its page at that text; settings page in the app’s look, with dark mode and the shortcut | Feature | P2 | Done | extension 1.3.0, web (sw step2-127) | 6175189 |
 | 156 | Empty Map, Outline, Page and Slides screens: the start buttons stand in one line (one sat 16 pixels too low) | UI | P2 | Done | web (sw step2-128) | e398b27 |
 | 157 | Exported pictures (PNG, SVG) use Ideaspace’s own fonts and the board’s text size | Bug | P2 | Done | web (sw step2-129) | f773bba |
+| 158 | Firefox: the zoom ended at 0.83999997 instead of 0.84 after an interrupted camera move | Bug | P2 | Done | 2.10.4 (sw step2-131) | COMMIT |
+| 159 | An empty map came back in Chrome when you left it without a click | Bug | P2 | Done | 2.10.4 (sw step2-131) | COMMIT |
+| 160 | Release 2.10.4: #155 to #159 in the Windows app | Feature | P1 | In progress | 2.10.4 (sw step2-131) | COMMIT |
 
 ## Notes per row
 

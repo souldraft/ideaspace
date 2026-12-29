@@ -34,6 +34,13 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     await newDoc(); await p.keyboard.type('Holiday'); await sleep(700); await back(); const n2 = await count('maps');
     if (!(n1 === n0 && n2 === n0 + 1)) throw new Error(JSON.stringify({ n0, n1, n2 })); return true; });
   await check('An empty deck is not kept', async () => { await tab('slides'); const n0 = await count('decks'); await newDoc(); await back(); return (await count('decks')) === n0; });
+  for (const [how, go] of [['a click on another tab', t => p.click(`#viewSwitch [data-tool-tab="${t}"]`)], ['no click (a search result, a link)', t => p.evaluate(t => setTool(t), t)]])
+    await check(`#159: leaving an empty map, outline, page or deck by ${how}: gone for good, also after its last save would have run`, async () => { const out = {};
+      for (const [t, st] of [['map', 'maps'], ['outline', 'outlines'], ['page', 'pages'], ['slides', 'decks']]) { await tab(t); const n0 = await count(st); await newDoc(); await go('board'); await sleep(1100); out[t] = (await count(st)) - n0; }
+      if (Object.values(out).some(Boolean)) throw new Error('left behind: ' + JSON.stringify(out)); return true; });
+  await check('#159: an idea you are still typing when you leave (no click, no Enter) is saved', async () => {
+    await tab('map'); const n0 = await count('maps'); await newDoc(); await p.keyboard.type('Half a thou'); await p.evaluate(() => setTool('board')); await sleep(1100);
+    const r = await p.evaluate(async () => (await store.tools.toolDocs('maps')).some(d => Object.values(d.nodes).some(n => n.text === 'Half a thou'))); return r && (await count('maps')) === n0 + 1; });
   await check('A titled but otherwise empty page is kept (a title is content)', async () => {
     await tab('page'); const n0 = await count('pages'); await newDoc(); await p.evaluate(() => document.querySelector('.pgdoctitle').focus()); await p.keyboard.type('Ideas later'); await sleep(700); await back(); return (await count('pages')) === n0 + 1; });
   await check('Board: a new note you leave empty (click away) is removed; one you typed in stays', async () => {
