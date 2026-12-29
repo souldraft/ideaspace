@@ -76,11 +76,11 @@ async function exportPicture(fmt, scale) {
 }
 
 /* The board as a document: cards in reading order (slides first, then top-to-bottom, left-to-right). */
-function docBlocks(boardId, withSubs, depth = 0, seen = new Set()) {
+function docBlocks(boardId, withSubs, depth = 0, seen = new Set(), only = null) { // only: a Set of card ids (#37 Copy for AI), or the whole board
   const out = []; if (seen.has(boardId)) return out; seen.add(boardId);
   const H = n => Math.min(depth + n, 4);
   const has = c => c.type === 'note' ? !!((c.text || '').trim() || (c.title || '').trim() || (c.sub || '').trim()) : c.type === 'shape' ? !!(c.text || '').trim() : c.type === 'link' ? !!c.url : c.type === 'todo' ? !!(c.title || (c.items || []).some(i => (i.t || '').trim())) : c.type === 'image' ? !!c.src : c.type === 'board';
-  const kids = children(boardId).filter(c => c.type !== 'draw' && c.type !== 'frame' && has(c));
+  const kids = children(boardId).filter(c => c.type !== 'draw' && c.type !== 'frame' && has(c) && (!only || only.has(c.id)));
   const ids = new Set(kids.map(c => c.id));
   const pos = c => ({ x: c.x || 0, y: c.y || 0, w: c.w || 200, h: c.h || 100 });
   const order = list => list.slice().sort((a, b) => Math.round(pos(a).y / 60) - Math.round(pos(b).y / 60) || pos(a).x - pos(b).x);
@@ -93,9 +93,9 @@ function docBlocks(boardId, withSubs, depth = 0, seen = new Set()) {
   const block = (c, lvl, via) => {
     const b = { card: c.type, lvl, via, color: c.color, id: c.id };
     if (c.type === 'note' || c.type === 'shape') {
-      const lines = c.text.trim().split('\n'), titled = c.type === 'note' && lines.length > 1 && lines[0].trim().length <= 70 && /^[\p{Lu}\p{N}\p{Extended_Pictographic}•\-*#>]/u.test(lines.slice(1).join('\n').trim());
+      const lines = (c.text || '').trim().split('\n'), titled = c.type === 'note' && lines.length > 1 && lines[0].trim().length <= 70 && /^[\p{Lu}\p{N}\p{Extended_Pictographic}•\-*#>]/u.test(lines.slice(1).join('\n').trim());
       b.head = lines[0].trim(); b.rest = lines.slice(1).join('\n').trim(); b.titled = titled;
-      if (c.type === 'note' && (c.title || '').trim()) { b.head = c.title.trim(); b.rest = c.text.trim(); b.titled = true; }
+      if (c.type === 'note' && (c.title || '').trim()) { b.head = c.title.trim(); b.rest = (c.text || '').trim(); b.titled = true; }
     } else if (c.type === 'link') { b.head = c.title || hostOf(c.url) || c.url; b.url = c.url; b.desc = (c.desc || '').trim(); b.rest = (c.text || '').trim(); b.img = picSrc(c.img); }
     else if (c.type === 'todo') { b.head = c.title || 'To-do list'; b.items = (c.items || []).filter(i => (i.t || '').trim()); b.titled = true; }
     else if (c.type === 'image') { b.head = (c.text || '').trim(); b.img = picSrc(c.src); }
@@ -124,8 +124,8 @@ function docBlocks(boardId, withSubs, depth = 0, seen = new Set()) {
   return out;
 }
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-function toMarkdown(blocks) {
-  const L = [], md = t => String(t).replace(/([\\`*_<>[\]])/g, '\\$1');
+function toMarkdown(blocks, plain) { // plain: no \ before * _ [ ], easier to read (#37)
+  const L = [], md = t => plain ? String(t) : String(t).replace(/([\\`*_<>[\]])/g, '\\$1');
   blocks.forEach(b => {
     if (b.h) return L.push('', '#'.repeat(b.h) + ' ' + md(b.text), '');
     let head = b.card === 'link' ? (safeUrl(b.url) ? `[${md(b.head)}](${safeUrl(b.url)})` : md(b.head)) : b.card === 'image' ? (/^https?:/.test(b.img) ? `![${md(b.head)}](${b.img})` : `*(picture${b.head ? ': ' + md(b.head) : ''})*`) : md(b.head);

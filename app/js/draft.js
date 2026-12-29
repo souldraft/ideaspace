@@ -185,6 +185,14 @@ function draftCount(d) {
 /* ---------- the window ---------- */
 let draftKept = ''; // closing by accident doesn't lose what you pasted (kept until you make something of it, or reload)
 const DRAFT_TO = { outline: ['Outline', 'list'], page: ['Page', 'page'], map: ['Map', 'map'], board: ['Board', 'board'] };
+/** A window that says what it is to a screen reader and keeps Tab inside (also used by copyai.js). */
+function dialogBox(box, name) {
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', name);
+  box.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('textarea,input,button,[tabindex="0"]')].filter(x => !x.disabled && x.offsetParent && (x.type !== 'radio' || x.checked)), a = f[0], z = f[f.length - 1];
+    if (e.shiftKey ? document.activeElement === a : document.activeElement === z) { e.preventDefault(); (e.shiftKey ? z : a).focus(); }
+  });
+}
 function openDraft(text, kind) {
   if (document.querySelector('.draftbox')) return;
   const before = document.activeElement, can = k => k === 'board' || !!toolStore(), kinds = Object.keys(DRAFT_TO).filter(can);
@@ -219,11 +227,7 @@ function openDraft(text, kind) {
       h('div', { class: 'drcol' }, h('b', {}, 'Draft'), view, count)),
     h('label', { class: 'dklab' }, 'Title', title), pick);
   const shut = modal('Paste text to draft', body, [h('button', { class: 'btn tert', type: 'button', onclick: () => { shut(); if (before && before.isConnected) before.focus(); } }, 'Cancel'), go], 'wide');
-  const box = body.closest('.modal'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Paste text to draft');
-  box.addEventListener('keydown', e => { // Tab stays in the window
-    if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('textarea,input,button,[tabindex="0"]')].filter(x => !x.disabled && x.offsetParent && (x.type !== 'radio' || x.checked)), a = f[0], z = f[f.length - 1];
-    if (e.shiftKey ? document.activeElement === a : document.activeElement === z) { e.preventDefault(); (e.shiftKey ? z : a).focus(); }
-  });
+  dialogBox(body.closest('.modal'), 'Paste text to draft');
   go.onclick = async () => { if (busy) return; draw(); if (go.disabled) return; busy = go.disabled = true; const ok = await makeDraft(now, title.value.trim() || 'Draft', to); busy = go.disabled = false; if (ok) { draftKept = ''; shut(); } };
   label(); draw(); setTimeout(() => { if (text) return go.focus(); ta.focus(); ta.select(); }, 30); // text kept from last time is selected: paste to replace it
 }

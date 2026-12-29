@@ -2625,6 +2625,19 @@ body.peekopen #mmGrip{right:calc(18px + var(--mm-w,200px) - var(--g) + var(--pee
 @media (max-width:800px){.drcols{grid-template-columns:minmax(0,1fr)}.drtext{height:180px}.drview{height:200px}.drkind{min-height:var(--h-touch)}}
 }
 
+/* #37: Copy for AI */
+@layer skin{
+.aibox{display:flex;flex-direction:column;gap:var(--sp-3)}
+.modal .aibox p{margin:0}
+.aibox .dklab{display:flex;flex-direction:column;gap:var(--sp-1)}
+.aibox .agree{color:var(--ink);margin:0;font-size:var(--fs-s)}
+.aiq{resize:vertical;line-height:1.5}
+.aiasks{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.aiview{height:220px;resize:vertical;line-height:1.5;font-size:var(--fs-s)}
+.modal .aihint{font-size:var(--fs-s);color:var(--muted);min-height:1.4em}
+@media (max-width:800px){.aiview{height:160px}}
+}
+
 /* ==================== HOW TO ADD RULES (#104) ====================
    Put new rules at the end of this file, inside a layer block:
 
