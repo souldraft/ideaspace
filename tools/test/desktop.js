@@ -68,6 +68,31 @@ const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8'));
     await sleep(2500); const f = readJson(path.join(dir, 'boards.json')), sp = f.spaces[0].id; f.cards.outside1 = { id: 'outside1', type: 'note', board: sp, x: 1500, y: 900, w: 260, z: 1, created: 1, text: 'From outside' };
     const q = await fetch(srv.url + 'api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-SaveMe': '1' }, body: JSON.stringify(f) }); if (!q.ok) throw new Error('PUT ' + q.status);
     await p.waitForFunction(() => S.cards.outside1, { timeout: 6000 }); return true; });
+  // #151: the Save popup and the app write the same file. Nobody's work may be lost.
+  const popup = async (fn, arg) => { const g = await fetch(srv.url + 'api/state', { headers: { 'X-SaveMe': '1' } }), f = await g.json(); fn(f, arg); const q = await fetch(srv.url + 'api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-SaveMe': '1' }, body: JSON.stringify(f) }); if (!q.ok) throw new Error('PUT ' + q.status); };
+  const file = () => readJson(path.join(dir, 'boards.json')), clip = (f, id) => { f.cards[id] = { id, type: 'note', board: f.spaces[0].id, x: 1900, y: 300, w: 260, z: 1, created: 1, text: 'Clip ' + id }; };
+  await check('#151: a clip saved by the popup while you drag a card is kept, and so is your drop', async () => {
+    const m = await ev(async () => { setToolNow('board'); await new Promise(r => setTimeout(r, 400)); const c = makeCard('note', cur, { x: 120, y: 700, text: 'Dragged one' }); await saveNow(); render(); $('#wrap').scrollTo(0, 500); await new Promise(r => setTimeout(r, 200)); const r = document.querySelector(`.card[data-id="${c.id}"]`).getBoundingClientRect(); return { id: c.id, x: r.left + 5, y: r.top + 5, x0: c.x }; });
+    await p.mouse.move(m.x, m.y); await p.mouse.down(); await p.mouse.move(m.x + 80, m.y + 20, { steps: 4 }); await popup(clip, 'clipA'); await sleep(2400); await p.mouse.move(m.x + 200, m.y + 30, { steps: 4 }); await p.mouse.up(); await sleep(1200);
+    const f = file(), r = await ev(id => ({ here: !!S.cards.clipA, x: S.cards[id].x, seen: !!document.querySelector('.card[data-id="clipA"]') }), m.id); if (!(f.cards.clipA && r.here && r.seen && f.cards[m.id].x > m.x0 + 100 && r.x === f.cards[m.id].x)) throw new Error(JSON.stringify({ r, inFile: !!f.cards.clipA, x: f.cards[m.id].x, x0: m.x0 })); return true; });
+  await check('#151: a clip that arrives just before your own save: both are in the file; undo takes back only yours', async () => {
+    await ev(() => { window.__f = window.fetch; window.fetch = (u, o) => (u === '/api/rev' ? new Promise(() => {}) : window.__f(u, o)); }); await sleep(300); await popup(clip, 'clipB');
+    const id = await ev(async () => { const c = makeCard('note', cur, { x: 1500, y: 1200, text: 'Mine too' }); await saveNow(); await saveChain; return c.id; }); const f = file(); await ev(async () => { await undo(); await saveChain; }); const g = file(), r = await ev(() => { window.fetch = window.__f; return !!S.cards.clipB; });
+    if (!(f.cards.clipB && f.cards[id] && g.cards.clipB && !g.cards[id] && r)) throw new Error(JSON.stringify({ clip: !!f.cards.clipB, mine: !!f.cards[id], after: !!g.cards.clipB, undone: !g.cards[id], r })); return true; });
+  await check('#151: several saves waiting in a row keep it too; a card you deleted doesn’t come back', async () => {
+    const id = await ev(async () => { const c = makeCard('note', cur, { x: 1500, y: 1500, text: 'To delete' }); await saveNow(); return c.id; }); await popup(clip, 'clipC');
+    await ev(async id => { delete S.cards[id]; saveNow(); makeCard('note', cur, { x: 1500, y: 1700, text: 'Row 1' }); saveNow(); makeCard('note', cur, { x: 1500, y: 1900, text: 'Row 2' }); saveNow(); await saveChain; }, id); const f = file(), t = JSON.stringify(f);
+    if (!(f.cards.clipC && !f.cards[id] && t.includes('Row 1') && t.includes('Row 2'))) throw new Error(JSON.stringify({ c: !!f.cards.clipC, gone: !f.cards[id] })); return true; });
+  await check('#151: when putting both together fails halfway, the next save still keeps the clip', async () => {
+    await popup(clip, 'clipD');
+    const r = await ev(async () => { const real = window.fetch; let puts = 0; window.fetch = (u, o) => (u === '/api/rev' ? new Promise(() => {}) : o && o.method === 'PUT' && String(u) === '/api/state' && ++puts === 2 ? Promise.resolve(new Response('locked', { status: 500 })) : real(u, o));
+      const id = makeCard('note', cur, { x: 1500, y: 2100, text: 'After the hiccup' }).id; await saveNow(); const failed = SAVE_STATE.failed; await saveNow(); window.fetch = real; return { id, puts, failed, ok: !SAVE_STATE.failed, here: !!S.cards.clipD }; }), f = file();
+    if (!(r.failed && r.ok && r.here && f.cards.clipD && f.cards[r.id])) throw new Error(JSON.stringify({ ...r, clip: !!f.cards.clipD })); return true; });
+  await check('#151: a change that could not be saved is not thrown away when the file changes; it is saved by itself later', async () => {
+    const id = await ev(async () => { window.__f = window.fetch; window.fetch = (u, o) => (o && o.method === 'PUT' && String(u) === '/api/state' ? Promise.resolve(new Response('locked', { status: 500 })) : window.__f(u, o)); const c = makeCard('note', cur, { x: 1500, y: 2300, text: 'Not saved yet' }); await saveNow(); return c.id; });
+    await popup(clip, 'clipE'); await sleep(3000); const during = await ev(id => ({ mine: !!S.cards[id], banner: !!document.getElementById('saveBanner') }), id); await ev(() => { window.fetch = window.__f; }); await sleep(3000);
+    const f = file(), r = await ev(id => ({ mine: !!S.cards[id], clip: !!S.cards.clipE, banner: !!document.getElementById('saveBanner') }), id);
+    if (!(during.mine && during.banner && r.mine && r.clip && !r.banner && f.cards[id] && f.cards.clipE)) throw new Error(JSON.stringify({ during, r, file: [!!f.cards[id], !!f.cards.clipE] })); return true; });
   await check('Search finds the outline and the map', async () => {
     await ev(() => setTool('board')); await sleep(300);
     await p.focus('#q'); await p.keyboard.type('walrus'); await sleep(700);

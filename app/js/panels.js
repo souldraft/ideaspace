@@ -555,11 +555,14 @@ function initApp() {
   const typing = () => !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.card'));
   const reload = async () => {
     if (typing()) return; // don't disrupt typing
-    const was = store.rev, chain = saveChain, got = await store.load();
+    if (pressing) { if (!store.desktop) setTimeout(reload, 300); return; } // #150: nor a drag; the Windows app asks again by itself
+    if (store.desktop && SAVE_STATE.failed) return void saveNow('retry'); // #151: your last change isn't in the file yet; saving puts both together, reading would lose it
+    const chain = saveChain, peeked = store.desktop ? await store.peek() : null, got = peeked ? peeked.state : await store.load();
     // #147: you changed something while the boards were being read: your change stays, and the boards are read again later
     if (burst || saveTimer || saving || saveChain !== chain) { if (!store.desktop) setTimeout(reload, 700); return; }
-    if (typing()) { if (store.desktop) store.rev = was; else setTimeout(reload, 700); return; }
-    S = migrate(got || S); await startEngine(); route(true);
+    if (typing() || pressing) { if (!store.desktop) setTimeout(reload, 700); return; }
+    if (peeked) store.accept(peeked); // #151: only now; otherwise the next save sees that the file is newer
+    S = migrate(got || S); await startEngine(); routeKeep();
   };
   if (bc) bc.onmessage = m => { if (!onRemote(m)) reload(); };
   if (store.desktop) setInterval(async () => { // the browser's Save popup writes through Ideaspace.exe; pick those saves up

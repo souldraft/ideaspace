@@ -1,4 +1,4 @@
-// #150: extension 1.2.0: picking pictures on the page, Undo after saving, the board's icon on Save, and the Collaborate button.
+// #153: extension 1.2.0: picking pictures on the page, Undo after saving, the board's icon on Save, and the Collaborate button.
 // Runs beside clipper.js (each has its own browser). Usage: node test/clip-pick.js [appUrl] [shotDir]
 const K = require('./clip-kit.js'), { sleep, until, look, pill, press, view, PARA } = K, fs = require('fs'), path = require('path');
 const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.argv[3], results = [];
@@ -19,7 +19,7 @@ const want = (v, why) => { if (!v) throw new Error(typeof why === 'string' ? why
   // a right-click menu can't be opened by a test: call what it calls
   const menu = (p, info) => p.evaluate(() => location.href).then(u => w.evaluate(async (info, u) => { const t = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]; await start(t, p => { if (info.menuItemId === 'image') return Object.assign(clipFrom({ url: p.url, title: p.title, site: p.site }), { kind: 'image', img: info.srcUrl }); return clipFrom({ url: info.linkUrl, title: '' }); }); }, info, u));
 
-  /* ---------- extension 1.2.0 (#150) ---------- */
+  /* ---------- extension 1.2.0 (#153) ---------- */
   await w.evaluate(async app => { await chrome.storage.sync.set({ target: 'custom', custom: app }); }, APP); await empty();
   const pics = () => tray().then(t => t.filter(c => c.kind === 'image'));
   await check('Pick pictures: point shows a ring with +, a click picks it and does not reach the page, a second click takes it back', async () => {

@@ -153,8 +153,11 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 146 | Very big notes, lists, outlines, pages, maps and decks were cut without a word: on import of a backup or file, and for documents on every save | Bug | P1 | Done | 2.10.2 (sw step2-118) | 6deb5ce |
 | 147 | Windows app: at an unlucky moment it took its own save for someone else's and read the boards again; undo was gone and a change made just then could be lost | Bug | P0 | Done | 2.10.2 (sw step2-119) | 92a7b68 |
 | 148 | Release 2.10.2: big content (#146) and the reload fault (#147) in the Windows app | Bug | P1 | Done | 2.10.2 (sw step2-119) | release v2.10.2 |
-| 149 | Sorting Unsorted with the keyboard: after a card is moved, the next card’s “Move to…” sometimes doesn’t get the focus | Bug | P2 | Todo |  |  |
-| 150 | Clip panel 1.2: pick pictures on the page, Collaborate button, Undo after saving, the board’s icon on Save, small animations | Feature | P1 | In progress | extension 1.2.0 | decision 020; built and tested, waits for merge and the Web Store upload |
+| 149 | Sorting Unsorted with the keyboard: a link preview that came in took the focus from “Move to…”, closed its list, or took the cursor while typing on that card | Bug | P2 | Done | 2.10.3 (sw step2-126) | db7bdb7 |
+| 150 | Smoother: a drag froze when a preview or another tab’s change came in; pictures blinked at every redraw; the chosen card was dropped; undo jumped back to a linked card | Bug | P1 | Done | 2.10.3 (sw step2-126) | db7bdb7 |
+| 151 | Windows app: a clip saved from the browser at the same moment as your own change could be lost, because the last save won | Bug | P0 | Done | 2.10.3 (sw step2-126) | db7bdb7 |
+| 152 | Release 2.10.3: #37, #149, #150 and #151 in the Windows app | Feature | P0 | Done | 2.10.3 (sw step2-126) | db7bdb7 |
+| 153 | Clip panel 1.2: pick pictures on the page, Collaborate button, Undo after saving, the board’s icon on Save, small animations | Feature | P1 | In progress | extension 1.2.0 | decision 020; built and tested, sent to the Web Store for review 29 Dec; waits for merge |
 
 ## Notes per row
 

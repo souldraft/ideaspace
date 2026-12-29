@@ -24,7 +24,7 @@ function route(keepView) {
   const sh = location.hash.match(/^#share=([\w-]+)/);
   if (sh) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => receiveShare(sh[1]), 300); }
   const cm = location.hash.match(/[&#]c=([\w-]+)/);
-  if (cm && S.cards[cm[1]]) setTimeout(() => { goToRect(rectOf(cm[1]), 260, 1); select(cm[1]); }, 60);
+  if (cm && keepView !== true && S.cards[cm[1]]) setTimeout(() => { goToRect(rectOf(cm[1]), 260, 1); select(cm[1]); }, 60);
   const m = location.hash.match(/b=([\w-]+)/);
   let id = m ? m[1] : firstSpace();
   if (!isRoot(id) && !(S.cards[id] && S.cards[id].type === 'board' && alive(S.cards[id]))) id = firstSpace();
@@ -44,6 +44,8 @@ function route(keepView) {
   if (!keepView || changed) { const v = up && BOARD_VIEWS.get(id); if (v) { camPad(v.pad.x, v.pad.y); camTo(v.x, v.y); queueSync(); } else { camPad(); w.scrollTo(0, 0); } }
   if (changed) { boardZoom(down ? 'in' : up ? 'out' : null, from, via); noteRecent(cur); if (started) checkBackupNag(); }
 }
+/** #150: the boards changed from outside (another tab, the Save popup): draw them again, and keep the card you had chosen. */
+function routeKeep() { const was = selected; route(true); if (was && S.cards[was] && S.cards[was].board === cur && alive(S.cards[was])) select(was); }
 const BOARD_VIEWS = new Map(); // board id → its scroll when you went into a board inside it
 function cardScreenRect(id) {
   const cv = canvas(), el = id && cv && cv.querySelector(`.card[data-id="${id}"]`); if (!el) return null; // #91: no board on screen (an error page): no rect
@@ -463,6 +465,11 @@ function syncVisible(most = Infinity) {
 }
 addEventListener('pointerdown', () => { pressing = true; }, true);
 addEventListener('pointerup', () => { pressing = false; queueSync(); }, true);
+// #150: redraws from outside wait for the pointer, so it must never stay “pressed” (a system list can swallow the release)
+addEventListener('pointermove', e => { if (pressing && !e.buttons) { pressing = false; queueSync(); } }, true);
+const listOpen = () => { try { return !!document.querySelector('select:open'); } catch { return false; } }; // older browsers can't tell
+const PICS_SEEN = new Set(), picKey = s => (s.length > 300 ? s.length + s.slice(40, 100) + s.slice(-100) : s), picSeen = src => { PICS_SEEN.add(picKey(src)); if (PICS_SEEN.size > 2000) PICS_SEEN.delete(PICS_SEEN.values().next().value); }; // #150: a picture fades in the first time only
+const picFade = src => (PICS_SEEN.has(picKey(src)) ? 'fadein ld' : 'fadein'), picNow = src => (PICS_SEEN.has(picKey(src)) ? 'sync' : 'auto');
 addEventListener('pointercancel', () => { pressing = false; queueSync(); }, true);
 function edgeToward(r, t) { // the point on a card's edge facing t
   const c = { x: r.x + r.w / 2, y: r.y + r.h / 2 }, dx = t.x - c.x, dy = t.y - c.y;
@@ -895,7 +902,7 @@ function cardEl(c) {
     const letter = () => h('b', { class: 'lk-fl', 'aria-hidden': 'true' }, (host[0] || '↗').toUpperCase()); // #64: when the site's icon fails
     el.append(...headFields(c));
     if (ytId(c.url)) el.append(ytBox(ytId(c.url)));
-    else if (safeUrl(c.img) || /^data:image\//.test(c.img || '')) el.append(h('img', { class: 'lk-img fadein', src: c.img, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload() { this.classList.add('ld'); sizeCanvas(); }, onerror() { this.remove(); sizeCanvas(); } }));
+    else if (safeUrl(c.img) || /^data:image\//.test(c.img || '')) el.append(h('img', { class: 'lk-img ' + picFade(c.img), decoding: picNow(c.img), src: c.img, alt: '', draggable: false, referrerPolicy: 'no-referrer', onload() { picSeen(c.img); this.classList.add('ld'); sizeCanvas(); }, onerror() { this.remove(); sizeCanvas(); } }));
     else if (busy) el.append(h('div', { class: 'lk-skel lk-skimg', role: 'img', 'aria-label': 'Getting a preview…' })); // #64: a skeleton the size of the preview
     el.append(h('div', { class: 'lk' },
       h('div', { class: 'lk-top', title: c.url || '' }, url && favicon(url) ? h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.replaceWith(letter()); } }) : letter(), h('span', {}, host || c.url || ''),
@@ -971,7 +978,7 @@ function cardEl(c) {
 }
 /** #124: a picture card's picture, or "Picture is on your other device" when it isn't here (a web picture stays a web picture). */
 function cardPicture(c) {
-  const make = src => h('img', { class: 'fadein', src, alt: '', draggable: false, onload() { this.classList.add('ld'); sizeCanvas(); }, onerror() { if (/^blob:/.test(src)) this.replaceWith(missingPicture(null, make, c.text)); else this.classList.add('ld'); } });
+  const make = src => h('img', { class: picFade(src), decoding: picNow(src), src, alt: '', draggable: false, onload() { picSeen(src); this.classList.add('ld'); sizeCanvas(); }, onerror() { if (/^blob:/.test(src)) this.replaceWith(missingPicture(null, make, c.text)); else this.classList.add('ld'); } });
   return pictureEl(c.src, make, c.heading || c.text);
 }
 function rerender(id, focus) {
@@ -1597,9 +1604,20 @@ async function getPreview(url) {
   if (!safeUrl(p.img)) p.img = await pageShot(url);
   return p.title || p.desc || p.img ? p : null;
 }
+/** #149: a preview draws its card again. What you are using on that card keeps the keyboard: “Move to…”, or the text you
+ *  are typing, with the cursor in its place. While the list of “Move to…” is open, the card waits. */
+function pvRedraw(id) {
+  if (pressing) return setTimeout(() => pvRedraw(id), 250); // #150: a card you are dragging would freeze
+  const card = () => canvas().querySelector(`.card[data-id="${CSS.escape(id)}"]`), a = document.activeElement, el = card();
+  if (!el || !a || !el.contains(a) || !a.matches('.tbmove, textarea, input')) return rerender(id);
+  let open = false; try { open = a.matches('select:open'); } catch {} if (open) return setTimeout(() => pvRedraw(id), 250);
+  const same = e => [...e.querySelectorAll(a.tagName)].filter(x => x.className === a.className), i = same(el).indexOf(a), from = a.selectionStart, to = a.selectionEnd, top = a.scrollTop;
+  rerender(id); const n = card() && same(card())[i]; if (!n) return;
+  n.focus({ preventScroll: true }); if (typeof from === 'number') try { n.setSelectionRange(from, to); n.scrollTop = top; } catch {}
+}
 async function fillPreview(c, manual) {
   const id = c.id; c.pv = 1;
-  PV_BUSY.add(id); rerender(id);
+  PV_BUSY.add(id); pvRedraw(id);
   const p = await getPreview(c.url);
   PV_BUSY.delete(id); c = S.cards[id]; // S may have been reloaded meanwhile
   if (!c) return;
@@ -1612,7 +1630,7 @@ async function fillPreview(c, manual) {
   } else if (manual) toast(previewsOn() ? 'No preview found for this page. It shows its address and a title made from it.' : 'Link previews are off (⚙ Settings)', previewsOn() ? 'Try again' : null, () => { const k = S.cards[id]; if (k) fillPreview(k, true); });
   if (!c.title || c.title === hostOf(c.url) || c.title === c.url) c.title = readableTitle(c.url) || c.title; // never just the bare domain or the address
   if (manual) save(); else saveNow('preview'); // a preview that arrives by itself is no undo step: Ctrl+Z takes back the link, not its picture
-  rerender(id);
+  pvRedraw(id);
 }
 // Links saved before previews existed (or by hand in an older version) get one the first time they're shown.
 let pvRunning = false;

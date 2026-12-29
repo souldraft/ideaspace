@@ -1,4 +1,4 @@
-# 020 — Clip panel 1.2: pictures, Collaborate, Undo (#150)
+# 020 — Clip panel 1.2: pictures, Collaborate, Undo (#153)
 
 ## Problem (plain English)
 

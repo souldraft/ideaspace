@@ -29,7 +29,7 @@ from urllib.parse import parse_qs, urljoin, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 APP_NAME = "Ideaspace"
-VERSION = "2.10.2"
+VERSION = "2.10.3"
 OLD_NAME = "Save Me"  # the app's name before 2.0
 HOST, PORT = "127.0.0.1", 47123
 ORIGIN = f"http://{HOST}:{PORT}"
@@ -55,7 +55,7 @@ NO_INSTALL_FLAG = DATA_DIR / "dont-ask-install"
 # The "saveme" ping id and the X-SaveMe header keep their old names, so old bookmark buttons keep working.
 
 _lock = threading.Lock()
-_rev = 0
+_rev = int(time.time() * 1000)  # never a number an earlier run already gave out (#151)
 
 
 def message_box(text, title=APP_NAME, error=False):
@@ -218,18 +218,30 @@ def migrate_old_data(old_dir=None, new_dir=None):
     return True
 
 
+class Outdated(Exception):
+    """Something else saved the boards since the sender last read them (#151)."""
+
+
 def read_state():
+    return read_state_rev()[0]
+
+
+def read_state_rev():
+    """The boards and their number, read together, so they always belong to each other."""
     with _lock:
         try:
-            return DATA_FILE.read_bytes()
+            return DATA_FILE.read_bytes(), _rev
         except FileNotFoundError:
-            return None
+            return None, _rev
 
 
-def write_state(body: bytes):
+def write_state(body: bytes, based_on=None):
+    """based_on: the number of the boards the sender has. If they changed since, nothing is written (#151)."""
     global _rev
     json.loads(body)  # refuse anything that is not valid JSON
     with _lock:
+        if based_on is not None and based_on != str(_rev):
+            raise Outdated
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         if DATA_FILE.exists():
             shutil.copyfile(DATA_FILE, BACKUP_FILE)
@@ -416,10 +428,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/rev":
             return self._send(200, str(_rev).encode())
         if path == "/api/state":
-            data = read_state()
+            data, rev = read_state_rev()
             if data is None:
-                return self._send(204, extra={"X-Rev": str(_rev)})
-            return self._send(200, data, "application/json", {"X-Rev": str(_rev)})
+                return self._send(204, extra={"X-Rev": str(rev)})
+            return self._send(200, data, "application/json", {"X-Rev": str(rev)})
         if path == "/api/tools":
             data = read_tools()
             return self._send(204) if data is None else self._send(200, data, "application/json")
@@ -462,7 +474,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(500, str(e).encode())
             return self._send(200, b"ok")
         try:
-            rev = write_state(self.rfile.read(n))
+            rev = write_state(self.rfile.read(n), self.headers.get("X-Based-On"))
+        except Outdated:
+            return self._send(409, b"Changed meanwhile")
         except ValueError:
             return self._send(400, b"Not JSON")
         except OSError as e:
@@ -643,9 +657,10 @@ def selftest():
     check("refuses other file types", call("GET", "/js/core.py")[0] == 404 and call("GET", "/manifest.webmanifest")[0] == 404)
     check("empty state = 204", call("GET", "/api/state", headers={"X-SaveMe": "1"})[0] == 204)
     st, _, h = call("PUT", "/api/state", b'{"cards":{"a":{"type":"note"}}}', {"X-SaveMe": "1", "Content-Type": "application/json"})
-    check("save boards", st == 200 and h.get("X-Rev") == "1")
+    check("save boards", st == 200 and int(h.get("X-Rev") or 0) > 0)
     check("read boards back", b'"a"' in call("GET", "/api/state", headers={"X-SaveMe": "1"})[1])
-    check("rev counter", call("GET", "/api/rev", headers={"X-SaveMe": "1"})[1] == b"1")
+    check("rev counter", call("GET", "/api/rev", headers={"X-SaveMe": "1"})[1].decode() == h["X-Rev"] and int(h["X-Rev"]) > 10**12)
+    check("reject a save based on old boards", call("PUT", "/api/state", b'{"cards":{}}', {"X-SaveMe": "1", "X-Based-On": "0"})[0] == 409 and b'"a"' in call("GET", "/api/state", headers={"X-SaveMe": "1"})[1])
     check("reject without X-SaveMe header", call("GET", "/api/state")[0] == 403)
     check("reject other website (Origin)", call("PUT", "/api/state", b"{}", {"X-SaveMe": "1", "Origin": "https://evil.example"})[0] == 403)
     check("reject non-JSON", call("PUT", "/api/state", b"not json", {"X-SaveMe": "1"})[0] == 400)
@@ -707,8 +722,6 @@ def main():
     except OSError:
         pass
     remove_old_autostart()
-    global _rev
-    _rev = 1 if DATA_FILE.exists() else 0
     try:
         server = Server((HOST, PORT), Handler)
     except OSError:
