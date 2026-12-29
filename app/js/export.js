@@ -41,6 +41,23 @@ async function inlineImage(src) {
     return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(blob); });
   } catch { return null; }
 }
+/* #157: a picture can't open files, so Ideaspace's fonts are put inside it. Kept after the first time; if one can't be read,
+   the picture is made with the computer's own fonts, as before. */
+const EXPORT_FONTS = new Map();
+async function fontData(file) {
+  if (EXPORT_FONTS.has(file)) return EXPORT_FONTS.get(file);
+  try {
+    const r = await fetch('vendor/fonts/' + file); if (!r.ok) return null;
+    const blob = new Blob([await r.arrayBuffer()], { type: 'font/woff2' });
+    const d = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob); });
+    EXPORT_FONTS.set(file, d); return d;
+  } catch { return null; }
+}
+async function fontsInside(css) {
+  const re = /url\((["']?)[^"')]*\/fonts\/([\w.-]+\.woff2)\1\)/g, files = [...new Set([...css.matchAll(re)].map(m => m[2]))];
+  const got = Object.fromEntries(await Promise.all(files.map(async f => [f, await fontData(f)])));
+  return css.replace(re, (all, q, f) => got[f] ? `url("${got[f]}")` : all);
+}
 async function boardSvg() {
   const b = contentBounds(); if (!b) throw new Error('the board is empty');
   const W = Math.ceil(b.w), H = Math.ceil(b.h);
@@ -50,7 +67,7 @@ async function boardSvg() {
   await Promise.all([...cl.querySelectorAll('img')].map(async im => { const d = await inlineImage(im.getAttribute('src')); if (d) im.setAttribute('src', d); else im.remove(); }));
   cl.querySelectorAll('a').forEach(a => a.removeAttribute('href'));
   // the app's styles: from its stylesheet (css/app.css) and any <style> on the page
-  const css = [...document.styleSheets].map(sh => { try { return [...sh.cssRules].map(r => r.cssText).join('\n'); } catch { return ''; } }).join('\n').replace(/]]>/g, '');
+  const css = await fontsInside([...document.styleSheets].map(sh => { try { return [...sh.cssRules].map(r => r.cssText).join('\n'); } catch { return ''; } }).join('\n').replace(/]]>/g, ''));
   const cs = getComputedStyle($('#wrap')), bs = getComputedStyle(document.body);
   // #122: a background someone picked is in the picture too, with its texture lined up as on the board and readable ink
   const bg = canvasBgOf(cur); let attrs = '', paint = '';
@@ -61,7 +78,7 @@ async function boardSvg() {
   }
   const html = new XMLSerializer().serializeToString(cl);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">` +
-    `<div xmlns="http://www.w3.org/1999/xhtml"${attrs} style="position:relative;width:${W}px;height:${H}px;overflow:hidden;${paint || `background:${cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? '#f4f2ee' : cs.backgroundColor};`}font-family:${bs.fontFamily.replace(/"/g, "'")};color:${bs.color}"><style><![CDATA[${css}]]></style>${html}</div></foreignObject></svg>`;
+    `<div xmlns="http://www.w3.org/1999/xhtml"${attrs} style="position:relative;width:${W}px;height:${H}px;overflow:hidden;${paint || `background:${cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? '#f4f2ee' : cs.backgroundColor};`}font-family:${bs.fontFamily.replace(/"/g, "'")};font-size:${bs.fontSize};line-height:${(parseFloat(bs.lineHeight) / parseFloat(bs.fontSize)) || 'normal'};color:${bs.color}"><style><![CDATA[${css}]]></style>${html}</div></foreignObject></svg>`;
   return { svg, W, H };
 }
 async function exportPicture(fmt, scale) {

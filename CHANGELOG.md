@@ -2,6 +2,7 @@
 
 ## Web app — 2026-12-29
 - **Fixed:** the start buttons on an empty Map, Outline, Page or Slides screen stand in one line. (#156)
+- **Fixed:** exported pictures (PNG, SVG) use Ideaspace’s own fonts and the same text size as the board. (#157)
 
 ## Browser extension 1.3.0 — 2026-12-29
 - **New:** a quote you save opens its page at that text.
