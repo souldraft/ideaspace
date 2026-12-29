@@ -29,10 +29,12 @@ Save anything you find online onto visual boards, and actually find it again.
 
 Ideaspace is a free, open-source visual workspace: collect links, notes, pictures and to-dos on boards, connect ideas into mind maps, and present your boards as slides. This extension is the fastest way to save into it.
 
-NEW IN 1.2
+NEW IN 1.2.1
 • Pick pictures: point at the pictures on a page and click the ones you want.
 • Collaborate button: start a live session, see who is in it, and copy the invite link from the panel.
 • Undo: saved to the wrong board? One click brings the clip back.
+• Long quotes are kept whole, and clips you haven't saved are still there after you close the browser.
+• The panel tells you when a page is already on a board.
 • The Save button shows your board's own icon and colour, with small, calm animations.
 
 HOW IT WORKS
@@ -76,7 +78,7 @@ Free and open source (MIT): https://github.com/souldraft/ideaspace
   - Host access to `souldraft.github.io/ideaspace` and `127.0.0.1:47123` — the user's own Ideaspace (website and Windows app), nothing else.
   - Optional host access — asked for only if the user switches on the selection pill for every website, or types their own Ideaspace address.
   - `contextMenus` — add "Save page / link / picture / selection to Ideaspace" to the right-click menu.
-  - `storage` — remember the settings, the last boards used, and clips not saved yet (these in memory only).
+  - `storage` — remember the settings, the last boards used, and clips not saved yet (on this device only, until saved or removed; clips from a private window in memory only).
 - **Remote code:** No, I am not using remote code.
 - **Data usage:** tick **Website content** only (the page address, title and selected text the user chooses to save). Then tick all three statements: not sold to third parties, not used for unrelated purposes, not used for creditworthiness or lending.
 - **Privacy policy URL:** https://souldraft.github.io/ideaspace/privacy.html

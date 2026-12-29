@@ -33,6 +33,7 @@ globalThis.ideaspacePanel = globalThis.ideaspacePanel || (() => {
     .desc,.quote{color:var(--muted);margin:3px 0 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
     .quote{color:var(--ink);-webkit-line-clamp:4;border-left:3px solid #C9A25F;padding-left:8px;margin-top:6px}
     .by{color:var(--muted);font-size:12px;line-height:16px;margin:4px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .was{color:var(--muted);font-size:12px;line-height:16px;margin:6px 0 0;overflow-wrap:anywhere} .was .link{font-size:12px;color:var(--ink);padding:0}
     .add{color:var(--muted);margin:6px -4px 0;padding:3px 4px;border-radius:6px} .add:hover{color:var(--ink);background:var(--soft)}
     .note{margin-top:8px;padding:6px 8px;border-color:var(--field);min-height:52px;max-height:120px;line-height:18px;background:var(--card)}
     ::placeholder{color:var(--muted);opacity:1}
@@ -131,7 +132,9 @@ globalThis.ideaspacePanel = globalThis.ideaspacePanel || (() => {
   }
 
   /* ---------- opening and closing ---------- */
+  let opened = 0; // clipping again while a save is on its way
   async function open() {
+    opened++;
     if (closing) { closing.cancel(); finish(); }
     const fresh = !host; if (fresh) { build(); touched = false; listOpen = false; sess = null; box.classList.add('quiet'); } endPicking(); menuOpen = false;
     done = null; problem = null; clearTimeout(doneTimer);
@@ -152,10 +155,10 @@ globalThis.ideaspacePanel = globalThis.ideaspacePanel || (() => {
   }
 
   /* ---------- data ---------- */
-  async function refresh() { try { flush(); const s = await ask('state'); if (isOpen() && !busy && !done) { st = s; draw(); } } catch { /* shown when you save */ } }
+  async function refresh() { try { flush(); const s = await ask('state'); if (isOpen() && !busy && !done) { st = Object.assign(s, { saved: st.saved }); draw(); } } catch { /* shown when you save */ } }
   async function loadBoards() {
     const n = ++seq;
-    try { const s = await ask('boards'); if (n !== seq || !isOpen()) return; st.boards = s.boards; st.live = s.live; settle(); if (problem && problem.from === 'boards') problem = null; }
+    try { const s = await ask('boards'); if (n !== seq || !isOpen()) return; st.boards = s.boards; st.live = s.live; st.saved = s.saved; box.querySelectorAll('.was[data-id]').forEach(was); settle(); if (problem && problem.from === 'boards') problem = null; }
     catch (e) { if (n !== seq || !isOpen()) return; problem = { text: e.message, again: () => { problem = null; drawFoot(); loadBoards(); }, from: 'boards' }; }
     if (!busy && !done) { drawFoot(); if (listOpen) drawList(); }
   }
@@ -188,18 +191,25 @@ globalThis.ideaspacePanel = globalThis.ideaspacePanel || (() => {
   /** Several pictures are small tiles; a click opens one as a card, to write a title or a note. */
   const tile = c => el('div', { cls: 'tl' }, el('button', { type: 'button', title: c.title, 'aria-label': `Edit ${c.title || 'picture'}`, onclick: () => { spread.add(c.id); draw(); const t = box.querySelector(`[data-id="${c.id}"] .title`); if (t) t.focus(); } }, el('img', { src: c.img, alt: '', referrerpolicy: 'no-referrer' })),
     el('button', { cls: 'x', type: 'button', 'aria-label': 'Remove this picture', title: 'Remove', onclick: () => drop(c) }, icon('close', 14)));
+  /** “Already on …”: you can still save the page again. */
+  function was(line) {
+    const w = (st.saved || {})[line.dataset.id]; line.hidden = !w; if (!w) return line.replaceChildren();
+    line.replaceChildren('Already on ', el('button', { cls: 'link', type: 'button', title: 'Open that board', onclick: () => { ask('openBoard', { id: w.board }).catch(() => {}); close(); } }, w.title));
+  }
   function card(c) {
+    const had = el('p', { cls: 'was', role: 'status', 'data-id': c.id }); was(had);
     const pic = c.kind === 'page' || c.kind === 'image' ? c.img : '';
     const letter = () => el('i', { 'aria-hidden': 'true' }, (c.site || 'Note')[0].toUpperCase());
     const title = el('textarea', { cls: 'title', rows: 1, maxlength: 300, value: c.title, placeholder: c.kind === 'note' ? 'Title' : c.url && c.kind === 'page' ? c.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 80) : 'Title', 'aria-label': 'Title', oninput: e => { const t = e.target; if (/\n/.test(t.value)) t.value = t.value.replace(/\s*\n\s*/g, ' '); fit(t); edited(c, 'title', t.value); } });
-    const note = () => el('textarea', { cls: 'note', maxlength: 5000, value: c.note, placeholder: 'Write a note', 'aria-label': 'Note', oninput: e => edited(c, 'note', e.target.value) });
+    const note = () => el('textarea', { cls: 'note', maxlength: 50000, value: c.note, placeholder: 'Write a note', 'aria-label': 'Note', oninput: e => edited(c, 'note', e.target.value) });
     const add = el('button', { cls: 'add', type: 'button', onclick: () => { const t = note(); add.replaceWith(t); t.focus(); } }, '+ Add a note');
     const by = [c.author, c.published ? day(c.published) : ''].filter(Boolean).join(' · ');
     return el('article', { cls: 'card', 'data-id': c.id, 'aria-label': c.title || c.site || 'Note' },
       pic ? el('img', { cls: 'strip' + (c.kind === 'image' ? ' whole' : ''), src: pic, alt: '', referrerpolicy: 'no-referrer', onerror: e => e.target.remove(), onload: e => { if (e.target.naturalWidth < 40) e.target.remove(); } }) : null,
       el('div', { cls: 'in' },
         el('div', { cls: 'site' }, c.icon ? el('img', { src: c.icon, alt: '', referrerpolicy: 'no-referrer', onerror: e => e.target.replaceWith(letter()) }) : letter(), el('span', {}, c.site || 'A note')),
-        title, c.quote ? el('p', { cls: 'quote' }, c.quote) : c.desc ? el('p', { cls: 'desc' }, c.desc) : null, by ? el('p', { cls: 'by', title: by }, by) : null,
+        title, c.quote ? el('p', { cls: 'quote' }, c.quote) : c.desc ? el('p', { cls: 'desc' }, c.desc) : null, by ? el('p', { cls: 'by', title: by }, by) : null, had,
+        c.long ? el('p', { cls: 'was' }, 'Very long: only the first 200,000 letters are kept.') : null,
         c.note || c.kind === 'note' ? note() : add),
       el('button', { cls: 'x', type: 'button', 'aria-label': 'Remove this clip', title: 'Remove', onclick: () => drop(c) }, icon('close', 14)));
   }
@@ -210,7 +220,7 @@ globalThis.ideaspacePanel = globalThis.ideaspacePanel || (() => {
       : st.full ? el('p', { cls: 'say tip', role: 'status' }, 'Ten clips are waiting, the most the tray holds. Save them to add more.') : null;
     const many = n > 1 ? ` ${n}` : '', label = busy ? (to ? 'Sending…' : 'Saving…') : to ? `Suggest${many} to ${st.pick.title}` : `Save${many} to ${st.pick.title}`;
     const main = done
-      ? el('div', { cls: 'done', role: 'status' }, icon('tick', 18), el('span', { title: done.text }, done.text), done.id ? el('button', { cls: 'link undo', type: 'button', onclick: undo }, 'Undo') : null, done.id ? el('button', { cls: 'link', type: 'button', onclick: () => { ask('openBoard', { id: done.id }).catch(() => {}); close(); } }, 'Open') : null)
+      ? el('div', { cls: 'done', role: 'status' }, icon('tick', 18), el('span', { title: done.text }, done.text), done.id ? el('button', { cls: 'link', type: 'button', onclick: () => { ask('openBoard', { id: done.id }).catch(() => {}); close(); } }, 'Open') : null, done.undo ? el('button', { cls: 'link undo', type: 'button', disabled: busy, title: 'Take these cards back off the board and choose again', onclick: undo }, 'Undo') : null)
       : el('div', { cls: 'go' + (n && !busy ? '' : ' off') }, el('button', { cls: 'save', type: 'button', disabled: !n || busy, title: label, onclick: save }, busy ? null : face(st.pick), el('span', { cls: 'lab' }, label)),
         el('button', { cls: 'more', type: 'button', disabled: busy, 'aria-label': 'Choose a board', title: 'Choose a board', 'aria-haspopup': 'listbox', 'aria-expanded': String(listOpen), onclick: () => showList(!listOpen) }, icon('down')));
     ft.querySelector('.base').replaceChildren(...[say, main].filter(Boolean)); // the list beside it stays as it is, so its search box keeps the focus
@@ -372,12 +382,13 @@ globalThis.ideaspacePanel = globalThis.ideaspacePanel || (() => {
   let doneTimer;
   async function save() {
     if (busy || done || !ready()) return;
-    busy = true; problem = null; if (listOpen) showList(false); drawFoot(); await flush();
-    const to = st.pick, suggest = theirs(to.id);
+    clearTimeout(doneTimer); busy = true; problem = null; if (listOpen) showList(false); drawFoot(); await flush();
+    const to = st.pick, suggest = theirs(to.id), when = opened;
     try {
       const r = await ask('save', { board: to.id, suggest }); busy = false; if (!isOpen()) return;
-      done = suggest ? { text: `Sent to ${r.host || 'the owner'}` } : { text: `Saved to ${r.title}`, id: to.id }; putAway();
-      const o = box.querySelector('.done .link:last-child'); if (o) o.focus({ preventScroll: true });
+      if (when !== opened) return void await refresh(); // you clipped something new meanwhile: show what still waits, and stay open
+      done = suggest ? { text: `Sent to ${r.host || 'the owner'}` } : { text: `Saved to ${r.title}`, id: to.id, undo: true }; putAway();
+      const o = box.querySelector('.done .link'); if (o) o.focus({ preventScroll: true });
       const leave = () => { doneTimer = setTimeout(() => { const d = box && box.querySelector('.done'); if (d && d.matches(':hover')) leave(); else close(); }, 4000); }; leave(); // long enough to reach Undo
     } catch (e) { busy = false; if (!isOpen()) return; problem = { text: e.message, again: save }; drawFoot(); }
   }
@@ -390,10 +401,11 @@ globalThis.ideaspacePanel = globalThis.ideaspacePanel || (() => {
     list.animate([{ height: h + 'px', opacity: 1, transform: 'none' }, { height: '0px', opacity: 0, transform: 'translateY(30px) scale(.35)' }], { duration: 260, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).onfinish = () => list.remove();
     drawFoot(); const p = box.querySelector('.done svg path'); if (!p) return; const len = p.getTotalLength(); p.style.strokeDasharray = len; p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 280, delay: 160, fill: 'backwards', easing: 'ease-out' });
   }
+  /** Saved to the wrong board: the clips come back, with the board list open. */
   async function undo() {
-    clearTimeout(doneTimer); const b = box.querySelector('.undo'); if (b) b.disabled = true;
-    try { const s = await ask('undo'); if (!isOpen()) return; st = Object.assign(st, { clips: s.clips, full: s.full }); done = null; touched = true; draw(); showList(true); }
-    catch (e) { if (!isOpen()) return; done = null; problem = { text: e.message }; draw(); }
+    if (busy || !done) return; clearTimeout(doneTimer); busy = true; problem = null; drawFoot();
+    try { const s = await ask('undo'); busy = false; if (!isOpen()) return; done = null; touched = true; st = s; draw(); showList(true); }
+    catch (e) { busy = false; if (!isOpen()) return; problem = { text: e.message }; drawFoot(); }
   }
 
   const LOGO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F15A24"/><g fill="#fff"><rect x="76" y="100" width="160" height="128" rx="26"/><rect x="276" y="100" width="160" height="128" rx="26"/><rect x="76" y="284" width="160" height="128" rx="26"/></g><g stroke="#fff" stroke-width="28" stroke-linecap="round"><path d="M236 164h40M156 228v56"/></g><path d="M356 262Q356 348 442 348 356 348 356 434 356 348 270 348 356 348 356 262Z" fill="#FFE9A8"/></svg>');

@@ -27,23 +27,33 @@
   const str = (v, n) => String(v == null ? '' : v).slice(0, n);
   /** A clip as the fields of a card. Empty fields are left out. */
   const fields = c => {
-    const note = str(c.note, 5000).trim(), p = { id: c.id };
+    const note = str(c.note, 50000).trim(), p = { id: c.id };
     const put = (k, v) => { if (v) p[k] = v; };
     put('site', str(c.site, 100)); put('author', str(c.author, 200)); put('published', str(c.published, 40)); p.clipped = +c.clipped || Date.now();
     if (c.kind === 'image') { p.src = c.img; put('text', [str(c.title, 300).trim(), note].filter(Boolean).join('\n')); put('source', safeUrl(c.url)); return ['image', p]; }
-    if (c.kind === 'note' || !safeUrl(c.url)) { p.text = [str(c.title, 300).trim(), str(c.quote, 5000), note].filter(Boolean).join('\n\n'); return ['note', p]; }
+    if (c.kind === 'note' || !safeUrl(c.url)) { p.text = [str(c.title, 300).trim(), str(c.quote, 200000), note].filter(Boolean).join('\n\n'); return ['note', p]; }
     p.url = safeUrl(c.url); p.title = str(c.title, 300).trim() || hostOf(c.url);
-    p.text = [c.quote ? '“' + str(c.quote, 5000).trim() + '”' : '', note].filter(Boolean).join('\n\n');
+    p.text = [c.quote ? '“' + str(c.quote, 200000).trim() + '”' : '', note].filter(Boolean).join('\n\n');
     if (c.quote) p.pv = 1; // a quote needs no page picture
     else { if (safeUrl(c.img)) p.img = safeUrl(c.img); put('desc', str(c.desc, 400)); }
     return ['link', p];
   };
 
+  /** The same page can have many addresses: without the parts that only count visitors, the #part and the last slash. */
+  const plain = u => { try { const x = new URL(u); for (const k of [...x.searchParams.keys()]) if (/^(utm_.+|fbclid|gclid|msclkid|mc_cid|mc_eid|igshid)$/i.test(k)) x.searchParams.delete(k); return x.hostname.replace(/^www\./, '') + (x.port ? ':' + x.port : '') + x.pathname.replace(/\/$/, '') + x.search + (/^#[!/]/.test(x.hash) ? x.hash : ''); } catch { return ''; } };
+  /** Which of these pages are on a board already: { clip id: { board, title } }. A quote from a page is not the page. */
+  const have = pages => {
+    const at = new Map(), out = {}; if (!pages || !pages.length) return out;
+    for (const c of Object.values(S.cards)) if (c.type === 'link' && c.url && !(c.pv && /^“/.test(c.text || '')) && alive(c)) { const k = plain(c.url), w = at.get(k); if (k && (!w || (c.created || 0) > (w.created || 0))) at.set(k, c); }
+    for (const p of pages.slice(0, 50)) { const c = at.get(plain(p.url)); if (c) out[p.id] = { board: c.board, title: boardTitle(c.board) }; }
+    return out;
+  };
+
   const ops = {
-    async boards() {
+    async boards({ pages }) {
       await fresh();
       const live = await talk({ t: 'who' }, 300), l = live && live.live ? live.live : null;
-      return { boards: list(), last: canSaveTo(S.lastSave) ? S.lastSave : 'unsorted', live: l };
+      return { boards: list(), last: canSaveTo(S.lastSave) ? S.lastSave : 'unsorted', live: l, saved: have(pages) };
     },
     async create({ title, near }) {
       await fresh();
@@ -58,15 +68,18 @@
       S.lastSave = board; await saveNow(); await saved(clips.map(c => c.id));
       return { title: boardTitle(board) };
     },
-    /** Undo right after saving: the new cards go to Ideaspace's Trash, so nothing is lost for good. */
+    /** Take back a save: the cards go to the Trash, where you can still restore them. */
     async undo({ ids }) {
-      await fresh();
-      for (const id of ids) if (S.cards[id]) S.cards[id].trashed = Date.now();
-      await saveNow(); return {};
+      await fresh(); const mine = ids.filter(id => S.cards[id]), now = Date.now();
+      for (const id of mine) if (!S.cards[id].trashed) S.cards[id].trashed = now;
+      if (mine.length) await saveNow(); const s = await store.load(); if (mine.some(id => s.cards[id] && !s.cards[id].trashed)) throw new Error('not-saved');
+      return { n: mine.length };
     },
     /** A board of somebody else's live session: hand the clips to the tab in the session, which asks the owner. */
     async suggest({ board, clips }) {
-      const r = await talk({ t: 'suggest', board, cards: clips.map(c => { const [type, p] = fields(c); return Object.assign({ type }, p); }) }, 9000);
+      const cards = clips.map(c => { const [type, p] = fields(c); return Object.assign({ type }, p); });
+      if (cards.some(c => (c.text || '').length > 6000)) throw new Error('too-long'); // the session would cut it (clipClean in clipshare.js)
+      const r = await talk({ t: 'suggest', board, cards }, 9000);
       if (!r) throw new Error('no-session'); if (r.error) throw new Error(r.error);
       return { title: r.title, host: r.host };
     }

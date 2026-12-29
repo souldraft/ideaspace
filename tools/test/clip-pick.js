@@ -1,4 +1,4 @@
-// #153: extension 1.2.0: picking pictures on the page, Undo after saving, the board's icon on Save, and the Collaborate button.
+// #154: extension 1.2.0: picking pictures on the page, Undo after saving, the board's icon on Save, and the Collaborate button.
 // Runs beside clipper.js (each has its own browser). Usage: node test/clip-pick.js [appUrl] [shotDir]
 const K = require('./clip-kit.js'), { sleep, until, look, pill, press, view, PARA } = K, fs = require('fs'), path = require('path');
 const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.argv[3], results = [];
@@ -19,7 +19,7 @@ const want = (v, why) => { if (!v) throw new Error(typeof why === 'string' ? why
   // a right-click menu can't be opened by a test: call what it calls
   const menu = (p, info) => p.evaluate(() => location.href).then(u => w.evaluate(async (info, u) => { const t = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]; await start(t, p => { if (info.menuItemId === 'image') return Object.assign(clipFrom({ url: p.url, title: p.title, site: p.site }), { kind: 'image', img: info.srcUrl }); return clipFrom({ url: info.linkUrl, title: '' }); }); }, info, u));
 
-  /* ---------- extension 1.2.0 (#153) ---------- */
+  /* ---------- extension 1.2.0 (#154) ---------- */
   await w.evaluate(async app => { await chrome.storage.sync.set({ target: 'custom', custom: app }); }, APP); await empty();
   const pics = () => tray().then(t => t.filter(c => c.kind === 'image'));
   await check('Pick pictures: point shows a ring with +, a click picks it and does not reach the page, a second click takes it back', async () => {
@@ -36,11 +36,6 @@ const want = (v, why) => { if (!v) throw new Error(typeof why === 'string' ? why
   await check('Pick pictures by keyboard: arrows move, Enter picks, Esc goes back to the panel (and does not close it)', async () => { const q = await go('/gallery'); await hit(q); await shown(q); await press(q, '.picks'); await sleep(100); await q.keyboard.press('ArrowRight'); await q.keyboard.press('ArrowRight'); await q.keyboard.press('Enter'); want(await until(async () => (await pics()).length === 1), 'not picked'); await q.keyboard.press('Escape'); const v = await shown(q); const ring = await look(q, r => !!r.querySelector('.ring')); await q.close(); return want(v.cards.length === 2 && !ring, { v, ring }); });
   await empty();
   await check('A page without pictures says so', async () => { const q = await go('/noimage'); await hit(q); await shown(q); await press(q, '.picks'); await sleep(100); const t = await look(q, r => r.querySelector('.hd').textContent); await q.close(); return want(/No pictures found/.test(t), t); });
-  await empty();
-  await check('Undo after saving: the card goes to the Trash, the clip is back with the board list open, and can be saved again', async () => {
-    const q = await go('/undo-me'); await hit(q); await shown(q); await press(q, '.save'); let v = await saved(q); want(/Undo/.test(v.done), v); await sleep(500); await shot(q, 'undo'); want((await view(q)).cards.length === 0, 'cards did not leave');
-    await press(q, '.undo'); v = await until(async () => { const z = await view(q); return z && z.cards.length === 1 && !z.done && z.list.length && z; }, 15000); want(v, 'nothing came back');
-    const n = () => app(() => Object.values(S.cards).filter(c => c.title === 'Story undo-me').map(c => !!c.trashed)); const a = await n(); await q.bringToFront(); await q.keyboard.type('unsorted'); await q.keyboard.press('Enter'); await press(q, '.save'); await saved(q); const z = await n(); await q.close(); return want(a.length === 1 && a[0] && z.length === 2 && z.filter(t => !t).length === 1, { a, z }); });
   await empty();
   await check('The Save button wears the board’s own icon; no focus ring until a key is pressed', async () => { const q = await go('/'); await hit(q); await shown(q); await press(q, '.more'); await boardsIn(q); await q.keyboard.type('ideas'); await q.keyboard.press('Enter'); const i = await look(q, r => r.querySelector('.save .tile').textContent); await press(q, '.hd .ib'); await gone(q); await hit(q); await shown(q); const o = () => look(q, r => getComputedStyle(r.querySelector('.save')).outlineStyle); const a = await o(); await q.keyboard.press('Shift'); const z = await o(); await q.close(); return want(i === '💡' && a === 'none' && z !== 'none', { i, a, z }); });
   await empty();

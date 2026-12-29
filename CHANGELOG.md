@@ -1,10 +1,15 @@
 # Changelog
 
+## Browser extension 1.2.1 — 2026-12-29
+- **New: pick pictures.** Point at the pictures on a page and click the ones you want. (#154)
+- **New: Collaborate button** in the panel: start a live session, see who is in it, copy the invite link. (#154)
+- The Save button shows the board’s own icon and colour. (#154)
+
 ## Browser extension 1.2.0 — 2026-12-29
-- **New: pick pictures.** Point at the pictures on a page and click the ones you want. (#153)
-- **New: Collaborate button** in the panel: start a live session, see who is in it, copy the invite link. (#153)
-- **New: Undo** right after saving; the clip comes back, ready for another board. (#153)
-- The Save button shows the board’s own icon and colour. (#153)
+- **Fixed:** long quotes were cut at 5,000 letters. They are kept whole now. (#153)
+- **New:** clips you haven’t saved are still there after you close the browser.
+- **New:** the panel tells you when a page is already on a board.
+- **New:** Undo after saving, for when it was the wrong board.
 
 ## 2.10.3 — 2026-12-29
 - **New: Copy for AI.** Your question and the selected cards, or the whole board, as one text to paste into the AI you use. You see exactly what is copied, and Ideaspace sends nothing itself. Find it under ··· or Ctrl+K. (#37)

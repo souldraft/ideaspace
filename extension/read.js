@@ -29,7 +29,7 @@ globalThis.ideaspaceRead = globalThis.ideaspaceRead || function () {
   if (old) desc = '';
   return {
     pdf: d.contentType === 'application/pdf', open: !!(globalThis.ideaspacePanel && globalThis.ideaspacePanel.isOpen()),
-    url: location.href, title: line(d.title || meta('og:title'), 300).replace(/^\(\d+\+?\) /, ''), quote: String(getSelection() || '').trim().slice(0, 5000), img: img.slice(0, 1500), desc: line(desc, 400),
+    url: location.href, title: line(d.title || meta('og:title'), 300).replace(/^\(\d+\+?\) /, ''), quote: String(getSelection() || '').trim().slice(0, 200001) /* background.js keeps 200,000 and says so when it is more */, img: img.slice(0, 1500), desc: line(desc, 400),
     site: line(meta('og:site_name', 'application-name') || location.hostname.replace(/^www\./, ''), 80), author: line(who ? who.textContent : old ? '' : named, 200), published: old ? '' : day, icon: icon ? web(icon.getAttribute('href')).slice(0, 1000) : ''
   };
 };

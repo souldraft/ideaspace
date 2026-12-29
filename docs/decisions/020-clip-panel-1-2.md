@@ -1,4 +1,4 @@
-# 020 — Clip panel 1.2: pictures, Collaborate, Undo (#153)
+# 020 — Clip panel 1.2.1: pictures, Collaborate, Undo (#154)
 
 ## Problem (plain English)
 
@@ -21,6 +21,11 @@ clip saved to the wrong board had to be found and moved in Ideaspace.
 - **A. The cards go to Ideaspace's Trash and the clips come back to the panel (chosen).** Nothing is lost for good.
 - **B. Wait a few seconds before really saving.** Rejected: closing the browser in between would lose the clip.
 
+## Two versions called 1.2.0
+
+The laptop session published its own 1.2.0 (#153) on the same day. Both are joined in 1.2.1; Undo is the one from #153. The Web Store
+got this session's 1.2.0 first.
+
 ## Limits
 
 - The Ideaspace tab must stay open during a session. Sessions in the Windows app don't show in the panel (as in decision 017).
@@ -30,7 +35,7 @@ clip saved to the wrong board had to be found and moved in Ideaspace.
 
 ## How to go back
 
-`git checkout b0d9ca3 -- extension site/download`
+`git checkout 1941993 -- extension site/download privacy.html`
 Files: extension/panel.js, extension/background.js, extension/app/boards.js. No app code changed, no new permissions since 1.1.0.
 
 ## Pictures

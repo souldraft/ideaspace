@@ -5,7 +5,7 @@
 
 const WEB_APP = 'https://souldraft.github.io/ideaspace/app/';
 const DESKTOP_APP = 'http://127.0.0.1:47123/';
-const MAX_CLIPS = 10;
+const MAX_CLIPS = 10, MAX_QUOTE = 200000, MAX_NOTE = 50000; // letters; ten clips of this size still fit in the extension's storage
 const web = u => /^https?:\/\//i.test(u || '');
 const cut = (s, n) => String(s == null ? '' : s).slice(0, n);
 
@@ -21,11 +21,13 @@ async function desktopRunning() {
   try { await fetch(DESKTOP_APP + 'api/ping', { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(1500) }); return true; } catch { return false; }
 }
 
-/* ---------- the tray: clips waiting to be saved, kept until the browser closes ---------- */
+/* ---------- the tray: clips waiting to be saved ----------
+   Kept on this computer until you save or remove them, also when the browser closes. Clips from a private window stay
+   in memory only, so nothing of private browsing is written to the disk. */
 let trayLine = Promise.resolve(); // one change after another
-const tray = async () => (await chrome.storage.session.get('tray')).tray || [];
+const tray = async () => (await chrome.storage.session.get('tray')).tray || (await chrome.storage.local.get('tray')).tray || []; // memory is empty after a restart
 function changeTray(fn) {
-  const p = trayLine.then(async () => { const t = await tray(), r = await fn(t); await chrome.storage.session.set({ tray: t }); badge(t.length); return r; });
+  const p = trayLine.then(async () => { const t = await tray(), r = await fn(t); await chrome.storage.local.set({ tray: t.filter(c => !c.private) }); await chrome.storage.session.set({ tray: t }); badge(t.length); return r; });
   trayLine = p.catch(() => {}); return p;
 }
 function badge(n) { chrome.action.setBadgeBackgroundColor({ color: '#14110F' }); chrome.action.setBadgeTextColor({ color: '#FFFFFF' }); chrome.action.setBadgeText({ text: n ? String(n) : '' }); }
@@ -40,8 +42,9 @@ const addClip = c => changeTray(t => {
 });
 
 function clipFrom(p) {
-  const c = { kind: web(p.url) ? (p.quote ? 'quote' : 'page') : 'note', url: web(p.url) ? cut(p.url, 4000) : '', title: cut(p.title, 300), desc: '', img: '', icon: '', quote: cut(p.quote, 5000), note: '',
+  const c = { kind: web(p.url) ? (p.quote ? 'quote' : 'page') : 'note', url: web(p.url) ? cut(p.url, 4000) : '', title: cut(p.title, 300), desc: '', img: '', icon: '', quote: cut(p.quote, MAX_QUOTE), note: '',
     site: cut(p.site, 100), author: cut(p.author, 200), published: cut(p.published, 20) };
+  if (String(p.quote || '').length > MAX_QUOTE) c.long = true;
   if (c.kind === 'page') { c.desc = cut(p.desc, 400); c.img = web(p.img) ? cut(p.img, 1500) : ''; }
   if (web(p.icon) || /^data:image\//.test(p.icon || '')) c.icon = cut(p.icon, 20000);
   if (c.url && !c.site) c.site = new URL(c.url).hostname.replace(/^www\./, '');
@@ -74,7 +77,7 @@ async function start(tab, make) {
   if (!tab) return;
   const page = await readTab(tab), blocked = !page || page.pdf;
   const p = page || { url: tab.url, title: tab.title, icon: tab.favIconUrl };
-  const clip = make ? make(p) : clipFrom(p);
+  const clip = make ? make(p) : clipFrom(p); if (tab.incognito) clip.private = true;
   if (!make && page && page.open && (await tray()).some(x => same(x, clip))) return inPage(tab.id, 'close'); // the same button again
   const r = await addClip(clip);
   await chrome.storage.session.set({ full: r === 'full' });
@@ -91,8 +94,9 @@ function menus() {
     chrome.contextMenus.create({ id: 'image', title: 'Save picture to Ideaspace', contexts: ['image'] });
   });
 }
+chrome.runtime.onStartup.addListener(async () => badge((await tray()).length)); // clips from last time are still waiting
 chrome.runtime.onInstalled.addListener(async details => {
-  menus();
+  menus(); badge((await tray()).length);
   chrome.storage.session.remove('boards');
   await register();
   if (details.reason === 'install') chrome.runtime.openOptionsPage();
@@ -127,7 +131,8 @@ async function sayWhy(e) {
     case 'no-session': return 'The live session has ended. Choose one of your own boards.';
     case 'viewer': return 'You are a viewer in this session, so you can’t send clips.';
     case 'too-many': return 'The owner has many suggestions waiting. Try again in a moment.';
-    case 'no-undo': return 'This can’t be undone any more. You can delete the card in Ideaspace.';
+    case 'too-long': return 'Too long for a live session (6,000 letters at most). Save it to one of your own boards.';
+    case 'no-undo': return 'This can’t be undone here any more. You can delete the cards in Ideaspace.';
     case 'not-saved': return 'Not saved: Ideaspace’s storage is full or blocked.';
     default: return 'Ideaspace couldn’t save this. Try again.';
   }
@@ -167,9 +172,12 @@ const showTab = async tab => { await chrome.tabs.update(tab.id, { active: true }
 const does = {
   state,
   /** The popup was opened directly on a page that can't show the panel: clip that page. */
-  async popup() { const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); if (!(await tray()).length) await addClip(clipFrom({ url: tab && tab.url, title: tab && tab.title, icon: tab && tab.favIconUrl })); return state(); },
-  async boards() { const r = await ask('boards'); await remember(r.boards, r.live); return state(); },
-  edit({ id, title, note }) { return changeTray(t => { const c = t.find(x => x.id === id); if (c) { if (title != null) c.title = cut(title, 300); if (note != null) c.note = cut(note, 5000); } }); },
+  async popup() { const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); if (!(await tray()).length) await addClip(Object.assign(clipFrom({ url: tab && tab.url, title: tab && tab.title, icon: tab && tab.favIconUrl }), tab && tab.incognito ? { private: true } : {})); return state(); },
+  async boards() {
+    const pages = (await tray()).filter(c => c.kind === 'page').map(c => ({ id: c.id, url: c.url })), r = await ask('boards', { pages }); await remember(r.boards, r.live);
+    return Object.assign(await state(), { saved: r.saved || {} }); // which of the waiting pages you already have
+  },
+  edit({ id, title, note }) { return changeTray(t => { const c = t.find(x => x.id === id); if (c) { if (title != null) c.title = cut(title, 300); if (note != null) c.note = cut(note, MAX_NOTE); } }); },
   async remove({ id }) { await changeTray(t => { const i = t.findIndex(x => x.id === id); if (i >= 0) t.splice(i, 1); }); await chrome.storage.session.set({ full: false }); return state(); },
   async clear() { await changeTray(t => { t.length = 0; }); await chrome.storage.session.set({ full: false }); return state(); },
   /** Closed with × or Esc: one clip you didn't change goes away; anything you worked on waits in the tray. */
@@ -180,21 +188,14 @@ const does = {
     const clips = (await tray()).filter(c => c.url || c.title || c.note); if (!clips.length) throw new Error('empty');
     const r = await ask(suggest ? 'suggest' : 'save', { board, clips: clips.slice().reverse() }), ids = new Set(clips.map(c => c.id)); // oldest first
     await changeTray(t => { for (let i = t.length - 1; i >= 0; i--) if (ids.has(t[i].id)) t.splice(i, 1); }); await chrome.storage.session.set({ full: false });
+    await chrome.storage.session.set({ lastSave: suggest ? null : { base: await appBase(), clips } });
     if (!suggest) { await used(board, r.title); await does.pick({ id: board, title: r.title }); }
-    await chrome.storage.session.set({ undo: suggest ? null : { base: await appBase(), clips } });
     return { title: r.title, host: r.host || '', n: clips.length };
   },
-  /** Undo a save: the cards go to the Trash and the clips come back to the tray, ready for another board. */
-  async undo() {
-    const { undo } = await chrome.storage.session.get('undo'); if (!undo || undo.base !== await appBase()) throw new Error('no-undo');
-    await ask('undo', { ids: undo.clips.map(c => c.id) }); await chrome.storage.session.remove('undo');
-    await changeTray(t => { t.push(...undo.clips.map(c => Object.assign(c, { id: newId() }))); t.length = Math.min(t.length, MAX_CLIPS); }); // new ids: the old ones are in the Trash
-    return state();
-  },
   /** A picture chosen on the page. Its card keeps the page it came from. */
-  async picture({ page, img, title }) {
+  async picture({ page, img, title }, from) {
     if (!web(img) || !page) throw new Error('empty');
-    const r = await addClip(Object.assign(clipFrom({ url: page.url, title: title || page.title, site: page.site, author: page.author, published: page.published, icon: page.icon }), { kind: 'image', img: cut(img, 4000) }));
+    const r = await addClip(Object.assign(clipFrom({ url: page.url, title: title || page.title, site: page.site, author: page.author, published: page.published, icon: page.icon }), { kind: 'image', img: cut(img, 4000) }, from.tab && from.tab.incognito ? { private: true } : {}));
     await chrome.storage.session.set({ full: r === 'full' }); return state();
   },
   async session() { const l = await liveTab(); return l ? l.s : null; },
@@ -210,10 +211,17 @@ const does = {
       await new Promise(r => setTimeout(r, 300));
     }
   },
+  /** Undo the last save: its cards go to the Trash in Ideaspace, and the clips wait here again. */
+  async undo() {
+    const { lastSave } = await chrome.storage.session.get('lastSave'); if (!lastSave || lastSave.base !== await appBase()) throw new Error('no-undo');
+    await ask('undo', { ids: lastSave.clips.map(c => c.id) }); await chrome.storage.session.set({ lastSave: null });
+    await changeTray(t => { t.unshift(...lastSave.clips.map(c => Object.assign({}, c, { id: newId() }))); }); // new ids: the old ones belong to the cards in the Trash
+    return state();
+  },
   async openBoard({ id }) { await chrome.tabs.create({ url: await appBase() + '#b=' + encodeURIComponent(id) }); },
   options() { chrome.runtime.openOptionsPage(); },
   /** The pill was clicked: add the quote and show the panel on that page. */
-  async quote({ page }, from) { if (!from.tab) return; const r = await addClip(clipFrom(page)); await chrome.storage.session.set({ full: r === 'full' }); await showPanel(from.tab.id); },
+  async quote({ page }, from) { if (!from.tab) return; const r = await addClip(Object.assign(clipFrom(page), from.tab.incognito ? { private: true } : {})); await chrome.storage.session.set({ full: r === 'full' }); await showPanel(from.tab.id); },
   async font() { const b = new Uint8Array(await (await fetch(chrome.runtime.getURL('fonts/InterVariable.woff2'))).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); },
   register: () => register()
 };

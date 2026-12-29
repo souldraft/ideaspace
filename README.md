@@ -161,7 +161,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 
 ![The clip panel on a page](docs/decisions/img/017-states.png)
 
-Until it's in the Chrome Web Store: download **[ideaspace-extension.zip](https://souldraft.github.io/ideaspace/site/download/ideaspace-extension.zip)**, unzip it into a folder you'll keep, open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and choose the folder. Updating from 1.0.1: replace the files in that folder with the new ones and press the round arrow on the extension's card. The extension reads a page only when you ask it to save and collects nothing — see the [privacy policy](https://souldraft.github.io/ideaspace/privacy.html). Publishing steps and store texts are in [extension/STORE.md](extension/STORE.md).
+Until it's in the Chrome Web Store: download **[ideaspace-extension.zip](https://souldraft.github.io/ideaspace/site/download/ideaspace-extension.zip)**, unzip it into a folder you'll keep, open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and choose the folder. Updating from an older version: replace the files in that folder with the new ones and press the round arrow on the extension's card. The extension reads a page only when you ask it to save and collects nothing — see the [privacy policy](https://souldraft.github.io/ideaspace/privacy.html). Publishing steps and store texts are in [extension/STORE.md](extension/STORE.md).
 
 ## Use it in your browser
 
