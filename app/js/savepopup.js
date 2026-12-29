@@ -49,8 +49,15 @@ function initSaveView() {
     setTimeout(() => window.close(), 1800);
   });
   fill();
+  // #157: this window opens from the bookmark button and the old extension. Where the new extension works (Chrome, Edge,
+  // Brave, Opera on a computer), one line says so; × hides it for good.
+  const ua = navigator.userAgentData, TIP = 'ideaspace.hideExtensionTip';
+  const tip = ua && !ua.mobile && ua.brands.some(b => b.brand === 'Chromium') && !localStorage.getItem(TIP)
+    ? h('p', { class: 'sv-tip' }, h('span', {}, 'Clip without this window: ', h('a', { href: 'https://souldraft.github.io/ideaspace/#extension', target: '_blank', rel: 'noopener' }, 'get the new extension')),
+      h('button', { type: 'button', title: 'Don’t show this again', 'aria-label': 'Hide this tip for good', onclick() { localStorage.setItem(TIP, '1'); this.parentNode.remove(); (url ? btn : urlIn).focus(); } }, '×')) : null;
   document.body.append(h('div', { class: 'sv' },
     h('div', { class: 'sv-head' }, h('div', { class: 'logo' }, h('i', { innerHTML: '<svg width="30" height="30" viewBox="0 0 512 512" aria-hidden="true"><g fill="#fff"><rect x="76" y="100" width="160" height="128" rx="26"/><rect x="276" y="100" width="160" height="128" rx="26"/><rect x="76" y="284" width="160" height="128" rx="26"/></g><path d="M236 164h40M156 228v56" stroke="#fff" stroke-width="28"/><path d="M356 262Q356 348 442 348 356 348 356 434 356 348 270 348 356 348 356 262Z" fill="#FFE9A8"/></svg>' }), h('span', {}, 'Ideaspace')), h('a', { href: BASE, target: '_blank', style: 'color:var(--muted);font-size:13px' }, 'Open app ↗')),
+    tip,
     h('div', { class: 'sv-card' },
       img ? h('img', { class: 'sv-img', src: img, alt: '', referrerPolicy: 'no-referrer', onerror() { this.remove(); img = ''; } }) : null,
       host ? h('div', { class: 'lk-top' }, h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.style.visibility = 'hidden'; } }), h('span', {}, url)) : null,

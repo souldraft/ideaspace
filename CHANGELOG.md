@@ -1,6 +1,7 @@
 # Changelog
 
 ## Web app — 2026-12-29
+- The Save window of the bookmark button tells you about the extension that clips without a window; × hides the line for good. (#157)
 - **Fixed:** the start buttons on an empty Map, Outline, Page or Slides screen stand in one line. (#156)
 
 ## Browser extension 1.3.0 — 2026-12-29

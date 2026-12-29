@@ -1,5 +1,7 @@
 # Handoff
 
+**#157** (line in the old Save window, sw step2-129) is on branch `claude/vigilant-einstein-6uuqxk` as a pull request; before it: commit 2cfa25c. When the store has the new extension, change its link in app/js/savepopup.js to the store page.
+
 **29 Dec 2026, #154, extension 1.2.1** is merged to main (pull request 1, decision 020), and #155 made it 1.3.0. It joins two versions both called 1.2.0: the laptop one (#153, on main) and the one with Pick pictures and Collaborate. The Web Store has 1.0.0 live (it opens a separate window) and is reviewing the second 1.2.0. Left: when 1.2.0 is through review, upload 1.3.0 (texts in extension/STORE.md, pictures in docs/store/); then put the store link on the website and in the README. Only one session should work on extension/ at a time.
 
 Last updated 17 Dec 2026. Branch in use: `feature/editing-collab` (pushed to GitHub, and `feature/core-model` moved up to match). Rows 55–89 (look and motion plan, file ui-motion-prompts-2026-12-16.md) and #90 added. Read docs/TRACKER.md first; row numbers are permanent.
