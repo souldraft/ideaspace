@@ -14,7 +14,7 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/ideaspace`,
   support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
 };
-const APP_VERSION = '2.10.2';
+const APP_VERSION = '2.10.3';
 const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
 const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
 const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];
@@ -194,12 +194,15 @@ const store = {
     try { this.v2api = await Promise.race([v2Ready, new Promise((_, rej) => setTimeout(() => rej(new Error('v2 modules did not load')), 5000))]); }
     catch (e) { console.warn(e); this.v2api = null; }
   },
+  /** The Windows app: the boards in the file now, without taking them over yet. accept() does that (#151). */
+  async peek(damagedOk) {
+    const r = await fetch('/api/state', { cache: 'no-store', headers: { 'X-SaveMe': '1' } }), base = r.status === 200 ? await r.text() : null;
+    let state = null; try { state = base ? JSON.parse(base) : null; } catch (e) { if (!damagedOk) throw e; }
+    return { rev: +(r.headers.get('X-Rev') || 0), base: state && base, state };
+  },
+  accept(p) { this.rev = p.rev; this.base = p.base; return p.state; },
   async load() {
-    if (this.desktop) {
-      const r = await fetch('/api/state', { cache: 'no-store', headers: { 'X-SaveMe': '1' } });
-      this.rev = +(r.headers.get('X-Rev') || 0);
-      return r.status === 200 ? r.json() : null;
-    }
+    if (this.desktop) return this.accept(await this.peek());
     if (this.v2) {
       if (await this.v2.isV2()) return this.v2.load();
       const old = await this.loadV1();
@@ -228,10 +231,17 @@ const store = {
   },
   async save(s, rec = {}) { // rec = { tx, doc } from the operations engine, when there is one
     if (this.desktop) {
-      const r = await fetch('/api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-SaveMe': '1' }, body: JSON.stringify(s) });
-      if (!r.ok) throw new Error('save failed');
-      this.rev = +(r.headers.get('X-Rev') || this.rev);
-      return;
+      const took = [], rev0 = this.rev, base0 = this.base;
+      try { for (let i = 0; i < 6; i++) {
+        const body = JSON.stringify(s), r = await fetch('/api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-SaveMe': '1', 'X-Based-On': String(this.rev || 0) }, body });
+        if (r.ok) { this.rev = +(r.headers.get('X-Rev') || this.rev); this.base = body; return took.length ? took : null; }
+        if (r.status !== 409) throw new Error('save failed');
+        const now = await this.peek(true); // #151: something else saved meanwhile (the Save popup): put both together, then save again
+        if (now.state && now.state.cards) { const more = outsideChanges(this.base ? JSON.parse(this.base) : null, s, now.state); applyOutside(s, more); took.push(...more); }
+        this.accept(now);
+      }
+      throw new Error('save failed: the boards keep changing');
+      } catch (e) { this.rev = rev0; this.base = base0; throw e; } // not saved: the next save must find the others' changes again
     }
     if (this.v2) return this.v2.save(s, rec);
     return this.saveV1(s);
@@ -270,6 +280,55 @@ const UNDO = [], REDO = [];          // old way only
 let lastJSON = null, burst = false;
 let ENGINE = null;                   // the operations engine (js/ops/engine.js)
 let saveChain = Promise.resolve();   // saves run one after another, in order
+/* #151: the Windows app keeps all boards in one file, and the browser's Save popup writes to it too. When both changed,
+   nothing may get lost: what only they changed is taken over, what you changed stays yours. Compared card by card. */
+const sameKey = v => (v == null ? '' : Object.keys(v).sort().map(k => k + ':' + JSON.stringify(v[k])).join('|'));
+const byId = list => Object.fromEntries((list || []).map(x => [x.id, x]));
+const LISTS = ['spaces', 'myTemplates'];
+/** What the others changed since `base` and you didn't: [{ k, id, val (null = deleted), was }]. */
+function outsideChanges(base, mine, theirs) {
+  const out = [];
+  const maps = ['spaces', 'myTemplates', 'cards', 'conns', 'boardBg'], rest = s => Object.fromEntries(Object.entries(s || {}).filter(([k]) => !maps.includes(k) && k !== 'lastSave').map(([k, v]) => [k, { v }]));
+  for (const k of [...maps, 'rest']) {
+    const of = s => (k === 'rest' ? rest(s) : LISTS.includes(k) ? byId(s && s[k]) : (s && s[k]) || {}), b = of(base), m = of(mine), t = of(theirs);
+    for (const id of new Set([...Object.keys(t), ...(base ? Object.keys(b) : [])])) {
+      const was = sameKey(m[id]), new_ = sameKey(t[id]), old = sameKey(b[id]);
+      if (new_ !== old && was === old && new_ !== was) out.push({ k, id, val: t[id] || null, was });
+    }
+  }
+  const places = new Set(['unsorted', ...Object.keys(mine.cards || {}), ...(mine.spaces || []).map(x => x.id)]), has = id => places.has(id);
+  for (const o of out) if (o.k === 'cards' || o.k === 'spaces') { if (o.val) places.add(o.id); else places.delete(o.id); }
+  for (const o of out) if (o.k === 'cards' && o.val && !has(o.val.board)) o.val = { ...o.val, board: 'unsorted' }; // saved into a board you deleted meanwhile
+  // and the other way round: what you put into a place they deleted meanwhile
+  const old = (base && base.cards) || {}, taken = new Set(out.filter(o => o.k === 'cards').map(o => o.id));
+  for (const [id, c] of Object.entries(mine.cards || {})) if (base && !c.trashed && !taken.has(id) && !has(c.board) && sameKey(c) !== sameKey(old[id])) out.push({ k: 'cards', id, val: { ...c, board: 'unsorted' }, was: sameKey(c) });
+  return out;
+}
+/** Puts those changes into s; a card you changed since then stays as you have it. */
+function applyOutside(s, list) {
+  for (const { k, id, val, was } of list) {
+    if (k === 'rest') { if (sameKey(id in s ? { v: s[id] } : null) === was) { if (val) s[id] = structuredClone(val.v); else delete s[id]; } continue; }
+    if (LISTS.includes(k)) {
+      const l = s[k] = s[k] || [], i = l.findIndex(x => x.id === id); if (sameKey(l[i]) !== was) continue;
+      if (!val) { if (i >= 0 && (k !== 'spaces' || l.length > 1)) l.splice(i, 1); } else if (i < 0) l.push(structuredClone(val)); else l[i] = structuredClone(val);
+      continue;
+    }
+    const all = s[k] = s[k] || {}; if (sameKey(all[id]) !== was) continue;
+    if (val) all[id] = structuredClone(val); else delete all[id];
+  }
+}
+const OUTSIDE = []; let outsideN = 0; // saves already waiting were copied before these came in
+async function tookOutside(list, saved) {
+  OUTSIDE.push({ n: ++outsideN, list }); if (OUTSIDE.length > 50) OUTSIDE.shift();
+  if (saved !== S) applyOutside(S, list);
+  if (ENGINE) await ENGINE.record(saved, { origin: 'remote' }); else { resetUndo(); lastJSON = JSON.stringify(S); } // not yours, so no undo step; the old way's copies would take it out again
+  if (!SAVE_MODE) outsideDraw();
+}
+function outsideDraw() {
+  const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('.card');
+  if (typing || pressing || burst || saveTimer || saving) return void setTimeout(outsideDraw, 300);
+  routeKeep();
+}
 const TAB_ID = 't' + Math.random().toString(36).slice(2, 10);
 function updUndo() { const u = $('#undoBtn'), r = $('#redoBtn'); if (u) u.disabled = !(ENGINE ? ENGINE.canUndo || burst : UNDO.length); if (r) r.disabled = !(ENGINE ? ENGINE.canRedo && !burst : REDO.length); }
 function save() {
@@ -329,15 +388,17 @@ function saveNow(origin = 'edit') {
   // made in between joined its undo step (one Undo took back several). A copy (about 10 ms on a 500-card board) keeps
   // each step to what had happened when it was asked for.
   let snap = null; if (ENGINE) try { snap = structuredClone(S); } catch { snap = null; }
+  const upTo = outsideN;
   const run = async () => {
-    const S0 = snap || S; snap = null;
+    const S0 = snap || S; if (snap) for (const o of OUTSIDE) if (o.n > upTo) applyOutside(S0, o.list); // #151
+    snap = null;
     if (!ENGINE) lastJSON = JSON.stringify(S);
     saving++;
     let slowT = setTimeout(() => { slowT = 0; saveDot('slow'); }, 800), wasSlow = false;
     const before = (SAVE_STATE.failed ? 'x' : '') + Math.floor(SAVE_STATE.at / 60000);
     try {
       const rec = ENGINE ? await ENGINE.record(S0, { origin }) : {};
-      await store.save(S0, rec);
+      const outside = await store.save(S0, rec); if (Array.isArray(outside) && outside.length) await tookOutside(outside, S0);
       if (origin !== 'remote' && typeof collabAfterSave === 'function') collabAfterSave(); // a live session sends what changed
       if (bc && (rec.tx || !ENGINE)) bc.postMessage(rec.tx ? { tx: rec.tx, from: TAB_ID } : 'changed');
       snapshot(); if (typeof scheduleFileWrites === 'function' && !SAVE_MODE) scheduleFileWrites();
@@ -368,7 +429,7 @@ function onRemote(msg) {
 function applyRemoteSoon() {
   if (!remoteQueue.length) return;
   const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('.card');
-  if (typing || burst || saveTimer || saving) return setTimeout(applyRemoteSoon, 700);
+  if (typing || pressing || burst || saveTimer || saving) return setTimeout(applyRemoteSoon, 700);
   // #124: a change says only which picture was added; the picture itself is read from storage first, or the card would be blank here
   const pics = store.v2 ? remoteQueue.flatMap(tx => tx.ops).filter(o => o.op === 'putAsset' && !ENGINE.model.assets.has(o.id) && !remoteTried.has(o.id)).map(o => o.id) : [];
   if (pics.length) {
@@ -377,7 +438,7 @@ function applyRemoteSoon() {
   }
   while (remoteQueue.length) S = ENGINE.applyRemote(remoteQueue.shift());
   if (typeof collabAfterSave === 'function') collabAfterSave(); // #137: a clip saved into a shared board goes to the others at once
-  route(true);
+  routeKeep();
 }
 
 function seed() {

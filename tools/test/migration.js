@@ -76,7 +76,7 @@ const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && 
     await p.evaluate(() => { S.cards.n1.text = 'made in v2, kept when going back'; save(); });
     await sleep(600);
     await p.evaluate(() => { window.confirm = () => true; goBackToV1(); });
-    await sleep(2500);
+    await sleep(500); await p.waitForFunction(() => typeof store !== 'undefined' && !store.v2 && typeof S !== 'undefined' && S && S.cards, { timeout: 30000 }); // the page reloads itself; on a busy computer that takes longer than a fixed wait
     const using = await p.evaluate(() => ({ v2: !!store.v2, flag: localStorage.getItem('ideaspace.storage'), text: S.cards.n1.text }));
     const v1 = await readV1(p);
     return !using.v2 && using.flag === 'v1' && using.text === 'made in v2, kept when going back' && v1.cards.n1.text === using.text;

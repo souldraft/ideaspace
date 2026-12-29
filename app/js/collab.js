@@ -276,13 +276,13 @@ function coNewSpaces() {
     toast(`New space “${sp.name}” is not shared.`, 'Share it', () => { if (CO.s === s && spaceById(sp.id)) coSetScope([...s.scope, sp.id], s.scopeKind === 'all' ? 'all' : 'some'); }, 9000); }
 }
 document.addEventListener('keydown', () => { CO.keyAt = Date.now(); }, true);
-function coQueue(m) { CO.s.inbox.push(m); coApplySoon(); }
+function coQueue(m) { if (m && Number.isInteger(m.c)) CO.s.clock = Math.max(CO.s.clock, m.c); /* #150: what you do from now on is newer, also while this waits */ CO.s.inbox.push(m); coApplySoon(); }
 /** Apply received changes when nothing local is waiting to be saved and you are not in the middle of typing. */
 function coApplySoon() {
   const s = CO.s; if (!s || !s.inbox.length) return;
   clearTimeout(s.applyT);
   if (s.state !== 'in') return; // reconnecting: the full state comes when the connection is back
-  if (burst || saveTimer || saving || Date.now() - CO.keyAt < 1200) { s.applyT = setTimeout(coApplySoon, 400); return; }
+  if (pressing || listOpen() || burst || saveTimer || saving || Date.now() - CO.keyAt < 1200) { s.applyT = setTimeout(coApplySoon, 400); return; }
   let changed = false;
   while (s.inbox.length) changed = coApply(s.inbox.shift()) || changed;
   if (!changed) return;
@@ -335,12 +335,13 @@ function collabGuardUndo(cur0, next) {
 }
 /** Redraw the board after received changes, keeping your selection and, if you were in a text field, your place in it. */
 function coRedraw() {
-  const a = document.activeElement, card = a && a.closest && a.closest('.card'), keepSel = selected;
+  const a = document.activeElement, card = a && a.closest && a.closest('.card'), keepSel = selected, sorting = !!card && a.matches('.tbmove');
   let where = null;
   if (card && /^(TEXTAREA|INPUT)$/.test(a.tagName)) { const all = [...card.querySelectorAll('textarea, input')]; where = { id: card.dataset.id, i: all.indexOf(a), s: a.selectionStart, e: a.selectionEnd }; }
   if (coShared().has(cur) || isRoot(cur)) { selected = keepSel && S.cards[keepSel] ? keepSel : null; render(); }
   if (where) { const el = document.querySelector(`.card[data-id="${CSS.escape(where.id)}"]`), f = el && el.querySelectorAll('textarea, input')[where.i];
     if (f) { f.focus({ preventScroll: true }); try { f.setSelectionRange(Math.min(where.s, f.value.length), Math.min(where.e, f.value.length)); } catch {} } }
+  if (sorting) { const n = document.querySelector('.card.sel .tbmove'); if (n) n.focus({ preventScroll: true }); }
   coDecorate(); coViewerUi();
 }
 

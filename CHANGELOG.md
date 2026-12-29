@@ -1,7 +1,10 @@
 # Changelog
 
-## Web app — 2026-12-29
+## 2.10.3 — 2026-12-29
 - **New: Copy for AI.** Your question and the selected cards, or the whole board, as one text to paste into the AI you use. You see exactly what is copied, and Ideaspace sends nothing itself. Find it under ··· or Ctrl+K. (#37)
+- **Fixed:** while sorting Unsorted, a link preview that came in could take the keyboard away from “Move to…”, or close its list. (#149)
+- **Smoother:** dragging a card no longer freezes when a preview or a change from another tab comes in, pictures don’t blink when the board is drawn again, and the card you chose stays chosen. (#150)
+- **Fixed (Windows app):** a clip saved from the browser at the same moment as your own change could be lost. Both are kept now. (#151)
 
 ## 2.10.2 — 2026-12-26
 - **Fixed:** very big content was cut without a word. Importing a backup or a file shortened notes over 50,000 letters, lists over 500 lines and very long links; outlines over 10,000 lines, page tables over 200 rows and maps with over 500 pen strokes were cut when saved. Now all of it is kept. (#146)
