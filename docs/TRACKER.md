@@ -164,7 +164,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 157 | Exported pictures (PNG, SVG) use Ideaspace’s own fonts and the board’s text size | Bug | P2 | Done | web (sw step2-129) | f773bba |
 | 158 | Firefox: the zoom ended at 0.83999997 instead of 0.84 after an interrupted camera move | Bug | P2 | Done | 2.10.4 (sw step2-131) | decfee0 |
 | 159 | An empty map came back in Chrome when you left it without a click | Bug | P2 | Done | 2.10.4 (sw step2-131) | decfee0 |
-| 160 | Release 2.10.4: #155 to #159 in the Windows app | Feature | P1 | In progress | 2.10.4 (sw step2-131) | decfee0 |
+| 160 | Release 2.10.4: #155 to #159 in the Windows app | Feature | P1 | Done | 2.10.4 (sw step2-131) | decfee0 |
 
 ## Notes per row
 
