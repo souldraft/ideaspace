@@ -41,7 +41,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 34 | Playwright tests for editing, stacking, share round trip, backup import, two-browser collaboration | Miss | P0 | Done | 2.9.2 (sw step2-105) | c936d6c (last full run) |
 | 35 | Split the 283 KB single file into modules | Miss | P2 | Done | 2.9.2 (built earlier; checked 24 Dec) |  |
 | 36 | Phone and tablet layout, large boards (200+ cards), image and video cards, version history restore | Miss | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
-| 37 | Ask AI (opt-in, notice that text is sent to a service) | Idea | P2 | Later |  |  |
+| 37 | Ask AI, as “Copy for AI”: your question and the chosen cards as one text to paste into any AI; Ideaspace sends nothing (decision 019) | Idea | P2 | Done | web (sw step2-120) | f88049c |
 | 38 | Speckle, Power BI tools, CLI/MCP, browser extension polish | Idea | P2 | Later |  |  |
 | 39 | Redesign the Add menu (design C confirmed, see decision 001) | UX | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 40 | Usage plan: Sonnet for fixes, one small batch per chat, stop at about 94% after commit, push, HANDOFF.md | Miss | P0 | Todo |  |  |
@@ -153,6 +153,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 146 | Very big notes, lists, outlines, pages, maps and decks were cut without a word: on import of a backup or file, and for documents on every save | Bug | P1 | Done | 2.10.2 (sw step2-118) | 6deb5ce |
 | 147 | Windows app: at an unlucky moment it took its own save for someone else's and read the boards again; undo was gone and a change made just then could be lost | Bug | P0 | Done | 2.10.2 (sw step2-119) | 92a7b68 |
 | 148 | Release 2.10.2: big content (#146) and the reload fault (#147) in the Windows app | Bug | P1 | Done | 2.10.2 (sw step2-119) | release v2.10.2 |
+| 149 | Sorting Unsorted with the keyboard: after a card is moved, the next card’s “Move to…” sometimes doesn’t get the focus | Bug | P2 | Todo |  |  |
 
 ## Notes per row
 

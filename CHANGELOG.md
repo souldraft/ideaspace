@@ -1,5 +1,8 @@
 # Changelog
 
+## Web app — 2026-12-29
+- **New: Copy for AI.** Your question and the selected cards, or the whole board, as one text to paste into the AI you use. You see exactly what is copied, and Ideaspace sends nothing itself. Find it under ··· or Ctrl+K. (#37)
+
 ## 2.10.2 — 2026-12-26
 - **Fixed:** very big content was cut without a word. Importing a backup or a file shortened notes over 50,000 letters, lists over 500 lines and very long links; outlines over 10,000 lines, page tables over 200 rows and maps with over 500 pen strokes were cut when saved. Now all of it is kept. (#146)
 - **Fixed:** a very long pen stroke in Map or Slides lost its end. (#146)
