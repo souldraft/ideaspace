@@ -166,7 +166,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 159 | An empty map came back in Chrome when you left it without a click | Bug | P2 | Done | 2.10.4 (sw step2-131) | decfee0 |
 | 160 | Release 2.10.4: #155 to #159 in the Windows app | Feature | P1 | Done | 2.10.4 (sw step2-131) | decfee0 |
 | 161 | Smoothness on a board with 100 cards: zoom, dragging and switching tools (goal 55 frames per second) | Improvement | P1 | In progress |  |  |
-| 162 | A pasted document showed raw tables, list lines split into columns, and a very thin note | Bug | P1 | Done | web (sw step2-132) | COMMIT |
+| 162 | A pasted document showed raw tables, list lines split into columns, and a very thin note | Bug | P1 | Done | web (sw step2-132) | bb8946a |
 
 ## Notes per row
 
