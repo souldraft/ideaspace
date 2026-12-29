@@ -1,5 +1,8 @@
 # Changelog
 
+## Web app — 2026-12-29
+- **Fixed:** the start buttons on an empty Map, Outline, Page or Slides screen stand in one line. (#156)
+
 ## Browser extension 1.3.0 — 2026-12-29
 - **New:** a quote you save opens its page at that text.
 - **New:** the settings page looks like the app, has dark mode, and shows your shortcut with a button to change it. (#155)

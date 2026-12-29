@@ -21,6 +21,13 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     await ev(() => $('#toolView .tvfromboard').click()); await sleep(2000);
     const r = await ev(async () => { const d = (await store.tools.toolDocs('maps'))[0]; return { n: (await store.tools.toolDocs('maps')).length, txt: d ? JSON.stringify(d) : '' }; });
     if (!(r.n === 1 && firstLine && r.txt.includes(firstLine.slice(0, 20)))) throw new Error(JSON.stringify({ n: r.n, firstLine, sample: r.txt.slice(0, 200) })); return true; });
+  await check('#156: the start buttons stand in one line on every empty hub, phone width too (rows, no button lower than its row)', async () => {
+    const out = {}; for (const w of [1366, 390]) { await p.setViewport({ width: w, height: 860 }); for (const t of ['outline', 'page', 'slides']) {
+      await ev(t => setTool(t), t); await sleep(700);
+      out[w + t] = await ev(() => { const a = document.querySelector('#toolView .tvemptyacts'), r = [...a.children].map(e => e.getBoundingClientRect()), gap = parseFloat(getComputedStyle(a).rowGap); let last = r[0], ok = r.length > 1;
+        for (const x of r.slice(1)) { const same = Math.abs(x.top - last.top) < 1, next = x.left < last.right && Math.abs(x.top - last.bottom - gap) < 1; ok = ok && (same || next); last = x; } return ok || r.map(x => Math.round(x.top)); }); } }
+    await p.setViewport({ width: 1366, height: 860 }); await ev(() => setTool('map')); await sleep(400);
+    if (!Object.values(out).every(v => v === true)) throw new Error(JSON.stringify(out)); return true; });
   await check('With one map saved, the header "New map" shows and the empty state does not', async () => {
     await p.click('#viewSwitch [data-tool-tab="board"]'); await sleep(600); await p.click('#viewSwitch [data-tool-tab="map"]'); await sleep(800);
     const r = await hubState(); if (!(r.header && !r.empty)) throw new Error(JSON.stringify(r)); return true; });

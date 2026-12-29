@@ -1397,7 +1397,6 @@ body[data-motion="reduce"] #coGlow{animation:none;opacity:.85}
 /* ad. Link and picture cards: no grey "Heading" line unless it has text or you added one (＋ → Heading) */
 @layer components{
 .askerr{margin:var(--sp-2) 0 0}
-.tvempty .tvemptynew{margin-top:var(--sp-4)}
 }
 
 @layer skin{
