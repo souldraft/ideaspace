@@ -1,5 +1,10 @@
 # Changelog
 
+## Browser extension 1.2.1 — 2026-12-29
+- **New: pick pictures.** Point at the pictures on a page and click the ones you want. (#154)
+- **New: Collaborate button** in the panel: start a live session, see who is in it, copy the invite link. (#154)
+- The Save button shows the board’s own icon and colour. (#154)
+
 ## Browser extension 1.2.0 — 2026-12-29
 - **Fixed:** long quotes were cut at 5,000 letters. They are kept whole now. (#153)
 - **New:** clips you haven’t saved are still there after you close the browser.

@@ -158,6 +158,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 151 | Windows app: a clip saved from the browser at the same moment as your own change could be lost, because the last save won | Bug | P0 | Done | 2.10.3 (sw step2-126) | db7bdb7 |
 | 152 | Release 2.10.3: #37, #149, #150 and #151 in the Windows app | Feature | P0 | Done | 2.10.3 (sw step2-126) | db7bdb7 |
 | 153 | Browser extension 1.2.0 (first part of #38): long quotes whole, waiting clips kept when the browser closes, “Already on …”, Undo after saving | Feature | P1 | Done | extension 1.2.0 | f03d6ab |
+| 154 | Clip panel: pick pictures on the page, Collaborate button, the board’s icon on Save, small animations; joined with #153 as 1.2.1 | Feature | P1 | In progress | extension 1.2.1 | decision 020; waits for merge and the Web Store |
 
 ## Notes per row
 

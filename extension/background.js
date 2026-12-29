@@ -145,10 +145,28 @@ async function used(id, title) {
 async function state() {
   const base = await appBase(), [{ recent = {} }, { boards, full, pick }] = await Promise.all([chrome.storage.local.get('recent'), chrome.storage.session.get(['boards', 'full', 'pick'])]);
   const known = boards && boards.base === base ? boards : null, last = (recent[base] || [])[0];
+  const dress = p => { const b = known && known.list.find(x => x.id === p.id); return b ? { id: p.id, title: p.title, icon: b.icon, color: b.color } : p; }; // the board's icon, from the last list
   return { clips: await tray(), full: !!full, boards: known ? known.list : null, live: known ? known.live : null, recent: (recent[base] || []).map(x => x.id),
-    pick: pick && pick.base === base ? pick : last ? { id: last.id, title: last.title } : { id: 'unsorted', title: 'Unsorted' } };
+    pick: dress(pick && pick.base === base ? pick : last ? { id: last.id, title: last.title } : { id: 'unsorted', title: 'Unsorted' }) };
 }
 const remember = async (list, live) => { const base = await appBase(); await chrome.storage.session.set({ boards: { base, list, live } }); };
+
+/* ---------- live sessions (Collaborate): they run in an Ideaspace tab; the panel only shows them and leads there ---------- */
+async function appTabs() {
+  const u = new URL(await appBase()); // only Ideaspace's own address, which this extension may already use
+  try { return (await chrome.tabs.query({ url: u.origin + u.pathname.replace(/[^/]*$/, '') + '*' })).filter(t => !t.discarded); } catch { return []; }
+}
+/** Run a function in an Ideaspace tab, with Ideaspace's own functions. A tab that doesn't answer is left out. */
+const inApp = (tabId, func, ms = 1500) => Promise.race([
+  chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func }).then(r => r[0] && r[0].result, () => null), new Promise(r => setTimeout(r, ms, null))]);
+async function liveTab() {
+  const found = await Promise.all((await appTabs()).map(async tab => ({ tab, s: await inApp(tab.id, () => {
+    if (typeof CO === 'undefined' || !CO.s || !coLive()) return null; const s = CO.s, all = s.role === 'host' ? coPeopleList() : s.people || [];
+    return { role: s.role, people: all.filter(x => !x.away).map(x => ({ name: String(x.name || '?').slice(0, 40), color: String(x.color || ''), me: x.id === s.me })) };
+  }) })));
+  return found.find(x => x.s) || null;
+}
+const showTab = async tab => { await chrome.tabs.update(tab.id, { active: true }); await chrome.windows.update(tab.windowId, { focused: true }); };
 
 /* ---------- messages from the panel, the popup, the pill and the options page ---------- */
 const does = {
@@ -173,6 +191,25 @@ const does = {
     await chrome.storage.session.set({ lastSave: suggest ? null : { base: await appBase(), clips } });
     if (!suggest) { await used(board, r.title); await does.pick({ id: board, title: r.title }); }
     return { title: r.title, host: r.host || '', n: clips.length };
+  },
+  /** A picture chosen on the page. Its card keeps the page it came from. */
+  async picture({ page, img, title }, from) {
+    if (!web(img) || !page) throw new Error('empty');
+    const r = await addClip(Object.assign(clipFrom({ url: page.url, title: title || page.title, site: page.site, author: page.author, published: page.published, icon: page.icon }), { kind: 'image', img: cut(img, 4000) }, from.tab && from.tab.incognito ? { private: true } : {}));
+    await chrome.storage.session.set({ full: r === 'full' }); return state();
+  },
+  async session() { const l = await liveTab(); return l ? l.s : null; },
+  /** The join link, only when you press Copy. The PIN stays in Ideaspace: you tell it to people yourself. */
+  async invite() { const l = await liveTab(), link = l && await inApp(l.tab.id, () => CO.s && CO.s.role === 'host' ? CO.s.link : ''); if (!web(link)) throw new Error('no-session'); return link; },
+  /** Go to the session, or open Ideaspace with its Collaborate window. */
+  async collaborate() {
+    const l = await liveTab(); if (l) return showTab(l.tab);
+    if (await appBase() === DESKTOP_APP && !(await desktopRunning())) throw new Error('not-running');
+    let tab = (await appTabs())[0]; if (tab) await showTab(tab); else tab = await chrome.tabs.create({ url: await appBase() });
+    for (let i = 0; i < 40; i++) { // it may still be loading
+      if (await inApp(tab.id, () => { try { if (!started || typeof openCollab !== 'function') return false; } catch { return false; } if (!(CO.dlg && CO.dlg.body.isConnected)) openCollab(); return true; })) return;
+      await new Promise(r => setTimeout(r, 300));
+    }
   },
   /** Undo the last save: its cards go to the Trash in Ideaspace, and the clips wait here again. */
   async undo() {
