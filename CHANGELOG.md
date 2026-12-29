@@ -1,5 +1,11 @@
 # Changelog
 
+## Browser extension 1.2.0 — 2026-12-29
+- **Fixed:** long quotes were cut at 5,000 letters. They are kept whole now. (#153)
+- **New:** clips you haven’t saved are still there after you close the browser.
+- **New:** the panel tells you when a page is already on a board.
+- **New:** Undo after saving, for when it was the wrong board.
+
 ## 2.10.3 — 2026-12-29
 - **New: Copy for AI.** Your question and the selected cards, or the whole board, as one text to paste into the AI you use. You see exactly what is copied, and Ideaspace sends nothing itself. Find it under ··· or Ctrl+K. (#37)
 - **Fixed:** while sorting Unsorted, a link preview that came in could take the keyboard away from “Move to…”, or close its list. (#149)

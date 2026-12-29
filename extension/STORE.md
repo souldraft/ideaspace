@@ -69,7 +69,7 @@ Free and open source (MIT): https://github.com/souldraft/ideaspace
   - Host access to `souldraft.github.io/ideaspace` and `127.0.0.1:47123` — the user's own Ideaspace (website and Windows app), nothing else.
   - Optional host access — asked for only if the user switches on the selection pill for every website, or types their own Ideaspace address.
   - `contextMenus` — add "Save page / link / picture / selection to Ideaspace" to the right-click menu.
-  - `storage` — remember the settings, the last boards used, and clips not saved yet (these in memory only).
+  - `storage` — remember the settings, the last boards used, and clips not saved yet (on this device only, until saved or removed; clips from a private window in memory only).
 - **Remote code:** No, I am not using remote code.
 - **Data usage:** tick **Website content** only (the page address, title and selected text the user chooses to save). Then tick all three statements: not sold to third parties, not used for unrelated purposes, not used for creditworthiness or lending.
 - **Privacy policy URL:** https://souldraft.github.io/ideaspace/privacy.html
