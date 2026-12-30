@@ -42,7 +42,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 35 | Split the 283 KB single file into modules | Miss | P2 | Done | 2.9.2 (built earlier; checked 24 Dec) |  |
 | 36 | Phone and tablet layout, large boards (200+ cards), image and video cards, version history restore | Miss | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 37 | Ask AI, as “Copy for AI”: your question and the chosen cards as one text to paste into any AI; Ideaspace sends nothing (decision 019) | Idea | P2 | Done | web (sw step2-120) | f88049c |
-| 38 | Speckle, Power BI tools, CLI/MCP, browser extension polish | Idea | P2 | Later |  |  |
+| 38 | Speckle, Power BI tools, CLI/MCP, browser extension polish | Idea | P2 | Later | | Extension polish: #153, #155. AI connector (MCP): #166. Left: Speckle and Power BI; Claude suggests dropping them, waiting for Shiva’s word |
 | 39 | Redesign the Add menu (design C confirmed, see decision 001) | UX | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 40 | Usage plan: Sonnet for fixes, one small batch per chat, stop at about 94% after commit, push, HANDOFF.md | Miss | P0 | Todo |  |  |
 | 41 | Add menu pins: always visible (smaller, lighter) on touch; hover-only on desktop | UX | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
@@ -170,6 +170,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 163 | Release 2.10.5: #161 and #162 in the Windows app | Feature | P1 | Done | 2.10.5 (sw step2-134) | da34611 |
 | 164 | Drag the sides of a card to resize it, also while typing in it (the corner of a tall note is far off screen) | Feature | P1 | Done | 2.10.6 (sw step2-137) | 724dd20 |
 | 165 | Release 2.10.6: #54 and #164 in the Windows app | Feature | P1 | Done | 2.10.6 (sw step2-137) | 724dd20 |
+| 166 | AI connector: an AI app such as Claude can read the boards in the Windows app and add cards (Ideaspace.exe --mcp) | Feature | P1 | Done | next release (2.11.0) | d983827; decision 021 |
 
 ## Notes per row
 
