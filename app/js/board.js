@@ -984,7 +984,7 @@ function cardEl(c) {
   if (c.type !== 'board' && !c.locked) el.append(h('div', { class: 'rz', title: 'Resize' }));
   if (c.locked) { el.classList.add('locked'); el.querySelectorAll('textarea, input').forEach(i => i.readOnly = true); if (c.type !== 'frame') el.append(h('span', { class: 'lockb', title: 'Locked' }, lic('lock'))); }
   styleCard(el, c);
-  if (selected === c.id) el.append(toolbar(c));
+  if (selected === c.id) el.append(...edgeGrips(c), toolbar(c));
   return el;
 }
 /** #124: a picture card's picture, or "Picture is on your other device" when it isn't here (a web picture stays a web picture). */
@@ -1018,10 +1018,17 @@ function select(id) {
   const prev = selected; selected = id;
   if (prev && prev !== id && freshNotes.has(prev)) setTimeout(() => { if (selected !== prev) dropIfEmptyNote(prev); }, 0); if (styleFor && styleFor !== id) styleFor = null; // the style popover belongs to one card
   if (id) ensureCardEl(id);
-  [prev, id].forEach(x => { if (!x) return; const el = canvas().querySelector(`.card[data-id="${x}"]`); if (!el) return; izOn(el).classList.toggle('sel', x === id); const tb = el.querySelector('.ctb'); tb && tb.remove(); if (x === id) el.append(toolbar(S.cards[x])); });
+  [prev, id].forEach(x => { if (!x) return; const el = canvas().querySelector(`.card[data-id="${x}"]`); if (!el) return; izOn(el).classList.toggle('sel', x === id); const tb = el.querySelector('.ctb'); tb && tb.remove(); el.querySelectorAll(':scope > .rze').forEach(e => e.remove()); if (x === id) el.append(...edgeGrips(S.cards[x]), toolbar(S.cards[x])); });
   renderStyle(); queueOverlays();
   if ([prev, id].some(x => x && S.cards[x] && ['note', 'link', 'image'].includes(S.cards[x].type))) queueDraw();
 }
+/* #164: the sides of the selected card can be dragged to resize it, all the way down (the corner of a tall note is far off
+   screen). A note's height follows its text, so only slides, groups and shapes have a bottom edge too. */
+function edgeGrips(c) {
+  if (c.type === 'board' || c.locked) return [];
+  return (sizesBoth(c) ? ['l', 'r', 'b'] : ['l', 'r']).map(d => h('div', { class: 'rz rze ' + d, 'data-edge': d, title: 'Drag to resize', 'aria-hidden': 'true' }));
+}
+const sizesBoth = c => c.type === 'frame' || (c.type === 'shape' && c.kind !== 'text');
 function toolbar(c) {
   /* #91: one slim row. [colour ▾] | [Aa ▾] [B] [align ▾] | [··· More], plus each kind's own main actions
      (board: Open, icon; link: View, Open; frame: Present and slide order; group: Ungroup). The rest is in ···,
@@ -2027,18 +2034,22 @@ function autoScroll(ev) {
 }
 function startResize(e, el, c) {
   e.preventDefault(); e.stopPropagation();
-  const sx = e.clientX, sy = e.clientY, ow = c.w, oh = c.h;
-  const both = c.type === 'frame' || (c.type === 'shape' && c.kind !== 'text');
+  const sx = e.clientX, sy = e.clientY, ow = c.w, oh = c.h, ox = c.x, edge = e.target.closest('.rz').dataset.edge; // edge: l, r or b; none = the corner
+  const both = sizesBoth(c), wide = edge !== 'b', tall = both && (!edge || edge === 'b');
   const minW = c.type === 'shape' || c.type === 'draw' ? 30 : 160, maxW = c.type === 'frame' ? 4000 : 1400;
   const mv = ev => {
-    c.w = Math.max(minW, Math.min(maxW, Math.round(ow + (ev.clientX - sx) / zoom))); el.style.width = c.w + 'px';
-    if (both) { c.h = Math.max(30, Math.round(oh + (ev.clientY - sy) / zoom)); el.style.height = c.h + 'px'; }
+    const dx = (ev.clientX - sx) / zoom;
+    if (edge === 'l') { const right = ox + ow; c.w = Math.max(minW, Math.min(maxW, right, Math.round(ow - dx))); c.x = right - c.w; el.style.left = c.x + 'px'; } // the right side stays where it is
+    else if (wide) c.w = Math.max(minW, Math.min(maxW, Math.round(ow + dx)));
+    el.style.width = c.w + 'px';
+    if (tall) { c.h = Math.max(30, Math.round(oh + (ev.clientY - sy) / zoom)); el.style.height = c.h + 'px'; }
     if (c.type === 'shape' && c.kind !== 'text') { const o = el.querySelector('.shp'); o && o.replaceWith(shapeSvg(c)); }
     if (c.type === 'draw') el.style.height = Math.round(c.w * c.vh / c.vw) + 'px';
     el.querySelectorAll('textarea').forEach(grow); drawConns();
   };
-  const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); save(); sizeCanvas(); };
-  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+  const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); dragCover(null); if (c.w !== ow || c.h !== oh) { save(); sizeCanvas(); queueOverlays(); } };
+  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  dragCover(edge === 'b' ? 'ns-resize' : edge ? 'ew-resize' : 'nwse-resize'); $('#tools').classList.remove('carddrag'); // nothing is going to the trash here
 }
 function canvasPos(e) { const r = canvas().getBoundingClientRect(); return { x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom }; }
 

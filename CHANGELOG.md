@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.10.6 — 2026-12-30
+- **New:** drag the left or right side of a card to resize it, also while you type in it; slides, groups and shapes have a bottom side too. (#164)
+- **Fixed:** no orange boxes around selected shapes and drawings, or around a card you drag something onto. (#54)
+
 ## 2.10.5 — 2026-12-30
 - **Fixed:** a pasted document reads well on the board: tables are tables, numbered lines with bold words or links stay in one sentence, and a long text gets a wider note. Web addresses in formatted notes can be clicked; code blocks, quotes and divider lines show too. (#162)
 - **Smoother on big boards:** coming back to the board, starting to drag a card and the moment after a zoom no longer make the browser work through every card again. (#161)

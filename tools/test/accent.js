@@ -37,6 +37,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const states = [
       ['Board, nothing selected', async () => {}],
       ['a card selected', async () => { await p.evaluate(() => { const c = children(cur)[0]; if (c) select(c.id); }); }],
+      // #54: selected shapes and drawings had a dashed orange box, and so did a card something is dragged onto
+      ...['shape', 'draw'].map(type => ['a selected ' + type, async () => { await p.evaluate(t => { const c = makeCard(t, cur, { x: 500, y: 420, w: 160, h: 100, shape: 'rect', pts: [[5, 5], [80, 60]] }); window._t54 = c.id; save(); render(); select(c.id); }, type); await sleep(300);
+        const m = await p.evaluate(() => { const s = getComputedStyle(document.querySelector(`#canvas .card[data-id="${_t54}"]`)); return [s.outlineStyle, s.boxShadow]; }); if (m[0] !== 'dashed' || m[1] !== 'none') throw new Error('not one dashed box: ' + m.join(' / ')); }]),
+      ['a card under something dragged', async () => { await p.evaluate(() => { select(null); markDrop(_t54); }); if (await p.evaluate(() => getComputedStyle(document.querySelector('#canvas .card.drop')).outlineStyle) !== 'solid') throw new Error('the card does not show it takes the drop'); }],
+      ['nothing dragged any more', async () => { await p.evaluate(() => { markDrop(null); delete S.cards[_t54]; save(); render(); const c = children(cur)[0]; if (c) select(c.id); }); }],
       ['the ··· menu open', async () => { await p.evaluate(() => select(null)); await p.click('#moreBtn'); }],
       ['Settings open', async () => { await p.keyboard.press('Escape'); await p.evaluate(() => openSettings()); }],
       ['Draw tool on', async () => { await p.evaluate(() => { document.querySelectorAll('.modal-bg').forEach(m => m.remove()); setMode('pen'); }); }],

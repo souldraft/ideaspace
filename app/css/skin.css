@@ -2398,6 +2398,23 @@ header .statuspill .fchip .fname{min-width:0;overflow:hidden;text-overflow:ellip
 [data-ink][data-ink][data-ink].pstage .card.shape:not(:has(.shp [fill]:not([fill="none"]):not([fill="transparent"]))) textarea,
 [data-ink=dark][data-ink][data-ink] .card.shape:not(:has(.shp [fill]:not([fill="none"]):not([fill="transparent"]))) textarea[style*="rgb(30, 30, 30)"]{color:var(--tc,var(--cvink))!important}
 [data-ink] #canvas .card:not(.frame):not(.shape):not(.draw).sel{box-shadow:0 0 0 calc(2px * var(--iz,1)) var(--cbg),0 0 0 calc(4px * var(--iz,1)) var(--cvink),var(--elev-1)}
+/* #164: grab strips on the sides of the selected card; a line shows where you are holding */
+#canvas .card>.rze{inset:0 auto 0 auto;width:calc(14px * var(--iz,1));height:auto;transform:none;opacity:1;cursor:ew-resize;touch-action:none;z-index:5}
+#canvas .card>.rze.r{left:calc(100% - 4px * var(--iz,1))}
+#canvas .card>.rze.l{right:calc(100% - 4px * var(--iz,1))}
+#canvas .card>.rze.b{inset:calc(100% - 4px * var(--iz,1)) 0 auto 0;width:auto;height:calc(14px * var(--iz,1));cursor:ns-resize}
+#canvas .card>.rz:not(.rze){z-index:6}
+#canvas .card>.rze::after{inset:0 auto 0 auto;width:calc(4px * var(--iz,1));height:auto;border:0;border-radius:calc(2px * var(--iz,1));background:var(--cvink,var(--sel-strong));opacity:0;transition:opacity var(--dur-2) var(--ease-out)}
+#canvas .card>.rze.r::after{left:calc(5px * var(--iz,1))}
+#canvas .card>.rze.l::after{right:calc(5px * var(--iz,1))}
+#canvas .card>.rze.b::after{inset:calc(5px * var(--iz,1)) 0 auto 0;width:auto;height:calc(4px * var(--iz,1))}
+#canvas .card>.rze:is(:hover,:active)::after{opacity:1}
+@media (pointer:coarse){ /* wider for a finger, up to the "+" beside the card */
+#canvas .card>.rze:is(.l,.r){width:calc(22px * var(--iz,1))}#canvas .card>.rze.r{left:calc(100% - 10px * var(--iz,1))}#canvas .card>.rze.l{right:calc(100% - 10px * var(--iz,1))}
+#canvas .card>.rze.b{top:calc(100% - 10px * var(--iz,1));height:calc(22px * var(--iz,1))}}
+/* #54: a selected shape or pen drawing has one marker, a dashed box a little away from its own lines, in the ink of the canvas (it was orange, inside a second ring) */
+#canvas .card:is(.shape,.draw).sel{outline:calc(1.5px * var(--iz,1)) dashed var(--cvink,var(--sel-strong));outline-offset:calc(6px * var(--iz,1))}
+#canvas .card:is(.shape,.draw).sel:not(.dragging,.lifted){box-shadow:none}
 }
 
 /* #125 a toolbar for every tool: keys in the board rail's tooltips, the Outline toolbar's new parts */

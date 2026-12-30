@@ -248,8 +248,8 @@ body.savemode{background:var(--c-bg);overflow:auto}
 .alabel{font-size:var(--fs-xs);color:var(--c-muted);margin:var(--sp-1) 0 2px}
 /* shapes, drawings, frames */
 .card.shape,.card.draw,.card.frame{background:none;box-shadow:none;border-radius:0}
-.card.shape.sel,.card.draw.sel{box-shadow:none;outline:1.5px dashed var(--accent);outline-offset:6px}
-.card.drop:not([data-type=board]){outline:2.5px solid var(--accent);outline-offset:3px}
+/* .card.shape.sel, .card.draw.sel: #54 in skin.css */
+.card.drop:not([data-type=board]){outline:2.5px solid var(--cvink,var(--sel-strong));outline-offset:3px}
 .shp{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 .stext{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:var(--sp-2) var(--sp-4)}
 .card[data-kind=diamond] .stext{padding:16% 20%}
