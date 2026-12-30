@@ -216,9 +216,10 @@ class Update(unittest.TestCase):
         self.assertEqual(list(d.glob("Ideaspace.old-*")), [])
 
     def test_copied_settings_can_be_read_as_they_are(self):
-        with mock.patch.object(app, "ask_yes_no", return_value=True), mock.patch.object(app.subprocess, "run") as run, \
+        with mock.patch.object(app, "ask_yes_no", return_value=True) as asked, mock.patch.object(app.subprocess, "run") as run, \
                 mock.patch.object(app.sys, "executable", "C:\\Users\\Zoë 海\\Ideaspace.exe"):
             app.connect_ai()
+        self.assertIn("quit Claude fully", asked.call_args.args[0])  # closing its window leaves the old one running (#169)
         copied = run.call_args.kwargs["input"]
         self.assertEqual(copied[:1], b"{")
         self.assertEqual(json.loads(copied.decode("ascii"))["mcpServers"]["ideaspace"]["command"], "C:\\Users\\Zoë 海\\Ideaspace.exe")

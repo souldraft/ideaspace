@@ -617,8 +617,10 @@ def ai_settings():
 def connect_ai():
     text = ("Ideaspace can let an AI app on this PC, such as Claude, read your boards and add cards to them. "
             "It can't change or delete anything. What it reads goes to that AI's company, as when you paste text into it.\n\n"
-            "Copy the settings now?\n\nThen, in the Claude app: Settings > Developer > Edit Config, paste them into the file, save it, "
-            "and start Claude again. If the file already has an \"mcpServers\" part, add only the \"ideaspace\" lines inside it.\n\n"
+            "Copy the settings now?\n\nThen, in the Claude app: Settings > Developer > Edit Config, paste them into the file and save it. "
+            "If the file already has an \"mcpServers\" part, add only the \"ideaspace\" lines inside it.\n\n"
+            "Then quit Claude fully: right-click its icon near the clock (it may be behind the small ^ arrow) and choose Quit. "
+            "Closing its window is not enough. Open Claude again and ask: \"List my Ideaspace boards.\"\n\n"
             "Keep Ideaspace running while you use it.")
     if ask_yes_no(text, "Connect an AI app"):
         try:

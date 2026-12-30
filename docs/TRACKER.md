@@ -173,6 +173,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 166 | AI connector: an AI app such as Claude can read the boards in the Windows app and add cards (Ideaspace.exe --mcp) | Feature | P1 | Done | 2.11.0 | d983827; decision 021; tested inside the Claude app on 30 Dec |
 | 167 | Release 2.11.0: the AI connector (#166) in the Windows app, and on the website, README and privacy page | Feature | P1 | Done | 2.11.0 (sw step2-138) | a85335a |
 | 168 | The Save window (bookmark button, old extension) says that the new extension clips without a window; × hides the line for good | UX | P2 | Done | web (sw step2-139) | 201f97e, pull request 2 (there called #157) |
+| 169 | The message of “Connect an AI app…” says to quit Claude fully, from its icon near the clock | UX | P2 | Done | next Windows release | tag before-connect-message |
 
 ## Notes per row
 
