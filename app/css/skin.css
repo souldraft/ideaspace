@@ -1109,13 +1109,13 @@ html:root body .card>.rz{transform:scale(var(--iz));transform-origin:10px 10px}
 }
 
 @layer skin{
-:is(#canvas.zlow .card,#canvas .card.camflat):not(.sel,.msel){filter:none;backdrop-filter:none}
+#canvas:is(.zlow,.cammove) .card:not(.sel,.msel){filter:none;backdrop-filter:none}
 .card .cnh.r{transition:opacity var(--dur-3) var(--ease)}
 }
 
 @layer utilities{
 #canvas.panmove{will-change:transform} /* #128: one sliding picture while the board scrolls */
-:is(#canvas.zlow .card,#canvas .card.camflat):not(.sel,.msel){box-shadow:none;transition:none}
+#canvas:is(.zlow,.cammove) .card:not(.sel,.msel){box-shadow:none;transition:none}
 }
 
 /* ======================= u. Save to a file / Open file dialogs ======================= */
@@ -1955,7 +1955,7 @@ html:root body #stylePanel.stcompact .shead button{width:24px;height:24px;min-wi
 
 @layer utilities{
 body[data-motion="reduce"] #stylePanel.stcompact{animation:none}
-body[data-motion="reduce"] :is(#stylePanel.stcompact,:is(#canvas.zlow .card,#canvas .card.camflat):not(.sel,.msel)){transition:none!important}
+body[data-motion="reduce"] :is(#stylePanel.stcompact,#canvas:is(.zlow,.cammove) .card:not(.sel,.msel)){transition:none!important}
 @media (prefers-reduced-motion: reduce){body:not([data-motion="full"]) #stylePanel.stcompact{animation:none;transition:none!important}}
 @media (max-width:720px){#stylePanel.stcompact{left:8px;top:auto}}
 }

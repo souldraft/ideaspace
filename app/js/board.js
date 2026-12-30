@@ -152,12 +152,8 @@ function sizeCanvas(zoomOnly) { // zoomOnly: the lines are inside the zoomed lay
 /* While the view moves, #canvas is one cached picture. Soft shadows are the slow part of drawing it (a frame of 50–130 ms on
    500 cards, 17–33 without), so on a board with many cards on the page they rest until it stops. */
 const CAM_FLAT = 50;
-function camMoves(cv) { // #161: only the cards in and near the view: switching all of them off and on took longer than it saved
-  cv.style.willChange = 'transform'; if (cv.childElementCount <= CAM_FLAT) return;
-  const v = viewRect(80 / zoom), near = [...cv.children].filter(e => e.classList.contains('card') && meets({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }, v));
-  near.forEach(e => e.classList.add('camflat'));
-}
-function camRest(cv) { cv.style.willChange = ''; cv.querySelectorAll('.camflat').forEach(e => e.classList.remove('camflat')); }
+function camMoves(cv) { cv.style.willChange = 'transform'; cv.classList.toggle('cammove', cv.childElementCount > CAM_FLAT); }
+function camRest(cv) { cv.style.willChange = ''; cv.classList.remove('cammove'); }
 /* #128: while the board scrolls it is one finished picture that slides; without this Chrome paints every card again in
    every frame. Only while it moves: at rest the text is drawn sharp at its own size. Its own class, so it never undoes a zoom's. */
 let panRest = 0;

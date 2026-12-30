@@ -691,8 +691,8 @@ function mdInline(s) {
   const kept = [], keep = x => '\u0001' + (kept.push(x) - 1) + '\u0002'; // code and links are finished: nothing below may change them
   const link = (u, a) => `<a href="${u}" target="_blank" rel="noopener">${a}</a>`;
   let r = esc(String(s).replace(/[\u0001\u0002]/g, '')).replace(/`([^`]+)`/g, (m, a) => keep(`<code>${a}</code>`))
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, a, u) => keep(link(u, a)))
-    .replace(/(^|[\s(])(https?:\/\/(?:(?!&lt;|&gt;|&quot;|&#39;)[^\s<\u0001])+)/g, (m, a, u) => { const end = (u.match(/[.,;:!?)]+$/) || [''])[0]; if (end) u = u.slice(0, -end.length); return a + keep(link(u, u)) + end; })
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, a, u) => keep(link(u, '').slice(0, -4)) + a + keep('</a>')) // its words can still be bold
+    .replace(/(^|\s|(?:^|[^\]])\()(https?:\/\/(?:(?!&lt;|&gt;|&quot;|&#39;)[^\s<\u0001])+)/g, (m, a, u) => { const end = (u.match(/[.,;:!?)]+$/) || [''])[0]; if (end) u = u.slice(0, -end.length); return a + keep(link(u, u)) + end; })
     .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>').replace(/~~([^~]+)~~/g, '<s>$1</s>').replace(/(^|\s)(#[\p{L}\p{N}_-]{1,30})/gu, '$1<span class="tagx">$2</span>');
   for (let i = 0; i < 3 && /\u0001/.test(r); i++) r = r.replace(/\u0001(\d+)\u0002/g, (m, n) => kept[n]);
   return r;
