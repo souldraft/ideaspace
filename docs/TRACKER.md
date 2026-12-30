@@ -58,7 +58,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 51 | Minimap look and behaviour, plus a setting to hide it (old Batch 5, item 17) | UX | P2 | Done | 2.9.2 (sw step2-105) | with #128 |
 | 52 | Zoom shortcuts Z then E/S/R/1, zoom menu, ~300 ms glide; zoom and pan never synced in a live session (old Batch 5, item 18) | UX | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 53 | The relay running on the owner's computer is an old copy: restart it to get the 60-second host grace and the new messages | Miss | P1 | Done (no longer needed: the app uses the online relay) | 2.9.2 (sw step2-109) | with #12 |
-| 54 | Orange outlines a little away from cards: selected shapes and drawings, and a card something is dragged onto | Bug | P2 | In progress | 2.10.6 (sw step2-137) | COMMIT |
+| 54 | Orange outlines a little away from cards: selected shapes and drawings, and a card something is dragged onto | Bug | P2 | Done | 2.10.6 (sw step2-137) | 724dd20 |
 | 55 | Design tokens: motion, elevation, corners, colour roles, type | UX | P1 | Done | 2.9.2 (sw step2-43) | ea28918 |
 | 56 | Motion helper, reduced-motion rework, Motion setting, ?slowmo | UX | P1 | Done | 2.9.2 (sw step2-44) | c931b03 |
 | 57 | Quieter top bar: one status pill; Help, GitHub, Chat into the ··· menu | UX | P1 | Done | 2.9.2 (sw step2-45) | 4f0337a |
@@ -168,8 +168,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 161 | Smoothness on a board with 100 cards: zoom, dragging and switching tools (goal 55 frames per second) | Improvement | P1 | Done | web (sw step2-133) | 4637a4b |
 | 162 | A pasted document showed raw tables, list lines split into columns, and a very thin note | Bug | P1 | Done | web (sw step2-132) | bb8946a |
 | 163 | Release 2.10.5: #161 and #162 in the Windows app | Feature | P1 | Done | 2.10.5 (sw step2-134) | da34611 |
-| 164 | Drag the sides of a card to resize it, also while typing in it (the corner of a tall note is far off screen) | Feature | P1 | In progress | 2.10.6 (sw step2-137) | COMMIT |
-| 165 | Release 2.10.6: #54 and #164 in the Windows app | Feature | P1 | In progress | 2.10.6 (sw step2-137) | COMMIT |
+| 164 | Drag the sides of a card to resize it, also while typing in it (the corner of a tall note is far off screen) | Feature | P1 | Done | 2.10.6 (sw step2-137) | 724dd20 |
+| 165 | Release 2.10.6: #54 and #164 in the Windows app | Feature | P1 | In progress | 2.10.6 (sw step2-137) | 724dd20 |
 
 ## Notes per row
 
