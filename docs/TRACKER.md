@@ -169,7 +169,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 162 | A pasted document showed raw tables, list lines split into columns, and a very thin note | Bug | P1 | Done | web (sw step2-132) | bb8946a |
 | 163 | Release 2.10.5: #161 and #162 in the Windows app | Feature | P1 | Done | 2.10.5 (sw step2-134) | da34611 |
 | 164 | Drag the sides of a card to resize it, also while typing in it (the corner of a tall note is far off screen) | Feature | P1 | Done | 2.10.6 (sw step2-137) | 724dd20 |
-| 165 | Release 2.10.6: #54 and #164 in the Windows app | Feature | P1 | In progress | 2.10.6 (sw step2-137) | 724dd20 |
+| 165 | Release 2.10.6: #54 and #164 in the Windows app | Feature | P1 | Done | 2.10.6 (sw step2-137) | 724dd20 |
 
 ## Notes per row
 
