@@ -1,5 +1,8 @@
 # Changelog
 
+## Web app — 2026-12-30
+- **New:** the Save window of the bookmark button tells you about the extension that clips without a window; × hides the line for good. (#168)
+
 ## 2.11.0 — 2026-12-30
 - **New (Windows app): AI connector.** An AI app on your PC, such as Claude, can read and search your boards and add notes, to-do lists, links and new boards. It can't change or delete anything. Set it up with a right-click on the icon near the clock: Connect an AI app…. What the AI reads goes to that AI's company. (#166)
 - **Better (Windows app):** an update also works while an AI app has Ideaspace open. (#166)

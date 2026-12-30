@@ -42,11 +42,11 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 35 | Split the 283 KB single file into modules | Miss | P2 | Done | 2.9.2 (built earlier; checked 24 Dec) |  |
 | 36 | Phone and tablet layout, large boards (200+ cards), image and video cards, version history restore | Miss | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
 | 37 | Ask AI, as “Copy for AI”: your question and the chosen cards as one text to paste into any AI; Ideaspace sends nothing (decision 019) | Idea | P2 | Done | web (sw step2-120) | f88049c |
-| 38 | Speckle, Power BI tools, CLI/MCP, browser extension polish | Idea | P2 | Later | | Extension polish: #153, #155. AI connector (MCP): #166. Left: Speckle and Power BI; Claude suggests dropping them, waiting for Shiva’s word |
+| 38 | Speckle, Power BI tools, CLI/MCP, browser extension polish | Idea | P2 | Dropped (the rest) | | Built: extension polish (#153, #155) and the AI connector (#166). Speckle and Power BI dropped by Shiva, 30 Dec: they don’t suit a simple whiteboard |
 | 39 | Redesign the Add menu (design C confirmed, see decision 001) | UX | P1 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
-| 40 | Usage plan: Sonnet for fixes, one small batch per chat, stop at about 94% after commit, push, HANDOFF.md | Miss | P0 | Todo |  |  |
+| 40 | Usage plan: Sonnet for fixes, one small batch per chat, stop at about 94% after commit, push, HANDOFF.md | Miss | P0 | Done |  | Closed by Shiva, 30 Dec. How we work: small batches, each one tested, committed and pushed |
 | 41 | Add menu pins: always visible (smaller, lighter) on touch; hover-only on desktop | UX | P2 | Done | 2.9.2 (sw step2-106) | 6c72cd3 |
-| 42 | Doc housekeeping: remove the accidental empty table in the Claude Doc; one master tracker | Miss | P2 | Todo |  |  |
+| 42 | Doc housekeeping: remove the accidental empty table in the Claude Doc; one master tracker | Miss | P2 | Dropped |  | Closed by Shiva, 30 Dec. The Claude Doc was not changed; this file is the one master tracker |
 | 43 | Collaborate, local: live sessions through a relay on this computer | Idea | P0 | Done | 2.9.2 | d171e64 |
 | 44 | Relay-not-running message shows once, in the dialog, says where to run it | Bug | P1 | Done | 2.9.2 | bc9d131 |
 | 45 | Card editing: one click selects, double-click / double-tap / Enter types; touched card to front; right-click card menu | UX | P0 | Done | 2.9.2 | b12c975 |
@@ -172,6 +172,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 165 | Release 2.10.6: #54 and #164 in the Windows app | Feature | P1 | Done | 2.10.6 (sw step2-137) | 724dd20 |
 | 166 | AI connector: an AI app such as Claude can read the boards in the Windows app and add cards (Ideaspace.exe --mcp) | Feature | P1 | Done | 2.11.0 | d983827; decision 021 |
 | 167 | Release 2.11.0: the AI connector (#166) in the Windows app, and on the website, README and privacy page | Feature | P1 | Done | 2.11.0 (sw step2-138) | a85335a |
+| 168 | The Save window (bookmark button, old extension) says that the new extension clips without a window; × hides the line for good | UX | P2 | Done | web (sw step2-139) | 201f97e, pull request 2 (there called #157) |
 
 ## Notes per row
 

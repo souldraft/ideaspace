@@ -16,7 +16,7 @@ to say "read my Harbour board and add the missing steps", and see the cards appe
 - **D. Let the AI change and delete cards too.** Not now. A misunderstanding could spoil a board, and text on a board (from
   a web page you clipped, say) could try to talk the AI into it. Adding is easy to look over and to throw away.
 
-Speckle and Power BI, the other ideas in #38, are not built: they don't suit a simple whiteboard.
+Speckle and Power BI, the other ideas in #38, are not built: they don't suit a simple whiteboard. Shiva dropped them on 30 Dec 2026.
 
 ## Chosen: how it behaves
 
