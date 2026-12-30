@@ -32,7 +32,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 import ai_connector
 
 APP_NAME = "Ideaspace"
-VERSION = "2.10.6"
+VERSION = "2.11.0"
 OLD_NAME = "Save Me"  # the app's name before 2.0
 HOST, PORT = "127.0.0.1", 47123
 ORIGIN = f"http://{HOST}:{PORT}"
@@ -622,7 +622,8 @@ def connect_ai():
             "Keep Ideaspace running while you use it.")
     if ask_yes_no(text, "Connect an AI app"):
         try:
-            subprocess.run(["clip"], input=ai_settings().encode("utf-16"), check=True, timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            # Plain ASCII (json.dumps writes other letters as \uXXXX): "utf-16" put an invisible mark first, and AI apps then refused the file.
+            subprocess.run(["clip"], input=ai_settings().encode("ascii"), check=True, timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except (OSError, subprocess.SubprocessError) as e:
             message_box(f"The settings could not be copied:\n{e}\n\n{ai_settings()}", error=True)
 

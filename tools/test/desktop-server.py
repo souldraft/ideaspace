@@ -4,6 +4,7 @@ import importlib.util, sys, threading
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
+sys.path.insert(0, str(here.parent.parent / "desktop"))  # Ideaspace.py imports ai_connector.py beside it
 spec = importlib.util.spec_from_file_location("ideaspace_desktop", here.parent.parent / "desktop" / "Ideaspace.py")
 app = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(app)

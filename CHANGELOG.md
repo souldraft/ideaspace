@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.11.0 — 2026-12-30
+- **New (Windows app): AI connector.** An AI app on your PC, such as Claude, can read and search your boards and add notes, to-do lists, links and new boards. It can't change or delete anything. Set it up with a right-click on the icon near the clock: Connect an AI app…. What the AI reads goes to that AI's company. (#166)
+- **Better (Windows app):** an update also works while an AI app has Ideaspace open. (#166)
+
 ## 2.10.6 — 2026-12-30
 - **New:** drag the left or right side of a card to resize it, also while you type in it; slides, groups and shapes have a bottom side too. (#164)
 - **Fixed:** no orange boxes around selected shapes and drawings, or around a card you drag something onto. (#54)

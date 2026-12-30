@@ -215,6 +215,14 @@ class Update(unittest.TestCase):
             time.sleep(0.2)
         self.assertEqual(list(d.glob("Ideaspace.old-*")), [])
 
+    def test_copied_settings_can_be_read_as_they_are(self):
+        with mock.patch.object(app, "ask_yes_no", return_value=True), mock.patch.object(app.subprocess, "run") as run, \
+                mock.patch.object(app.sys, "executable", "C:\\Users\\Zoë 海\\Ideaspace.exe"):
+            app.connect_ai()
+        copied = run.call_args.kwargs["input"]
+        self.assertEqual(copied[:1], b"{")
+        self.assertEqual(json.loads(copied.decode("ascii"))["mcpServers"]["ideaspace"]["command"], "C:\\Users\\Zoë 海\\Ideaspace.exe")
+
     def test_settings_text(self):
         s = json.loads(app.ai_settings())["mcpServers"]["ideaspace"]
         self.assertEqual((s["command"], s["args"][-1]), (sys.executable, "--mcp"))
