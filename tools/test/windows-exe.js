@@ -44,6 +44,18 @@ const want = (ok, r) => { if (!ok) throw new Error(JSON.stringify(r).slice(0, 70
       await p.evaluate(() => { window.__f = window.fetch; window.fetch = (u, o) => (u === '/api/rev' ? new Promise(() => {}) : window.__f(u, o)); }); await sleep(300);
       const put = (await fetch(URL_ + 'api/state', { method: 'PUT', headers: H, body: JSON.stringify(f) })).ok, id = await p.evaluate(async () => { const c = makeCard('note', cur, { x: 500, y: 9900, text: 'Mine' }); await saveNow(); await saveChain; window.fetch = window.__f; return c.id; }), g = json('boards.json').cards;
       return want(put && g.clipX && g[id], { put, clip: !!g.clipX, mine: !!g[id] }); });
+    await check('#166: an AI app starts the exe with --mcp, reads a board and adds a card; the open window shows it by itself', async () => {
+      const m = spawn(EXE, ['--mcp'], { env, stdio: ['pipe', 'pipe', 'ignore'] }), got = new Map(); let buf = ''; m.stdout.setEncoding('utf8');
+      m.stdout.on('data', d => { buf += d; const l = buf.split('\n'); buf = l.pop(); for (const x of l) { const j = JSON.parse(x); got.set(j.id, j); } }); let n = 0;
+      const ask = async (method, params) => { const id = ++n; m.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); await until(() => got.has(id)); const g = got.get(id); if (!g || !g.result) throw new Error(method + ': ' + JSON.stringify(g)); return g.result; };
+      const tool = async (name, args) => { const x = await ask('tools/call', { name, arguments: args }); if (x.isError) throw new Error(x.content[0].text); return x.content[0].text; };
+      try {
+        const hi = await ask('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } }), list = await tool('list_boards', {}), at = await p.evaluate(() => cur);
+        const text = await tool('read_board', { board: at }), n0 = await p.evaluate(() => Object.keys(S.cards).length); await tool('add_cards', { board: at, cards: [{ type: 'note', title: 'From the AI', text: '**Bold** 🌊' }] });
+        const shown = await until(() => p.evaluate(() => { const c = Object.values(S.cards).find(c => c.title === 'From the AI'); return !!c && c.text === '**Bold** 🌊' && c.board === cur && !!ensureCardEl(c.id); }), 10000), n1 = await p.evaluate(() => Object.keys(S.cards).length);
+        const ended = new Promise(r => m.on('exit', r)); m.stdin.end(); const over = await Promise.race([ended.then(() => true), sleep(8000).then(() => false)]);
+        return want(hi.serverInfo.version === WANT && list.includes(at) && text.includes('Harbour') && shown && n1 === n0 + 1 && over, { hi, shown, n0, n1, over, text: text.slice(0, 200) });
+      } finally { m.kill(); } });
     await check('Quit and start again: everything is still there', async () => { await p.close(); await quit(); await until(async () => !await ping()); start(); await until(ping); p = await open(); const r = await p.evaluate(async () => ({ note: Object.values(S.cards).some(c => c.text === 'Deep note'), out: (await store.tools.toolDocs('outlines')).length, decks: (await store.tools.toolDocs('decks')).length })); return want(r.note && r.out === (moves ? 2 : 3) && r.decks === (moves ? 1 : 0), r); });
     await check('Other websites and other programs without the app’s header are refused', async () => { const a = await fetch(URL_ + 'api/state'), c = await fetch(URL_ + 'api/state', { headers: { 'X-SaveMe': '1', Origin: 'https://evil.example' } }); return want(a.status === 403 && c.status === 403, [a.status, c.status]); });
   } finally { await b.close(); await quit(); await until(async () => !await ping(), 8000); fs.rmSync(home, { recursive: true, force: true, maxRetries: 8, retryDelay: 400 }); }

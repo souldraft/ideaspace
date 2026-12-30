@@ -9,6 +9,7 @@ The browser "Ideaspace" bookmark button saves into the desktop app while it is r
 Boards from the old "Save Me" app are copied over the first time Ideaspace starts.
 
 Run:   python Ideaspace.py            (or the built Ideaspace.exe)
+AI:    Ideaspace.exe --mcp            (an AI app starts this to read boards and add cards; see ai_connector.py)
 Test:  python Ideaspace.py --selftest
 """
 import ipaddress
@@ -27,6 +28,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urljoin, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
+
+import ai_connector
 
 APP_NAME = "Ideaspace"
 VERSION = "2.10.6"
@@ -161,7 +164,16 @@ def install():
     tmp = INSTALLED_EXE.with_suffix(".new")
     with open(sys.executable, "rb") as src, open(tmp, "wb") as dst:
         shutil.copyfileobj(src, dst, 1024 * 1024)
-    os.replace(tmp, INSTALLED_EXE)
+    try:
+        os.replace(tmp, INSTALLED_EXE)
+    except PermissionError:  # an AI app has the old copy open (--mcp): Windows won't replace it, but does let it be renamed
+        aside = INSTALL_DIR / f"{APP_NAME}.old-{int(time.time())}"
+        os.replace(INSTALLED_EXE, aside)
+        try:
+            os.replace(tmp, INSTALLED_EXE)
+        except OSError:
+            os.replace(aside, INSTALLED_EXE)  # never leave it without a program
+            raise
     make_shortcut(Path(os.environ.get("APPDATA", Path.home())) / "Microsoft/Windows/Start Menu/Programs" / f"{APP_NAME}.lnk", INSTALLED_EXE)
     make_shortcut(desktop_dir() / f"{APP_NAME}.lnk", INSTALLED_EXE)
     if autostart_enabled():
@@ -169,6 +181,15 @@ def install():
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
             winreg.SetValueEx(k, APP_NAME, 0, winreg.REG_SZ, f'"{INSTALLED_EXE}" --background')
     subprocess.Popen([str(INSTALLED_EXE)], close_fds=True, cwd=str(INSTALL_DIR))
+
+
+def remove_old_copies():
+    """The copies install() had to rename, once nothing has them open any more."""
+    for f in INSTALL_DIR.glob(f"{APP_NAME}.old-*"):
+        try:
+            f.unlink()
+        except OSError:
+            pass
 
 
 def maybe_install():
@@ -587,6 +608,32 @@ def make_icon_image(size=64):
     return img
 
 
+def ai_settings():
+    """What an AI app has to be told to start the connector, as the settings text most of them use."""
+    cmd = {"command": sys.executable, "args": ["--mcp"]} if getattr(sys, "frozen", False) else {"command": sys.executable, "args": [str(Path(__file__).resolve()), "--mcp"]}
+    return json.dumps({"mcpServers": {"ideaspace": cmd}}, indent=2)
+
+
+def connect_ai():
+    text = ("Ideaspace can let an AI app on this PC, such as Claude, read your boards and add cards to them. "
+            "It can't change or delete anything. What it reads goes to that AI's company, as when you paste text into it.\n\n"
+            "Copy the settings now?\n\nThen, in the Claude app: Settings > Developer > Edit Config, paste them into the file, save it, "
+            "and start Claude again. If the file already has an \"mcpServers\" part, add only the \"ideaspace\" lines inside it.\n\n"
+            "Keep Ideaspace running while you use it.")
+    if ask_yes_no(text, "Connect an AI app"):
+        try:
+            subprocess.run(["clip"], input=ai_settings().encode("utf-16"), check=True, timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, subprocess.SubprocessError) as e:
+            message_box(f"The settings could not be copied:\n{e}\n\n{ai_settings()}", error=True)
+
+
+def run_ai_connector():
+    """Talks to the AI app over standard input and output. The built program has no console, so Python may not have opened them."""
+    inp = sys.stdin.buffer if sys.stdin else os.fdopen(0, "rb")
+    out = sys.stdout.buffer if sys.stdout else os.fdopen(1, "wb")
+    ai_connector.serve(ORIGIN, VERSION, inp, out)
+
+
 def run_tray(server):
     import pystray
 
@@ -611,6 +658,7 @@ def run_tray(server):
         pystray.MenuItem("Open Ideaspace", on_open, default=True),
         pystray.MenuItem("Start with Windows", on_autostart, checked=lambda item: autostart_enabled()),
         pystray.MenuItem("Open data folder", on_folder),
+        pystray.MenuItem("Connect an AI app…", lambda icon, item: threading.Thread(target=connect_ai, daemon=True).start()),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem(f"Quit {APP_NAME}", on_quit),
     )
@@ -703,6 +751,8 @@ def selftest():
 def main():
     if "--selftest" in sys.argv:
         sys.exit(selftest())
+    if "--mcp" in sys.argv:
+        return run_ai_connector()
     background = "--background" in sys.argv
     if not background and maybe_install():
         return
@@ -722,6 +772,7 @@ def main():
     except OSError:
         pass
     remove_old_autostart()
+    remove_old_copies()
     try:
         server = Server((HOST, PORT), Handler)
     except OSError:
