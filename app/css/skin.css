@@ -270,7 +270,7 @@ aside#tools{position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:
 
 @layer skin{
 #tools .tool .ic{width:40px;height:40px;background:none;box-shadow:none;border-radius:var(--r-m)}
-body.carddrag.carddrag #tools #trashTool{display:flex;margin-top:4px;border:1px dashed var(--line2)}
+body #tools.carddrag.carddrag #trashTool{display:flex;margin-top:4px;border:1px dashed var(--line2)}
 }
 
 @layer utilities{
@@ -506,7 +506,7 @@ body:not(.dark) .bghint{color:var(--c-warn)}
 body:not(.dark) #tools #trashTool{color:var(--c-danger)}
 #tools #trashTool svg path{fill:none}
 #tools #trashTool:hover{background:rgba(229,138,123,.14)}
-body.carddrag.carddrag #tools #trashTool{box-shadow:inset 0 0 0 1px currentColor}
+body #tools.carddrag.carddrag #trashTool{box-shadow:inset 0 0 0 1px currentColor}
 #tools #trashTool.drop{background:rgba(229,138,123,.28)}
 /* Add menu: search, CAPTURE / STRUCTURE groups, icons, shortcuts */
 .addmenu{width:320px;gap:0;padding:var(--sp-1)}
@@ -1109,13 +1109,13 @@ html:root body .card>.rz{transform:scale(var(--iz));transform-origin:10px 10px}
 }
 
 @layer skin{
-#canvas:is(.zlow,.cammove) .card:not(.sel,.msel){filter:none;backdrop-filter:none}
+:is(#canvas.zlow .card,#canvas .card.camflat):not(.sel,.msel){filter:none;backdrop-filter:none}
 .card .cnh.r{transition:opacity var(--dur-3) var(--ease)}
 }
 
 @layer utilities{
 #canvas.panmove{will-change:transform} /* #128: one sliding picture while the board scrolls */
-#canvas:is(.zlow,.cammove) .card:not(.sel,.msel){box-shadow:none;transition:none}
+:is(#canvas.zlow .card,#canvas .card.camflat):not(.sel,.msel){box-shadow:none;transition:none}
 }
 
 /* ======================= u. Save to a file / Open file dialogs ======================= */
@@ -1520,7 +1520,7 @@ body:not(.dark) .card.note,body:not(.dark) .card.todo,body:not(.dark) .card.link
 @layer skin{
 #canvas .card.dragging,#canvas .card.lifted{transform:scale(1.02);rotate:none;cursor:grabbing}
 #canvas .card.lifted{pointer-events:none}
-body.carddrag{cursor:grabbing}
+.dragcover{position:absolute;inset:0;z-index:2147480050}
 #canvas .card.drop[data-type=board],#canvas .card.fdrop{outline:2px solid var(--sel-ring);outline-offset:3px;background-color:color-mix(in srgb,var(--sel-bg) 55%,var(--paper))}
 #canvas .card.fdrop{background-color:color-mix(in srgb,var(--sel-bg) 40%,transparent)}
 html:root body .card.drop .tile{transform:none;box-shadow:none}
@@ -1574,10 +1574,10 @@ body[data-motion=reduce] #canvas .card.dragging,body[data-motion=reduce] #canvas
 :is(header button,#tools .tool,.trail .tool,#bottombar button,#zoompill button,#spaces button,#moreMenu button,.menu button,.modal button,.pbtn,.btn,.fbtn,.vbtn):not(:disabled):not([aria-disabled=true]):active{transform:scale(.97);transition-duration:var(--dur-2),var(--dur-2),var(--dur-1);transition-timing-function:var(--ease-out)}
 @media (hover:hover){
   :is(header button,#tools .tool,.trail .tool,#bottombar button,#zoompill button,#spaces button,#moreMenu button,.menu button,.modal button,.pbtn,.btn,.fbtn,.vbtn):not(:where(.on,.pri,.danger,#presentBtn,#trashTool,.trash,.statuspill .pill,[aria-disabled=true],:disabled)):hover{background-color:var(--sel-bg)}
-  body:not(.carddrag.carddrag) #canvas .card:not(.sel):not(.msel):not(.typing):not(.dragging):hover{translate:0 -2px}
+  #canvas .card:not(.sel):not(.msel):not(.typing):not(.dragging):hover{translate:0 -2px}
 }
 #canvas .card{transition:opacity var(--dur-2) var(--ease-out),translate var(--dur-2) var(--ease-out)}
-body.carddrag.carddrag #canvas .card:not(.sel):not(.msel)::before,#canvas .card.typing:not(.sel)::before{opacity:0}
+#canvas .card.typing:not(.sel)::before{opacity:0}
 :is(header button,#tools .tool,.trail .tool,#bottombar button,#zoompill button,#spaces button,#moreMenu button,.menu button,.modal button,.pbtn,.btn,.fbtn,.vbtn):not(.statuspill .pill):focus-visible{outline:none}
 }
 
@@ -1955,7 +1955,7 @@ html:root body #stylePanel.stcompact .shead button{width:24px;height:24px;min-wi
 
 @layer utilities{
 body[data-motion="reduce"] #stylePanel.stcompact{animation:none}
-body[data-motion="reduce"] :is(#stylePanel.stcompact,#canvas:is(.zlow,.cammove) .card:not(.sel,.msel)){transition:none!important}
+body[data-motion="reduce"] :is(#stylePanel.stcompact,:is(#canvas.zlow .card,#canvas .card.camflat):not(.sel,.msel)){transition:none!important}
 @media (prefers-reduced-motion: reduce){body:not([data-motion="full"]) #stylePanel.stcompact{animation:none;transition:none!important}}
 @media (max-width:720px){#stylePanel.stcompact{left:8px;top:auto}}
 }

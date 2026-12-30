@@ -82,7 +82,7 @@ function openBoard(id) {
 function render() {
   setTimeout(autoPreviews, 300);
   renderCrumbs(); renderSpaces();
-  const cv = canvas(); cv.innerHTML = '';
+  const cv = canvas(); cv.innerHTML = ''; cv.style.setProperty('--iz', String(1 / zoom));
   const kids = children(cur).sort((a, b) => (a.z || 0) - (b.z || 0));
   virt = kids.length >= VIRT_MIN; virtKids = virt ? new Set(kids.map(c => c.id)) : null; lastSync = null;
   const vr = virt ? viewRect() : null, want = c => !virt || meets(modelRect(c), vr) || keepOnPage(c.id);
@@ -98,7 +98,21 @@ function render() {
   applyCanvasBg(); sizeCanvas(); updUndo(); applyMsel(); refreshSlides(); applyTagFilter(); renderStyle();
   renderFileChip();
   { const n = children('unsorted').length, u = $('#unsortedBtn'); $('#unsortedN').textContent = n; const t = `Unsorted: ${n} ${n === 1 ? 'thing' : 'things'} you saved without choosing a board`; u.title = t; u.setAttribute('aria-label', t); } // #57: the status pill's right part
-  document.title = (cur === curSpace && S.spaces.length < 2 ? '' : boardTitle(cur) + ' · ') + 'Ideaspace';
+  boardTitleBar();
+}
+function boardTitleBar() { document.title = (cur === curSpace && S.spaces.length < 2 ? '' : boardTitle(cur) + ' · ') + 'Ideaspace'; }
+/* #161: coming back from Map, Outline, Page or Slides, a board nothing changed on is still on the page: it is not built again.
+   What a board shows comes from S, so S is compared as text (pictures by their length and end). */
+let boardWas = null;
+function boardNow() {
+  const w = $('#wrap'), pic = (k, v) => typeof v === 'string' && v.length > 2000 && v.startsWith('data:') ? v.length + v.slice(-80) : v;
+  return JSON.stringify([cur, zoom, w.clientWidth, w.clientHeight, new Date().toDateString(), document.body.className.includes('dark'), S, typeof BACKLINKS === 'undefined' ? 0 : [...BACKLINKS]], pic);
+}
+function leaveBoard() { boardWas = null; if (Object.keys(S.cards).length < 3000) { const cv = canvas(); boardWas = { S, first: cv.firstElementChild, now: boardNow() }; } }
+function backToBoard() {
+  const was = boardWas; boardWas = null;
+  if (!was || was.S !== S || !was.first || was.first !== canvas().firstElementChild || was.now !== boardNow()) return render();
+  setTimeout(autoPreviews, 300); renderCrumbs(); renderSpaces(); updUndo(); refreshSlides(); renderStyle(); renderFileChip(); queueOverlays(); boardTitleBar();
 }
 let crumbPath = [];
 function renderCrumbs() {
@@ -132,30 +146,29 @@ function sizeCanvas(zoomOnly) { // zoomOnly: the lines are inside the zoomed lay
   if (!zoomOnly) drawConns();
   cancelAnimationFrame(mmRaf); mmRaf = requestAnimationFrame(drawMinimap);
 }
-/* #126: changing --iz on the canvas restyles every card (65 ms with 100 cards), once per wheel tick. So while the zoom
-   moves, only the parts that show it (selected and pointed-at cards, a line's toolbar and bends) get the new value; the
-   canvas gets it once, when the zoom has rested, and never in the middle of a glide. */
+/* #126, #161: --iz (1 / zoom) keeps a card's own controls the same size. Everything on the canvas inherits it, so changing it
+   there restyles every card (190 ms with 100 cards). So it is set there only when the board is drawn; after that each
+   thing that shows it carries its own: selected, pointed-at and dropped-on cards, a line's toolbar and its bends. */
 /* While the view moves, #canvas is one cached picture. Soft shadows are the slow part of drawing it (a frame of 50–130 ms on
    500 cards, 17–33 without), so on a board with many cards on the page they rest until it stops. */
 const CAM_FLAT = 50;
-function camMoves(cv) { cv.style.willChange = 'transform'; cv.classList.toggle('cammove', cv.childElementCount > CAM_FLAT); }
-function camRest(cv) { cv.style.willChange = ''; cv.classList.remove('cammove'); }
+function camMoves(cv) { // #161: only the cards in and near the view: switching all of them off and on took longer than it saved
+  cv.style.willChange = 'transform'; if (cv.childElementCount <= CAM_FLAT) return;
+  const v = viewRect(80 / zoom), near = [...cv.children].filter(e => e.classList.contains('card') && meets({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }, v));
+  near.forEach(e => e.classList.add('camflat'));
+}
+function camRest(cv) { cv.style.willChange = ''; cv.querySelectorAll('.camflat').forEach(e => e.classList.remove('camflat')); }
 /* #128: while the board scrolls it is one finished picture that slides; without this Chrome paints every card again in
    every frame. Only while it moves: at rest the text is drawn sharp at its own size. Its own class, so it never undoes a zoom's. */
 let panRest = 0;
 function panMoves() { const cv = canvas(); if (!panRest) cv.classList.add('panmove'); clearTimeout(panRest); panRest = setTimeout(() => { panRest = 0; cv.classList.remove('panmove'); }, 250); }
-let izT = 0, izHold = false; const izOwn = new Set(); // izHold: a glide is only finding out where it ends
+let izHold = false; // a glide is only finding out where it ends
+function izOn(el) { const v = String(1 / zoom); if (el && el.style.getPropertyValue('--iz') !== v) el.style.setProperty('--iz', v); return el; }
 function setIz(cv) {
-  const v = String(1 / zoom);
-  if (!cv.style.getPropertyValue('--iz')) { cv.style.setProperty('--iz', v); return; } // a board just opened
-  cv.querySelectorAll('.card.sel,.card.msel,.card:hover,.ctb.free,.cbend').forEach(e => { e.style.setProperty('--iz', v); izOwn.add(e); });
-  clearTimeout(izT); izT = setTimeout(izRest, 140);
+  if (!cv.style.getPropertyValue('--iz')) cv.style.setProperty('--iz', String(1 / zoom));
+  cv.querySelectorAll('.card.sel,.card.msel,.card:hover,.card.drop,.ctb.free,.cbend').forEach(izOn);
 }
-function izRest() {
-  if (camGlide || wheelZ) return; // its landing sizes the canvas again
-  const cv = canvas(); if (cv) cv.style.setProperty('--iz', String(1 / zoom));
-  izOwn.forEach(e => e.style.removeProperty('--iz')); izOwn.clear();
-}
+document.addEventListener('pointerover', e => { const el = e.target.closest && e.target.closest('#canvas .card'); if (el) izOn(el); }, { capture: true, passive: true });
 /* --- zoom --- */
 const ZOOM_MAX = 3;
 /*
@@ -559,7 +572,7 @@ function drawConns() {
   }
 }
 function bendHandle(k, a, b, mid) { // drag to bend the line any way you like; double-click to straighten it again
-  const el = h('div', { class: 'cbend', title: 'Drag to bend the line · double-click to reset', style: `left:${mid.x}px;top:${mid.y}px` });
+  const el = h('div', { class: 'cbend', title: 'Drag to bend the line · double-click to reset', style: `left:${mid.x}px;top:${mid.y}px;--iz:${1 / zoom}` });
   el.addEventListener('dblclick', e => { e.stopPropagation(); delete k.bend; save(); drawConns(); });
   el.addEventListener('pointerdown', e => {
     if (e.button !== 0) return; e.stopPropagation(); e.preventDefault();
@@ -613,7 +626,7 @@ function connToolbar(k, mid) {
     barItem('refresh', 'Swap direction', () => { [k.from, k.to] = [k.to, k.from]; save(); drawConns(); }),
     k.bend ? barItem('refresh', 'Remove the bend', () => { delete k.bend; save(); drawConns(); }) : null,
     h('hr'), barItem('trash', 'Delete line', () => deleteConn(k.id), 'danger'))) }, lic('more'));
-  const tb = h('div', { class: 'ctb free', style: `left:${mid.x}px;top:${mid.y - 16}px` },
+  const tb = h('div', { class: 'ctb free', style: `left:${mid.x}px;top:${mid.y - 16}px;--iz:${1 / zoom}` },
     h('button', { type: 'button', title: 'Add a label', onclick: () => editConnLabel(k) }, k.label ? il('edit', 'Label') : '+ Label'),
     h('span', { class: 'tsep', 'aria-hidden': 'true' }), headB, lineB, colB,
     h('span', { class: 'tsep', 'aria-hidden': 'true' }), h('button', { type: 'button', class: 'tbins', title: 'Add a note on this line', 'aria-label': 'Add a note on this line', onclick: () => insertOnLine(k, mid) }, lic('plus')), more);
@@ -884,6 +897,7 @@ function noteTagNeeds(c) {
 }
 function cardEl(c) {
   const el = h('div', { class: 'card ' + c.type + (selected === c.id ? ' sel' : ''), dataset: { id: c.id, type: c.type, kind: c.kind || '' }, style: `left:${c.x}px;top:${c.y}px;width:${c.w}px;z-index:${c.type === 'frame' ? 0 : (c.z || 1)}` });
+  if (canvas().style.getPropertyValue('--iz') !== String(1 / zoom)) izOn(el);
   const ta = (key, ph) => {
     const t = h('textarea', { rows: 1, placeholder: ph, value: c[key] || '' });
     t.addEventListener('input', () => { c[key] = t.value; grow(t); save(); });
@@ -1008,7 +1022,7 @@ function select(id) {
   const prev = selected; selected = id;
   if (prev && prev !== id && freshNotes.has(prev)) setTimeout(() => { if (selected !== prev) dropIfEmptyNote(prev); }, 0); if (styleFor && styleFor !== id) styleFor = null; // the style popover belongs to one card
   if (id) ensureCardEl(id);
-  [prev, id].forEach(x => { if (!x) return; const el = canvas().querySelector(`.card[data-id="${x}"]`); if (!el) return; el.classList.toggle('sel', x === id); const tb = el.querySelector('.ctb'); tb && tb.remove(); if (x === id) el.append(toolbar(S.cards[x])); });
+  [prev, id].forEach(x => { if (!x) return; const el = canvas().querySelector(`.card[data-id="${x}"]`); if (!el) return; izOn(el).classList.toggle('sel', x === id); const tb = el.querySelector('.ctb'); tb && tb.remove(); if (x === id) el.append(toolbar(S.cards[x])); });
   renderStyle(); queueOverlays();
   if ([prev, id].some(x => x && S.cards[x] && ['note', 'link', 'image'].includes(S.cards[x].type))) queueDraw();
 }
@@ -1163,7 +1177,7 @@ function setMsel(ids) {
 }
 function applyMsel() {
   for (const id of [...msel]) if (!S.cards[id] || S.cards[id].board !== cur || S.cards[id].trashed) msel.delete(id);
-  canvas().querySelectorAll('.card').forEach(el => el.classList.toggle('msel', msel.has(el.dataset.id)));
+  canvas().querySelectorAll('.card').forEach(el => { const on = msel.has(el.dataset.id); if (on) izOn(el); el.classList.toggle('msel', on); });
   let bar = $('#mselbar');
   if (msel.size < 2) { bar && bar.remove(); return; }
   /* #93: [N selected] [Group] | [··· Lock, Move to, Send to Slides, Delete last] [✕] */
@@ -1840,7 +1854,14 @@ function markDrop(t) {
   document.querySelectorAll('.drop').forEach(e => e.classList.remove('drop'));
   if (!t) return;
   if (t === 'trash') return $('#trashTool').classList.add('drop');
-  document.querySelectorAll(`.card[data-id="${t}"], .crumb[data-id="${t}"], .stab[data-id="${t}"]`).forEach(e => e.classList.add('drop'));
+  document.querySelectorAll(`.card[data-id="${t}"], .crumb[data-id="${t}"], .stab[data-id="${t}"]`)
+    .forEach(e => { if (e.classList.contains('card')) izOn(e); e.classList.add('drop'); });
+}
+/* #161: while a card is dragged an empty layer over the cards shows the hand and keeps them from reacting to the pointer. A class
+   on <body> did that before, but everything takes its cursor from <body>, so each drag began by restyling every card (100 ms). */
+function dragCover(cursor) {
+  document.querySelectorAll('.dragcover').forEach(e => e.remove()); $('#tools').classList.toggle('carddrag', !!cursor);
+  if (cursor) canvas().append(h('div', { class: 'dragcover', style: `cursor:${cursor}`, 'aria-hidden': 'true' }));
 }
 function onCanvasPointerDown(e) {
   if (mode === 'pen' && e.button === 0) return startStroke(e);
@@ -1883,7 +1904,7 @@ function onCanvasPointerDown(e) {
       if (group && !copied) members = groupMembers(id);
       else if (group && copied) members = copied.filter(x => x !== id).map(x => ({ c: S.cards[x], x: S.cards[x].x, y: S.cards[x].y, el: ensureCardEl(x) }));
       else if (c.type === 'frame') members = frameMembers(c); else { c.z = ++maxZ; cardEl_.style.zIndex = c.z; }
-      cardEl_.classList.add('dragging'); document.body.classList.add('carddrag'); // #126: a class, not body:has(.card.dragging): that made every card restyle whenever anything on the page changed
+      cardEl_.classList.add('dragging'); dragCover(copied ? 'copy' : 'grabbing');
       if (document.activeElement) document.activeElement.blur();
       if (members && group) members.forEach(m => m.el && m.el.classList.add('lifted')); // #71: every selected card lifts
     }
@@ -1901,7 +1922,7 @@ function onCanvasPointerDown(e) {
   };
   const up = () => {
     window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-    cardEl_.classList.remove('dragging'); document.body.classList.remove('carddrag'); markDrop(null); document.body.classList.remove('copying'); snapEnd();
+    cardEl_.classList.remove('dragging'); dragCover(null); markDrop(null); document.body.classList.remove('copying'); snapEnd();
     const lifted = [cardEl_, ...document.querySelectorAll('#canvas .card.lifted')]; document.querySelectorAll('#canvas .card.lifted').forEach(e => e.classList.remove('lifted'));
     const fr = moved && !target ? document.querySelector('#canvas .card.fdrop') : null; markFrame(null);
     if (moved) { if (target && target !== 'trash' && target !== c.board) pulseDrop(target); else if (!target) { settleCards(lifted); if (fr) pulseDrop(fr.dataset.id); } }

@@ -64,12 +64,13 @@ async function setToolNow(t) {
     document.body.classList.remove('toolmode'); tv.hidden = true; tv.innerHTML = '';
     if (typeof refreshBacklinks === 'function') await refreshBacklinks();
     if (was === 'board' && typeof currentView === 'function' && currentView() !== 'board') await setView('board'); // Board tab = back to the canvas
-    else if (was !== 'board') { render(); drawMinimap(); }
+    else if (was !== 'board') { backToBoard(); drawMinimap(); }
     toolBarState(); updUndo(); return markTool();
   }
   if (typeof currentView === 'function' && currentView() !== 'board') await setView('board');
   if (burst || saveTimer) saveNow(); // nothing typed on the board is left unsaved
   select(null); setMsel([]); document.querySelectorAll('.pop').forEach(p => p.remove()); $('#moreMenu').hidden = true;
+  if (tool === 'board') leaveBoard();
   tool = t; toolDocOpen = null;
   document.body.classList.add('toolmode');
   markTool(); await renderTool(); toolBarState();

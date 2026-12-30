@@ -79,7 +79,7 @@ const until = async (fn, ms = 8000) => { const t = Date.now(); for (;;) { const 
       if (!at) throw new Error('no card to drag');
       await p.mouse.move(at.x, at.y); await p.mouse.down(); await p.mouse.move(at.x + 60, at.y + 40, { steps: 4 });
       for (let i = 0; i < 14; i++) { await p.mouse.move(at.right - (i % 2) * 3, at.y + 60 + i); await sleep(20); }
-      const held = await ev(() => ({ wrong: __wrong(), drag: document.body.classList.contains('carddrag') })); await sleep(REST); const paused = await ev(() => __wrong()); await p.mouse.up(); await sleep(700);
+      const held = await ev(() => ({ wrong: __wrong(), drag: !!document.querySelector('.dragcover') })); await sleep(REST); const paused = await ev(() => __wrong()); await p.mouse.up(); await sleep(700);
       const end = await ev((id, x0) => ({ wrong: __wrong(), moved: S.cards[id].x - x0 }), at.id, at.x0);
       if (!(held.drag && held.wrong === 0 && paused === 0 && end.wrong === 0 && end.moved > 200)) throw new Error(JSON.stringify({ held, paused, end })); return true; });
   }
