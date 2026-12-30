@@ -1,11 +1,8 @@
 # Changelog
 
-## Web app — 2026-12-30
-- **Smoother on big boards:** coming back to the board, starting to drag a card and the moment after a zoom no longer make the browser work through every card again. (#161)
-- **Fixed:** bold words inside a link in a note are bold again. (#162)
-
-## Web app — 2026-12-29
+## 2.10.5 — 2026-12-30
 - **Fixed:** a pasted document reads well on the board: tables are tables, numbered lines with bold words or links stay in one sentence, and a long text gets a wider note. Web addresses in formatted notes can be clicked; code blocks, quotes and divider lines show too. (#162)
+- **Smoother on big boards:** coming back to the board, starting to drag a card and the moment after a zoom no longer make the browser work through every card again. (#161)
 
 ## 2.10.4 — 2026-12-29
 - **Fixed:** exported pictures (PNG, SVG) use Ideaspace’s own fonts and the same text size as the board. (#157)

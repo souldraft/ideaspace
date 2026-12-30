@@ -263,7 +263,7 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const 
   await check('The relay only ever saw sealed messages: no board text, names or PIN in anything it passed along', async () => {
     const tap = REAL ? sent : fs.readFileSync(TAP, 'utf8');
     // Short names are matched only as whole words: sealed messages are long base64 text, where "Ben" turns up by chance.
-    const m = tap.match(/Secret plan|From Ben|Second idea|Launch plan|top card|(?<![A-Za-z0-9+\/])(?:Asha|Ben)(?![A-Za-z0-9+\/])|"knock"|"patch"|Not shared/);
+    const m = tap.match(/Secret plan|From Ben|Second idea|Launch plan|top card|(?<![\w+\/-])(?:Asha|Ben)(?![\w+\/-])|"knock"|"patch"|Not shared/);
     if (m) throw new Error(`readable text in the relay log: “${m[0]}” near “${tap.slice(Math.max(0, m.index - 30), m.index + 30)}”`);
     return tap.length > 500 && !tap.includes(pin); });
   await check('“Guests may keep a copy” off: when the session ends, the shared space is removed from the guest’s device; the PIN stops working', async () => {

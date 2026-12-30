@@ -167,6 +167,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 160 | Release 2.10.4: #155 to #159 in the Windows app | Feature | P1 | Done | 2.10.4 (sw step2-131) | decfee0 |
 | 161 | Smoothness on a board with 100 cards: zoom, dragging and switching tools (goal 55 frames per second) | Improvement | P1 | Done | web (sw step2-133) | 4637a4b |
 | 162 | A pasted document showed raw tables, list lines split into columns, and a very thin note | Bug | P1 | Done | web (sw step2-132) | bb8946a |
+| 163 | Release 2.10.5: #161 and #162 in the Windows app | Feature | P1 | In progress | 2.10.5 (sw step2-134) | COMMIT |
 
 ## Notes per row
 
