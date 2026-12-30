@@ -170,7 +170,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 163 | Release 2.10.5: #161 and #162 in the Windows app | Feature | P1 | Done | 2.10.5 (sw step2-134) | da34611 |
 | 164 | Drag the sides of a card to resize it, also while typing in it (the corner of a tall note is far off screen) | Feature | P1 | Done | 2.10.6 (sw step2-137) | 724dd20 |
 | 165 | Release 2.10.6: #54 and #164 in the Windows app | Feature | P1 | Done | 2.10.6 (sw step2-137) | 724dd20 |
-| 166 | AI connector: an AI app such as Claude can read the boards in the Windows app and add cards (Ideaspace.exe --mcp) | Feature | P1 | Done | 2.11.0 | d983827; decision 021 |
+| 166 | AI connector: an AI app such as Claude can read the boards in the Windows app and add cards (Ideaspace.exe --mcp) | Feature | P1 | Done | 2.11.0 | d983827; decision 021; tested inside the Claude app on 30 Dec |
 | 167 | Release 2.11.0: the AI connector (#166) in the Windows app, and on the website, README and privacy page | Feature | P1 | Done | 2.11.0 (sw step2-138) | a85335a |
 | 168 | The Save window (bookmark button, old extension) says that the new extension clips without a window; × hides the line for good | UX | P2 | Done | web (sw step2-139) | 201f97e, pull request 2 (there called #157) |
 

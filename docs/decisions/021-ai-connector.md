@@ -34,7 +34,8 @@ Speckle and Power BI, the other ideas in #38, are not built: they don't suit a s
 1. Right-click the Ideaspace icon near the clock and choose **Connect an AI app…**, then **Yes**. The settings are copied.
 2. In the Claude app: **Settings → Developer → Edit Config**. Paste them into the file and save it. If the file already has an
    `mcpServers` part, put only the `ideaspace` lines inside it.
-3. Quit Claude and open it again. Ask it: "List my Ideaspace boards."
+3. Quit Claude fully: right-click its icon near the clock (it may be behind the small **^** arrow) and choose **Quit**. Closing the
+   window is not enough. Open it again and ask: "List my Ideaspace boards."
 
 The settings look like this (with your own user name):
 
