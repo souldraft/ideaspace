@@ -25,13 +25,13 @@ function site() {
   return new Promise(res => s.listen(0, '127.0.0.1', () => res({ at: `http://127.0.0.1:${s.address().port}`, close: () => s.close() })));
 }
 /** The extension as it ships, plus leave to use Ideaspace at the test address (a person gives that in the options page). */
-function copyExtension(app) {
+function copyExtension(app, allow = []) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ideaspace-ext-')); fs.cpSync(SRC, dir, { recursive: true });
-  const f = path.join(dir, 'manifest.json'), m = JSON.parse(fs.readFileSync(f, 'utf8')); m.host_permissions.push(new URL(app).origin + '/*'); fs.writeFileSync(f, JSON.stringify(m)); return dir;
+  const f = path.join(dir, 'manifest.json'), m = JSON.parse(fs.readFileSync(f, 'utf8')); m.host_permissions.push(new URL(app).origin + '/*'); m.permissions.push(...allow); /* what a person allows when asked */ fs.writeFileSync(f, JSON.stringify(m)); return dir;
 }
 async function launch(app, opts = {}) {
-  const dir = copyExtension(app), b = await puppeteer.launch(Object.assign({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, pipe: true, enableExtensions: [dir], defaultViewport: { width: 1280, height: 820 } }, opts));
-  const t = await b.waitForTarget(x => x.type() === 'service_worker' && /background\.js$/.test(x.url()), { timeout: 20000 }), w = await t.worker(), id = new URL(t.url()).host;
+  const { allow, ...more } = opts, dir = copyExtension(app, allow), b = await puppeteer.launch(Object.assign({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, pipe: true, enableExtensions: [dir], defaultViewport: { width: 1280, height: 820 } }, more));
+  const t = await b.waitForTarget(x => x.type() === 'service_worker' && /background\.js$/.test(x.url()), { timeout: 60000 }), w = await t.worker(), id = new URL(t.url()).host;
   await until(async () => (await b.pages()).some(p => /options\.html/.test(p.url())) || b.targets().some(x => /options/.test(x.url())), 3000);
   await w.evaluate(async custom => { await chrome.storage.sync.set({ target: 'custom', custom }); await register(); }, app);
   const ext = (await b.extensions()).get(id);

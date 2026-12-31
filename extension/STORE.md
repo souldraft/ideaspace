@@ -29,7 +29,11 @@ Save anything you find online onto visual boards, and actually find it again.
 
 Ideaspace is a free, open-source visual workspace: collect links, notes, pictures and to-dos on boards, connect ideas into mind maps, and present your boards as slides. This extension is the fastest way to save into it.
 
-NEW IN 1.2.1
+NEW IN 1.4.0
+• Bookmarks: tick browser bookmarks or whole folders and add them to a board as link cards.
+• A quote you save opens its page at that text.
+
+ALSO NEW
 • Pick pictures: point at the pictures on a page and click the ones you want.
 • Collaborate button: start a live session, see who is in it, and copy the invite link from the panel.
 • Undo: saved to the wrong board? One click brings the clip back.
@@ -70,17 +74,18 @@ Free and open source (MIT): https://github.com/souldraft/ideaspace
 
 ### Privacy practices
 
-- **Single purpose:** Save the current page, a link, pictures or selected text to the user's Ideaspace boards, including boards shared in a live session.
+- **Single purpose:** Save the current page, a link, pictures, selected text or chosen bookmarks to the user's Ideaspace boards, including boards shared in a live session.
 - **Permission justifications:**
   - `activeTab` — read the page the user is on, only when they click the button, press the shortcut or use the right-click menu, to get its address, title, picture and description.
   - `scripting` — read that information, show the clip panel and let the user pick pictures on the current page, only after the user asks to save. In the user's own open Ideaspace tab: show whether a live session is running, copy its invite link when the user asks, and open the Collaborate window.
   - `offscreen` — hold the user's own Ideaspace in a hidden page, to list their boards and save the clips.
   - Host access to `souldraft.github.io/ideaspace` and `127.0.0.1:47123` — the user's own Ideaspace (website and Windows app), nothing else.
   - Optional host access — asked for only if the user switches on the selection pill for every website, or types their own Ideaspace address.
-  - `contextMenus` — add "Save page / link / picture / selection to Ideaspace" to the right-click menu.
+  - `contextMenus` — add "Save page / link / picture / selection to Ideaspace" to the right-click menu, and "Add bookmarks to a board" to the toolbar button's own menu.
+  - `bookmarks` (optional) — asked for only when the user presses "Show my bookmarks" on the extension's bookmarks page: lists their bookmarks so they can tick the ones to save to a board. Bookmarks are only read, never changed.
   - `storage` — remember the settings, the last boards used, and clips not saved yet (on this device only, until saved or removed; clips from a private window in memory only).
 - **Remote code:** No, I am not using remote code.
-- **Data usage:** tick **Website content** only (the page address, title and selected text the user chooses to save). Then tick all three statements: not sold to third parties, not used for unrelated purposes, not used for creditworthiness or lending.
+- **Data usage:** tick **Website content** only (the page address, title and selected text the user chooses to save, and the bookmarks they tick). Then tick all three statements: not sold to third parties, not used for unrelated purposes, not used for creditworthiness or lending.
 - **Privacy policy URL:** https://souldraft.github.io/ideaspace/privacy.html
 
 ### Distribution

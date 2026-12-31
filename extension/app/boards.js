@@ -70,6 +70,24 @@
       S.lastSave = board; await saveNow(); await saved(clips.map(c => c.id));
       return { title: boardTitle(board) };
     },
+    /** #171: bookmarks as link cards, four in a row, under everything on the board. A page that is on this board already is left out.
+        pv: Ideaspace doesn't look up previews for them by itself, so no list of bookmarks goes to a preview service. */
+    async bookmarks({ board, links }) {
+      await fresh();
+      if (!canSaveTo(board)) throw new Error('no-board');
+      const tall = c => c.h || (c.type === 'todo' ? 110 + 34 * Math.max(1, (c.items || []).length) : c.type === 'note' || c.type === 'link' ? (c.type === 'link' ? (c.img ? 330 : 170) : 90) + 22 * String(c.text || '').split('\n').reduce((n, l) => n + 1 + Math.floor(l.length / Math.max(20, (c.w || 280) / 8)), 0) : 320);
+      const mine = new Set(links.map(l => l.id)), old = Object.values(S.cards).filter(c => c.board === board && !c.trashed && !mine.has(c.id));
+      const there = new Set(old.filter(c => c.type === 'link' && c.url).map(c => plain(c.url))), top = old.length ? Math.max(...old.map(c => (c.y || 0) + tall(c))) + 60 : 60, ids = []; let skipped = 0, y = top, row = 0;
+      for (const l of links) {
+        const url = safeUrl(l.url), k = plain(url); if (!url || !k || there.has(k)) { skipped++; continue; } there.add(k);
+        const i = ids.push(l.id) - 1, title = str(l.title, 300).trim() || hostOf(url); if (i && i % 4 === 0) { y += row; row = 0; }
+        row = Math.max(row, 200, 130 + 26 * Math.ceil((title.length + (title.match(/[\u2e80-\uffef]/g) || []).length) / 28)); // a long name makes the whole row taller
+        if (S.cards[l.id]) continue; // a repeated request after a slow answer
+        makeCard('link', board, { id: l.id, url, title, x: 60 + (i % 4) * 320, y, pv: 1 });
+      }
+      if (ids.length) { S.lastSave = board; await saveNow(); await saved(ids); }
+      return { title: boardTitle(board), ids, skipped };
+    },
     /** Take back a save: the cards go to the Trash, where you can still restore them. */
     async undo({ ids }) {
       await fresh(); const mine = ids.filter(id => S.cards[id]), now = Date.now();

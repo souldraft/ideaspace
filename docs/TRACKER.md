@@ -158,7 +158,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 151 | Windows app: a clip saved from the browser at the same moment as your own change could be lost, because the last save won | Bug | P0 | Done | 2.10.3 (sw step2-126) | db7bdb7 |
 | 152 | Release 2.10.3: #37, #149, #150 and #151 in the Windows app | Feature | P0 | Done | 2.10.3 (sw step2-126) | db7bdb7 |
 | 153 | Browser extension 1.2.0 (first part of #38): long quotes whole, waiting clips kept when the browser closes, “Already on …”, Undo after saving | Feature | P1 | Done | extension 1.2.0 | f03d6ab |
-| 154 | Clip panel: pick pictures on the page, Collaborate button, the board’s icon on Save, small animations; joined with #153 as 1.2.1 | Feature | P1 | In progress | extension 1.2.1 | decision 020; merged, and live inside 1.3.0 (#155). Left: the Web Store upload of 1.3.0, once 1.2.0 is through review |
+| 154 | Clip panel: pick pictures on the page, Collaborate button, the board’s icon on Save, small animations; joined with #153 as 1.2.1 | Feature | P1 | In progress | extension 1.2.1 | decision 020; merged, and live inside 1.3.0 (#155). Left: the Web Store upload of 1.4.0 (it has everything of 1.3.0), once 1.2.0 is through review |
 | 155 | Browser extension 1.3.0 (part of #38): a saved quote opens its page at that text; settings page in the app’s look, with dark mode and the shortcut | Feature | P2 | Done | extension 1.3.0, web (sw step2-127) | 6175189 |
 | 156 | Empty Map, Outline, Page and Slides screens: the start buttons stand in one line (one sat 16 pixels too low) | UI | P2 | Done | web (sw step2-128) | e398b27 |
 | 157 | Exported pictures (PNG, SVG) use Ideaspace’s own fonts and the board’s text size | Bug | P2 | Done | web (sw step2-129) | f773bba |
@@ -174,8 +174,8 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 167 | Release 2.11.0: the AI connector (#166) in the Windows app, and on the website, README and privacy page | Feature | P1 | Done | 2.11.0 (sw step2-138) | a85335a |
 | 168 | The Save window (bookmark button, old extension) says that the new extension clips without a window; × hides the line for good | UX | P2 | Done | web (sw step2-139), Windows 2.11.1 | 201f97e, pull request 2 (there called #157) |
 | 169 | The message of “Connect an AI app…” says to quit Claude fully, from its icon near the clock | UX | P2 | Done | 2.11.1 | 4b1d095 |
-| 170 | Release 2.11.1: #168 and #169 in the Windows app | Feature | P1 | In progress | 2.11.1 (sw step2-140) | tag before-2.11.1 |
-| 171 | Bookmarks onto a board: pick browser bookmarks in the extension, like clipping, and save them as link cards | Idea | P1 | Todo |  | Shiva’s idea, 30 Dec. Suggested: the extension asks for bookmarks only when you use it; tick folders or single bookmarks, choose a board. Shiva said to build it after 2.11.1 |
+| 170 | Release 2.11.1: #168 and #169 in the Windows app | Feature | P1 | Done | 2.11.1 (sw step2-140) | b8a706e |
+| 171 | Bookmarks onto a board: tick browser bookmarks or folders in the extension, choose a board, and each becomes a link card | Feature | P1 | Done | extension 1.4.0 | tag before-bookmarks; decision 022 |
 
 ## Notes per row
 

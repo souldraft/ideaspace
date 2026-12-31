@@ -63,6 +63,7 @@ globalThis.ideaspacePanel = globalThis.ideaspacePanel || (() => {
     .menu{position:absolute;right:10px;top:42px;width:220px;z-index:3;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px} .menu p{margin:4px 6px 6px;color:var(--muted);overflow-wrap:anywhere}
     .picks{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:34px;border:1px dashed var(--field);border-radius:10px;font-weight:600;transition:background .12s,border-color .12s} .picks:hover{background:var(--soft);border-style:solid}
     .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:none} .tl{position:relative;height:72px} .tl>button:first-child{width:100%;height:100%;border-radius:8px;overflow:hidden;background:var(--soft);border:1px solid var(--line)} .tl img{width:100%;height:100%;object-fit:cover;display:block} .tl .x{top:3px;right:3px}
+    .marks{flex:none;align-self:center}
     .strip.whole{height:auto;max-height:180px;object-fit:contain}
     .hd.picking{padding:10px} .hd.picking b{font-size:13px;line-height:17px} .ok{height:30px;padding:0 14px;border-radius:9px;background:var(--ember);color:#14110F;font-weight:600} .ok:hover{background:var(--ember2)}
     .pile{display:flex;padding-left:10px} .pile img{width:30px;height:30px;border-radius:7px;object-fit:cover;border:2px solid var(--card);background:var(--soft);margin-left:-12px;box-shadow:0 1px 3px rgba(0,0,0,.2)} .pile img:nth-child(odd){transform:rotate(-5deg)} .pile img:nth-child(even){transform:rotate(4deg)}
@@ -181,7 +182,8 @@ globalThis.ideaspacePanel = globalThis.ideaspacePanel || (() => {
       collabButton(n > 1),
       el('button', { cls: 'ib', type: 'button', 'aria-label': 'Close', title: 'Close (Esc)', onclick: () => close('dismiss') }, icon('close')));
     const list = el('div', { cls: 'list' }, POPUP ? null : el('button', { cls: 'picks', type: 'button', onclick: startPicking }, icon('picture'), 'Pick pictures from this page'),
-      small.length ? el('div', { cls: 'tiles', role: 'group', 'aria-label': `${small.length} pictures` }, small.map(tile)) : null, n ? st.clips.filter(c => !small.includes(c)).map(card) : el('p', { cls: 'empty' }, 'Nothing to save. Press the Ideaspace button on a page to clip it.'));
+      small.length ? el('div', { cls: 'tiles', role: 'group', 'aria-label': `${small.length} pictures` }, small.map(tile)) : null, n ? st.clips.filter(c => !small.includes(c)).map(card) : el('p', { cls: 'empty' }, 'Nothing to save. Press the Ideaspace button on a page to clip it.'),
+      el('button', { cls: 'link marks', type: 'button', title: 'Choose from your browser’s bookmarks', onclick: () => { ask('bookmarks').catch(() => {}); close(); } }, 'Add bookmarks to a board…'));
     box.replaceChildren(head, list, el('div', { cls: 'ft' }, el('div', { cls: 'base' }))); drawFoot();
     box.querySelectorAll('.title').forEach(fit);
   }

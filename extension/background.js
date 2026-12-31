@@ -93,6 +93,7 @@ function menus() {
     chrome.contextMenus.create({ id: 'selection', title: 'Save “%s” to Ideaspace', contexts: ['selection'] });
     chrome.contextMenus.create({ id: 'link', title: 'Save link to Ideaspace', contexts: ['link'] });
     chrome.contextMenus.create({ id: 'image', title: 'Save picture to Ideaspace', contexts: ['image'] });
+    chrome.contextMenus.create({ id: 'bookmarks', title: 'Add bookmarks to a board…', contexts: ['action'] }); // right-click on the toolbar button
   });
 }
 chrome.runtime.onStartup.addListener(async () => badge((await tray()).length)); // clips from last time are still waiting
@@ -102,7 +103,7 @@ chrome.runtime.onInstalled.addListener(async details => {
   await register();
   if (details.reason === 'install') chrome.runtime.openOptionsPage();
 });
-chrome.contextMenus.onClicked.addListener((info, tab) => start(tab, p => {
+chrome.contextMenus.onClicked.addListener((info, tab) => info.menuItemId === 'bookmarks' ? does.bookmarks() : start(tab, p => {
   if (info.menuItemId === 'link' && web(info.linkUrl)) return clipFrom({ url: info.linkUrl, title: '' }); // Ideaspace gets its preview when the board opens
   if (info.menuItemId === 'image' && web(info.srcUrl)) return Object.assign(clipFrom({ url: p.url, title: p.title, site: p.site, author: p.author, published: p.published, icon: p.icon }), { kind: 'image', img: cut(info.srcUrl, 4000) });
   return clipFrom(Object.assign({}, p, { quote: info.menuItemId === 'selection' ? p.quote || info.selectionText : '' }));
@@ -221,6 +222,13 @@ const does = {
   },
   async openBoard({ id }) { await chrome.tabs.create({ url: await appBase() + '#b=' + encodeURIComponent(id) }); },
   options() { chrome.runtime.openOptionsPage(); },
+  /** #171: bookmarks.html lists the browser's bookmarks (it asks you first) and saves the ones you tick as link cards. */
+  async bookmarks() { await chrome.tabs.create({ url: chrome.runtime.getURL('bookmarks.html') }); },
+  async addBookmarks({ board, links }) {
+    const list = (Array.isArray(links) ? links : []).filter(l => web(l.url)).slice(0, 500).map(l => ({ id: newId(), url: cut(l.url, 4000), title: cut(l.title, 300) })); if (!list.length) throw new Error('empty');
+    const r = await ask('bookmarks', { board, links: list }); await used(board, r.title); await does.pick({ id: board, title: r.title }); return r;
+  },
+  async undoBookmarks({ ids }) { return ask('undo', { ids }); },
   /** The pill was clicked: add the quote and show the panel on that page. */
   async quote({ page }, from) { if (!from.tab) return; const r = await addClip(Object.assign(clipFrom(page), from.tab.incognito ? { private: true } : {})); await chrome.storage.session.set({ full: r === 'full' }); await showPanel(from.tab.id); },
   async font() { const b = new Uint8Array(await (await fetch(chrome.runtime.getURL('fonts/InterVariable.woff2'))).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); },
@@ -233,7 +241,9 @@ chrome.runtime.onMessage.addListener((m, from, reply) => {
 });
 
 /* ---------- scripts that need your OK first (options page): the pill on every page, and your own Ideaspace address ---------- */
-async function register() {
+let registering = Promise.resolve(); // one after another: two at the same moment would add the same script twice
+const register = () => (registering = registering.catch(() => {}).then(registerNow));
+async function registerNow() {
   const { pill = true, pillEverywhere = false, pillOff = [] } = await chrome.storage.sync.get(['pill', 'pillEverywhere', 'pillOff']), base = await appBase(), all = [];
   if (pill && pillEverywhere && await chrome.permissions.contains({ origins: ['http://*/*', 'https://*/*'] }))
     all.push({ id: 'pill', matches: ['http://*/*', 'https://*/*'], excludeMatches: pillOff.flatMap(x => [`*://${x}/*`, `*://*.${x}/*`]), js: ['read.js', 'pill.js'], runAt: 'document_idle' });

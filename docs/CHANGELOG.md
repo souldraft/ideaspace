@@ -3,6 +3,7 @@
 Newest first, plain English, with tracker row numbers (see docs/TRACKER.md). The detailed, user-facing list stays in the root CHANGELOG.md.
 
 ## 31 Dec 2026
+- **Bookmarks onto a board, extension 1.4.0 (#171, decision 022).** Shiva’s idea. In the extension: Add bookmarks to a board…, tick bookmarks or whole folders (500 at most), choose or make a board, Add. They become link cards under everything on the board; pages already there are left out; Undo puts them in the Trash. The browser asks for the permission the first time. No preview service hears about them. Also fixed: two registrations at the same moment, just after installing, could fail. Checked on the packed download in Chrome: clip-bookmarks.js (new) 11/11, clipper.js 31/31, clip-pick.js 5/5, clip-share.js 10/10; also 11/11 with the Windows app’s own server; website, unit 145/145. Not checked: the browser’s own permission question (a test can’t answer it), Edge, Brave and Opera. Go back: decision 022.
 - **Release 2.11.1 (#170).** The Windows app gets the clearer “Connect an AI app…” message (#169) and the line in the old Save window (#168). Checked: all 132 browser suites (6 on a second try), unit 145/145, connector 16/16, desktop self-test, windows-exe.js 12/12 with an update from 2.11.0. Not checked: the message window on screen. (sw step2-140) Go back: git checkout before-2.11.1 -- app desktop
 
 ## 30 Dec 2026

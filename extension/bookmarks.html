@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Add bookmarks to a board — Ideaspace</title>
+<link rel="icon" href="icons/32.png">
+<style>
+@font-face{font-family:"Ideaspace Inter";src:url(fonts/InterVariable.woff2) format("woff2");font-weight:100 900}
+:root{color-scheme:light dark;--bg:#F6EFE4;--card:#fff;--ink:#14110F;--muted:#6A6157;--line:#E3D8C6;--field:#8C8276;--soft:#EFE5D5;--ember:#F15A24;--ember2:#FF6E3A;--ring:#B93A0E;--bad:#A82E24;--ok:#24704A}
+@media (prefers-color-scheme:dark){:root{--bg:#2A231C;--card:#382F26;--ink:#F3ECDF;--muted:#BDB4A6;--line:#4A3F34;--field:#8F8474;--soft:#43382D;--ring:#FF9A70;--bad:#FFA79D;--ok:#8FD9B0}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0 auto;padding:24px 24px 0;width:100%;max-width:720px;min-height:100vh;display:flex;flex-direction:column;font:400 13px/18px "Ideaspace Inter",Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased;color:var(--ink);background:var(--bg)}
+.hd{display:flex;align-items:center;gap:12px}
+.hd img{width:40px;height:40px}
+h1{font-size:18px;line-height:24px;font-weight:600;margin:0}
+p{margin:8px 0 12px;color:var(--muted)}
+button,select,input[type=search],input[type=text]{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--field);border-radius:8px;height:36px;padding:0 12px}
+button{font-weight:600;background:var(--soft);cursor:pointer}
+button:hover:not(:disabled){background:var(--line)}
+button:disabled{opacity:.55;cursor:default}
+button.main{background:var(--ember);border-color:transparent;color:#14110F}
+button.main:hover:not(:disabled){background:var(--ember2)}
+button.link{background:none;border:0;height:auto;padding:2px;font-weight:400;color:var(--muted);text-decoration:underline;text-underline-offset:2px;border-radius:4px}
+button.link:hover{background:none;color:var(--ink)}
+::placeholder{color:var(--muted);opacity:1}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.gate{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:8px}
+.gate p{margin:0 0 12px}
+#find{width:100%}
+.tree{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;margin:12px 0}
+.kids{margin-left:22px}
+.row{display:flex;align-items:center;gap:8px;min-height:32px;padding:2px 8px 2px 2px;border-radius:8px}
+.row:hover{background:var(--soft)}
+.row label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:28px;cursor:pointer}
+.row input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--ember)}
+.row .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .h{color:var(--muted);flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.folder .t{font-weight:600}
+.tw{width:28px;height:28px;padding:0;flex:none;border:0;background:none;display:grid;place-items:center}
+.tw svg{transition:transform .12s}.tw[aria-expanded=true] svg{transform:rotate(90deg)}
+.gap{width:28px;flex:none}
+.empty{padding:12px;margin:0}
+.bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar label{font-weight:600}
+#board{flex:1;min-width:160px;max-width:300px}
+#newName{flex:1;min-width:160px;max-width:300px}
+.say{flex-basis:100%;margin:0;min-height:18px}
+.say.bad{color:var(--bad)}.say.good{color:var(--ok);font-weight:600}
+.say button{margin-left:8px;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="hd"><img src="icons/128.png" alt=""><h1>Add bookmarks to a board</h1></div>
+<p id="lead">Tick the bookmarks you want. Each becomes a link card on the board you choose.</p>
+
+<section class="gate" id="gate" hidden>
+  <p>To list your bookmarks, this extension needs your OK. Press the button and your browser asks you. Its message may say “read and change”, because browsers have only one permission for both; Ideaspace only reads them. They go nowhere except the ones you tick, to your own Ideaspace.</p>
+  <button type="button" class="main" id="allow">Show my bookmarks</button>
+  <p class="say bad" id="gateSay" role="status"></p>
+</section>
+
+<main id="main" hidden style="flex:1;display:flex;flex-direction:column">
+  <input type="search" id="find" placeholder="Search your bookmarks" aria-label="Search your bookmarks" autocomplete="off" spellcheck="false">
+  <div class="tree" id="tree"></div>
+  <div class="bar">
+    <label for="board">Board</label>
+    <select id="board"><option value="unsorted">Unsorted</option></select>
+    <input type="text" id="newName" maxlength="200" placeholder="Name of the new board" aria-label="Name of the new board" hidden>
+    <button type="button" class="main" id="add" disabled>Add</button>
+    <button type="button" class="link" id="none" hidden>Untick all</button>
+    <p class="say" id="say" role="status"></p>
+    <button type="button" class="link" id="forget">Stop letting the extension see my bookmarks</button>
+  </div>
+</main>
+<script src="bookmarks.js"></script>
+</body>
+</html>

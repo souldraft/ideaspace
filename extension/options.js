@@ -41,3 +41,4 @@ async function showKey() {
 $('keyChange').addEventListener('click', () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }).catch(() => flash('Type chrome://extensions/shortcuts in the address bar.')));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) showKey(); }); // back from the browser's page
 addEventListener('focus', showKey); showKey();
+$('marks').addEventListener('click', () => chrome.runtime.sendMessage({ to: 'background', do: 'bookmarks' }).catch(() => {}));

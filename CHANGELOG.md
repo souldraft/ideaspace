@@ -1,5 +1,9 @@
 # Changelog
 
+## Browser extension 1.4.0 — 2026-12-31
+- **New:** Add bookmarks to a board. Tick browser bookmarks or whole folders, choose a board, and each becomes a link card. The browser asks for permission the first time; pages that are on the board already are left out. (#171)
+- **Fixed:** the settings could fail to register right after installing, when two changes came at the same moment. (#171)
+
 ## 2.11.1 — 2026-12-31
 - **Clearer (Windows app):** “Connect an AI app…” says to quit Claude fully, from its icon near the clock, before it can see Ideaspace. (#169)
 - **New:** the Save window of the bookmark button tells you about the extension that clips without a window; × hides the line for good. (#168)
