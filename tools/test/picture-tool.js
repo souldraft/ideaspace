@@ -46,6 +46,7 @@ fs.writeFileSync(PNG, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jA
     const v = await inView(id); if (!v.inside || !v.sel) throw new Error(JSON.stringify(v)); return !(await ev(() => !!document.querySelector('.picpop'))); });
   await check('A link that is not a picture shows a message and adds nothing; Esc closes the box', async () => {
     const before = (await pics()).length;
+    if (await p.$('#tools.forcard')) await p.evaluate(() => { const b = document.querySelector('#cardRail button'); b.click(); }); await sleep(200); // #172: the picture just added has its own tools; back to the normal ones
     const [fc] = await Promise.all([p.waitForFileChooser({ timeout: 4000 }), p.click('#picTool')]); await fc.cancel(); await sleep(200);
     await p.focus('.picpop input'); await p.keyboard.type('https://example.org/page'); await p.keyboard.press('Enter'); await sleep(200);
     const m = await ev(() => { const e = document.querySelector('.picpop .picerr'); return e && !e.hidden && e.textContent; }); if (!m) throw new Error('no message');

@@ -2654,6 +2654,33 @@ body.peekopen #mmGrip{right:calc(18px + var(--mm-w,200px) - var(--g) + var(--pee
 @media (max-width:800px){.aiview{height:160px}}
 }
 
+/* #172: the rail for the card you clicked */
+@layer skin{
+#cardRail{display:flex;flex-direction:column;align-items:center;gap:inherit;width:100%}
+aside#tools.forcard{width:76px}
+#tools.forcard>:not(#cardRail,#trashTool,.hlpill){display:none}
+#tools.forcard .tool{width:60px;height:36px;min-height:36px;color:var(--ink)}
+#tools.forcard .crback{height:32px;min-height:32px;color:var(--muted)}
+#tools.forcard .tool.big{height:54px;flex-direction:column;gap:2px}
+#tools.forcard .crl{font:500 var(--fs-xs)/16px var(--font-ui);color:var(--muted);white-space:nowrap}
+#tools.forcard .cdot{width:20px;height:20px;border-radius:50%;border:1px solid var(--line2)}
+#tools.forcard .crt{position:relative;font:600 var(--fs-m)/1 var(--font-ui)}
+#tools.forcard .tool svg{margin:0}
+#tools.forcard .lic-more{stroke-width:2.6}
+#tools.forcard .tool.big::after{display:none}
+#tools.forcard .crtint{position:absolute;right:17px;top:20px;width:9px;height:9px;border-radius:50%;background:conic-gradient(var(--c-ember),var(--c-brass),var(--c-signal-ok),var(--c-signal-info),var(--c-ember));box-shadow:0 0 0 2px var(--raised)}
+.cremo{font-size:18px;line-height:1}
+.cricons{display:grid;grid-template-columns:repeat(6,36px);gap:2px}.cricons button{height:36px;font-size:18px;padding:0;justify-content:center}
+@media (min-width:721px) and (max-height:760px){
+  aside#tools.forcard{max-height:calc(100dvh - 88px);gap:0}
+  #tools.forcard .tool{height:32px;min-height:32px}#tools.forcard .tool.big{height:46px}#tools.forcard .crl{line-height:12px}
+}
+@media (min-width:721px) and (max-height:560px){
+  aside#tools.forcard{overflow:hidden auto}
+  #tools.forcard .crl{display:none}#tools.forcard .tool.big{height:32px}
+}
+}
+
 /* ==================== HOW TO ADD RULES (#104) ====================
    Put new rules at the end of this file, inside a layer block:
 

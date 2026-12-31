@@ -29,6 +29,7 @@ const SHORTCUTS = [
     ['P (in the Add menu)', 'Pin or unpin the item you’re on'],
     ['Enter', 'Type in the selected card'],
     ['Tab', 'Add a connected idea to the selected card'],
+    ['Ctrl+B / Ctrl+I', 'Bold / italic, while typing in a note'],
     ['Delete / Backspace', 'Delete what’s selected'],
     ['Ctrl+A', 'Select all'],
     ['Ctrl+D', 'Duplicate'],

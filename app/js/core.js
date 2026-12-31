@@ -593,7 +593,7 @@ function ask(title, placeholder, value = '') {
     const inp = h('input', { class: 'inp', value, placeholder });
     let close;
     const done = v => { close(); res(v); };
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(inp.value.trim()); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); done(inp.value.trim()); } }); // the key must not go on into the field that has the focus next
     close = modal(title, inp, [h('button', { class: 'btn tert', onclick: () => done(null) }, 'Cancel'), h('button', { class: 'btn pri', onclick: () => done(inp.value.trim()) }, 'OK')], 'small');
     setTimeout(() => { inp.focus(); inp.select(); }, 30);
   });

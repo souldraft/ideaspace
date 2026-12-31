@@ -249,11 +249,12 @@ function popover(anchor, content, { instant = false, sheet = false } = {}) { // 
 const FONTS = { hand: 'var(--hand)', sans: 'inherit', mono: "ui-monospace,'Cascadia Code',Consolas,monospace", serif: "Georgia,'Times New Roman',serif" };
 // The style popover opens only from the palette button on the card's bar, for that card; it closes when the
 // selection changes, on Esc or with its ✕.
+let styleRail = false; // #172: opened from the rail, so it stands beside the rail
 let styleFor = null, styleFull = false; // #92: compact by default; "More options" shows the old full panel
-function syncPaletteBtn() { document.querySelectorAll('.ctb .tbstyle').forEach(b => { const card = b.closest('.card'), on = !!styleFor && !!card && card.dataset.id === styleFor; b.classList.toggle('on', on); b.setAttribute('aria-expanded', String(on)); }); }
+function syncPaletteBtn() { document.querySelectorAll('.ctb .tbstyle, #cardRail .tbstyle').forEach(b => { const card = b.closest('.card, #cardRail'), on = !!styleFor && !!card && card.dataset.id === styleFor; b.classList.toggle('on', on); b.setAttribute('aria-expanded', String(on)); }); }
 function openStyle(id) { styleFor = id || selected; renderStyle(); syncPaletteBtn(); const f = $('#stylePanel .stbody button'); f && f.focus({ preventScroll: true }); }
 function closeStyle(backToButton) {
-  if (!styleFor) return; const id = styleFor; styleFor = null; styleFull = false; renderStyle(); syncPaletteBtn();
+  if (!styleFor) return; const id = styleFor; styleFor = null; styleFull = false; styleRail = false; renderStyle(); syncPaletteBtn();
   if (backToButton) { const b = canvas().querySelector(`.card[data-id="${CSS.escape(id)}"] > .ctb .tbstyle`); b && b.focus({ preventScroll: true }); }
 }
 function toggleStyle() { if (styleFor && styleFor === selected) closeStyle(); else if (selected) openStyle(selected); }
@@ -314,13 +315,15 @@ function placeStylePanel() {
   const p = $('#stylePanel'), c = selected && S.cards[selected]; if (!p || !c) return;
   if (matchMedia('(max-width: 800px)').matches) { p.style.left = p.style.top = ''; return; } // a bottom sheet there (CSS; #103: tablets too)
   const el = canvas().querySelector(`.card[data-id="${CSS.escape(c.id)}"]`), m = $('#main').getBoundingClientRect(); if (!el) return;
-  const a = (el.querySelector(':scope > .ctb .tbstyle') || el).getBoundingClientRect(), w = p.offsetWidth, ht = p.offsetHeight, gap = 6;
+  const rb = styleRail && document.querySelector('#cardRail .tbstyle'), w = p.offsetWidth, ht = p.offsetHeight, gap = 6;
+  if (rb) { const r = $('#tools').getBoundingClientRect(), b = rb.getBoundingClientRect(); p.style.left = Math.round(r.right + 8 - m.left) + 'px'; p.style.top = Math.round(Math.max(12, Math.min(m.height - ht - 12, b.top - m.top))) + 'px'; return; }
+  const a = (el.querySelector(':scope > .ctb .tbstyle') || el).getBoundingClientRect();
   let x = a.left - m.left; x = Math.max(12, Math.min(m.width - w - 12, x));
   let y = a.bottom + gap - m.top; if (y + ht > m.height - 12) y = a.top - gap - ht - m.top; y = Math.max(12, y);
   p.style.left = Math.round(x) + 'px'; p.style.top = Math.round(y) + 'px';
 }
 // #92: a click outside the popover (and not on its Aa button) closes it
-document.addEventListener('pointerdown', e => { const p = $('#stylePanel'); if (p && !p.contains(e.target) && !e.target.closest('.ctb .tbstyle')) closeStyle(); }, true);
+document.addEventListener('pointerdown', e => { const p = $('#stylePanel'); if (p && !p.contains(e.target) && !e.target.closest('.ctb .tbstyle, #cardRail .tbstyle')) closeStyle(); }, true);
 function duplicateCard(id) { return duplicateCards([id]); }
 /**
  * Copies of these cards (offset by dx, dy), with fresh ids; lines between copied cards are copied too, lines to

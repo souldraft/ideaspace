@@ -177,7 +177,7 @@ const ZOOM_MAX = 3;
 let ovRaf = 0;
 function queueOverlays() { if (!ovRaf) ovRaf = requestAnimationFrame(syncOverlays); }
 function syncOverlays() {
-  ovRaf = 0;
+  ovRaf = 0; if (typeof syncCardRail === 'function') syncCardRail(); // #172
   const wrap = $('#wrap'); if (!wrap) return;
   const view = wrap.getBoundingClientRect(), cv = canvas();
   const el = selected && cv && cv.querySelector(`.card[data-id="${CSS.escape(selected)}"]`), tb = el && el.querySelector(':scope > .ctb');
@@ -1039,7 +1039,7 @@ function toolbar(c) {
   const keep = { onpointerdown: e => e.preventDefault() }; // keeps the caret in the text while typing
   let popEl = null;
   const closePop = () => { if (popEl) { popEl.remove(); popEl = null; } };
-  const openPop = (anchor, body) => { closePop(); popEl = popover(anchor, body); const typing = anchor.closest('.card.typing'); if (typing) popEl.addEventListener('pointerdown', e => e.preventDefault()); else { const f = popEl.querySelector('button.on, button, select, input'); f && f.focus({ preventScroll: true }); } return popEl; }; // while typing, the caret stays in the text
+  const openPop = (anchor, body) => { closePop(); popEl = popover(anchor, body); const typing = anchor.closest('.card.typing') || (anchor.closest('#cardRail') && canvas().querySelector('.card.sel.typing')); if (typing) popEl.addEventListener('pointerdown', e => e.preventDefault()); else { const f = popEl.querySelector('button.on, button, select, input'); f && f.focus({ preventScroll: true }); } return popEl; }; // while typing, the caret stays in the text
   const dots = (list, curVal, fn, title) => list.map(col => h('button', { type: 'button', class: 'dot' + (curVal === col ? ' on' : ''), title: title + (col === 'none' ? ': none' : ''), 'aria-label': title + ' ' + (col === 'none' ? 'none' : col), 'aria-pressed': String(curVal === col), style: col === 'none' ? 'background-image:linear-gradient(135deg,#fff 45%,#e03131 47%,#e03131 53%,#fff 55%)' : `background-color:${col}`, onclick: () => { closePop(); fn(col); } }));
   const drow = (label, els) => h('div', { class: 'dotrow' }, label ? h('span', { class: 'dlab' }, label) : null, ...els);
   const colourBtn = (cur, title, rows) => { const b = h('button', { type: 'button', class: 'tbcol', title, 'aria-label': title, 'aria-haspopup': 'true', onclick: () => openPop(b, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': title }, ...rows())) }, h('span', { class: 'cdot', style: `background:${cur || 'transparent'}` })); return b; };
