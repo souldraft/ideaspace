@@ -1,10 +1,10 @@
 {
-  "version": "2.12.3",
-  "build": 146,
+  "version": "2.12.4",
+  "build": 147,
   "date": "2026-12-31",
   "notes": [
-    "New versions install right after you open Ideaspace, before you start working.",
-    "Ideaspace looks for a new version every 30 minutes instead of every 3 hours."
+    "Windows app: if the browser window crashes, Ideaspace opens it again with your boards.",
+    "Windows app: it keeps running if its icon next to the clock stops."
   ],
   "windows": {
     "version": "2.12.3",

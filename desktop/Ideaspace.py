@@ -31,9 +31,10 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 import ai_connector
 import updater
+import window_watch
 
 APP_NAME = "Ideaspace"
-VERSION = "2.12.3"
+VERSION = "2.12.4"
 OLD_NAME = "Save Me"  # the app's name before 2.0
 TEST_PORT = os.environ.get("IDEASPACE_TEST_PORT")  # only for testing a build beside the Ideaspace in use; needs its own APPDATA too
 HOST, PORT = "127.0.0.1", int(TEST_PORT or 47123)
@@ -463,6 +464,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/tools":
             data = read_tools()
             return self._send(204) if data is None else self._send(200, data, "application/json")
+        if path == "/api/window" and self.headers.get("Origin") and self.headers.get("Upgrade", "").lower() == "websocket":
+            return WATCH.serve(self)
         if path in ("/", "/index.html"):
             return self._send(200, APP_HTML.read_bytes(), "text/html; charset=utf-8")
         body = static_file(path)
@@ -503,6 +506,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._refuse()
         self._send(200, b"bye")
         def bye():
+            WATCH.leaving = True
+            LOG("end: asked to quit (an installation, or a newer version)")
             _lock.acquire(timeout=10)  # never in the middle of writing boards
             os._exit(0)
         threading.Timer(0.2, bye).start()
@@ -567,8 +572,9 @@ def open_window():
     exe = find_browser()
     if exe:
         profile = DATA_DIR / "window"
-        subprocess.Popen([exe, f"--app={ORIGIN}/", f"--user-data-dir={profile}", "--window-size=1280,820",
-                          "--no-first-run", "--no-default-browser-check"], close_fds=True)
+        proc = subprocess.Popen([exe, f"--app={ORIGIN}/", f"--user-data-dir={profile}", "--window-size=1280,820",
+                          "--no-first-run", "--no-default-browser-check"] + (["--window-position=-4000,-4000", f"--remote-debugging-port={PORT + 1}"] if TEST_PORT else []), close_fds=True)
+        WATCH.opened(proc)
     else:
         webbrowser.open(ORIGIN + "/")
 
@@ -670,6 +676,8 @@ _running = {}  # "server" and "tray" of this program, for updating
 def restart_as(exe, version):
     """Hands the port to the new program at `exe` and ends this one. False (and this one goes on) when it doesn't answer."""
     server = _running["server"]
+    WATCH.leaving = True
+    LOG(f"end: update to {version}")
     server.shutdown()
     with _lock:  # never in the middle of writing boards
         server.server_close()
@@ -697,6 +705,8 @@ def restart_as(exe, version):
         except (OSError, subprocess.SubprocessError):
             time.sleep(1)
     threading.Thread(target=_running["server"].serve_forever, daemon=True).start()
+    WATCH.leaving = False
+    LOG(f"start: {VERSION} goes on; {version} did not start")
     return False
 
 
@@ -721,6 +731,42 @@ def installed_copy():
 UPDATES = updater.Updater(VERSION, INSTALLED_EXE, UPDATE_FILE, installed_copy(), restart_as)
 
 
+def window_browsers():
+    """The browsers that show Ideaspace's own window: only those with Ideaspace's own profile folder, never the browser in daily use."""
+    profile = str(DATA_DIR / "window").replace("'", "''")
+    try:
+        out = _run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='msedge.exe' or Name='chrome.exe'\" | "
+                    f"Where-Object {{ $_.CommandLine -and $_.CommandLine.Contains('{profile}') -and $_.CommandLine -notmatch '--type=' }} | ForEach-Object {{ $_.ProcessId }}"]).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [int(x) for x in out.split() if x.isdigit()]
+
+
+def end_browser(pid):
+    try:
+        _run(["taskkill", "/F", "/T", "/PID", str(pid)])
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+LOG = window_watch.Log(DATA_DIR / "Ideaspace.log")
+WATCH = window_watch.Watch(lambda: open_window(), window_browsers, end_browser, LOG, lambda: UPDATES.last_use)
+
+
+def log_crashes():
+    """A fault that would end this program silently is written into Ideaspace.log first."""
+    import faulthandler
+    import traceback
+    say = lambda what, kind, e, tb: LOG(f"fault in {what}: " + " / ".join(x.strip().replace("\n", " ") for x in traceback.format_exception(kind, e, tb)[-3:])[:600])
+    sys.excepthook = lambda k, e, tb: say("the program", k, e, tb)
+    threading.excepthook = lambda a: say("a thread", a.exc_type, a.exc_value, a.exc_traceback)
+    try:
+        _running["log"] = open(LOG.path, "a", encoding="utf-8")
+        faulthandler.enable(_running["log"], all_threads=False)
+    except (OSError, ValueError, RuntimeError):
+        pass
+
+
 def run_tray():
     import pystray
 
@@ -738,6 +784,8 @@ def run_tray():
         os.startfile(DATA_DIR)
 
     def on_quit(icon, item):
+        WATCH.leaving = True
+        LOG("end: Quit in the menu")
         icon.stop()
         _running["server"].shutdown()
         _running["server"].server_close()
@@ -884,16 +932,24 @@ def main():
                     "Close that program, or restart your PC, and try again.", error=True)
         return
     _running["server"] = server
+    LOG.start(VERSION + (" after an update" if updated else ""))
+    log_crashes()
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=UPDATES.run, daemon=True).start()
     if not background:
         threading.Timer(0.3, open_window).start()
-    try:
-        run_tray()
-    except Exception:
-        # No tray available: keep serving until the process is closed.
-        while True:
-            time.sleep(3600)
+    for wait in (3, 30, 300):  # the icon can stop by itself (#179): that must not end the program
+        try:
+            run_tray()
+            why = "it stopped"
+        except Exception as e:
+            why = f"{type(e).__name__}: {e}"
+        if WATCH.leaving:
+            return
+        LOG(f"the icon next to the clock went ({why[:200]}); trying again")
+        time.sleep(wait)
+    while True:  # No tray available: keep serving until the process is closed.
+        time.sleep(3600)
 
 
 if __name__ == "__main__":

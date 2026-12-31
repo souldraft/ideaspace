@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.12.4 — 2026-12-31
+- **Windows app, safer:** if the browser that shows the window crashes, Ideaspace opens the window again with your boards, at most once in ten minutes. A window you close yourself stays closed. (#179)
+- **Windows app, safer:** it no longer ends when its icon next to the clock stops. (#179)
+- **Windows app, new:** a short log on your PC (`Ideaspace.log` in the data folder) with starts, ends and crashes. Nothing from your boards is in it, and it is never sent anywhere. (#179)
+
 ## 2.12.3 — 2026-12-31
 - **Better:** a new version is installed right after you open Ideaspace, if you haven’t clicked, typed or scrolled yet. Otherwise it waits for a quiet moment, as before. (#178)
 - **Better:** the Windows app looks for a new version every 30 minutes instead of every 3 hours. (#178)

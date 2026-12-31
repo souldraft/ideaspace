@@ -484,5 +484,21 @@ function initApp() {
       if (burst || saveTimer || saving || saveChain !== chain) return; // #147: we saved while asking, so the answer may be about our own save: ask again next time
       if (rev !== was) await reload(); } catch {}
   }, 2000);
+  if (store.desktop) windowLine();
   route();
+}
+
+/** #179: one line to Ideaspace.exe, held open while this window lives. "bye" says that it is closed or loaded again on purpose.
+ *  When the line breaks without it and doesn't come back, the window has died, and Ideaspace.exe opens it again. */
+function windowLine() {
+  let ws = null, gone = false, quick = true;
+  const line = () => {
+    if (gone) return;
+    ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/window');
+    ws.onopen = () => { quick = true; };
+    ws.onclose = () => { if (gone) return; if (quick) { quick = false; line(); } else setTimeout(line, 3000); }; // at once first: timers are slow in a hidden window
+  };
+  addEventListener('pagehide', () => { gone = true; try { ws.send('bye'); ws.close(); } catch {} });
+  addEventListener('pageshow', e => { if (e.persisted) { gone = false; quick = true; line(); } });
+  line();
 }
