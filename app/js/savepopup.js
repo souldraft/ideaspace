@@ -30,16 +30,19 @@ function initSaveView() {
   btn.addEventListener('click', async () => {
     const u = urlIn.value.trim(), t = titleIn.value.trim(), n = noteIn.value.trim();
     if (!u && !n && !t) { urlIn.focus(); return; }
+    if (btn.disabled) return; btn.disabled = true; btn.textContent = 'Saving…';
+    try {
     const fresh = await store.load(); if (fresh) { S = migrate(fresh); if (!isRoot(target) && !S.cards[target]) target = 'unsorted'; }
     if (u) {
       const full = /^https?:\/\//i.test(u) ? u : 'https://' + u;
       if (P.get('kind') === 'image' || /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(full)) makeCard('image', target, { src: full, text: t || n });
       else {
-        if (!img) { const p = await getPreview(full); if (p) { img = safeUrl(p.img) || ''; desc = desc || clean(p.desc).slice(0, 400); } }
+        // #177: saved at once. A link without a picture gets its preview when its board is open (autoPreviews); looking it up here took up to a minute
         makeCard('link', target, { url: full, title: t || hostOf(full), text: n, img: full === url ? img : '', desc: full === url ? desc : '' });
       }
     } else makeCard('note', target, { text: [t, n].filter(Boolean).join('\n\n') });
-    S.lastSave = target; await saveNow();
+    S.lastSave = target; await saveNow(); if (SAVE_STATE.failed) throw new Error('not saved');
+    } catch (e) { console.warn(e); btn.disabled = false; btn.textContent = 'Not saved. Try again'; return; }
     document.body.innerHTML = '';
     document.body.append(h('div', { class: 'sv' }, h('div', { class: 'sv-done' },
       h('div', { class: 'ck' }, '✓'), h('h2', {}, 'Saved to ' + boardTitle(target)),

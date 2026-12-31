@@ -14,8 +14,8 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/ideaspace`,
   support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
 };
-const APP_VERSION = '2.12.1';
-const APP_BUILD = 144; // the number in sw.js's cache name and in version.json: goes up with every change that goes live (#173)
+const APP_VERSION = '2.12.2';
+const APP_BUILD = 145; // the number in sw.js's cache name and in version.json: goes up with every change that goes live (#173)
 const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
 const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
 const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];
@@ -360,7 +360,7 @@ function afterHistory(origin) { burst = false; selected = null; selConn = null; 
 /** The "Not saved" banner (#13): shown when a save fails, stays until a save works. Export backup downloads everything. */
 function notSaved(on) {
   let b = document.getElementById('saveBanner');
-  if (!on) { if (b) { b.remove(); toast('Saved again.'); } return; }
+  if (!on) { if (b) { b.remove(); if (!SAVE_MODE) toast('Saved again.'); } return; } // the bookmark window has no place for messages (#177)
   if (b) return;
   b = h('div', { id: 'saveBanner', role: 'alert' },
     h('span', {}, h('b', {}, 'Not saved: '), 'your browser storage is full or blocked. Export a backup now.'),
@@ -416,7 +416,7 @@ async function startEngine() {
   AUTO.base = plainCopy(S); // #176
   if (!store.v2api || !store.v2api.Engine) { ENGINE = null; lastJSON = JSON.stringify(S); return; }
   try {
-    const e = ENGINE || new store.v2api.Engine({ actor: TAB_ID });
+    const e = ENGINE || new store.v2api.Engine({ actor: TAB_ID, hashCache: store.v2 ? store.v2.hashCache : undefined }); // #177: pictures are recognised once, not once more here
     await e.init(S, { assets: store.v2 ? await store.v2.allAssets() : null });
     ENGINE = e;
   } catch (err) { console.warn('Undo falls back to copies:', err); ENGINE = null; lastJSON = JSON.stringify(S); }

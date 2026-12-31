@@ -1,15 +1,14 @@
 {
-  "version": "2.12.1",
-  "build": 144,
+  "version": "2.12.2",
+  "build": 145,
   "date": "2026-12-31",
   "notes": [
-    "Auto-save every 5 seconds, also while you type.",
-    "Close the window at any moment: your last change is kept.",
-    "If a save fails, Ideaspace keeps trying by itself."
+    "Save to Ideaspace is instant: it no longer waits for a link preview.",
+    "Boards with many pictures open and save much faster."
   ],
   "windows": {
-    "version": "2.12.1",
-    "sha256": "85ff8e5d78b70d94148a1938c1b71a9ce163320d9b7e0b939623a02a47deb69e",
-    "size": 29945296
+    "version": "2.12.2",
+    "sha256": "911cda58455ad7b7b695b1538e2a995f0b8bf6fdf46dc04db40f3251daae3e56",
+    "size": 29945492
   }
 }

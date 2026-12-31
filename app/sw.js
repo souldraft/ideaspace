@@ -1,6 +1,6 @@
 // Ideaspace offline support: keeps a copy of the app so it opens without internet.
 // Your boards are not stored here; they live in the browser's own storage.
-const CACHE = 'ideaspace-2.12.1-step2-144';
+const CACHE = 'ideaspace-2.12.2-step2-145';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './css/app.css',

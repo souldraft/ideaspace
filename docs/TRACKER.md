@@ -181,6 +181,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 174 | ♡ Tip the developer on the left of the top bar; pressing it shows only the QR code, without prices, so people choose the amount themselves. Same on the website | UX | P1 | Done | 2.12.0 (sw step2-143) | tag before-updates; decision 025 |
 | 175 | Release 2.12.0: #172, #173 and #174 in the Windows app. The last version that has to be installed by hand | Feature | P1 | Done | 2.12.0 (sw step2-143) | tag before-updates |
 | 176 | Auto-save every 5 to 10 seconds if anything changed, so nothing has to be saved by hand: boards, maps, outlines, pages, decks and linked files; also when the window is closed or a save failed | Feature | P0 | Done | 2.12.1 (sw step2-144) | tag before-autosave; decision 026 |
+| 177 | “Save to Ideaspace” (the browser extension) takes a long time to save: find out why and make it fast | Bug | P1 | Done | 2.12.2 (sw step2-145) | tag before-fast-save; decision 027 |
 
 ## Notes per row
 

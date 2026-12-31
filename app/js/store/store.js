@@ -90,8 +90,9 @@ export function idbAdapter(name = DB_NAME, { onBlocked, onVersionChange } = {}) 
 
 /* ---------- pictures: data URLs <-> blobs ---------- */
 const B64 = 'base64,';
-function b64ToBytes(b64) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
-function bytesToB64(u) { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }
+// newer browsers convert by themselves, many times faster (#177)
+function b64ToBytes(b64) { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(b64); const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+function bytesToB64(u) { if (u.toBase64) return u.toBase64(); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }
 /** An asset {hash, mime, size, data} -> a stored record with the picture as a Blob (exact bytes, or the raw text if it can't round-trip). */
 export async function encodeAsset(a) {
   const i = a.data.indexOf(B64);
@@ -121,6 +122,7 @@ export class V2Store {
     this.last = new Map();      // "store\0key" -> canon(record without volatile fields)  (what is on disk)
     this.stamps = new Map();    // "store\0key" -> volatile fields to keep (updatedAt / createdAt, actorId)
     this.hashCache = new Map(); // picture data URL -> hash
+    this.pics = new Map();      // hash -> the picture as read before. A hash always means the same picture, so each is converted once (#177)
     this.seq = null;            // next operation number in the log
   }
   async meta() { return Object.fromEntries((await this.a.getAll('meta')).map(r => [r.key, r.value])); }
@@ -130,11 +132,12 @@ export class V2Store {
   /** A brand-new user: nothing to migrate. */
   async initEmpty() { await this.setMeta({ schemaVersion: SCHEMA_VERSION, migrationState: 'fresh', createdAt: this.now() }); }
 
+  decoded(rows) { return Promise.all(rows.map(async r => { let a = this.pics.get(r.hash); if (!a) this.pics.set(r.hash, a = await decodeAsset(r)); return a; })); }
   async readDoc() {
     const doc = {};
     for (const s of CONTENT) doc[s] = await this.a.getAll(s);
     doc.workspace = doc.workspace[0] || null;
-    doc.assets = await Promise.all(doc.assets.map(decodeAsset));
+    doc.assets = await this.decoded(doc.assets);
     for (const s of [...TOOL_STORES, 'links']) doc[s] = await this.a.getAll(s);
     return doc;
   }
@@ -169,11 +172,12 @@ export class V2Store {
   /** Everything that uses this document (or one part of it): the backlinks. */
   async backlinks(tool, docId, part) { return (await this.links()).filter(l => l.from.tool === tool && l.from.doc === docId && (part == null || l.from.part === part)); }
 
-  async records(doc) {
+  /** stored(hash): true for a picture that is in storage already; it isn't converted again (#177). */
+  async records(doc, stored = () => false) {
     const out = [];
     if (doc.workspace) out.push({ store: 'workspace', put: doc.workspace });
     for (const s of ['spaces', 'boards', 'nodes', 'edges', 'templates']) for (const r of doc[s] || []) out.push({ store: s, put: r });
-    for (const a of doc.assets || []) out.push({ store: 'assets', put: await encodeAsset(a), asset: a });
+    for (const a of doc.assets || []) out.push({ store: 'assets', put: stored(a.hash) ? { hash: a.hash } : await encodeAsset(a), asset: a });
     return out;
   }
   remember(store, rec) {
@@ -268,7 +272,7 @@ export class V2Store {
     const now = this.now();
     doc = doc || await v1ToV2(S, { now, hashCache: this.hashCache });
     const seen = new Set(), ops = [];
-    for (const { store, put, asset } of await this.records(doc)) {
+    for (const { store, put, asset } of await this.records(doc, h => this.last.get('assets\0' + h) === h)) {
       const k = store + '\0' + put[KEY[store]]; seen.add(k);
       const st = this.stamps.get(k);
       if (st && store === 'workspace') Object.assign(put, st);
@@ -317,7 +321,7 @@ export class V2Store {
     return gone.length;
   }
   /** Every stored picture (hash -> { hash, mime, size, data }), for undo and history. */
-  async allAssets() { return new Map((await Promise.all((await this.a.getAll('assets')).map(decodeAsset))).map(a => [a.hash, a])); }
+  async allAssets() { return new Map((await this.decoded(await this.a.getAll('assets'))).map(a => [a.hash, a])); }
 
   async backups() { return (await this.a.getAll('backups')).sort((a, b) => b.ts - a.ts).map(({ key, ts, source, json }) => ({ key, ts, source, size: json.length })); }
   async backupState(key) { const b = (await this.a.getAll('backups')).find(x => x.key === key); return b ? JSON.parse(b.json) : null; }

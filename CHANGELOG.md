@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.12.2 — 2026-12-31
+- **Fixed:** “Save to Ideaspace” could take up to a minute, because it waited for a preview of the page. Now it saves at once, and the preview appears when you open the board. (#177)
+- **Faster:** boards with many pictures open and save much quicker, also from the browser extension. (#177)
+- **Fixed:** the Save window said “Saved” even if saving had failed. Now it says so, and you can try again. (#177)
+
 ## 2.12.1 — 2026-12-31
 - **New: auto-save you can rely on.** Anything not saved yet is saved every 5 seconds, also while you’re still typing: boards, maps, outlines, pages, decks and linked files. (#176)
 - **Fixed:** the last words typed just before closing or reloading the window could be lost. Now they are there at the next start. (#176)
