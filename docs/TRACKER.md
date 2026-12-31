@@ -182,6 +182,9 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 175 | Release 2.12.0: #172, #173 and #174 in the Windows app. The last version that has to be installed by hand | Feature | P1 | Done | 2.12.0 (sw step2-143) | tag before-updates |
 | 176 | Auto-save every 5 to 10 seconds if anything changed, so nothing has to be saved by hand: boards, maps, outlines, pages, decks and linked files; also when the window is closed or a save failed | Feature | P0 | Done | 2.12.1 (sw step2-144) | tag before-autosave; decision 026 |
 | 177 | “Save to Ideaspace” (the browser extension) takes a long time to save: find out why and make it fast | Bug | P1 | Done | 2.12.2 (sw step2-145) | tag before-fast-save; decision 027 |
+| 178 | Install a new version right after Ideaspace is opened, before work starts; look for one every 30 minutes instead of every 3 hours | Feature | P1 | Done | 2.12.3 (sw step2-146) | tag before-update-on-open; decision 028 |
+| 179 | The Windows app’s window crashed on 31 Dec at 19:16 (six browser processes within five seconds) and the program behind it ended: find the cause, fix it or make Ideaspace recover | Bug | P1 | Todo | | boards were unharmed; heavy tests were running at the time |
+| 180 | A tool page can be drawn twice at the same moment, so the opening animation of a map or outline rarely plays over a page that was just replaced (tile-grow.js, 1 of 27 alone) | Bug | P2 | Todo | | older than 2.12.3 |
 
 ## Notes per row
 

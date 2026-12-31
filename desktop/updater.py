@@ -23,7 +23,7 @@ FILE_URL = "https://github.com/souldraft/ideaspace/releases/download/v{version}/
 HOSTS = ("souldraft.github.io", "getideaspace.com", "github.com", ".githubusercontent.com")  # where the two addresses above may lead (the second: the planned new address of the website)
 FAULTS = (OSError, ValueError, http.client.HTTPException, subprocess.SubprocessError)
 MAX_EXE = 200 * 1024 * 1024
-FIRST_CHECK, EVERY, IDLE = 30, 3 * 3600, 600  # seconds: after the start, between checks, without any window open
+FIRST_CHECK, EVERY, IDLE = 2, 30 * 60, 600  # seconds: after the start, between checks, without any window open
 
 
 def vtuple(v):
@@ -281,7 +281,7 @@ class Updater:
                         self.install()
             except Exception as e:  # never the end of all updates
                 self.error = str(e)
-            sleep(60)
+            sleep(2 if looked == -EVERY else 60)  # soon after the start: as soon as a page has been here (#178)
 
 
 def clean_env():

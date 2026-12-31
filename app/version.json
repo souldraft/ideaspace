@@ -1,14 +1,14 @@
 {
-  "version": "2.12.2",
-  "build": 145,
+  "version": "2.12.3",
+  "build": 146,
   "date": "2026-12-31",
   "notes": [
-    "Save to Ideaspace is instant: it no longer waits for a link preview.",
-    "Boards with many pictures open and save much faster."
+    "New versions install right after you open Ideaspace, before you start working.",
+    "Ideaspace looks for a new version every 30 minutes instead of every 3 hours."
   ],
   "windows": {
-    "version": "2.12.2",
-    "sha256": "911cda58455ad7b7b695b1538e2a995f0b8bf6fdf46dc04db40f3251daae3e56",
-    "size": 29945492
+    "version": "2.12.3",
+    "sha256": "9ac85830ff5becb95503d28c54da60dc1fcfda6068e46de14ae707cd3cc08578",
+    "size": 29946457
   }
 }

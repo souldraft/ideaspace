@@ -2,8 +2,11 @@
 // The website: app/version.json says which build is live; a newer one is loaded by itself while nobody is using this window.
 // The Windows app: Ideaspace.exe asks the same file, downloads and checks the new program (desktop/updater.py); this window
 // only shows how far it is, and says when it is a good moment to restart.
-const UPD = { ready: false, state: 'none', version: '', notes: [], date: '', can: true, auto: true, error: '', at: 0, active: Date.now(), busy: false, server: '' };
+const UPD = { ready: false, state: 'none', version: '', notes: [], date: '', can: true, auto: true, error: '', at: 0, active: Date.now(), born: Date.now(), touched: /^#(share|join)=/.test(location.hash), busy: false, server: '' };
 const UPD_IDLE = 10 * 60e3; // this long without a key, click or movement counts as "nobody is using it"
+const UPD_FRESH = 3 * 60e3; // #178: a window just opened, in which nothing was clicked, typed or scrolled yet, may still get the new version.
+// Not one opened with a link to a shared board or live session: the link is used up at the start, so a reload would lose it
+const updFresh = () => !UPD.touched && Date.now() - UPD.born < UPD_FRESH;
 const updPref = (k, def) => { try { const v = localStorage.getItem('ideaspace.' + k); return v == null ? def : v === '1'; } catch { return def; } };
 const updSet = (k, on) => { try { localStorage.setItem('ideaspace.' + k, on ? '1' : '0'); } catch {} };
 const updAuto = () => store.desktop ? UPD.auto : updPref('autoUpdate', true) && updPref('checkUpdates', true);
@@ -35,14 +38,14 @@ function syncUpdBtn() {
   }
 }
 
-/** A moment when a restart disturbs nobody: the window is hidden, or untouched for a while; nothing half done. */
+/** A moment when a restart disturbs nobody: the window is hidden, just opened, or untouched for a while; nothing half done. */
 function updMoment() {
-  if (!(document.hidden || Date.now() - UPD.active > UPD_IDLE)) return false;
+  if (!(document.hidden || updFresh() || Date.now() - UPD.active > UPD_IDLE)) return false;
   if (SAVE_STATE.failed || document.fullscreenElement || document.querySelector('.modal-bg, #present:not([hidden]), #dkpresent, .coach, .pop:not(.closing)')) return false;
   if (!store.desktop && FILES.links.size) return false; // a reload can take away the browser's permission to write a linked file: only when asked
   return !document.body.matches('.co-live, .co-viewer') && !(typeof CO !== 'undefined' && CO.s);
 }
-const updActive = () => !document.hidden && Date.now() - UPD.active < UPD_IDLE; // told to Ideaspace.exe with every look for changes (panels.js), so one window can't restart it under another
+const updActive = () => !document.hidden && !updFresh() && Date.now() - UPD.active < UPD_IDLE; // told to Ideaspace.exe with every look for changes (panels.js), so one window can't restart it under another
 /** Everything written down: the board, the open map, outline, page and deck, and linked files. False when something could not be saved. */
 async function updSaved() {
   try {
@@ -67,7 +70,7 @@ async function updReload(quiet) {
 }
 async function updTick() {
   if (UPD.busy) return;
-  if (Date.now() - UPD.at > (store.desktop ? 60e3 : 15 * 60e3)) await checkUpdates();
+  if (Date.now() - UPD.at > (store.desktop ? (updFresh() ? 1500 : 60e3) : 15 * 60e3)) await checkUpdates();
   if (UPD.server && updMoment()) return void updReload(true);
   if (UPD.ready && UPD.can && updAuto() && updMoment()) installUpdate(true);
 }
@@ -78,6 +81,7 @@ async function installUpdate(quiet) {
   try {
     if (UPD.server) return void await updReload(quiet);
     if (!await updSaved()) { if (!quiet) toast('Your last change isn’t saved yet, so the update waits.'); return; }
+    if (quiet && !updMoment()) return; // somebody started to work while it was saving
     if (store.desktop) await updDesktop(quiet); else await updWeb(quiet);
   } finally { UPD.busy = false; }
 }
@@ -85,7 +89,7 @@ async function updWeb(quiet) {
   let tried = {}; try { tried = JSON.parse(sessionStorage.getItem('ideaspace.updTried') || '{}'); } catch {}
   if (quiet && tried.build === UPD.build && Date.now() - tried.at < 30 * 60e3) return; // it didn't bring the new version last time: not again at once
   try { sessionStorage.setItem('ideaspace.updTried', JSON.stringify({ build: UPD.build, at: Date.now() })); } catch {}
-  if (!quiet) toast('Updating Ideaspace…');
+  if (!quiet || updFresh()) toast('Updating Ideaspace…');
   try { // the offline copy first: it fetches every file fresh, so the reload can't mix old and new ones
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
     if (reg) { await reg.update(); const w = reg.installing || reg.waiting;
@@ -140,10 +144,12 @@ function startUpdates() {
   for (const b of document.querySelectorAll('.updbtn')) b.onclick = openUpdates;
   syncUpdBtn();
   for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) window.addEventListener(t, () => { UPD.active = Date.now(); }, { passive: true, capture: true });
+  for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'beforeinput', 'paste', 'drop']) window.addEventListener(t, () => { UPD.touched = true; }, { passive: true, capture: true }); // moving the mouse isn't work yet
   try { const t = JSON.parse(sessionStorage.getItem('ideaspace.updTried') || 'null'); if (t && t.build <= APP_BUILD) { sessionStorage.removeItem('ideaspace.updTried'); setTimeout(() => toast('Ideaspace was updated.', 'What’s new', openUpdates, 6000), 1200); } } catch {}
   setTimeout(async () => {
     if (store.desktop && !updPref('checkUpdates', true)) { try { await updApi('auto-off', 'POST'); localStorage.removeItem('ideaspace.checkUpdates'); } catch {} } // the old switch, kept
     updTick(); setInterval(updTick, 60e3);
-  }, 4000);
+    if (store.desktop) { const t = setInterval(() => { if (updFresh()) updTick(); else clearInterval(t); }, 2000); } // the download is often ready within seconds
+  }, 2500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - UPD.at > 5 * 60e3) checkUpdates(); else if (document.hidden) setTimeout(updTick, 5000); });
 }

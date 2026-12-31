@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.12.3 — 2026-12-31
+- **Better:** a new version is installed right after you open Ideaspace, if you haven’t clicked, typed or scrolled yet. Otherwise it waits for a quiet moment, as before. (#178)
+- **Better:** the Windows app looks for a new version every 30 minutes instead of every 3 hours. (#178)
+
 ## 2.12.2 — 2026-12-31
 - **Fixed:** “Save to Ideaspace” could take up to a minute, because it waited for a preview of the page. Now it saves at once, and the preview appears when you open the board. (#177)
 - **Faster:** boards with many pictures open and save much quicker, also from the browser extension. (#177)

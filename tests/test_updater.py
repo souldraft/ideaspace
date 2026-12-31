@@ -99,6 +99,15 @@ class T(unittest.TestCase):
             except Stop: pass
         u = self.make(); u.last_use = -1e9; go(u, 3); self.assertEqual((u.state, self.starts), ("none", []))  # no page has been here: an old "don't check" may still have to be passed on
         u = self.make(); u.status(); go(u, 3); self.assertEqual((u.state, self.starts), ("ready", [])); u.last_use = -1e9; go(u, 1); self.assertEqual(len(self.starts), 1)
+        waits = []  # #178: looks again every two seconds until a page has been here, then once a minute
+        u = self.make()
+        def sl(s):
+            waits.append(s)
+            if len(waits) == 3: u.status()
+            if len(waits) == 6: raise Stop
+        try: u.run(sl)
+        except Stop: pass
+        self.assertEqual((waits, u.state), ([2, 2, 2, 60, 60, 60], "ready"))
         u = self.make(); u.set_auto(False); u.last_use = -1e9; go(u, 3); self.assertEqual((u.state, self.starts), ("none", []))
 
 
