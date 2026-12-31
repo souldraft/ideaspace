@@ -67,7 +67,7 @@ Free and open source (MIT): https://github.com/souldraft/ideaspace
 ```
 
 - **Icon:** `extension/icons/128.png`
-- **Screenshots (1280×800):** `docs/store/store-1-panel.png`, `docs/store/store-2-pictures.png`, `docs/store/store-3-live.png`, `docs/store/store-4-quote.png`, `docs/store/store-5-board.png` (made by `node tools/store-shots.js`)
+- **Screenshots (1280×800):** `docs/store/store-1-panel.png`, `docs/store/store-2-pictures.png`, `docs/store/store-6-bookmarks.png`, `docs/store/store-3-live.png`, `docs/store/store-5-board.png`, in this order. The store takes five at most, so `docs/store/store-4-quote.png` is a spare. (All made by `node tools/store-shots.js`)
 - **Small promo tile (440×280):** `docs/store/store-tile-440x280.png`
 - **Website:** https://souldraft.github.io/ideaspace/
 - **Support:** https://github.com/souldraft/ideaspace/issues

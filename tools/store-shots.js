@@ -6,6 +6,7 @@ const W = 1080, H = 640;
 const PAGES = {
   '/beaches': ['Quiet beaches in the south', 'A short guide to calm beaches, tide times and sunset spots.', 'beach.jpg', 'Maya Lind', '2026-11-02'],
   '/fort': ['Walk to the old fort', 'An easy hour along the cliffs, with the best view at the end.', 'fort.jpg', 'Tom Reyes', '2026-10-18'],
+  '/cliffs': ['Along the cliffs at low tide', 'Where the path starts, and when to turn back.', 'fort.jpg', 'Tom Reyes', '2026-10-21'], // not saved before: no “Already on” line, so the whole panel fits
   '/market': ['The morning market', 'What to buy, when to go and where to have breakfast.', 'market.jpg', 'Maya Lind', '2026-09-27'],
 };
 const html = ([t, d, pic, by, day]) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${t}</title><link rel="icon" href="/icon.svg"><meta property="og:site_name" content="Slow Travel Notes"><meta property="og:image" content="/${pic}"><meta name="description" content="${d}"><meta name="author" content="${by}"><meta property="article:published_time" content="${day}">
@@ -17,7 +18,7 @@ body{margin:0;width:1280px;height:800px;overflow:hidden;background:#F6EFE4;font-
 (async () => {
   const s = http.createServer((q, r) => { const f = q.url.slice(1).split('?')[0]; if (f === 'places') { r.writeHead(200, { 'Content-Type': 'text/html' }); return r.end(places); } if (PAGES[q.url]) { r.writeHead(200, { 'Content-Type': 'text/html' }); return r.end(html(PAGES[q.url])); } if (/^\w+\.jpg$/.test(f)) { r.writeHead(200, { 'Content-Type': 'image/jpeg' }); return r.end(PIC(f)); } if (f === 'icon.svg') { r.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return r.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#1d5a5e"/></svg>'); } r.writeHead(404); r.end(); });
   await new Promise(r => s.listen(0, '127.0.0.1', r)); const at = `http://127.0.0.1:${s.address().port}`;
-  const x = await K.launch(APP, { defaultViewport: { width: W, height: H, deviceScaleFactor: 2 } }), { b, w, ext } = x;
+  const x = await K.launch(APP, { allow: ['bookmarks'], defaultViewport: { width: W, height: H, deviceScaleFactor: 2 } }), { b, w, ext } = x;
   const app = async () => { const p = await b.newPage(); await p.evaluateOnNewDocument(() => { for (const k of ['saveme.seenHowTo', 'ideaspace.seenStart', 'ideaspace.tourDone']) localStorage.setItem(k, '1'); localStorage.setItem('ideaspace.checkUpdates', '0'); }); await p.goto(APP); await p.waitForFunction(() => typeof started !== 'undefined' && started, { timeout: 30000 }); return p; };
   const go = async u => { const p = await b.newPage(); await p.goto(at + u); await p.bringToFront(); await sleep(200); return p; };
   const hit = async p => { await p.bringToFront(); await ext.triggerAction(p); await until(async () => { const v = await view(p); return v && v.save; }); await sleep(500); };
@@ -45,9 +46,18 @@ body{margin:0;width:1280px;height:800px;overflow:hidden;background:#F6EFE4;font-
   const host = await live(b, APP), link = await host.evaluate(async () => { localStorage.setItem('ideaspace.collab.name', 'Maya'); await coStart([firstSpace()], 'space', true); return { j: CO.s.link.split('#join=')[1], pin: CO.s.pin }; });
   const guest = await live(other, APP); await guest.evaluate((l) => { openCollab(l.j); coJoin(l.j, l.pin, 'Tom'); }, link);
   await until(() => host.evaluate(() => { const k = [...document.querySelectorAll('.coknock[data-peer] .btn')].find(b => /editor/.test(b.textContent)); if (k) k.click(); return !!k; })); await until(() => guest.evaluate(() => CO.s && CO.s.state === 'in'), 15000);
-  const v = await go('/fort'); await hit(v); await until(() => look(v, r => r.querySelectorAll('.co.live .f').length === 2)); await press(v, '.co'); await v.mouse.move(300, 600); await sleep(300);
+  const v = await go('/cliffs'); await hit(v); await until(() => look(v, r => r.querySelectorAll('.co.live .f').length === 2)); await press(v, '.co'); await v.mouse.move(300, 600); await sleep(300);
   await make('store-3-live', 'Collect together, live', 'Collaborate from the panel, and clip straight into a shared board.', v); await v.close(); await host.evaluate(() => coEnd()); await host.close(); await other.close(); relay.kill();
   const c = await app(); await c.evaluate(async () => { const g = Object.values(S.cards).find(c => c.title === 'Trip to Goa'); let i = 0; for (const k of Object.values(S.cards).filter(k => k.board === g.id)) { k.x = 24 + 310 * i++; k.y = 40; k.url = 'https://slowtravel.example/' + i; k.icon = ''; } makeCard('note', g.id, { x: 24, y: 430, w: 280, text: 'Five days by the sea\nKeep it slow and simple', color: 'yellow' }); await saveNow(); openBoard(g.id); render(); }); await sleep(1500);
   await make('store-5-board', 'Find it again on a visual board', 'Your clips become cards you can move, connect and present.', c);
+  // #171: made-up bookmarks, one folder ticked
+  await w.evaluate(async () => {
+    const add = async (parentId, title, links) => { const f = await chrome.bookmarks.create({ parentId, title }); for (const [t, u] of links) await chrome.bookmarks.create({ parentId: f.id, title: t, url: 'https://' + u }); };
+    await add('1', 'Trip to Goa', [['Tide times for the south coast', 'tides.example/south'], ['Ferry timetable', 'ferries.example/times'], ['Where to have breakfast', 'slowtravel.example/breakfast'], ['Sunset spots, on a map', 'slowtravel.example/sunsets'], ['What to pack for five days', 'packinglist.example/five-days']]);
+    await add('1', 'Recipes', [['Lemon rice', 'homecook.example/lemon-rice'], ['Coconut curry', 'homecook.example/curry']]); await add('1', 'To read', [['On slow travel', 'slowtravel.example/essay'], ['Drawing from memory', 'sketching.example/memory'], ['A short history of maps', 'maps.example/history']]);
+  });
+  const m = await b.newPage(); await m.goto(`chrome-extension://${x.id}/bookmarks.html`); await m.bringToFront(); if (!(await until(() => m.evaluate(() => [...document.querySelectorAll('#board option')].some(o => /Goa/.test(o.textContent))), 20000))) throw new Error('no boards on the bookmarks page');
+  await m.evaluate(() => { document.querySelector('[aria-label="Open folder Trip to Goa"]').click(); [...document.querySelectorAll('.row.folder')].find(r => r.querySelector('.t').textContent === 'Trip to Goa').querySelector('input').click(); const o = [...document.querySelectorAll('#board option')].find(o => /Goa/.test(o.textContent)), l = document.getElementById('board'); l.value = o.value; l.dispatchEvent(new Event('change')); document.activeElement.blur(); });
+  await m.mouse.move(5, 5); await sleep(400); await make('store-6-bookmarks', 'Bring your bookmarks along', 'Tick single ones or whole folders, choose a board, done.', m);
   await x.close(); s.close();
 })().catch(e => { console.error(e); process.exit(1); });
