@@ -172,8 +172,10 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 165 | Release 2.10.6: #54 and #164 in the Windows app | Feature | P1 | Done | 2.10.6 (sw step2-137) | 724dd20 |
 | 166 | AI connector: an AI app such as Claude can read the boards in the Windows app and add cards (Ideaspace.exe --mcp) | Feature | P1 | Done | 2.11.0 | d983827; decision 021; tested inside the Claude app on 30 Dec |
 | 167 | Release 2.11.0: the AI connector (#166) in the Windows app, and on the website, README and privacy page | Feature | P1 | Done | 2.11.0 (sw step2-138) | a85335a |
-| 168 | The Save window (bookmark button, old extension) says that the new extension clips without a window; × hides the line for good | UX | P2 | Done | web (sw step2-139) | 201f97e, pull request 2 (there called #157) |
-| 169 | The message of “Connect an AI app…” says to quit Claude fully, from its icon near the clock | UX | P2 | Done | next Windows release | tag before-connect-message |
+| 168 | The Save window (bookmark button, old extension) says that the new extension clips without a window; × hides the line for good | UX | P2 | Done | web (sw step2-139), Windows 2.11.1 | 201f97e, pull request 2 (there called #157) |
+| 169 | The message of “Connect an AI app…” says to quit Claude fully, from its icon near the clock | UX | P2 | Done | 2.11.1 | 4b1d095 |
+| 170 | Release 2.11.1: #168 and #169 in the Windows app | Feature | P1 | In progress | 2.11.1 (sw step2-140) | tag before-2.11.1 |
+| 171 | Bookmarks onto a board: pick browser bookmarks in the extension, like clipping, and save them as link cards | Idea | P1 | Todo |  | Shiva’s idea, 30 Dec. Suggested: the extension asks for bookmarks only when you use it; tick folders or single bookmarks, choose a board. Shiva said to build it after 2.11.1 |
 
 ## Notes per row
 

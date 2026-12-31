@@ -32,7 +32,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 import ai_connector
 
 APP_NAME = "Ideaspace"
-VERSION = "2.11.0"
+VERSION = "2.11.1"
 OLD_NAME = "Save Me"  # the app's name before 2.0
 HOST, PORT = "127.0.0.1", 47123
 ORIGIN = f"http://{HOST}:{PORT}"

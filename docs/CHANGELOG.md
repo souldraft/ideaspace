@@ -2,6 +2,9 @@
 
 Newest first, plain English, with tracker row numbers (see docs/TRACKER.md). The detailed, user-facing list stays in the root CHANGELOG.md.
 
+## 31 Dec 2026
+- **Release 2.11.1 (#170).** The Windows app gets the clearer “Connect an AI app…” message (#169) and the line in the old Save window (#168). Checked: all 132 browser suites (6 on a second try), unit 145/145, connector 16/16, desktop self-test, windows-exe.js 12/12 with an update from 2.11.0. Not checked: the message window on screen. (sw step2-140) Go back: git checkout before-2.11.1 -- app desktop
+
 ## 30 Dec 2026
 - **Clearer “Connect an AI app…” message (#169).** It now says to quit Claude fully, from its icon near the clock, because closing the window is not enough, and what to ask first. In the code; the Windows app gets it with its next release. Checked: test_ai_connector.py 16/16 (one now checks this line), unit 145/145, desktop self-test. Not checked: the message window on screen. Go back: git checkout before-connect-message -- desktop tests
 - **AI connector tested inside the Claude app (#166).** On Shiva’s PC, with the installed 2.11.0: all five tools work (list, create a board, add cards, read, search), a wrong board id is refused, and the two new cards don’t cover each other. Claude has to be quit fully, from its icon near the clock, before it sees Ideaspace; the how-to in decision 021 says so now. The settings were added to the file by Claude Code, so the menu entry “Connect an AI app…” is still not tried by hand.

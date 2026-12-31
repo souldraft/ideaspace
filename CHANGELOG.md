@@ -1,6 +1,7 @@
 # Changelog
 
-## Web app — 2026-12-30
+## 2.11.1 — 2026-12-31
+- **Clearer (Windows app):** “Connect an AI app…” says to quit Claude fully, from its icon near the clock, before it can see Ideaspace. (#169)
 - **New:** the Save window of the bookmark button tells you about the extension that clips without a window; × hides the line for good. (#168)
 
 ## 2.11.0 — 2026-12-30
