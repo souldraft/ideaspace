@@ -1,6 +1,6 @@
 // #118: the website as a scroll story. Serve the repo root (python -m http.server 8765) and run:
 //   node test/site.js http://localhost:8765/
-// Compares the page with the one at the tag before-website-story (bookmarklet, donate, link targets).
+// Compares the page with the one at the tag before-website-story (bookmarklet, link targets); the donate part changed on purpose in #174.
 const puppeteer = require('puppeteer-core');
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const SITE = (process.argv[2] || 'http://localhost:8765/').replace(/\/?$/, '/');
@@ -35,13 +35,17 @@ const fail = (msg, x) => { throw new Error(msg + (x === undefined ? '' : ' ' + J
 
   const oldP = await open({ old: true }), newP = await open();
   const snap = p => p.evaluate(() => {
-    const bm = document.getElementById('bmk'), dn = document.getElementById('donate'), ag = document.getElementById('agree');
-    return { bm: bm && bm.href, donate: dn && dn.innerText.replace(/\s+/g, ' ').trim(), agree: ag && ag.closest('label').innerText.trim(), agreeType: ag && ag.type,
+    const bm = document.getElementById('bmk');
+    return { bm: bm && bm.href,
       links: [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')), ids: [...document.querySelectorAll('[id]')].map(e => e.id) };
   });
   const o = await snap(oldP.p), n = await snap(newP.p);
   await check('2. The 📌 Ideaspace bookmarklet href is byte-for-byte the same as at before-website-story', () => { if (!o.bm || o.bm !== n.bm) fail('differs', { old: (o.bm || '').length, new: (n.bm || '').length }); if (!o.bm.startsWith('javascript:')) fail('not a bookmarklet'); });
-  await check('3. The donate section’s text and its checkbox are unchanged', () => { if (o.donate !== n.donate) fail('donate text differs', { old: o.donate, new: n.donate }); if (o.agree !== n.agree || n.agreeType !== 'checkbox') fail('checkbox differs'); });
+  await check('3. #174: the donate section has a QR code and no amounts, no tick box and no buttons to choose from; its script comes from this site', async () => {
+    const track = [], t = await open({ track }); await t.p.evaluate(() => document.getElementById('donate').scrollIntoView({ block: 'center', behavior: 'instant' })); await t.p.waitForSelector('#donate #qr svg path', { timeout: 8000 }).catch(() => {});
+    const d = await t.p.evaluate(() => { const e = document.getElementById('donate'), q = e.querySelector('#qr svg'); return { text: e.innerText.replace(/\s+/g, ' ').trim(), qr: !!q && q.getBoundingClientRect().width >= 140, fields: e.querySelectorAll('input, select, textarea, button').length, stays: /stays exactly the same whether you donate or not/.test(e.innerText), voluntary: /voluntary/.test(e.innerText) && /refundable/.test(e.innerText) }; });
+    const errs = t.errors.slice(); await t.ctx.close(); const ext = track.filter(u => !u.startsWith(SITE) && !/^(data|blob):/.test(u));
+    if (!d.qr || d.fields || /₹|\b(20|50|100|200|300)\b|amount/i.test(d.text) || !d.stays || !d.voluntary || ext.length || errs.length) fail('', { d, ext, errs }); });
   await check('4. Every link target from the old page is still on the new page (in-page anchors still resolve)', () => {
     const moved = { 'https://github.com/souldraft/ideaspace/releases/latest/download/ideaspace-extension.zip': 'site/download/ideaspace-extension.zip' }; // #138
     const miss = [...new Set(o.links)].map(h => moved[h] || h).filter(h => h.startsWith('#') ? h !== '#' && !n.ids.includes(h.slice(1)) : !n.links.includes(h)); if (miss.length) fail('missing', miss); });

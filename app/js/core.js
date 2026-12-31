@@ -14,13 +14,14 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/ideaspace`,
   support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
 };
-const APP_VERSION = '2.11.1';
+const APP_VERSION = '2.12.0';
+const APP_BUILD = 143; // the number in sw.js's cache name and in version.json: goes up with every change that goes live (#173)
 const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
 const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
 const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];
 const LINE_COLORS = ['#5d5953', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
-// Tip the developer: UPI payment details shown in the "Buy me a chai" window
-const TIP = { upi: 'shivaabhi7796-6@okicici', name: 'Ideaspace Developer', amounts: [20, 50, 100, 200, 300] };
+// Tip the developer: UPI payment details behind the QR code. No amount: people type their own (#174)
+const TIP = { upi: 'shivaabhi7796-6@okicici', name: 'Ideaspace Developer' };
 // Support: leave empty to send messages as GitHub issues; put an email address here to send by email instead
 const SUPPORT_EMAIL = '';
 const P = new URLSearchParams(location.search);

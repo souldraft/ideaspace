@@ -177,3 +177,4 @@ html.still *{scroll-behavior:auto!important}
   html{scroll-behavior:auto}
 }
 .donate{text-align:left}
+.donate.payarea{text-align:center}.donate .btn[hidden]{display:none}.donate .qrbox{margin-bottom:14px}

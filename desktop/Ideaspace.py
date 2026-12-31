@@ -30,11 +30,13 @@ from urllib.parse import parse_qs, urljoin, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 import ai_connector
+import updater
 
 APP_NAME = "Ideaspace"
-VERSION = "2.11.1"
+VERSION = "2.12.0"
 OLD_NAME = "Save Me"  # the app's name before 2.0
-HOST, PORT = "127.0.0.1", 47123
+TEST_PORT = os.environ.get("IDEASPACE_TEST_PORT")  # only for testing a build beside the Ideaspace in use; needs its own APPDATA too
+HOST, PORT = "127.0.0.1", int(TEST_PORT or 47123)
 ORIGIN = f"http://{HOST}:{PORT}"
 MAX_BODY = 200 * 1024 * 1024  # 200 MB of boards (images included)
 
@@ -55,6 +57,7 @@ OLD_DATA_DIR = Path(os.environ.get("APPDATA", Path.home())) / OLD_NAME
 INSTALL_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Programs" / APP_NAME
 INSTALLED_EXE = INSTALL_DIR / f"{APP_NAME}.exe"
 NO_INSTALL_FLAG = DATA_DIR / "dont-ask-install"
+UPDATE_FILE = DATA_DIR / "update.json"  # {"auto": false} when somebody switched automatic updates off
 # The "saveme" ping id and the X-SaveMe header keep their old names, so old bookmark buttons keep working.
 
 _lock = threading.Lock()
@@ -127,7 +130,8 @@ def close_running_copy():
             if "ideaspace" in name or "save me" in name or "saveme" in name:
                 _run(["taskkill", "/PID", str(pid), "/F"])
     # Leftover copies (each start of an old version could stay open), never this one or its launcher
-    _run(["taskkill", "/F", "/IM", f"{APP_NAME}.exe", "/FI", f"PID ne {os.getpid()}", "/FI", f"PID ne {os.getppid()}"])
+    if not TEST_PORT:
+        _run(["taskkill", "/F", "/IM", f"{APP_NAME}.exe", "/FI", f"PID ne {os.getpid()}", "/FI", f"PID ne {os.getppid()}"])
     # The old app window still shows the old page: close it (only windows using Ideaspace's own profile)
     profile = str(DATA_DIR / "window").replace("'", "''")
     _run(["powershell", "-NoProfile", "-Command",
@@ -435,7 +439,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0].split("#")[0]
-        if not self._allowed(api=path in ("/api/state", "/api/rev", "/api/preview", "/api/tools")):
+        if not self._allowed(api=path in ("/api/state", "/api/rev", "/api/preview", "/api/tools", "/api/update")):
             return self._send(403, b"Forbidden")
         if path == "/api/preview":
             url = (parse_qs(urlparse(self.path).query).get("url") or [""])[0]
@@ -446,7 +450,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps(data).encode(), "application/json")
         if path == "/api/ping":
             return self._send(200, json.dumps({"app": "saveme", "version": VERSION}).encode(), "application/json")
+        if path == "/api/update":
+            return self._send(200, json.dumps(UPDATES.status()).encode(), "application/json")
         if path == "/api/rev":
+            UPDATES.used(self.headers.get("X-Active") == "1")
             return self._send(200, str(_rev).encode())
         if path == "/api/state":
             data, rev = read_state_rev()
@@ -472,6 +479,26 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(400, b"Unknown reason")
             except OSError as e:
                 return self._send(500, str(e).encode())
+        if self.path.startswith("/api/update?do=") and self._allowed(api=True):
+            what = self.path.split("=", 1)[1]
+            if what == "check":  # the answer comes at once; a download goes on by itself
+                ok = UPDATES.check(wait=False)
+                return self._send(200, json.dumps(UPDATES.status()).encode(), "application/json") if ok else self._send(502, b"The website could not be asked")
+            if what in ("auto-on", "auto-off"):
+                try:
+                    UPDATES.set_auto(what == "auto-on")
+                except OSError as e:
+                    return self._send(500, str(e).encode())
+                return self._send(200, b"ok")
+            if what in ("install", "install-quiet"):
+                if UPDATES.state != "ready" or not UPDATES.can or (what == "install-quiet" and UPDATES.in_use()):  # somebody works in another window
+                    return self._send(409, b"Not now")
+                if not UPDATES.busy.acquire(timeout=5):
+                    return self._send(409, b"Not now")
+                self._send(200, b"ok")
+                threading.Timer(0.3, UPDATES.install, kwargs={"locked": True}).start()
+                return
+            return self._send(400, b"Unknown request")
         if self.path != "/api/quit" or not self._allowed(api=True):
             return self._refuse()
         self._send(200, b"bye")
@@ -637,7 +664,64 @@ def run_ai_connector():
     ai_connector.serve(ORIGIN, VERSION, inp, out)
 
 
-def run_tray(server):
+_running = {}  # "server" and "tray" of this program, for updating
+
+
+def restart_as(exe, version):
+    """Hands the port to the new program at `exe` and ends this one. False (and this one goes on) when it doesn't answer."""
+    server = _running["server"]
+    server.shutdown()
+    with _lock:  # never in the middle of writing boards
+        server.server_close()
+    new = None
+    try:
+        new = subprocess.Popen([str(exe), "--updated"], close_fds=True, cwd=str(exe.parent), env=updater.clean_env())
+        until = time.monotonic() + 90
+        while time.monotonic() < until:
+            if running_version() == version:
+                if "tray" in _running:
+                    _running["tray"].stop()  # takes the icon away; two would be confusing
+                threading.Timer(1, lambda: (_lock.acquire(timeout=10), os._exit(0))).start()
+                return True
+            if new.poll() is not None:
+                break
+            time.sleep(0.5)
+    except OSError:
+        pass
+    while True:  # this one has to answer again, however long that takes
+        try:
+            if new and new.poll() is None:
+                _run(["taskkill", "/PID", str(new.pid), "/T", "/F"])
+            _running["server"] = open_server(40)
+            break
+        except (OSError, subprocess.SubprocessError):
+            time.sleep(1)
+    threading.Thread(target=_running["server"].serve_forever, daemon=True).start()
+    return False
+
+
+def open_server(tries=1):
+    """The port can stay taken for a moment after another Ideaspace let it go."""
+    for i in range(tries):
+        try:
+            return Server((HOST, PORT), Handler)
+        except OSError:
+            if i == tries - 1:
+                raise
+            time.sleep(0.5)
+
+
+def installed_copy():
+    try:
+        return bool(getattr(sys, "frozen", False)) and os.name == "nt" and Path(sys.executable).resolve() == INSTALLED_EXE.resolve()
+    except OSError:
+        return False
+
+
+UPDATES = updater.Updater(VERSION, INSTALLED_EXE, UPDATE_FILE, installed_copy(), restart_as)
+
+
+def run_tray():
     import pystray
 
     def on_open(icon, item):
@@ -655,7 +739,8 @@ def run_tray(server):
 
     def on_quit(icon, item):
         icon.stop()
-        server.shutdown()
+        _running["server"].shutdown()
+        _running["server"].server_close()
 
     menu = pystray.Menu(
         pystray.MenuItem("Open Ideaspace", on_open, default=True),
@@ -665,7 +750,8 @@ def run_tray(server):
         pystray.Menu.SEPARATOR,
         pystray.MenuItem(f"Quit {APP_NAME}", on_quit),
     )
-    pystray.Icon("Ideaspace", make_icon_image(), f"{APP_NAME} {VERSION} — running", menu).run()
+    _running["tray"] = pystray.Icon("Ideaspace", make_icon_image(), f"{APP_NAME} {VERSION} — running", menu)
+    _running["tray"].run()
 
 
 def selftest():
@@ -724,6 +810,10 @@ def selftest():
     check("reads page title / picture / description", parser.title == "T" and parser.meta.get("og:image") == "/pic.png" and parser.meta.get("description") == "D")
     check("backup file written", (call("PUT", "/api/state", b'{"cards":{}}', {"X-SaveMe": "1"})[0] == 200) and BACKUP_FILE.exists())
     J = {"X-SaveMe": "1", "Content-Type": "application/json"}
+    U = lambda what, hd={"X-SaveMe": "1"}: call("POST", "/api/update?do=" + what, b"", hd)[0]
+    check("updates: status answers; needs X-SaveMe; other websites refused", json.loads(call("GET", "/api/update", headers={"X-SaveMe": "1"})[1])["version"] == VERSION
+          and call("GET", "/api/update")[0] == 403 and U("install", {}) == 403 and U("install", {"X-SaveMe": "1", "Origin": "https://evil.example"}) == 403)
+    check("updates: nothing to install, unknown requests refused", U("install") == 409 and U("install-quiet") == 409 and U("x") == 400)
     check("no tools yet = 204", call("GET", "/api/tools", headers={"X-SaveMe": "1"})[0] == 204)
     check("save tools", call("PUT", "/api/tools", b'{"maps":[{"id":"m1"}],"links":[],"meta":[]}', J)[0] == 200)
     check("read tools back", b'"m1"' in call("GET", "/api/tools", headers={"X-SaveMe": "1"})[1])
@@ -756,7 +846,8 @@ def main():
         sys.exit(selftest())
     if "--mcp" in sys.argv:
         return run_ai_connector()
-    background = "--background" in sys.argv
+    updated = "--updated" in sys.argv  # started by the version before this one, which waits for this one to answer
+    background = updated or "--background" in sys.argv
     if not background and maybe_install():
         return
     running = running_version()
@@ -776,8 +867,11 @@ def main():
         pass
     remove_old_autostart()
     remove_old_copies()
+    later = threading.Timer(90, remove_old_copies)  # the version before an update ends a moment after this one starts
+    later.daemon = True  # or Quit would wait for it
+    later.start()
     try:
-        server = Server((HOST, PORT), Handler)
+        server = open_server(40 if updated else 1)
     except OSError:
         # Opened twice quickly: the other copy got the port first. Just show its window.
         for _ in range(10):
@@ -789,11 +883,13 @@ def main():
         message_box(f"Ideaspace could not start because another program is using port {PORT}.\n"
                     "Close that program, or restart your PC, and try again.", error=True)
         return
+    _running["server"] = server
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=UPDATES.run, daemon=True).start()
     if not background:
         threading.Timer(0.3, open_window).start()
     try:
-        run_tray(server)
+        run_tray()
     except Exception:
         # No tray available: keep serving until the process is closed.
         while True:

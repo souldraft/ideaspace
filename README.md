@@ -120,7 +120,7 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 | **🕘 Version history** | Every change from the last 30 days (go back to just before any of them), plus a copy every hour you work. Restore one board or everything |
 | **↶ Undo · 🔍 Search · 🗑 Trash** | Undo every change, search across all boards, restore deleted cards |
 | **📈 Growth** | What you've built, your streak, top sites and a 26-week heatmap |
-| **⟳ Updates** | The **Update** button shows a red number when a new version is out and can update by itself |
+| **⟳ Updates** | Ideaspace updates by itself when you’re not using it, on the website and in the installed Windows app (from 2.12.0). The **Update** button next to Slides shows a dot when a new version is ready |
 | **💾 Where to save** | A start screen and a **New board** dialog let you choose: keep a board in this browser, or in **a file on your device** (`.ideaspace.json`, Chrome and Edge) that saves automatically. **Save to a file…** saves this board, a space (all of its boards or the ones you tick) or everything to one file and keeps saving to it as you work; browsers without file saving download it instead. The status chip in the top bar shows the file's name while it autosaves, or *Needs permission*, *File changed* or *Saved here*. **Open file…** asks whether the file goes into this space or becomes a new space. Stop autosaving and Download a backup are one click away, and a gentle reminder appears if a browser-only board hasn't been backed up for a week |
 | **💾 Backup** | ⚙ Settings → Export / Import backup (everything, one JSON file), or download a single board as an `.ideaspace.json` file |
 
@@ -203,11 +203,12 @@ Get-FileHash .\Ideaspace.exe -Algorithm SHA256
 - **Share links** carry the board inside the link (after the `#`, which browsers never send to a server). **Version history** stays on your device.
 - **YouTube cards** show a thumbnail from YouTube; the video itself loads (from youtube-nocookie.com) only when you press play.
 - **Link previews for links you add by hand:** to show a picture and description, Ideaspace sends that link's web address (only the address) to [microlink.io](https://microlink.io). Links saved with the 📌 button don't need this. Turn it off in ⚙ Settings → Link previews.
-- **Update check and projects list:** Ideaspace asks GitHub's public API for the list of Ideaspace versions (for the red number on **Update**) and, when you press the GitHub button, for the developer's public projects. Nothing about you or your boards is sent. Update checks can be turned off in the Update window.
+- **Updates:** Ideaspace reads a small file on its own website to see whether a new version is ready. The Windows app then downloads it from GitHub and checks its SHA-256 before using it. Nothing about you or your boards is sent. Automatic updates can be turned off in the Update window.
+- **Projects list:** only when you press the GitHub button, Ideaspace asks GitHub for the developer’s public projects.
 - **Site icons** on link cards are loaded from each website itself (`https://site/favicon.ico`), not from a third-party icon service, so nobody else learns what you save.
 - **Link previews** in the Windows app are fetched by your own PC, only from public websites.
 - **A second lock:** a security rule in the page (Content-Security-Policy) lets only Ideaspace's own code run, and lets the app contact only GitHub, microlink.io and the live-session relay. Pictures and web previews may come from any website, because your cards show them.
-- **The tip QR code** is drawn by a small library that comes with the app, so it works offline. (The support section of the website loads it from jsDelivr.)
+- **The tip QR code** is drawn by a small library that comes with the app, so it works offline.
 - **AI connector (Windows app):** off until you connect an AI app yourself. Ideaspace sends nothing out, but the boards that AI app reads go to the company behind it, like text you paste into it.
 - **Support** opens a pre-filled GitHub issue. GitHub issues are **public**: never include passwords or private information.
 
@@ -215,7 +216,7 @@ Get-FileHash .\Ideaspace.exe -Algorithm SHA256
 
 Every feature is free, and the code is open source under the [MIT License](LICENSE). There's no paid version, trial or account.
 
-If Ideaspace helps you, you can tip ₹20 to ₹300 by UPI (GPay, PhonePe, Paytm…): open **Support → Tip the developer** in the app or use the [donate box on the website](https://souldraft.github.io/ideaspace/#donate). Tips don't buy or unlock anything.
+If Ideaspace helps you, you can tip any amount you like by UPI (GPay, PhonePe, Paytm…): press **♡ Tip the developer** at the top of the app or use the [donate box on the website](https://souldraft.github.io/ideaspace/#donate). Tips don't buy or unlock anything.
 
 ## Troubleshooting
 

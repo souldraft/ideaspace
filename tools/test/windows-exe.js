@@ -1,10 +1,10 @@
-// The finished dist/Ideaspace.exe, before a release. It runs on its real port, but with its own temporary data and Programs
-// folders, so nobody's boards are touched; it stops at once if any Ideaspace is running on this PC.
+// The finished dist/Ideaspace.exe, before a release. It runs on a port of its own (IDEASPACE_TEST_PORT, from 2.12.0) with its own
+// temporary data and Programs folders, so the Ideaspace in use on this PC can stay open and nobody's boards are touched.
 // Boards are first made with the previous release's code (OLD=<folder with that version's app/ and desktop/>), which also
 // has to be running when the new one starts, as when somebody updates.
 // Usage: OLD=<folder> node test/windows-exe.js [exe] [shotDir]
-const path = require('path'), fs = require('fs'), os = require('os'), { spawn, execSync } = require('child_process'), puppeteer = require('puppeteer-core');
-const ROOT = path.join(__dirname, '../..'), EXE = process.argv[2] || path.join(ROOT, 'dist/Ideaspace.exe'), SHOTS = process.argv[3], OLD = process.env.OLD, URL_ = 'http://127.0.0.1:47123/';
+const path = require('path'), fs = require('fs'), os = require('os'), { spawn } = require('child_process'), puppeteer = require('puppeteer-core');
+const ROOT = path.join(__dirname, '../..'), EXE = process.argv[2] || path.join(ROOT, 'dist/Ideaspace.exe'), SHOTS = process.argv[3], OLD = process.env.OLD, PORT = '47998', URL_ = `http://127.0.0.1:${PORT}/`;
 const WANT = fs.readFileSync(path.join(ROOT, 'desktop/Ideaspace.py'), 'utf8').match(/^VERSION = "([\d.]+)"/m)[1];
 const sleep = ms => new Promise(r => setTimeout(r, ms)), results = [], errors = [];
 const ping = async () => { try { return (await (await fetch(URL_ + 'api/ping', { signal: AbortSignal.timeout(1500) })).json()).version; } catch { return null; } };
@@ -13,9 +13,9 @@ const quit = () => fetch(URL_ + 'api/quit', { method: 'POST', headers: { 'X-Save
 const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r !== false && errors.length === n, name, errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
 const want = (ok, r) => { if (!ok) throw new Error(JSON.stringify(r).slice(0, 700)); return true; };
 (async () => {
-  if (await ping() || /ideaspace\.exe/i.test(execSync('tasklist /FI "IMAGENAME eq Ideaspace.exe"').toString())) { console.log('An Ideaspace is running on this PC. Quit it first; nothing was tested.'); process.exit(2); }
+  if (await ping()) { console.log('Something answers on the test port already; nothing was tested.'); process.exit(2); }
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ideaspace-exe-')), data = path.join(home, 'roaming', 'Ideaspace'); fs.mkdirSync(path.join(home, 'local'), { recursive: true }); fs.mkdirSync(data, { recursive: true });
-  const env = Object.assign({}, process.env, { APPDATA: path.join(home, 'roaming'), LOCALAPPDATA: path.join(home, 'local') }), json = f => JSON.parse(fs.readFileSync(path.join(data, f), 'utf8'));
+  const env = Object.assign({}, process.env, { APPDATA: path.join(home, 'roaming'), LOCALAPPDATA: path.join(home, 'local'), IDEASPACE_TEST_PORT: PORT }), json = f => JSON.parse(fs.readFileSync(path.join(data, f), 'utf8'));
   const start = () => spawn(EXE, ['--background'], { env, stdio: 'ignore' });
   const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   const open = async () => { const p = await b.newPage(); p.on('pageerror', e => errors.push(e.message)); await p.evaluateOnNewDocument(() => { for (const k of ['saveme.seenHowTo', 'ideaspace.seenStart']) localStorage.setItem(k, '1'); }); await p.setViewport({ width: 1300, height: 860 }); await p.goto(URL_, { waitUntil: 'load' }); await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards, { timeout: 20000 }); await sleep(1800); return p; };

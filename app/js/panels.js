@@ -110,7 +110,7 @@ function openHowTo() {
     h('ol', {},
       h('li', {}, 'Shapes: rectangle ', K('R'), ', diamond ', K('D'), ', ellipse ', K('O'), ', text ', K('T'), '. Click a shape for colours, fill and the ✎ hand-drawn style.'),
       h('li', {}, 'Pen ', K('P'), ': draw freehand. ', K('Esc'), ' to stop.'),
-      h('li', {}, 'A red number on ', h('b', {}, '⟳ Update'), ' (above Trash) means a new version is out — click it to see what’s new and update.'),
+      h('li', {}, 'Ideaspace updates by itself when you’re not using it. A red dot on ', h('b', {}, 'Update'), ' (next to Slides) means a new version is ready: click it to see what’s new or to update now.'),
       h('li', {}, 'Select many cards by dragging on empty space: left → right (blue) picks cards fully inside the box, right → left (green) picks every card it touches. ', K('Shift'), ' + click adds or removes a card, ', K('Ctrl'), ' + ', K('A'), ' selects all.'),
       h('li', {}, 'Move selected cards with ', h('b', {}, 'Move to…'), ' — to another board, space or a slide.'),
       h('li', {}, 'Zoom with ', K('Ctrl'), ' + mouse wheel. Move around with the mouse wheel, middle-button drag, or ', K('Space'), ' + drag.')),
@@ -199,8 +199,8 @@ function loadQr() {
     document.head.append(s);
   });
 }
-function upiLink(amount) {
-  return `upi://pay?pa=${encodeURIComponent(TIP.upi).replace("%40", "@")}&pn=${encodeURIComponent(TIP.name)}&am=${amount}&cu=INR&tn=${encodeURIComponent('Tip for Ideaspace')}`;
+function upiLink() {
+  return `upi://pay?pa=${encodeURIComponent(TIP.upi).replace("%40", "@")}&pn=${encodeURIComponent(TIP.name)}&cu=INR&tn=${encodeURIComponent('Tip for Ideaspace')}`;
 }
 function copyText(text, btn) {
   const done = () => doneFlash(btn, 'Copied ✓'); // #80
@@ -208,36 +208,16 @@ function copyText(text, btn) {
   else fallback();
   function fallback() { const t = h('textarea', { value: text, style: 'position:fixed;opacity:0' }); document.body.append(t); t.select(); try { document.execCommand('copy'); done(); } catch {} t.remove(); }
 }
-function tipPanel() {
-  let amount = 50;
-  const amts = h('div', { class: 'amts' });
-  const agree = h('input', { type: 'checkbox', checked: true });
-  const qrBox = h('div', { class: 'qrbox' });
-  const qrCap = h('p', { class: 'qrcap' });
-  const payBtn = h('a', { class: 'btn pri paybtn', target: '_blank' });
-  const copyBtn = h('button', { class: 'btn', onclick: () => copyText(TIP.upi, copyBtn) }, 'Copy');
-  const payArea = h('div', { class: 'payarea' }, qrBox, qrCap, payBtn,
-    h('div', { class: 'upirow' }, h('span', {}, 'UPI ID: ', h('b', {}, TIP.upi)), copyBtn));
-  const draw = () => {
-    amts.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.a === amount));
-    payArea.hidden = !agree.checked;
-    qrCap.textContent = `Scan with GPay, PhonePe, Paytm or any UPI app to give ₹${amount}.`;
-    payBtn.textContent = `Pay ₹${amount} with a UPI app`; payBtn.href = upiLink(amount);
-    loadQr().then(q => { const qr = q(0, 'M'); qr.addData(upiLink(amount)); qr.make(); qrBox.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); })
-      .catch(() => { qrBox.innerHTML = ''; qrBox.append(h('p', { class: 'qrcap' }, 'QR code needs an internet connection. You can still pay to the UPI ID below.')); });
-  };
-  TIP.amounts.forEach(a => amts.append(h('button', { dataset: { a }, onclick: () => { amount = a; draw(); } }, '₹' + a)));
-  agree.addEventListener('change', draw);
-  const body = h('div', { class: 'tip' },
-    h('p', {}, 'A small tip to the developer. Everything in Ideaspace is free, and it stays exactly the same whether you donate or not.'),
-    h('div', { class: 'lbl' }, 'CHOOSE AN AMOUNT ', h('span', {}, `₹${TIP.amounts[0]} to ₹${TIP.amounts[TIP.amounts.length - 1]}`)),
-    amts,
-    h('label', { class: 'agree' }, agree, h('span', {}, 'I’m giving this voluntarily, from my own bank account, to support the developer. I understand it doesn’t buy or unlock anything, and it’s not refundable.')),
-    payArea,
-    h('p', { class: 'muted' }, 'Thank you! 🙏'));
-  return { body, draw };
+/** #174: just the QR code; the person types the amount in their own payment app. */
+function openTip() {
+  const qrBox = h('div', { class: 'qrbox', role: 'img', 'aria-label': 'QR code to tip the developer with a UPI app' });
+  modal('Tip the developer', h('div', { class: 'tip payarea' }, qrBox,
+    h('p', { class: 'qrcap' }, 'Scan with any UPI app and give what you like.'),
+    matchMedia('(pointer:coarse)').matches ? h('a', { class: 'btn pri paybtn', href: upiLink() }, 'Open a UPI app') : null, // a phone can't scan its own screen
+    h('p', { class: 'muted' }, 'It’s voluntary: it unlocks nothing and isn’t refundable. Thank you!')), [], 'tipbox');
+  loadQr().then(q => { const qr = q(0, 'M'); qr.addData(upiLink()); qr.make(); qrBox.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); })
+    .catch(() => { qrBox.replaceChildren(h('p', { class: 'qrcap' }, 'The QR code could not be loaded. Please try again.')); });
 }
-function openTip() { openSupport('tip'); }
 
 /* --- GitHub: all of the developer's projects --- */
 const GH_USER = 'souldraft';
@@ -262,67 +242,6 @@ async function openRepos() {
     h('div', { class: 'meta' }, x.lang ? h('span', {}, x.lang) : null, h('span', {}, '★ ' + x.stars), h('span', {}, 'updated ' + new Date(x.updated).toLocaleDateString())))));
 }
 
-/* --- Updates: a red number on the Update button when a newer Ideaspace is out --- */
-const vnum = v => String(v).replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0);
-const newer = (a, b) => { const x = vnum(a), y = vnum(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
-let UPDATES = [];
-const updPref = (k, def) => { try { const v = localStorage.getItem('ideaspace.' + k); return v == null ? def : v === '1'; } catch { return def; } };
-async function checkUpdates(force) {
-  if (!force && !updPref('checkUpdates', true)) return UPDATES;
-  try {
-    const r = await fetch(`https://api.github.com/repos/${GH_USER}/ideaspace/releases?per_page=30`, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
-    if (!r.ok) throw new Error(r.status);
-    UPDATES = (await r.json()).filter(x => !x.draft && !x.prerelease && /^v?\d+\.\d+\.\d+$/.test(x.tag_name) && newer(x.tag_name, APP_VERSION))
-      .map(x => ({ tag: x.tag_name.replace(/^v/, ''), name: x.name || x.tag_name, date: x.published_at, notes: x.body || '', url: x.html_url }));
-  } catch { if (force) throw new Error('offline'); return UPDATES; }
-  const b = $('#updBadge'); if (b) { b.hidden = !UPDATES.length; b.textContent = UPDATES.length > 9 ? '9+' : String(UPDATES.length); }
-  const t = $('#updateTool'); if (t) t.title = UPDATES.length ? `Update — ${UPDATES.length} new version${UPDATES.length > 1 ? 's' : ''} (newest ${UPDATES[0].tag})` : 'Updates — you have the newest version';
-  if (UPDATES.length && !store.desktop && updPref('autoUpdate', true)) armAutoUpdate();
-  return UPDATES;
-}
-let autoArmed = false;
-function armAutoUpdate() { // installs quietly the next time the tab is in the background, so nothing interrupts your work
-  if (autoArmed) return; autoArmed = true;
-  document.addEventListener('visibilitychange', async () => { if (document.hidden && UPDATES.length) { try { await saveNow(); } catch {} installWebUpdate(true); } });
-}
-async function installWebUpdate(quiet) {
-  try { await saveNow(); } catch {}
-  try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch {}
-  if (!quiet) toast('Updating Ideaspace…');
-  setTimeout(() => location.reload(), quiet ? 0 : 400);
-}
-function mdLite(md) { // release notes: headings, bullets, **bold**, `code`, links
-  const out = h('div'); let ul = null;
-  const inline = t => { const span = h('span'); span.innerHTML = t.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])) /* quotes too, so a link can't break out of href (#11) */.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/&lt;kbd&gt;(.+?)&lt;\/kbd&gt;/g, '<kbd>$1</kbd>').replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>'); return span; };
-  md.split(/\r?\n/).filter(line => !/^\s*\|/.test(line) && !/SHA-?256/i.test(line)).forEach(line => {
-    const li = line.match(/^\s*[-*] (.*)/);
-    if (li) { if (!ul) { ul = h('ul'); out.append(ul); } ul.append(h('li', {}, inline(li[1]))); return; }
-    ul = null;
-    if (/^#+ /.test(line)) out.append(h('p', {}, h('b', {}, inline(line.replace(/^#+ /, ''))))); else if (line.trim()) out.append(h('p', {}, inline(line)));
-  });
-  return out;
-}
-async function openUpdates() {
-  const area = h('div', {}, h('p', { class: 'muted' }, 'Checking GitHub for a newer version…'));
-  const auto = h('input', { type: 'checkbox', checked: updPref('autoUpdate', true) });
-  auto.addEventListener('change', () => { try { localStorage.setItem('ideaspace.autoUpdate', auto.checked ? '1' : '0'); } catch {} });
-  const chk = h('input', { type: 'checkbox', checked: updPref('checkUpdates', true) });
-  chk.addEventListener('change', () => { try { localStorage.setItem('ideaspace.checkUpdates', chk.checked ? '1' : '0'); } catch {} });
-  const close = modal('Updates', h('div', {}, area,
-    h('label', { class: 'agree plain' }, chk, h('span', {}, 'Check for updates (asks GitHub for the list of versions — nothing about you or your boards is sent)')),
-    store.desktop ? null : h('label', { class: 'agree plain' }, auto, h('span', {}, 'Install updates automatically when Ideaspace is in the background'))));
-  let ups; try { ups = await checkUpdates(true); } catch { area.replaceChildren(h('p', { class: 'warn' }, 'Couldn’t reach GitHub. Check your internet connection and try again.')); return; }
-  if (!ups.length) { area.replaceChildren(h('p', {}, '✅ You have the newest version — Ideaspace ' + APP_VERSION + '.'), h('p', { class: 'muted' }, 'When a new version comes out, a red number appears on the Update button.')); return; }
-  const action = store.desktop
-    ? h('div', {}, h('a', { class: 'btn pri', href: `https://github.com/${GH_USER}/ideaspace/releases/latest/download/Ideaspace.exe`, target: '_blank', rel: 'noopener', style: 'display:inline-flex;text-decoration:none' }, '⬇ Download Ideaspace ' + ups[0].tag),
-        h('p', { class: 'muted' }, 'Open the downloaded Ideaspace.exe and choose Yes to update the installed copy — it closes the old one for you. Your boards stay where they are.'))
-    : h('button', { class: 'btn pri', onclick: () => { close(); installWebUpdate(); } }, ...il('refresh', 'Update now to ' + ups[0].tag));
-  area.replaceChildren(
-    h('p', {}, `You have Ideaspace ${APP_VERSION}. ${ups.length === 1 ? 'A new version is' : ups.length + ' new versions are'} ready:`),
-    ...ups.map(u => h('div', { class: 'rel' }, h('h4', {}, u.name), h('div', { class: 'when' }, new Date(u.date).toLocaleDateString()), mdLite(u.notes))),
-    action);
-}
-
 /* --- Support form (opens a pre-filled GitHub issue, or an email if SUPPORT_EMAIL is set) --- */
 function supportId() {
   let id; try { id = localStorage.getItem('saveme.supportId'); } catch {}
@@ -333,7 +252,7 @@ function appDetails() {
   const cards = Object.values(S.cards), boards = cards.filter(c => c.type === 'board').length;
   return [`Ideaspace ${APP_VERSION}`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height}, window ${innerWidth}x${innerHeight}`, `Language: ${navigator.language}`, `Data: ${boards} boards, ${cards.length - boards} cards`, `Address: ${BASE}`].join('\n');
 }
-function openSupport(startTab) {
+function openSupport() {
   const sid = supportId();
   const subj = h('select', { class: 'inp' }, ['Something isn’t working', 'Save to Ideaspace button problem', 'Lost or missing boards', 'Idea / feature request', 'Question', 'Other'].map(s => h('option', {}, s)));
   const email = h('input', { class: 'inp', type: 'email', placeholder: 'you@example.com' });
@@ -385,17 +304,8 @@ function openSupport(startTab) {
     h('label', { class: 'agree plain' }, details, h('span', {}, 'Include app details (version, browser, screen size)')),
     h('p', { class: 'muted' }, `Your support ID ${sid} is sent with the message. GitHub issues are public — please don’t include passwords or private details.`),
     err, send);
-  const tip = tipPanel();
-  const tabs = h('div', { class: 'stabs' });
-  const holder = h('div');
-  const show = which => {
-    tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === which));
-    holder.replaceChildren(which === 'tip' ? tip.body : body);
-    if (which === 'tip') tip.draw(); else setTimeout(() => what.focus(), 50);
-  };
-  tabs.append(h('button', { dataset: { t: 'help' }, onclick: () => show('help') }, ...il('help', 'Get help')), h('button', { dataset: { t: 'tip' }, onclick: () => show('tip') }, ...il('heart', 'Tip the developer')));
-  modal('Support', h('div', {}, tabs, holder));
-  show(startTab === 'tip' ? 'tip' : 'help');
+  modal('Support', body);
+  setTimeout(() => what.focus(), 50);
 }
 function toPngBlob(file) {
   return new Promise((res, rej) => {
@@ -508,8 +418,8 @@ function initApp() {
   $('#howBtn').onclick = () => startTour(); /* #107: How to use starts the tour (its last step links to the full tips) */ if ($('#keysBtn')) $('#keysBtn').onclick = () => openShortcuts(); if ($('#focusBtn')) $('#focusBtn').onclick = () => setFocusMode(true); $('#howTop').onclick = () => startTour(); $('#supportTop').onclick = openSupport;
   $('#collabBtn').onclick = () => typeof openCollab === 'function' ? openCollab() : null;
   $('#ghBtn').onclick = openRepos;
-  $('#updateTool').onclick = openUpdates;
-  setTimeout(checkUpdates, 4000); setInterval(checkUpdates, 6 * 3600e3);
+  startUpdates();
+  $('#tipTop').onclick = openTip; $('#tipMenu').onclick = openTip;
   $('#supportBtn').onclick = openSupport;
   try { if (localStorage.getItem('ideaspace.seenStart') && !localStorage.getItem('saveme.seenHowTo')) { localStorage.setItem('saveme.seenHowTo', '1'); if (!localStorage.getItem(TOUR_KEY)) setTimeout(startTour, 400); } } catch {}
   $('#trashTool').onclick = openTrash;
@@ -568,7 +478,7 @@ function initApp() {
   if (store.desktop) setInterval(async () => { // the browser's Save popup writes through Ideaspace.exe; pick those saves up
     if (burst || saveTimer || saving) return; // our own save is on its way
     const was = store.rev, chain = saveChain;
-    try { const r = await fetch('/api/rev', { cache: 'no-store', headers: { 'X-SaveMe': '1' } }); const rev = +(await r.text());
+    try { const r = await fetch('/api/rev', { cache: 'no-store', headers: { 'X-SaveMe': '1', ...(updActive() ? { 'X-Active': '1' } : {}) } }); const rev = +(await r.text());
       if (burst || saveTimer || saving || saveChain !== chain) return; // #147: we saved while asking, so the answer may be about our own save: ask again next time
       if (rev !== was) await reload(); } catch {}
   }, 2000);

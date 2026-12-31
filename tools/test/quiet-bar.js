@@ -1,5 +1,5 @@
 // #57: a quieter top bar. One status pill [● save place | inbox count], each part with its own click; nothing in it is
-// cut off at 1000 px; below 800 px only the dot and the count show (words in the tooltip). #123 (VISION 6, v1.2): How to
+// cut off at any width; where there is no room for all the words, only the dot and the count show (words in the tooltip). #123 (VISION 6, v1.2): How to
 // use, GitHub and Support are in the bar on wide screens and in the ··· menu on narrow ones; Collaborate has no orange outline unless live.
 // Usage: node test/quiet-bar.js [appUrl]
 const puppeteer = require('puppeteer-core');
@@ -15,10 +15,11 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   const pill = () => p.evaluate(() => { const s = document.querySelector('#statusPill'), r = s.getBoundingClientRect(), L = document.querySelector('header .tbleft').getBoundingClientRect(), tabs = document.querySelector('#viewSwitch').getBoundingClientRect();
     const parts = [...s.querySelectorAll('.pill')].filter(x => !x.hidden && getComputedStyle(x).display !== 'none').map(x => { const b = x.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); const vis = [...x.childNodes].filter(n => !(n.classList && n.classList.contains('ulabel'))).map(n => n.nodeType === 3 ? n.textContent : getComputedStyle(n).display === 'none' ? '' : n.textContent).join('').trim(); return { id: x.id, text: vis, whole: x.scrollWidth <= x.clientWidth + 1, seen: !!(hit && x.contains(hit)), tip: x.title }; });
     const sameRow = tabs.top < L.bottom; return { right: Math.round(r.right), room: Math.round(sameRow ? Math.min(L.right, tabs.left) : L.right), whole: s.scrollWidth <= s.clientWidth + 1, parts }; });
-  for (const [w, where] of [[1300, 'home'], [1000, 'home'], [1000, 'a board']]) await check(`${w} px, ${where}: the status pill shows “Saved here” and the Unsorted count, whole and clickable, left of the tabs`, async () => {
-    await p.setViewport({ width: w, height: 860 }); if (where === 'a board') await p.evaluate(() => { const bd = makeCard('board', cur, { x: 3000, y: 3000, title: 'Quarterly planning board' }); save(); openBoard(bd.id); }); await sleep(600);
+  // #174: with “Tip the developer” in the bar, the words show where there is room for all of them (on a board from 1361 to 1460, and from 1741 px); elsewhere the dot, with the words in the tooltip
+  for (const [w, where, words] of [[1800, 'home', true], [1400, 'home', false], [1300, 'home', false], [1000, 'home', false], [1000, 'a board', false], [1300, 'a board', false], [1400, 'a board', true], [1800, 'a board', true]]) await check(`${w} px, ${where}: the status pill shows ${words ? '“Saved here”' : 'the dot (the words in its tooltip)'} and the Unsorted count, whole and clickable, left of the tabs`, async () => {
+    await p.setViewport({ width: w, height: 860 }); if (where === 'a board' && await p.evaluate(() => cur === 'home')) await p.evaluate(() => { const bd = makeCard('board', cur, { x: 3000, y: 3000, title: 'Quarterly planning board' }); save(); openBoard(bd.id); }); await sleep(600);
     const r = await pill();
-    if (!(r.whole && r.right <= r.room && r.parts.length === 2 && r.parts.every(x => x.whole && x.seen) && /Saved here/.test(r.parts[0].text) && /^\d+$/.test(r.parts[1].text) && /Unsorted: \d+ thing/.test(r.parts[1].tip))) throw new Error(JSON.stringify(r)); return true; });
+    if (!(r.whole && r.right <= r.room && r.parts.length === 2 && r.parts.every(x => x.whole && x.seen) && (words ? /Saved here/.test(r.parts[0].text) : r.parts[0].text === '') && /Saved here: in this browser/.test(r.parts[0].tip) && /^\d+$/.test(r.parts[1].text) && /Unsorted: \d+ thing/.test(r.parts[1].tip))) throw new Error(JSON.stringify(r)); return true; });
   await check('Clicking the left part opens the save menu; the right part opens the Unsorted board', async () => {
     await p.setViewport({ width: 1300, height: 860 }); await sleep(300);
     await p.click('#fileChip'); await sleep(300); const menu = await p.evaluate(() => !!document.querySelector('.fmh')); await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelectorAll('.pop').forEach(x => x.remove())); await sleep(150);

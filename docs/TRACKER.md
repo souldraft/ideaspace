@@ -177,9 +177,9 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 170 | Release 2.11.1: #168 and #169 in the Windows app | Feature | P1 | Done | 2.11.1 (sw step2-140) | b8a706e |
 | 171 | Bookmarks onto a board: tick browser bookmarks or folders in the extension, choose a board, and each becomes a link card | Feature | P1 | Done | extension 1.4.0 | tag before-bookmarks; decision 022 |
 | 172 | Click a card and the left toolbar switches to that card’s tools: back arrow, text style, bold, italic, lists, align, link, comment, more, delete | Feature | P1 | Done | web sw step2-142 | tag before-card-rail; decision 023 |
-| 173 | An Update button in the top bar, right after Slides. When a new version goes live, the website and the Windows app get it by themselves. Also: “Couldn’t reach GitHub” in the Updates window though the internet works (GitHub answers only 60 questions an hour per connection) | Feature | P1 | In progress | | decision 024 |
-| 174 | ♡ Tip the developer on the left of the top bar; pressing it shows only the QR code, without prices, so people choose the amount themselves. Same on the website | UX | P1 | Todo | | |
-| 175 | Release 2.12.0: #172, #173 and #174 in the Windows app. The last version that has to be installed by hand | Feature | P1 | Todo | | |
+| 173 | An Update button in the top bar, right after Slides. When a new version goes live, the website and the Windows app get it by themselves. Also: “Couldn’t reach GitHub” in the Updates window though the internet works (GitHub answers only 60 questions an hour per connection) | Feature | P1 | Done | 2.12.0 (sw step2-143) | tag before-updates; decision 024 |
+| 174 | ♡ Tip the developer on the left of the top bar; pressing it shows only the QR code, without prices, so people choose the amount themselves. Same on the website | UX | P1 | Done | 2.12.0 (sw step2-143) | tag before-updates; decision 025 |
+| 175 | Release 2.12.0: #172, #173 and #174 in the Windows app. The last version that has to be installed by hand | Feature | P1 | Done | 2.12.0 (sw step2-143) | tag before-updates |
 
 ## Notes per row
 

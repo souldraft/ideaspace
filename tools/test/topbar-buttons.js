@@ -28,7 +28,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.arg
     const vis = e => e && e.getClientRects().length > 0, box = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
     const tabs = document.querySelector('#viewSwitch'), pill = document.querySelector('#statusPill'), left = document.querySelector('.tbleft'), head = box(document.querySelector('header'));
     const right = [...document.querySelectorAll('.tbright > *')].map(e => e.classList.contains('menuwrap') ? e.firstElementChild : e).filter(vis);
-    const all = [document.querySelector('#logo'), pill, tabs, ...right], bs = all.map(box), hits = [];
+    const all = [document.querySelector('#logo'), pill, document.querySelector('#tipTop'), tabs, document.querySelector('#updTop'), ...right].filter(vis) /* #173, #174 */, bs = all.map(box), hits = [];
     bs.forEach((x, i) => bs.forEach((y, j) => { if (j > i && x.l < y.r - .5 && y.l < x.r - .5 && x.t < y.b - .5 && y.t < x.b - .5) hits.push((all[i].id || all[i].className) + '/' + (all[j].id || all[j].className)); }));
     const mids = right.map(e => { const r = box(e); return (r.t + r.b) / 2; });
     const clipped = [...pill.querySelectorAll('.pill')].filter(x => x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().right > left.getBoundingClientRect().right + .5).map(x => x.id);

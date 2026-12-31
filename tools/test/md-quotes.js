@@ -1,5 +1,5 @@
-// #11: a quote inside a Markdown link can't break out of the address, in notes (mdHtml) and in the help panel's
-// release notes (mdLite). Usage: node test/md-quotes.js [appUrl]
+// #11: a quote inside a Markdown link can't break out of the address, in notes (mdHtml).
+// Release notes are plain text since #173; updates.js covers them. Usage: node test/md-quotes.js [appUrl]
 const puppeteer = require('puppeteer-core');
 const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
 const EVIL = ['[x](https://a.com/"onmouseover="alert(1))', "[x](https://a.com/'onmouseover='alert(1))", '[x](https://a.com/"><img src=y onerror=alert(1)>)'];
@@ -20,15 +20,10 @@ const EVIL = ['[x](https://a.com/"onmouseover="alert(1))', "[x](https://a.com/'o
       const want = /\s/.test(evil) ? 0 : 1; // with a space it is plain text, never a link
       const ok = x => x.links === want && !x.on && x.imgs === 0;
       if (!(ok(r.fn) && (!r.card || ok(r.card)))) throw new Error(JSON.stringify(r)); return true; });
-    await check(`Help panel release notes: ${evil.slice(0, 36)}… gives the same safe result`, async () => {
-      const r = await p.evaluate(src => { const el = mdLite('Notes\n- ' + src); const as = [...el.querySelectorAll('a')]; return { links: as.length, on: [...el.querySelectorAll('*')].some(e => e.getAttributeNames().some(n => /^on/i.test(n))), imgs: el.querySelectorAll('img').length, href: as[0] && as[0].getAttribute('href') }; }, evil);
-      const want = /\s/.test(evil) ? 0 : 1;
-      if (!(r.links === want && !r.on && r.imgs === 0 && (!want || /^https:\/\/a\.com\//.test(r.href)))) throw new Error(JSON.stringify(r)); return true; });
   }
-  await check('Ordinary links still work in both: [Docs](https://example.org/a?b=1&c=2)', async () => {
-    const r = await p.evaluate(() => { const box = document.createElement('div'); box.innerHTML = mdHtml('[Docs](https://example.org/a?b=1&c=2)'); const l = mdLite('[Docs](https://example.org/a?b=1&c=2)');
-      return [box.querySelector('a').href, box.querySelector('a').textContent, l.querySelector('a').href, l.querySelector('a').textContent]; });
-    if (!(r[0] === 'https://example.org/a?b=1&c=2' && r[1] === 'Docs' && r[2] === r[0] && r[3] === 'Docs')) throw new Error(JSON.stringify(r)); return true; });
+  await check('Ordinary links still work in a note: [Docs](https://example.org/a?b=1&c=2)', async () => {
+    const r = await p.evaluate(() => { const box = document.createElement('div'); box.innerHTML = mdHtml('[Docs](https://example.org/a?b=1&c=2)'); return [box.querySelector('a').href, box.querySelector('a').textContent]; });
+    if (!(r[0] === 'https://example.org/a?b=1&c=2' && r[1] === 'Docs')) throw new Error(JSON.stringify(r)); return true; });
   await sleep(300);
   await b.close();
   results.forEach(([ok, n, w]) => console.log((ok ? 'PASS  ' : 'FAIL  ') + n + (w && !ok ? '  →  ' + w : '')));

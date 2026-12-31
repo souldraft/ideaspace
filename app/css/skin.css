@@ -412,8 +412,9 @@ body.slidesopen #stylePanel{left:310px}
 .pbtn{border-radius:var(--r-s)}
 .hint h2{font-family:var(--font-title);font-weight:400;font-size:var(--fs-2xl);letter-spacing:0}
 /* a new version shows as a small ember dot on the ⋯ button (the Update item now lives in that menu) */
-.menuwrap:has(#updBadge:not([hidden])) #moreBtn{position:relative}
-.menuwrap:has(#updBadge:not([hidden])) #moreBtn::after{content:"";position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--c-ember);box-shadow:0 0 0 2px var(--bg)}
+.menuwrap:has(#updateTool.ready) #moreBtn{position:relative}
+.menuwrap:has(#updateTool.ready) #moreBtn::after{content:"";position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--c-ember);box-shadow:0 0 0 2px var(--bg)}
+@media (min-width:801px){.menuwrap:has(#updateTool.ready) #moreBtn::after{display:none}} /* there the Update button next to Slides has it */
 .menu .badge{position:static;margin-left:var(--sp-2)}
 .menu svg{flex:none}
 /* Outline tool: tags */
@@ -2695,3 +2696,36 @@ aside#tools.forcard{width:76px}
    - Never write a rule outside a layer: it would beat every layer. node tools/test/css-layers.js fails if you do.
    - !important is only for beating a style set by JavaScript on the element itself (fewer than 20 in all).
    ================================================================= */
+
+/* #173 Update next to Slides, #174 Tip the developer beside the save status */
+@layer components{
+.tbcenter{display:flex;align-items:center;gap:var(--sp-1)}
+#updTop{position:relative;flex:none}
+#updTop .badge,#updateTool .badge{min-width:0;width:9px;height:9px;padding:0;border-radius:50%}
+#updTop .badge{top:5px;right:5px}
+#updTop.ready{color:var(--ink)}
+.tiptop{flex:none;display:inline-flex;align-items:center;gap:var(--sp-2);height:var(--h-std);padding:0 var(--sp-3);border:0;border-radius:var(--r-pill);background:none;color:var(--ink);font:500 var(--fs-s)/1 var(--font-ui);white-space:nowrap;cursor:pointer}
+.tiptop:hover{background:var(--hover)}
+.tiptop svg{flex:none}
+@media (max-width:1460px){.tiptop{width:var(--h-std);padding:0;justify-content:center}.tiptop span{display:none}}
+@media (max-width:990px){.tiptop{display:none}} /* then it is in the ··· menu, and the board’s name has its room */
+@media (max-width:800px){#updTop{display:none}}
+.modal.tipbox{width:min(360px,calc(100vw - 32px));text-align:center}
+.updnotes{margin:var(--sp-2) 0 var(--sp-4);padding-left:var(--sp-5)}
+.updnotes li{margin:var(--sp-1) 0}
+}
+
+@layer utilities{
+@media (min-width:1261px) and (max-width:1299px),(min-width:1370px) and (max-width:1460px){ /* in a space itself, so no board name in the bar: room for the words */
+  header .tbleft:not(:has(#crumbs>:nth-child(2))) .tiptop{width:auto;padding:0 var(--sp-1)}
+  header .tbleft:not(:has(#crumbs>:nth-child(2))) .tiptop span{display:inline}
+  header .tbleft:not(:has(#crumbs>:nth-child(2))) .fchip .fname{display:none}
+}
+@media (min-width:801px) and (max-width:990px){header .statuspill .uchip .uic{display:none}} /* the count stays whole beside the Update button */
+#moreMenu #tipMenu{display:none}
+@media (max-width:990px){#moreMenu #tipMenu{display:flex}}
+@media (max-width:800px){#moreMenu{max-height:calc(100dvh - 76px);overflow-y:auto;overscroll-behavior:contain}#moreMenu>*{flex-shrink:0}} /* its last rows were below the edge of a phone */
+html:root body .tipbox .qrbox{background:#fff;padding:var(--sp-2)} /* phones need white around a QR code, in the dark look too */
+@media (min-width:991px) and (max-width:1360px){header .statuspill .fchip .fname{display:none}} /* the save place as a dot rather than cut-off words */
+@media (min-width:1461px) and (max-width:1740px){header .logo span,header .statuspill .fchip .fname{display:none}} /* room for “Tip the developer” and the board’s name */
+}

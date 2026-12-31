@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.12.0 — 2026-12-31
+- **New: Ideaspace updates by itself**, on the website and in the installed Windows app, when you’re not using it. The Update button next to Slides shows a dot when a new version is ready. You can switch it off in the Update window. This version is the last one to install by hand. (#173)
+- **New:** click a card and the left toolbar switches to that card’s tools. Notes have buttons for bold, italic, lists and links, and Ctrl+B and Ctrl+I. (#172)
+- **Simpler:** ♡ Tip the developer is at the top left and shows one QR code; you choose the amount. (#174)
+- **Fixed:** the Update window no longer says “Couldn’t reach GitHub” after many checks from the same connection. (#173)
+
 ## Browser extension 1.4.0 — 2026-12-31
 - **New:** Add bookmarks to a board. Tick browser bookmarks or whole folders, choose a board, and each becomes a link card. The browser asks for permission the first time; pages that are on the board already are left out. (#171)
 - **Fixed:** the settings could fail to register right after installing, when two changes came at the same moment. (#171)

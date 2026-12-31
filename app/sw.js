@@ -1,6 +1,6 @@
 // Ideaspace offline support: keeps a copy of the app so it opens without internet.
 // Your boards are not stored here; they live in the browser's own storage.
-const CACHE = 'ideaspace-2.11.1-step2-142';
+const CACHE = 'ideaspace-2.12.0-step2-143';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './css/app.css',
@@ -11,7 +11,7 @@ const SHELL = [
   './vendor/fonts/InstrumentSerif-Italic.woff2',
   './js/motion.js', './js/core.js',
   './js/board.js',
-  './js/panels.js',
+  './js/panels.js', './js/updates.js',
   './js/tools.js',
   './js/export.js',
   './js/extras.js',
@@ -76,6 +76,7 @@ function retire() { caches.keys().then(keys => Promise.all(keys.map(k => caches.
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (new URL(req.url).pathname.endsWith('/version.json')) return; // #173: always asked fresh, never answered from the saved copy
   e.respondWith(
     fetch(req).then(res => {
       // #121 domain move: a page that now redirects elsewhere (souldraft.github.io -> getideaspace.com) means this
