@@ -89,7 +89,7 @@ async function hasPermission(rec, ask) {
 }
 
 let fileTimer = null, fileBusy = false, fileAgain = false;
-function scheduleFileWrites() { if (!FILES.links.size) return; clearTimeout(fileTimer); fileTimer = setTimeout(writeAllFiles, 700); for (const id of FILES.links.keys()) if (FILES.status.get(id) === 'saved') setFileStatus(id, 'dirty'); }
+function scheduleFileWrites() { if (!FILES.links.size) return; clearTimeout(fileTimer); fileTimer = setTimeout(() => { fileTimer = null; writeAllFiles(); }, 700); for (const id of FILES.links.keys()) if (FILES.status.get(id) === 'saved') setFileStatus(id, 'dirty'); }
 async function writeAllFiles() {
   if (fileBusy) { fileAgain = true; return; }
   fileBusy = true;
@@ -122,7 +122,7 @@ async function writeFile(id, opts = {}) {
   } catch (e) {
     const why = e && e.name === 'NotFoundError' ? 'the file was moved or deleted' : e && e.name === 'NotAllowedError' ? 'permission was taken away' : e && e.name === 'QuotaExceededError' ? 'the disk is full' : (e && e.message) || 'unknown error';
     setFileStatus(id, 'error', `Couldn’t save to ${rec.name}: ${why}. Your changes are safe in Ideaspace.`);
-    toast(`Couldn’t save to ${rec.name} (${why}). Your changes are kept here.`, 'Save as…', () => set ? openSaveDialog() : saveBoardAs(id));
+    if (!opts.quiet) toast(`Couldn’t save to ${rec.name} (${why}). Your changes are kept here.`, 'Save as…', () => set ? openSaveDialog() : saveBoardAs(id));
   }
 }
 const conflictOpen = new Set();

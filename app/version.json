@@ -1,15 +1,15 @@
 {
-  "version": "2.12.0",
-  "build": 143,
+  "version": "2.12.1",
+  "build": 144,
   "date": "2026-12-31",
   "notes": [
-    "Click a card and the left toolbar switches to that card’s tools.",
-    "An Update button next to Slides. Ideaspace now updates by itself when you’re not using it.",
-    "Tip the developer: one QR code, and you choose the amount."
+    "Auto-save every 5 seconds, also while you type.",
+    "Close the window at any moment: your last change is kept.",
+    "If a save fails, Ideaspace keeps trying by itself."
   ],
   "windows": {
-    "version": "2.12.0",
-    "sha256": "b04d7a34ac2f1b846edcb019302ebd8c95d371199f33ff7007e7468dd9fd0807",
-    "size": 29941714
+    "version": "2.12.1",
+    "sha256": "85ff8e5d78b70d94148a1938c1b71a9ce163320d9b7e0b939623a02a47deb69e",
+    "size": 29945296
   }
 }

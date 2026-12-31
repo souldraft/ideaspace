@@ -455,17 +455,18 @@ function pgPush() { PG.undo.push(JSON.stringify(PG.doc)); if (PG.undo.length > 1
 function pgTyping() { if (!PG.typingT) pgPush(); clearTimeout(PG.typingT); PG.typingT = setTimeout(() => { PG.typingT = 0; }, 800); }
 function pgChange(fn, focusId, at, item) { pgPush(); fn(); pgQueue(); drawPage(); if (focusId) pgFocus(focusId, at, item); }
 function pgQueue() { clearTimeout(PG.saveT); PG.saveT = setTimeout(pgSave, 400); }
+const pgOut = doc => (doc.blocks.some(b => b.type === 'embed' && !b.ref) ? { ...doc, blocks: doc.blocks.filter(b => b.type !== 'embed' || b.ref) } : doc);
 async function pgSave() {
   clearTimeout(PG.saveT); PG.saveT = 0; const st = store.tools; if (!st || !PG.doc) return;
   // an embed without a source can't be stored (the validator drops it), so keep it out of what is saved
-  const out = PG.doc.blocks.some(b => b.type === 'embed' && !b.ref) ? Object.assign({}, PG.doc, { blocks: PG.doc.blocks.filter(b => b.type !== 'embed' || b.ref) }) : PG.doc;
-  const n = await st.putToolDoc('pages', out); if (!n) return toast('This page could not be saved.');
+  const out = pgOut(PG.doc);
+  const n = await putOpenDoc('pages', out, 'page'); if (!n || PG.doc.id !== n.id) return;
   PG.doc.rev = n.rev; PG.doc.updatedAt = n.updatedAt;
 }
 function pgHistory(which) {
   const from = which === 'undo' ? PG.undo : PG.redo, to = which === 'undo' ? PG.redo : PG.undo, prev = from.pop(); if (!prev) return;
   clearTimeout(PG.typingT); PG.typingT = 0;
-  to.push(JSON.stringify(PG.doc)); PG.doc = JSON.parse(prev); pgQueue(); const f = PG.focusId; drawPage(); if (f) pgFocus(f);
+  to.push(JSON.stringify(PG.doc)); PG.doc = { ...JSON.parse(prev), rev: PG.doc.rev }; pgQueue(); const f = PG.focusId; drawPage(); if (f) pgFocus(f);
 }
 async function pgLeave() { if (PG.saveT) await pgSave(); PG.root = null; PG.focusId = null; toolDocOpen = null; renderTool(); }
 

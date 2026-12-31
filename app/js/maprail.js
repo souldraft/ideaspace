@@ -172,7 +172,7 @@ function mpLabelEdit(id, fresh = false) {
   let done = false;
   const finish = keep => {
     if (done) return; done = true;
-    if (!keep || (fresh && !l.text.trim())) { if (fresh) { if (MP.undo.length) MP.doc = JSON.parse(MP.undo.pop()); } else { l.text = before; if (MP.undo.length) MP.undo.pop(); } MP.pick = null; }
+    if (!keep || (fresh && !l.text.trim())) { if (fresh) { if (MP.undo.length) MP.doc = { ...JSON.parse(MP.undo.pop()), rev: MP.doc.rev }; } else { l.text = before; if (MP.undo.length) MP.undo.pop(); } MP.pick = null; }
     else if (!l.text.trim()) { MP.doc.labels = MP.doc.labels.filter(x => x !== l); if (!MP.doc.labels.length) delete MP.doc.labels; MP.pick = null; }
     else MP.pick = { t: 'label', id };
     mpQueue(); drawMap(); const f = MP.pick && MP.root.querySelector(`[data-pick="label:${CSS.escape(id)}"]`); if (f) f.focus({ preventScroll: true });

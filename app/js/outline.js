@@ -295,13 +295,13 @@ function olChange(fn, focusId, at) { OL.keep = focusId || null; olPush(); fn(); 
 function olQueue() { clearTimeout(OL.saveT); OL.saveT = setTimeout(olSave, 400); }
 async function olSave() {
   clearTimeout(OL.saveT); OL.saveT = 0; const st = store.tools; if (!st || !OL.doc) return;
-  const n = await st.putToolDoc('outlines', OL.doc); if (!n) return toast('This outline could not be saved.');
+  const n = await putOpenDoc('outlines', OL.doc, 'outline'); if (!n || OL.doc.id !== n.id) return;
   OL.doc.rev = n.rev; OL.doc.updatedAt = n.updatedAt;
 }
 function olHistory(which) {
   const from = which === 'undo' ? OL.undo : OL.redo, to = which === 'undo' ? OL.redo : OL.undo, prev = from.pop(); if (!prev) return;
   clearTimeout(OL.typingT); OL.typingT = 0;
-  to.push(JSON.stringify(OL.doc)); OL.doc = JSON.parse(prev); olQueue(); const f = OL.focusId; drawOutline(); if (f) olFocus(f);
+  to.push(JSON.stringify(OL.doc)); OL.doc = { ...JSON.parse(prev), rev: OL.doc.rev }; olQueue(); const f = OL.focusId; drawOutline(); if (f) olFocus(f);
 }
 async function olLeave() { if (OL.saveT) await olSave(); OL.root = null; OL.focusId = null; toolDocOpen = null; renderTool(); }
 

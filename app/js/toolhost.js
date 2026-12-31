@@ -94,7 +94,7 @@ async function renderTool() {
     return;
   }
   if (!toolDocOpen && lastToolDoc) await dropIfEmpty(); // back to the list: an empty document you just left goes
-  const docs = await st.toolDocs(info.store);
+  const docs = autoDocs(info.store, await st.toolDocs(info.store));
   if (toolDocOpen) { const d = docs.find(x => x.id === toolDocOpen); if (d) { lastToolDoc = { tool, store: info.store, id: d.id }; if (typeof noteOpened === 'function') noteOpened(tool, d.id);
     wrap.dataset.doc = d.id; const r = await renderToolDoc(wrap, info, d);
     if (fromRect && typeof tileGrow === 'function') tileGrow(fromRect, tv.getBoundingClientRect(), wrap, 'open'); // #117
@@ -184,7 +184,7 @@ async function newToolDoc() {
 function toolDocMenu(d, anchor) {
   const info = TOOL_INFO[tool];
   const pop = popover(anchor, h('div', { class: 'menu tvmenu', role: 'menu' },
-    h('button', { class: 'mitem', role: 'menuitem', onclick: async () => { pop.remove(); const v = await ask('Rename', 'Title', d.title || ''); if (v == null) return; await toolStore().putToolDoc(info.store, { ...d, title: v }); renderTool(); } }, il('edit', 'Rename')),
+    h('button', { class: 'mitem', role: 'menuitem', onclick: async () => { pop.remove(); const v = await ask('Rename', 'Title', d.title || ''); if (v == null) return; if (await toolStore().putToolDoc(info.store, { ...d, title: v })) AUTO.failed.delete(info.store + ' ' + d.id); renderTool(); } }, il('edit', 'Rename')),
     typeof togglePin === 'function' ? h('button', { class: 'mitem', role: 'menuitem', onclick: () => { pop.remove(); togglePin(tool, d.id, d.title || 'Untitled'); } }, il('pin', isPinned(tool, d.id) ? 'Unpin from Home' : 'Pin to Home')) : null,
     h('button', { class: 'mitem', role: 'menuitem', onclick: () => { pop.remove(); trashToolDoc(d); } }, il('trash', 'Move to Trash'))));
   const f = pop.querySelector('button'); f && f.focus();

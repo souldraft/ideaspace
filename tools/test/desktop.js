@@ -51,6 +51,11 @@ const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8'));
     await sleep(900); await ev(() => saveNow()); await sleep(700); const t = readJson(path.join(dir, 'tools.json')), bd = readJson(path.join(dir, 'boards.json')), has = (l, k) => (l || []).some(d => d.title === 'Heron ' + k && JSON.stringify(d).includes('boots'));
     const ok = [has(t.outlines, 'outline'), has(t.pages, 'page'), has(t.maps, 'map'), JSON.stringify(bd).includes('Heron board')]; await ev(() => { location.hash = '#b=' + firstSpace(); }); await sleep(500);
     if (kinds !== 'outline,page,map,board' || ok.includes(false)) throw new Error(JSON.stringify({ kinds, ok })); return true; });
+  await check('#176: typed without a pause, then the window is closed at once: it is all in the PC’s own files after the next start', async () => {
+    const id = await ev(() => { const c = makeCard('note', cur, { x: 900, y: 900, text: '' }); saveNow(); renderBoard && routeKeep(); return c.id; }); await sleep(900);
+    await ev(id => { select(id); document.querySelector(`.card[data-id="${id}"] textarea:not(.nhead):not(.nsub)`).focus(); }, id); const text = () => ((readJson(path.join(dir, 'boards.json')).cards[id] || {}).text || '');
+    for (const end = Date.now() + 7000; Date.now() < end; await sleep(60)) await p.keyboard.type('w'); const mid = text().length; await p.keyboard.type(' egret end'); await p.close({ runBeforeUnload: true }); await sleep(300);
+    p = await open(srv.url); const end = text(), left = await ev(() => Object.keys(localStorage).filter(k => k.startsWith('ideaspace.unsaved.')).length); if (!(mid > 20 && end.endsWith(' egret end') && !left)) throw new Error(JSON.stringify({ mid, end: end.slice(-20), left })); return true; });
   // #147: the app asks every 2 s whether the file was changed by something else. These hold the answers back to get the exact timing.
   await check('#147: a save while the app asks about the file: undo is kept, and it takes back the change', async () => {
     const r = await ev(async () => { const real = window.fetch, w = ms => new Promise(r => setTimeout(r, ms)); let id = null, answered, hold = new Promise(r => answered = r);

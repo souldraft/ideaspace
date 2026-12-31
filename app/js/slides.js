@@ -337,13 +337,12 @@ function commit(fn) { pushUndo(); fn(DK.deck); queueDeckSave(); drawDeck(); }
 function queueDeckSave() { clearTimeout(DK.saveT); DK.saveT = setTimeout(saveDeck, 400); }
 async function saveDeck() {
   clearTimeout(DK.saveT); DK.saveT = 0; const st = store.tools; if (!st || !DK.deck) return;
-  const n = await st.putToolDoc('decks', DK.deck);
-  if (!n) return toast('This deck could not be saved.');
+  const n = await putOpenDoc('decks', DK.deck, 'deck'); if (!n || DK.deck.id !== n.id) return;
   DK.deck.rev = n.rev; DK.deck.updatedAt = n.updatedAt;
 }
 function deckHistory(which) {
   const from = which === 'undo' ? DK.undo : DK.redo, to = which === 'undo' ? DK.redo : DK.undo, prev = from.pop(); if (!prev) return;
-  to.push(JSON.stringify(DK.deck)); DK.deck = JSON.parse(prev); DK.slide = Math.min(DK.slide, Math.max(0, DK.deck.slides.length - 1));
+  to.push(JSON.stringify(DK.deck)); DK.deck = { ...JSON.parse(prev), rev: DK.deck.rev }; DK.slide = Math.min(DK.slide, Math.max(0, DK.deck.slides.length - 1));
   if (DK.sel && !deckSlide()?.items.some(i => i.id === DK.sel)) DK.sel = null;
   queueDeckSave(); drawDeck();
 }

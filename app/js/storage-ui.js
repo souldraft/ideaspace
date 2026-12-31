@@ -136,7 +136,7 @@ async function downloadEverything() {
 /** After an import: the other tools' documents from the file (each validated by the store; nothing else is removed). */
 async function restoreTools(tools) {
   if (!tools || typeof tools !== 'object' || !store.tools) return 0; let n = 0;
-  for (const st of ['maps', 'outlines', 'pages', 'decks']) for (const d of Array.isArray(tools[st]) ? tools[st] : []) { try { if (await store.tools.putToolDoc(st, d)) n++; } catch {} }
+  for (const st of ['maps', 'outlines', 'pages', 'decks']) for (const d of Array.isArray(tools[st]) ? tools[st] : []) { try { if (await store.tools.putToolDoc(st, d)) { n++; AUTO.failed.delete(st + ' ' + d.id); } } catch {} }
   for (const l of Array.isArray(tools.links) ? tools.links : []) { try { await store.tools.putLink(l); } catch {} }
   return n;
 }

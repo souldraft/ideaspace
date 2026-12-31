@@ -49,8 +49,10 @@ setTimeout(storageWatch, 8000);
     S = migrate(S);
     Object.values(S.cards).forEach(c => { maxZ = Math.max(maxZ, c.z || 0); });
     await startEngine();
+    if (!SAVE_MODE) autoRecover(S); // #176: a change made just before the window was closed
     await saveNow('load');
     if (SAVE_MODE) initSaveView(); else { initApp(); afterStart(); setTimeout(slidesStartNote, 1200); refreshBacklinks(); }
+    if (!SAVE_MODE) autoStart().catch(e => console.warn(e));
     started = true; bootStage = 'done'; if (bootSlow) { bootSlow.remove(); bootSlow = null; }
     if (!SAVE_MODE) setTimeout(storageNotices, 400);
     if (store.v2) setTimeout(() => store.v2.pruneOps(Date.now() - 30 * 864e5).then(() => store.v2.gcAssets()).catch(e => console.warn('log tidy-up', e)), 8000); // the log keeps 30 days

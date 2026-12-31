@@ -14,8 +14,8 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/ideaspace`,
   support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
 };
-const APP_VERSION = '2.12.0';
-const APP_BUILD = 143; // the number in sw.js's cache name and in version.json: goes up with every change that goes live (#173)
+const APP_VERSION = '2.12.1';
+const APP_BUILD = 144; // the number in sw.js's cache name and in version.json: goes up with every change that goes live (#173)
 const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
 const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
 const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];
@@ -388,30 +388,32 @@ function saveNow(origin = 'edit') {
   // #91: the board as it is now. Saves wait in a queue; one that ran later recorded the board as it was then, so changes
   // made in between joined its undo step (one Undo took back several). A copy (about 10 ms on a 500-card board) keeps
   // each step to what had happened when it was asked for.
-  let snap = null; if (ENGINE) try { snap = structuredClone(S); } catch { snap = null; }
-  const upTo = outsideN;
+  let snap = null; if (ENGINE) snap = plainCopy(S);
+  const upTo = outsideN, going = snap || plainCopy(S); AUTO.going.push(going); // #176: what may be in storage if the window closes now
   const run = async () => {
     const S0 = snap || S; if (snap) for (const o of OUTSIDE) if (o.n > upTo) applyOutside(S0, o.list); // #151
     snap = null;
     if (!ENGINE) lastJSON = JSON.stringify(S);
-    saving++;
+    saving++; const wasFailed = SAVE_STATE.failed;
     let slowT = setTimeout(() => { slowT = 0; saveDot('slow'); }, 800), wasSlow = false;
     const before = (SAVE_STATE.failed ? 'x' : '') + Math.floor(SAVE_STATE.at / 60000);
     try {
       const rec = ENGINE ? await ENGINE.record(S0, { origin }) : {};
       const outside = await store.save(S0, rec); if (Array.isArray(outside) && outside.length) await tookOutside(outside, S0);
       if (origin !== 'remote' && typeof collabAfterSave === 'function') collabAfterSave(); // a live session sends what changed
-      if (bc && (rec.tx || !ENGINE)) bc.postMessage(rec.tx ? { tx: rec.tx, from: TAB_ID } : 'changed');
+      AUTO.base = going; if (AUTO.keys.length) autoForgetOld();
+      if (bc && (rec.tx || !ENGINE || wasFailed)) bc.postMessage(rec.tx && !wasFailed ? { tx: rec.tx, from: TAB_ID } : 'changed'); // after a failed save the other windows read everything again
       snapshot(); if (typeof scheduleFileWrites === 'function' && !SAVE_MODE) scheduleFileWrites();
       if (typeof fillPictures === 'function') fillPictures(); // #124
       notSaved(false); SAVE_STATE.at = Date.now(); SAVE_STATE.failed = false;
     } catch (e) { console.error(e); notSaved(true); SAVE_STATE.failed = true; }
-    finally { saving--; updUndo(); if (slowT) clearTimeout(slowT); else wasSlow = true; if (wasSlow) saveDot('done'); else if ((SAVE_STATE.failed ? 'x' : '') + Math.floor(SAVE_STATE.at / 60000) !== before) saveDot('quiet'); } // the chip is redrawn only when what it shows changes (not after every save)
+    finally { AUTO.going = AUTO.going.filter(x => x !== going); saving--; updUndo(); if (slowT) clearTimeout(slowT); else wasSlow = true; if (wasSlow) saveDot('done'); else if ((SAVE_STATE.failed ? 'x' : '') + Math.floor(SAVE_STATE.at / 60000) !== before) saveDot('quiet'); } // the chip is redrawn only when what it shows changes (not after every save)
   };
   return (saveChain = saveChain.then(run, run));
 }
 /** Start the operations engine for the loaded state (and after loading everything again). */
 async function startEngine() {
+  AUTO.base = plainCopy(S); // #176
   if (!store.v2api || !store.v2api.Engine) { ENGINE = null; lastJSON = JSON.stringify(S); return; }
   try {
     const e = ENGINE || new store.v2api.Engine({ actor: TAB_ID });
@@ -437,7 +439,10 @@ function applyRemoteSoon() {
     pics.forEach(id => remoteTried.add(id));
     return store.v2.allAssets().then(all => pics.forEach(id => { if (all.has(id)) ENGINE.model.assets.set(id, all.get(id)); }), e => console.warn(e)).then(applyRemoteSoon);
   }
+  const mine = SAVE_STATE.failed ? plainCopy(S) : null;
   while (remoteQueue.length) S = ENGINE.applyRemote(remoteQueue.shift());
+  if (!mine) AUTO.base = plainCopy(S); // #176: nothing here was waiting to be saved
+  else applyOutside(AUTO.base, outsideChanges(mine, mine, S).map(o => ({ ...o, was: sameKey(autoAt(AUTO.base, o.k, o.id)) }))); // a save failed here: only theirs counts as saved
   if (typeof collabAfterSave === 'function') collabAfterSave(); // #137: a clip saved into a shared board goes to the others at once
   routeKeep();
 }

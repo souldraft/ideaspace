@@ -180,6 +180,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 173 | An Update button in the top bar, right after Slides. When a new version goes live, the website and the Windows app get it by themselves. Also: “Couldn’t reach GitHub” in the Updates window though the internet works (GitHub answers only 60 questions an hour per connection) | Feature | P1 | Done | 2.12.0 (sw step2-143) | tag before-updates; decision 024 |
 | 174 | ♡ Tip the developer on the left of the top bar; pressing it shows only the QR code, without prices, so people choose the amount themselves. Same on the website | UX | P1 | Done | 2.12.0 (sw step2-143) | tag before-updates; decision 025 |
 | 175 | Release 2.12.0: #172, #173 and #174 in the Windows app. The last version that has to be installed by hand | Feature | P1 | Done | 2.12.0 (sw step2-143) | tag before-updates |
+| 176 | Auto-save every 5 to 10 seconds if anything changed, so nothing has to be saved by hand: boards, maps, outlines, pages, decks and linked files; also when the window is closed or a save failed | Feature | P0 | Done | 2.12.1 (sw step2-144) | tag before-autosave; decision 026 |
 
 ## Notes per row
 

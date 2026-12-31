@@ -423,13 +423,13 @@ function mpChange(fn, focusId) { mpPush(); fn(); mpQueue(); drawMap(); if (focus
 function mpQueue() { clearTimeout(MP.saveT); MP.saveT = setTimeout(mpSave, 400); }
 async function mpSave() {
   clearTimeout(MP.saveT); MP.saveT = 0; const st = store.tools; if (!st || !MP.doc) return;
-  const n = await st.putToolDoc('maps', MP.doc); if (!n) return toast('This map could not be saved.');
+  const n = await putOpenDoc('maps', MP.doc, 'map'); if (!n || MP.doc.id !== n.id) return;
   MP.doc.rev = n.rev; MP.doc.updatedAt = n.updatedAt;
 }
 function mpHistory(which) {
   const from = which === 'undo' ? MP.undo : MP.redo, to = which === 'undo' ? MP.redo : MP.undo, prev = from.pop(); if (!prev) return;
   clearTimeout(MP.typingT); MP.typingT = 0; MP.editing = null;
-  to.push(JSON.stringify(MP.doc)); MP.doc = JSON.parse(prev); if (MP.pick && !mpPickObj(MP.pick)) MP.pick = null; if (!MP.doc.nodes[MP.sel]) MP.sel = MP.doc.rootId || Object.keys(MP.doc.nodes)[0] || null;
+  to.push(JSON.stringify(MP.doc)); MP.doc = { ...JSON.parse(prev), rev: MP.doc.rev }; if (MP.pick && !mpPickObj(MP.pick)) MP.pick = null; if (!MP.doc.nodes[MP.sel]) MP.sel = MP.doc.rootId || Object.keys(MP.doc.nodes)[0] || null;
   mpQueue(); drawMap(); mpFocus(MP.sel);
 }
 async function mpLeave() { if (MP.editing) mpCommit(false); if (MP.saveT) await mpSave(); MP.root = null; MP.L = null; toolDocOpen = null; renderTool(); }

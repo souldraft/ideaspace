@@ -54,7 +54,7 @@ async function updSaved() {
   if (saveTimer || burst || SAVE_STATE.failed) saveNow(); await saveChain;
   if (fileTimer && FILES.links.size) { clearTimeout(fileTimer); fileTimer = null; await writeAllFiles(); }
   for (let i = 0; i < 50 && fileBusy; i++) await new Promise(r => setTimeout(r, 200));
-  return !(saveTimer || burst || saving || SAVE_STATE.failed || MP.saveT || OL.saveT || PG.saveT || DK.saveT);
+  return !autoDirty();
 }
 /** The last step of every update. Work done since the start is saved first; if that isn't possible, the page stays. */
 async function updReload(quiet) {

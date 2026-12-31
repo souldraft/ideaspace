@@ -463,10 +463,12 @@ function initApp() {
   $('#wrap').addEventListener('scroll', panMoves, { passive: true });
   $('#wrap').addEventListener('scroll', queueSync, { passive: true }); // big boards: bring cards near the screen onto the page
   const typing = () => !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.card'));
+  let again = 0; const later = ms => { clearTimeout(again); again = setTimeout(reload, ms); };
   const reload = async () => {
-    if (typing()) return; // don't disrupt typing
+    if (typing()) { if (!store.desktop) later(700); return; } // don't disrupt typing; the Windows app asks again by itself, a browser window has to remember (#176)
     if (pressing) { if (!store.desktop) setTimeout(reload, 300); return; } // #150: nor a drag; the Windows app asks again by itself
     if (store.desktop && SAVE_STATE.failed) return void saveNow('retry'); // #151: your last change isn't in the file yet; saving puts both together, reading would lose it
+    if (SAVE_STATE.failed) { await saveNow('retry'); if (SAVE_STATE.failed) return void later(5000); } // #176: the same in a browser window: first what isn't saved here
     const chain = saveChain, peeked = store.desktop ? await store.peek() : null, got = peeked ? peeked.state : await store.load();
     // #147: you changed something while the boards were being read: your change stays, and the boards are read again later
     if (burst || saveTimer || saving || saveChain !== chain) { if (!store.desktop) setTimeout(reload, 700); return; }

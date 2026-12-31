@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.12.1 — 2026-12-31
+- **New: auto-save you can rely on.** Anything not saved yet is saved every 5 seconds, also while you’re still typing: boards, maps, outlines, pages, decks and linked files. (#176)
+- **Fixed:** the last words typed just before closing or reloading the window could be lost. Now they are there at the next start. (#176)
+- **Fixed:** when a save fails, Ideaspace keeps trying by itself, and changes from another window no longer replace what isn’t saved yet. (#176)
+
 ## 2.12.0 — 2026-12-31
 - **New: Ideaspace updates by itself**, on the website and in the installed Windows app, when you’re not using it. The Update button next to Slides shows a dot when a new version is ready. You can switch it off in the Update window. This version is the last one to install by hand. (#173)
 - **New:** click a card and the left toolbar switches to that card’s tools. Notes have buttons for bold, italic, lists and links, and Ctrl+B and Ctrl+I. (#172)
