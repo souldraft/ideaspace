@@ -16,7 +16,7 @@
 |---|---|
 | **🌐 In your browser** | Open **[souldraft.github.io/ideaspace/app](https://souldraft.github.io/ideaspace/app/)**. No account, nothing to install. Works in Chrome, Edge, Firefox, Safari, Opera and Brave |
 | **🪟 Windows app** | Download **[Ideaspace-Windows.zip](https://github.com/souldraft/ideaspace/releases/latest/download/Ideaspace-Windows.zip)**, right-click it → **Extract All**, open the folder and double-click **Ideaspace.exe**. Or get the bare **[Ideaspace.exe](https://github.com/souldraft/ideaspace/releases/latest/download/Ideaspace.exe)** |
-| **🧩 Browser extension** | **[ideaspace-extension.zip](https://souldraft.github.io/ideaspace/site/download/ideaspace-extension.zip)** for Chrome, Edge, Brave and Opera ([how to add it](#browser-extension-chrome-edge-brave-opera)) |
+| **🧩 Browser extension** | **[Chrome Web Store](https://chromewebstore.google.com/detail/efgkogmmomnijpfcampomebmnlcokfdh)** for Chrome, Edge, Brave and Opera ([more about it](#browser-extension-chrome-edge-brave-opera)) |
 
 > **Looking for the .exe?** It is attached to each [release](https://github.com/souldraft/ideaspace/releases/latest) under **Assets**. The green **Code → Download ZIP** button and the **Source code (zip)** files contain only the source code, not the app.
 
@@ -164,7 +164,9 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 
 **Bookmarks onto a board:** choose **Add bookmarks to a board…** in the panel, tick bookmarks or whole folders, choose a board and press Add. Your browser asks for permission the first time.
 
-Until it's in the Chrome Web Store: download **[ideaspace-extension.zip](https://souldraft.github.io/ideaspace/site/download/ideaspace-extension.zip)**, unzip it into a folder you'll keep, open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and choose the folder. Updating from an older version: replace the files in that folder with the new ones and press the round arrow on the extension's card. The extension reads a page only when you ask it to save and collects nothing — see the [privacy policy](https://souldraft.github.io/ideaspace/privacy.html). Publishing steps and store texts are in [extension/STORE.md](extension/STORE.md).
+**Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/efgkogmmomnijpfcampomebmnlcokfdh)**; it then updates by itself. A new version can reach the store some days later than this page.
+
+**Or install the newest version by hand** (remove the store version first, so you don't get two): download **[ideaspace-extension.zip](https://souldraft.github.io/ideaspace/site/download/ideaspace-extension.zip)**, unzip it into a folder you'll keep, open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and choose the folder. Updating from an older version: replace the files in that folder with the new ones and press the round arrow on the extension's card. The extension reads a page only when you ask it to save and collects nothing — see the [privacy policy](https://souldraft.github.io/ideaspace/privacy.html). Publishing steps and store texts are in [extension/STORE.md](extension/STORE.md).
 
 ## Use it in your browser
 

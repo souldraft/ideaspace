@@ -49,17 +49,19 @@ const until = async (fn, ms = 8000) => { const t = Date.now(); for (;;) { const 
     makeCard('frame', bd.id, { x: 0, y: 0, w: 900, h: 700, title: 'Frame' }); await saveNow(); openBoard(bd.id); return bd.id; }, n);
   const ids = () => ev(() => children(cur).filter(c => c.type === 'note').map(c => c.id));
   const pan = (n, dx, dy) => ev(async (n, dx, dy) => { const w = $('#wrap'), bad = []; let reads = 0; const br = boardRects; await new Promise(r => setTimeout(r, 500));
-    window.__rects = 0; window.boardRects = (...a) => { reads++; return br(...a); }; const m0 = w.scrollLeft;
-    for (let i = 0; i < n; i++) { w.scrollBy(dx, dy); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); }
-    const out = { rects: window.__rects, reads, moved: w.scrollLeft - m0 }; window.boardRects = br; out.wrong = __wrong(); return out; }, n, dx, dy);
+    window.__rects = 0; window.boardRects = (...a) => { reads++; return br(...a); }; const m0 = w.scrollLeft; let gap = 0, t = performance.now();
+    for (let i = 0; i < n; i++) { w.scrollBy(dx, dy); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); gap = Math.max(gap, performance.now() - t); t = performance.now(); }
+    const out = { gap: Math.round(gap),  rects: window.__rects, reads, moved: w.scrollLeft - m0 }; window.boardRects = br; out.wrong = __wrong(); return out; }, n, dx, dy);
 
   let big, small;
   for (const n of [500, 60]) {
     await check(`${n} cards: moving around never draws or reads the cards again, and the view box follows`, async () => {
       const id = await build(n); if (n === 500) big = id; else small = id; await sleep(1200);
       const w0 = await ev(() => __wrong()); if (w0) throw new Error('at the start: ' + w0);
-      const was = await ev(() => __print()), r = await pan(25, 8, n === 500 ? 7 : 0), now = await ev(() => __print());
-      if (!(r.moved > 100 && r.rects === 0 && r.reads === 0 && r.wrong === 0 && was !== now)) throw new Error(JSON.stringify({ ...r, same: was === now })); return true; });
+      const was = await ev(() => __print()), go = i => pan(25, i % 2 ? -8 : 8, n === 500 ? (i % 2 ? -7 : 7) : 0); let r = await go(0), now = await ev(() => __print());
+      // Windows sometimes holds one frame for 100–400 ms (graphics driver, Present). Then the board did rest, and reading the cards again is right (MM_REST, 150 ms): only a run without such a hold counts.
+      for (let i = 1; i < 8 && r.gap > 100; i++) { await sleep(REST); r = await go(i); r.moved = Math.abs(r.moved); }
+      if (!(r.gap <= 100 && r.moved > 100 && r.rects === 0 && r.reads === 0 && r.wrong === 0 && was !== now)) throw new Error(JSON.stringify({ ...r, same: was === now })); return true; });
     await check(`${n} cards: right after a long way, past the last card, and back at the start`, async () => {
       await right('far', () => pan(30, 90, 60)); await right('past the end', () => ev(() => $('#wrap').scrollTo(1e6, 1e6))); return right('back', () => ev(() => $('#wrap').scrollTo(0, 0))); });
     await check(`${n} cards: a card added, moved, sized, coloured, deleted, undone and done again`, async () => {

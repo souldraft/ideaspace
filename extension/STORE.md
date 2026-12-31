@@ -98,7 +98,7 @@ Free and open source (MIT): https://github.com/souldraft/ideaspace
 
 Press **Submit for review**. Review usually takes from a few days up to a couple of weeks. You'll get an email when it's live.
 
-After it's approved, add the store link to the website and README.
+The store page is https://chromewebstore.google.com/detail/efgkogmmomnijpfcampomebmnlcokfdh. The website, the README and the old Save window link to it.
 
 ## Updating later
 
