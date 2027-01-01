@@ -1,14 +1,14 @@
 {
   "version": "2.12.4",
   "build": 147,
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "notes": [
     "Windows app: if the browser window crashes, Ideaspace opens it again with your boards.",
     "Windows app: it keeps running if its icon next to the clock stops."
   ],
   "windows": {
-    "version": "2.12.3",
-    "sha256": "9ac85830ff5becb95503d28c54da60dc1fcfda6068e46de14ae707cd3cc08578",
-    "size": 29946457
+    "version": "2.12.4",
+    "sha256": "809885632c0f61660f89e66403aee06f55f0905c0ba48b928201918bcbcccc1a",
+    "size": 29956487
   }
 }

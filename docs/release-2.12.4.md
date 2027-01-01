@@ -1,4 +1,4 @@
-## 2.12.4 — 2026-12-31
+## 2.12.4 — 2027-01-01
 **The Windows app recovers when its window crashes.**
 
 - If the browser that shows the window crashes, Ideaspace opens the window again with your boards, at most once in ten minutes. A window you close yourself stays closed.
@@ -12,7 +12,7 @@ If you have 2.12.0 or newer installed, this version arrives by itself.
 - **Browser extension 1.4.0:** `ideaspace-extension.zip` (unchanged).
 - **Web app:** updates by itself.
 
-SHA-256 of Ideaspace.exe: `EXESHA`
-SHA-256 of Ideaspace-Windows.zip: `ZIPSHA`
+SHA-256 of Ideaspace.exe: `809885632c0f61660f89e66403aee06f55f0905c0ba48b928201918bcbcccc1a`
+SHA-256 of Ideaspace-Windows.zip: `47690d35d9c93ec44c190dfc7c72b0e275a3f1de426473e5c37f268ca054a869`
 
 *The Source code zips below contain only the code, not the app.*
