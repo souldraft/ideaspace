@@ -193,6 +193,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 186 | Opening a link inside Ideaspace: websites that forbid being shown in other apps (Google, YouTube, banks, social media) leave a blank page. That rule is theirs and can’t be switched off; instead play YouTube with its own embedded player, and show a preview with a big “Open in browser” button for the others | UX | P1 | Todo | | asked 31 Dec, for the next day |
 | 187 | A Boards button in the left bar: it shows only all the boards, no notes, text or new cards; a board clicked there has Colour, Icon, Rename and ··· | Feature | P1 | Done | 2.12.5 | app/js/boards.js, key B; asked 1 Jan, with two pictures |
 | 188 | On a very busy PC a window that was closed on purpose can open again once: closing takes so long that Ideaspace takes it for a crash (seen only in tests running four at a time; 2.12.4 has the same code; not when tested alone) | Bug | P2 | Todo | | found 1 Jan while testing 2.12.5 |
+| 189 | After the PC wakes from sleep, Ideaspace can take its own window for crashed, and closes and reopens it. Seen on Shiva’s PC on 1 Jan: awake at 17:45:13, window replaced at 17:45:18, gone at 17:45:58 (Ideaspace.log). Since 2.12.4 (#179); boards unharmed. To do: after a wake-up, give the page time to come back before deciding; fix together with #188 | Bug | P1 | Todo | | found 1 Jan after installing 2.12.5 |
 
 ## Notes per row
 
