@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.12.6 — 2027-01-01
+- **Fixed (Windows app):** after your PC sleeps, Ideaspace no longer takes its own window for crashed and closes and reopens it. (#189)
+- **Fixed (Windows app):** on a very busy PC, a window you close stays closed. (#188)
+
 ## 2.12.5 — 2027-01-01
 - **Changed:** one click on a card selects it, so you can move or delete it at once. A double click types, where you clicked. If a card is selected and you start typing, the letters go into that card. (#183)
 - **New:** the heading, the sub-heading and single lines of a note can each be aligned on their own. (#181)

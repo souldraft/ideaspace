@@ -14,8 +14,8 @@ const LINKS = {
   repo: `https://github.com/${GITHUB_USER}/ideaspace`,
   support: `https://github.com/${GITHUB_USER}/ideaspace/issues`,
 };
-const APP_VERSION = '2.12.5';
-const APP_BUILD = 148; // the number in sw.js's cache name and in version.json: goes up with every change that goes live (#173)
+const APP_VERSION = '2.12.6';
+const APP_BUILD = 149; // the number in sw.js's cache name and in version.json: goes up with every change that goes live (#173)
 const SHAPE_KINDS = ['rect', 'diamond', 'ellipse', 'text'];
 const INK = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5'];
 const FILLS = ['none', '#fff4bf', '#def3d4', '#dbe9fd', '#fde0e3', '#ebe2fc'];

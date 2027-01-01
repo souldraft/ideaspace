@@ -495,13 +495,14 @@ function initApp() {
 /** #179: one line to Ideaspace.exe, held open while this window lives. "bye" says that it is closed or loaded again on purpose.
  *  When the line breaks without it and doesn't come back, the window has died, and Ideaspace.exe opens it again. */
 function windowLine() {
-  let ws = null, gone = false, quick = true;
+  let ws = null, gone = false, quick = true, later = 0;
   const line = () => {
-    if (gone) return;
+    clearTimeout(later); if (gone || (ws && ws.readyState < 2)) return;
     ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/window');
     ws.onopen = () => { quick = true; };
-    ws.onclose = () => { if (gone) return; if (quick) { quick = false; line(); } else setTimeout(line, 3000); }; // at once first: timers are slow in a hidden window
+    ws.onclose = () => { if (gone) return; if (quick) { quick = false; line(); } else later = setTimeout(line, 3000); }; // at once first: timers are slow in a hidden window
   };
+  for (const [o, e] of [[window, 'online'], [window, 'focus'], [document, 'visibilitychange'], [document, 'resume']]) o.addEventListener(e, line); // #189: after the PC slept
   addEventListener('pagehide', () => { gone = true; try { ws.send('bye'); ws.close(); } catch {} });
   addEventListener('pageshow', e => { if (e.persisted) { gone = false; quick = true; line(); } });
   line();

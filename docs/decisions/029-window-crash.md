@@ -27,6 +27,18 @@ isn’t back after 10 seconds, the page may have died. “Bye” can get lost on
 needed: the browser ended with an error, or it still shows a window on the screen although there is no page. Then Ideaspace ends what is left of that browser window (only the one with its own profile
 folder) and opens a new one, at most once in ten minutes. When it can’t be sure, it only writes a line into the log.
 
+## Added on 1 Jan 2027: patience (#188, #189, release 2.12.6)
+
+When the PC goes to sleep, the browser cuts the line to Ideaspace. The 10 seconds ran out while it slept, so on waking a living window
+was closed and opened again (Shiva’s PC, 1 Jan, 17:45). A very busy PC could do the same with a window that was just closing.
+
+- **A. Measure only the time the PC was awake, take every question from the page as a sign of life, and wait longer when the window is
+  still there (chosen).** 10 s when the browser ended, 30 s when it still runs, 90 s when the PC slept meanwhile.
+- **B. Only a longer wait.** Rejected: any wait runs out during a sleep.
+- **C. Take the watch out again.** Rejected: a real crash would again leave a dead window.
+
+Go back: `git checkout before-window-patience -- app desktop` (then raise the build number).
+
 ## How to go back
 
 `git checkout before-window-recovery -- app desktop` (then raise the build number; see decision 024)

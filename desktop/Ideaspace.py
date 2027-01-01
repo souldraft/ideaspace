@@ -34,7 +34,7 @@ import updater
 import window_watch
 
 APP_NAME = "Ideaspace"
-VERSION = "2.12.5"
+VERSION = "2.12.6"
 OLD_NAME = "Save Me"  # the app's name before 2.0
 TEST_PORT = os.environ.get("IDEASPACE_TEST_PORT")  # only for testing a build beside the Ideaspace in use; needs its own APPDATA too
 HOST, PORT = "127.0.0.1", int(TEST_PORT or 47123)

@@ -6,6 +6,9 @@ closed or loaded again. When the line breaks without "bye" and doesn't come back
 so that alone is not enough. The window is opened again only if the browser crashed, or if it still shows a window on the
 screen without a page in it. At most once in ten minutes.
 
+A page can also be late (#188, #189): the browser cuts the line when the PC goes to sleep, and a very busy PC is slow. So only
+time the PC was awake counts, anything the page asks proves that it lives, and a window that is still there gets more time.
+
 Also here: Ideaspace.log, a short list of starts, ends and crashes. Nothing from the boards is ever written into it.
 """
 import base64
@@ -16,7 +19,8 @@ import struct
 import threading
 import time
 
-WAIT, AGAIN, QUICK = 10, 600, 5  # seconds: for the page to come back; between two re-openings; a browser that ends sooner only passed the address on
+WAIT, STILL, WOKE = 10, 30, 90  # awake seconds without a sign of the page: when its browser ended; when that still runs; when the PC slept meanwhile (a hidden page acts once a minute)
+AGAIN, QUICK = 600, 5  # seconds: between two re-openings; a browser that ends sooner only passed the address on
 MAX_LOG = 64 * 1024
 
 
@@ -101,10 +105,22 @@ def shows_windows(pid):
     return found
 
 
+def awake():
+    """Seconds this PC was awake since Windows started, and seconds it slept."""
+    try:
+        k, n = ctypes.windll.kernel32, ctypes.c_ulonglong()
+        k.GetTickCount64.restype = ctypes.c_ulonglong
+        k.QueryUnbiasedInterruptTime(ctypes.byref(n))
+        return n.value / 1e7, k.GetTickCount64() / 1000 - n.value / 1e7
+    except (AttributeError, OSError):
+        return time.monotonic(), 0
+
+
 class Watch:
-    def __init__(self, open_window, find_browser_pids, end_pid, log, last_heard=lambda: -1e9, wait=WAIT, shows=shows_windows):
-        self.open_window, self.find, self.end_pid, self.log, self.last_heard, self.wait, self.shows = open_window, find_browser_pids, end_pid, log, last_heard, wait, shows
+    def __init__(self, open_window, find_browser_pids, end_pid, log, last_heard=lambda: -1e9, shows=shows_windows, clock=awake):
+        self.open_window, self.find, self.end_pid, self.log, self.last_heard, self.shows, self.clock = open_window, find_browser_pids, end_pid, log, last_heard, shows, clock
         self.lock, self.lines, self.proc, self.reopened, self.leaving = threading.Lock(), 0, None, -1e9, False
+        self.looking, self.slept = False, clock()[1]
 
     # ---- the browser ----
     def opened(self, proc):
@@ -125,15 +141,20 @@ class Watch:
         threading.Thread(target=wait, daemon=True).start()
 
     def adopt(self):
-        """A page is here. If its browser isn't known, look which one it is."""
-        with self.lock:
-            if self.leaving or not self.lines or (self.proc is not None and self.proc.poll() is None):
-                return
-        for pid in self.find()[:1]:
-            try:
-                self.opened(Running(pid))
-            except (OSError, AttributeError):
-                pass
+        """A page is here. If its browser isn't known, look which one it is. Again a little later: on a busy PC the first answer can be
+        the browser of a window that is just closing, or none."""
+        for pause in (0, 5, 15, 30):
+            time.sleep(pause)
+            with self.lock:
+                if self.leaving or not self.lines:
+                    return
+                if self.proc is not None and self.proc.poll() is None:
+                    continue
+            for pid in self.find()[:1]:
+                try:
+                    self.opened(Running(pid))
+                except (OSError, AttributeError):
+                    pass
 
     # ---- the line to the page ----
     def serve(self, handler):
@@ -143,6 +164,7 @@ class Watch:
         handler.wfile.write(f"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n".encode())
         with self.lock:
             self.lines += 1
+            self.slept = self.clock()[1]
         t = threading.Timer(QUICK + 1, self.adopt)  # after a browser that only passed the address on has ended
         t.daemon = True
         t.start()
@@ -163,29 +185,60 @@ class Watch:
             with self.lock:
                 self.lines -= 1
         if not bye and not self.leaving:
-            t = threading.Timer(self.wait, self.check)
-            t.daemon = True
-            t.start()
+            threading.Thread(target=self.look, daemon=True).start()
+
+    def look(self):
+        """The line broke without "bye". Waits until the page shows that it lives, or has been silent for too long."""
+        with self.lock:
+            if self.looking:
+                return "looking"
+            self.looking = True
+        try:
+            heard, (since, _) = self.last_heard(), self.clock()
+            while True:
+                time.sleep(1)
+                now, slept = self.clock()
+                with self.lock:
+                    if self.leaving or self.lines:
+                        self.looking = False  # with the same lock: a line that breaks right now is looked at again
+                        return "alive"
+                    proc = self.proc
+                    woke = slept - self.slept > 2
+                if self.last_heard() != heard:  # no line yet, but the page asks for something
+                    heard, since = self.last_heard(), now
+                code = proc.poll() if proc else None
+                if proc and code == 0:
+                    return "closed"
+                if now - since >= (WAIT if code is not None else WOKE if woke else STILL):
+                    return self.check()
+        finally:
+            with self.lock:
+                self.looking = False
+                if not self.lines:
+                    self.slept = self.clock()[1]
 
     def check(self):
-        """The line broke without "bye" a while ago. Is there still a page?"""
+        """The page has been silent for long enough. Did its window die?"""
+        heard, proc = self.last_heard(), self.proc
+        back = lambda: self.leaving or self.lines or self.last_heard() != heard or self.proc is not proc
+        if back() or time.monotonic() - heard < 4:
+            return "alive"
+        code = proc.poll() if proc else None
+        if proc and code == 0:
+            return "closed"  # somebody closed the window; its "bye" got lost
+        pids = [] if proc else self.find()  # takes a second or more, so not while holding the lock: the page may come back
+        if not proc and not pids:
+            self.log("the window went without saying bye")
+            return "unknown"  # may have been closed: nothing opens by itself on a guess
+        if code is None:
+            shown = {p: self.shows(p) for p in ([proc.pid] if proc else pids)}
+            if not any("Ideaspace" in t for titles in shown.values() for t in titles):
+                return "closed"  # the browser still ends, or goes on without a window
+            # a browser that also shows another page (a link that was clicked) is never ended
+            pids = [p for p, titles in shown.items() if all("Ideaspace" in t for t in titles)]
         with self.lock:
-            if self.leaving or self.lines or time.monotonic() - self.last_heard() < 4:
+            if back():
                 return "alive"
-            proc = self.proc
-            code = proc.poll() if proc else None
-            if proc and code == 0:
-                return "closed"  # somebody closed the window; its "bye" got lost
-            pids = [] if proc else self.find()
-            if not proc and not pids:
-                self.log("the window went without saying bye")
-                return "unknown"  # may have been closed: nothing opens by itself on a guess
-            if code is None:
-                shown = {p: self.shows(p) for p in ([proc.pid] if proc else pids)}
-                if not any("Ideaspace" in t for titles in shown.values() for t in titles):
-                    return "closed"  # the browser still ends, or goes on without a window
-                # a browser that also shows another page (a link that was clicked) is never ended
-                pids = [p for p, titles in shown.items() if all("Ideaspace" in t for t in titles)]
             if time.monotonic() - self.reopened < AGAIN:
                 self.log("the window died again within ten minutes: it is not opened by itself this time")
                 return "again"
