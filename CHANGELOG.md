@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.12.5 — 2027-01-01
+- **Changed:** one click on a card selects it, so you can move or delete it at once. A double click types, where you clicked. If a card is selected and you start typing, the letters go into that card. (#183)
+- **New:** the heading, the sub-heading and single lines of a note can each be aligned on their own. (#181)
+- **New:** a Boards button in the left bar (key B) shows all your boards on one page, and only boards. Click one for its colour, icon, name and more; double-click to open it. (#187)
+- **Fixed:** the sides of a note can be dragged at every zoom level, also below 40%. In a long note the lines you look at stay in view, and zoomed in a card can become wider than the window. (#182)
+- **Fixed:** maps opened far too small, and the opening animation of maps and outlines was sometimes missing. (#180)
+
 ## 2.12.4 — 2027-01-01
 - **Windows app, safer:** if the browser that shows the window crashes, Ideaspace opens the window again with your boards, at most once in ten minutes. A window you close yourself stays closed. (#179)
 - **Windows app, safer:** it no longer ends when its icon next to the clock stops. (#179)

@@ -10,8 +10,8 @@
     "Maps open at a readable size."
   ],
   "windows": {
-    "version": "2.12.4",
-    "sha256": "809885632c0f61660f89e66403aee06f55f0905c0ba48b928201918bcbcccc1a",
-    "size": 29956487
+    "version": "2.12.5",
+    "sha256": "0ae81d7b6541f4097596cb52f2a878aba4440bb8a383c11eb277df4cf875c697",
+    "size": 29966949
   }
 }
