@@ -263,11 +263,12 @@ const TEXT_COLORS = [['', 'Automatic (follows light / dark)'], ['#1f1d1a', 'Blac
 function styleCard(el, c) {
   if (c.op != null && c.op < 1) el.style.opacity = c.op;
   if (c.tcolor && /^#[0-9a-f]{6}$/i.test(c.tcolor)) { el.style.setProperty('--tc', c.tcolor); el.classList.add('tcol'); }
-  if (!c.font && !c.tsize && !c.align) return;
+  if (!c.font && !c.tsize && !c.align && !c.la && !el._al) return;
+  el._al = true; if (c.type === 'note') el.classList.toggle('alr', partAlign(c, 'title') === 'right'); // keeps clear of the “Note” tag
   el.querySelectorAll('textarea, .md, input:not([type=checkbox])').forEach(t => {
     if (c.font) t.style.fontFamily = FONTS[c.font] || '';
     if (c.tsize && c.type !== 'shape') t.style.fontSize = c.tsize + 'px';
-    if (c.align) t.style.textAlign = c.align;
+    if (c.type === 'note') t.style.textAlign = noteAlignOf(c, t) || ''; else if (c.align) t.style.textAlign = c.align;
   });
 }
 function renderStyle() {
@@ -292,7 +293,9 @@ function renderStyle() {
     text ? h('div', { class: 'sts' }, h('label', {}, 'Size'), h('div', { class: 'strow' }, ...sizes.map(([t, v]) => btn(curSize === v, 'Text size ' + t, t, () => upd(c.type === 'shape' ? 'fs' : 'tsize', v))))) : null,
     text || c.type === 'image' ? h('div', { class: 'sts' }, h('label', {}, 'Colour'), h('div', { class: 'strow tcrow' },
       ...TEXT_COLORS.map(([v, n]) => h('button', { class: 'tcsw' + ((c.tcolor || '') === v ? ' on' : '') + (v ? '' : ' auto'), title: n, 'aria-label': 'Text colour: ' + n, 'aria-pressed': String((c.tcolor || '') === v), style: v ? `--sw:${v}` : '', onclick: () => { if (v) upd('tcolor', v); else { delete c.tcolor; save(); rerender(c.id); renderStyle(); } } }, v ? '' : 'A')))) : null,
-    ['note', 'shape'].includes(c.type) ? h('div', { class: 'sts' }, h('label', {}, 'Align'), h('div', { class: 'strow' },
+    ...(c.type === 'note' ? alignParts(c, null).map(([name, keys]) => h('div', { class: 'sts' }, h('label', {}, name === 'Whole note' ? 'Align' : 'Align: ' + name.toLowerCase()), h('div', { class: 'strow' },
+      ...[['left', 'alignL', 'Left'], ['center', 'alignC', 'Centre'], ['right', 'alignR', 'Right']].map(([v, ic, n]) => btn(alignNow(c, keys) === v, name === 'Whole note' ? n : name + ': ' + n, lic(ic), () => { setAlign(c, keys, v); save(); rerender(c.id); renderStyle(); }))))) : []),
+    c.type === 'shape' ? h('div', { class: 'sts' }, h('label', {}, 'Align'), h('div', { class: 'strow' },
       ...[['left', lic('alignL'), 'Left'], ['center', lic('alignC'), 'Centre'], ['right', lic('alignR'), 'Right']].map(([v, t, n]) => btn((c.align || (c.type === 'shape' && c.kind !== 'text' ? 'center' : 'left')) === v, n, t, () => upd('align', v))))) : null,
     !styleFull ? null : h('div', { class: 'sts' }, h('label', {}, 'Opacity ', h('span', { class: 'opv' }, Math.round((c.op ?? 1) * 100) + '%')),
       h('input', { type: 'range', min: 10, max: 100, value: Math.round((c.op ?? 1) * 100), oninput(e) { c.op = e.target.value / 100; const el = canvas().querySelector(`.card[data-id="${c.id}"]`); if (el) el.style.opacity = c.op; e.target.previousElementSibling.querySelector('.opv').textContent = e.target.value + '%'; save(); } })),
@@ -390,7 +393,7 @@ function openPalette() {
     ['group', 'Group the selection', groupSelection, 'Ctrl+G'], ['tree', 'Arrange the mind map (both sides)', () => arrangeSelected('both')], ['arrowR', 'Arrange as a tree, to the right', () => arrangeSelected('right')], ['arrowD', 'Arrange as a tree, downwards', () => arrangeSelected('down')],
     ['moon', 'Dark mode on / off', () => themeSwitch()], ['palette', 'Canvas background', () => { const b = document.querySelector('.toolmode .trail [data-tool=background]'); if (b) b.click(); else openBgPicker($('#bgTool')); }], ['minimap', 'Minimap on / off', () => toggleMinimap()],
     ['brush', 'Style the selected card', () => { if (selected) openStyle(selected); else toast('Select a card first, then press its palette button.'); }],
-    ['fit', 'Zoom to fit', zoomFit, 'Z E'], ['fit', 'Zoom to selection', zoomSelection, 'Z S'], ['fit', 'Zoom to 100%', () => glideZoom(1), 'Z R'], ['undo', 'Undo', undo, 'Ctrl+Z'], ['sparkle', 'Templates', () => $('#tplTool').click()], ['settings', 'Settings', openSettings], ['help', 'How to use (the 1-minute tour)', () => startTour()], ['tip', 'Tips: how Ideaspace works', openHowTo], ['external', 'My projects on GitHub', openRepos], ['keyboard', 'Keyboard shortcuts', () => openShortcuts(), '?'], ['focus', 'Focus mode (hide the bars)', () => setFocusMode(true), 'Ctrl+.'], ['star', 'Pin or unpin this on Home', () => pinHere()], ['⌂', 'Home: pinned and recent', () => openStart()],
+    ['fit', 'Zoom to fit', zoomFit, 'Z E'], ['fit', 'Zoom to selection', zoomSelection, 'Z S'], ['fit', 'Zoom to 100%', () => glideZoom(1), 'Z R'], ['undo', 'Undo', undo, 'Ctrl+Z'], ['boards', 'All boards', () => { if (!boardsOn) setTool('board').then(() => openBoards()); }], ['sparkle', 'Templates', () => $('#tplTool').click()], ['settings', 'Settings', openSettings], ['help', 'How to use (the 1-minute tour)', () => startTour()], ['tip', 'Tips: how Ideaspace works', openHowTo], ['external', 'My projects on GitHub', openRepos], ['keyboard', 'Keyboard shortcuts', () => openShortcuts(), '?'], ['focus', 'Focus mode (hide the bars)', () => setFocusMode(true), 'Ctrl+.'], ['star', 'Pin or unpin this on Home', () => pinHere()], ['⌂', 'Home: pinned and recent', () => openStart()],
     ['search', 'Find on this board', () => openFind(), 'Ctrl+F'], ['redo', 'Redo', redo, 'Ctrl+Y'], ['search', 'Search everything', () => $('#q').focus()],
   ];
   // #83: one list in three groups — Commands, Go to (boards, spaces, maps, outlines, pages, decks), Cards (what you
@@ -700,10 +703,78 @@ function mdInline(s) {
   for (let i = 0; i < 3 && /\u0001/.test(r); i++) r = r.replace(/\u0001(\d+)\u0002/g, (m, n) => kept[n]);
   return r;
 }
-function mdHtml(t) {
-  const L = (t || '').split('\n'), out = [], item = (cls, mark, text, pad = 0) => `<div class="mli${cls}"${pad ? ` style="margin-left:${Math.min(pad, 12) * 8}px"` : ''}>${mark}<span class="mtx">${mdInline(text)}</span></div>`; // #162: the text is one piece, so bold words, code and links stay in the sentence
+/* #181: a note's heading, sub-heading and each line of its text can be aligned on their own. c.align is for the whole note,
+   c.la holds what differs from it: { title, sub, 0: …, 7: … } (line numbers). The text itself stays plain text. */
+const ALIGNS = ['left', 'center', 'right'], alOk = v => ALIGNS.includes(v) ? v : null;
+const lineAligned = c => !!c.la && Object.keys(c.la).some(k => /^\d+$/.test(k) && alOk(c.la[k]));
+const partAlign = (c, k) => alOk(c.la && c.la[k]) || c.align || 'left';
+const textLines = c => String(c.text || '').split('\n').flatMap((l, i) => l.trim() ? [i] : []);
+/** What a field of a note shows: while you type, all lines of the text share one alignment (a text box can't do more). */
+function noteAlignOf(c, field) {
+  if (field.classList.contains('nhead')) return partAlign(c, 'title');
+  if (field.classList.contains('nsub')) return partAlign(c, 'sub');
+  if (field.classList.contains('md') || !c.la) return c.align;
+  const all = new Set(textLines(c).map(i => partAlign(c, i))); return all.size === 1 ? [...all][0] : c.align;
+}
+/** The text changed: every line keeps its alignment. A new line takes that of the line it was split from, but not a heading's. */
+function shiftAlign(la, was, now) {
+  const A = String(was || '').split('\n'), B = String(now || '').split('\n'), out = {};
+  for (const k of ['title', 'sub']) if (la[k]) out[k] = la[k];
+  let p = 0; while (p < A.length && p < B.length && A[p] === B[p]) p++;
+  let s = 0; while (s < A.length - p && s < B.length - p && A[A.length - 1 - s] === B[B.length - 1 - s]) s++;
+  const midA = A.length - s - p, midB = B.length - s - p, head = l => /^\s*#{1,6} /.test(l || '');
+  for (let i = 0; i < B.length; i++) {
+    let from = null;
+    if (i < p) from = i; else if (i >= B.length - s) from = i - B.length + A.length;
+    else if (i - p < midA) from = i; // a line that was changed
+    else { const src = midA ? p + midA - 1 : p - 1; if (src >= 0 && midB - midA === 1 && !head(A[src])) from = src; }
+    if (from != null && la[from]) out[i] = la[from];
+  }
+  return Object.keys(out).length ? out : null;
+}
+/** The parts an Align menu offers: [name, keys]; keys null: the whole note. While typing: where the cursor is. */
+function alignParts(c, el) {
+  const a = document.activeElement, typing = el && a && el.contains(a) && a.matches('textarea') ? a : null, whole = ['Whole note', null];
+  if (typing && typing.classList.contains('nhead')) return [['Heading', ['title']], whole];
+  if (typing && typing.classList.contains('nsub')) return [['Sub-heading', ['sub']], whole];
+  if (typing) { const line = n => typing.value.slice(0, n).split('\n').length - 1, x = line(typing.selectionStart), y = line(typing.selectionEnd), ks = []; for (let i = x; i <= y; i++) ks.push(String(i));
+    return [[ks.length > 1 ? 'These lines' : 'This line', ks], whole]; }
+  const T = textLines(c), L = String(c.text || '').split('\n'), hs = T.filter(i => /^\s*#{1,6} /.test(L[i])), rest = T.filter(i => !hs.includes(i));
+  const out = [['Heading', String(c.title || '').trim() ? ['title'] : []], ['Sub-heading', String(c.sub || '').trim() ? ['sub'] : []], [String(c.title || '').trim() ? 'Headings in the text' : 'Headings', hs.map(String)], ['Text', rest.map(String)]].filter(x => x[1].length);
+  return out.length > 1 ? out : [whole];
+}
+/** The alignment a part has now, or null when its lines differ. */
+function alignNow(c, keys) {
+  const ks = keys || [...(String(c.title || '').trim() ? ['title'] : []), ...(String(c.sub || '').trim() ? ['sub'] : []), ...textLines(c)], all = new Set(ks.map(k => partAlign(c, k)));
+  return all.size > 1 ? null : all.size ? [...all][0] : c.align || 'left';
+}
+function setAlign(c, keys, v) {
+  if (!keys) { c.align = v; delete c.la; return; }
+  const la = Object.assign({}, c.la), base = c.align || 'left';
+  keys.forEach(k => { if (v === base) delete la[k]; else la[k] = v; });
+  if (Object.keys(la).length) c.la = la; else delete c.la;
+}
+/** Shows a note's alignment after a change. Different lines in the text being typed can only be seen when typing ends, so it ends. */
+function showAlign(c, el) {
+  if (!el) return; if (el.mdUp) el.mdUp(); styleCard(el, c); el.querySelectorAll('textarea').forEach(grow);
+  const a = document.activeElement; if (lineAligned(c) && alignNow(c, textLines(c)) === null && a && el.contains(a) && a.matches('textarea:not(.nhead):not(.nsub)')) a.blur();
+}
+/** Where in a note's text the point is, when the finished text (not the text box) is showing. */
+function mdCaret(md, x, y, text) {
+  const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null, n = r && r.startContainer, b = n && (n.nodeType === 1 ? n : n.parentElement).closest('[data-l]');
+  if (!b || !md.contains(b)) return null;
+  const L = String(text || '').split('\n'), i = +b.dataset.l, start = L.slice(0, i).reduce((s, l) => s + l.length + 1, 0), raw = L[i] || '';
+  const pre = document.createRange(); pre.selectNodeContents(b); pre.setEnd(r.startContainer, r.startOffset);
+  const mark = b.querySelector('.mdot, .mbox'), skip = mark ? mark.textContent.length : 0, seen = Math.max(0, pre.toString().length - skip), after = b.textContent.slice(skip + seen, skip + seen + 12);
+  if (!after) return start + raw.length;
+  for (let m = after.length; m > 2; m--) { const at = raw.indexOf(after.slice(0, m), seen); if (at >= 0) return start + at; }
+  return start + Math.min(raw.length, seen + Math.max(0, raw.length - b.textContent.length + skip));
+}
+function mdHtml(t, c) { // c: the card it is for; then each piece carries its line number and its alignment
+  const add = [], out = { push: x => { add.push(c ? x.replace(/^<(\w+)(?: class="([^"]*)")?/, (m, tag, cls) => { const al = alOk(c.la && c.la[at]); return `<${tag} data-l="${at}" class="${[cls, al ? 'al-' + al : ''].filter(Boolean).join(' ')}"`; }) : x); }, join: s => add.join(s) }; let at = 0;
+  const L = (t || '').split('\n'), item = (cls, mark, text, pad = 0) => `<div class="mli${cls}"${pad ? ` style="margin-left:${Math.min(pad, 12) * 8}px"` : ''}>${mark}<span class="mtx">${mdInline(text)}</span></div>`; // #162: the text is one piece, so bold words, code and links stay in the sentence
   for (let i = 0; i < L.length; i++) {
-    const l = L[i]; let m;
+    const l = L[i]; let m; at = i;
     if (/^\s*```/.test(l)) { let j = i + 1; while (j < L.length && !/^\s*```\s*$/.test(L[j])) j++;
       if (j < L.length) { out.push(`<pre class="mpre">${esc(L.slice(i + 1, j).join('\n'))}</pre>`); i = j; continue; } }
     if (mdRow(l) && !mdSep(l) && mdSep(L[i + 1])) {

@@ -1,10 +1,13 @@
 {
-  "version": "2.12.4",
-  "build": 147,
+  "version": "2.12.5",
+  "build": 148,
   "date": "2027-01-01",
   "notes": [
-    "Windows app: if the browser window crashes, Ideaspace opens it again with your boards.",
-    "Windows app: it keeps running if its icon next to the clock stops."
+    "One click selects a card, so you can move or delete it at once. Double-click to type.",
+    "Align the heading, the sub-heading or single lines of a note on their own.",
+    "Long notes can be resized at every zoom level.",
+    "New Boards button on the left: all your boards on one page.",
+    "Maps open at a readable size."
   ],
   "windows": {
     "version": "2.12.4",

@@ -75,6 +75,7 @@ function boardZoom(kind, rect, via) {
   canvas().animate([{ opacity: .35 }, { opacity: 1 }], { duration: dur(5), easing: 'ease-out' });
 }
 function openBoard(id) {
+  if (typeof closeBoards === 'function') closeBoards(); // #187
   const want = id === firstSpace() ? '' : 'b=' + id;
   if (location.hash.replace(/^#/, '') === want) route(); else location.hash = want;
 }
@@ -99,6 +100,7 @@ function render() {
   renderFileChip();
   { const n = children('unsorted').length, u = $('#unsortedBtn'); $('#unsortedN').textContent = n; const t = `Unsorted: ${n} ${n === 1 ? 'thing' : 'things'} you saved without choosing a board`; u.title = t; u.setAttribute('aria-label', t); } // #57: the status pill's right part
   boardTitleBar();
+  if (typeof drawBoards === 'function' && boardsOn) drawBoards(); // #187: an undo, a deleted board
 }
 function boardTitleBar() { document.title = (cur === curSpace && S.spaces.length < 2 ? '' : boardTitle(cur) + ' · ') + 'Ideaspace'; }
 /* #161: coming back from Map, Outline, Page or Slides, a board nothing changed on is still on the page: it is not built again.
@@ -889,14 +891,15 @@ function noteTagNeeds(c) {
   if (String(c.title || '').trim() || String(c.sub || '').trim()) return 0;
   const raw = String(c.text || '').split('\n')[0].slice(0, 200), big = /^#{1,3} /.test(raw), line = raw.trim(); if (!line) return 0;
   const k = (c.tsize || 15) / 15 * (big ? 1.5 : 1) * (c.font && c.font !== 'sans' ? 1.2 : 1), tw = [...line].reduce((a, ch) => a + mpCw(ch) * k, 0), side = 52; // side: the tag, its margin and a gap
-  return c.align === 'right' ? 9999 : Math.ceil(c.align === 'center' ? tw + 2 * side : 16 + tw + side);
+  const al = partAlign(c, String(c.text || '').split('\n').findIndex(l => l.trim()));
+  return al === 'right' ? 9999 : Math.ceil(al === 'center' ? tw + 2 * side : 16 + tw + side);
 }
 function cardEl(c) {
   const el = h('div', { class: 'card ' + c.type + (selected === c.id ? ' sel' : ''), dataset: { id: c.id, type: c.type, kind: c.kind || '' }, style: `left:${c.x}px;top:${c.y}px;width:${c.w}px;z-index:${c.type === 'frame' ? 0 : (c.z || 1)}` });
   if (canvas().style.getPropertyValue('--iz') !== String(1 / zoom)) izOn(el);
   const ta = (key, ph) => {
     const t = h('textarea', { rows: 1, placeholder: ph, value: c[key] || '' });
-    t.addEventListener('input', () => { c[key] = t.value; grow(t); save(); });
+    t.addEventListener('input', () => { if (c.la && key === 'text' && c.type === 'note') { const la = shiftAlign(c.la, c.text, t.value); if (la) c.la = la; else delete c.la; } c[key] = t.value; grow(t); save(); });
     if (c.type === 'note' || c.type === 'shape') t.addEventListener('keydown', e => { if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); t.blur(); addChild(c.id); } }); // mind map: Tab adds a connected idea
     return t;
   };
@@ -905,7 +908,7 @@ function cardEl(c) {
     const t = ta('text', 'Start typing…'), md = h('div', { class: 'md' });
     const [hd, sb] = headFields(c, t);
     el.append(hd, sb, t, md);
-    const mdUp = () => { const on = hasMd(c.text); el.classList.toggle('hasmd', on); md.innerHTML = on ? mdHtml(c.text) : ''; };
+    const mdUp = el.mdUp = () => { const real = hasMd(c.text), on = real || lineAligned(c); el.classList.toggle('hasmd', on); md.classList.toggle('mdpl', on && !real); md.innerHTML = on ? mdHtml(c.text, c) : ''; };
     mdUp(); t.addEventListener('input', mdUp);
     const tagUp = () => el.style.setProperty('--tag-needs', noteTagNeeds(c) + 'px'); tagUp(); el.addEventListener('input', tagUp); // #133
   } else if (c.type === 'link') {
@@ -1078,10 +1081,11 @@ function toolbar(c) {
     const sb = tb.lastChild; sb.classList.add('tb-text'); sb.title = 'Text style: font, size, colour'; sb.setAttribute('aria-label', 'Text style');
     sb.replaceChildren('Aa', h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, lic('caret')));
     if (c.type === 'note') {
-      const AL = [['left', 'Left', 'alignL'], ['center', 'Centre', 'alignC'], ['right', 'Right', 'alignR']], a0 = AL.find(x => x[0] === (c.align || 'left')) || AL[0];
-      const restyle = () => { const el = canvas().querySelector(`.card[data-id="${CSS.escape(c.id)}"]`); if (el) { styleCard(el, c); el.querySelectorAll('textarea').forEach(grow); } save(); queueOverlays(); };
+      const AL = [['left', 'Left', 'alignL'], ['center', 'Centre', 'alignC'], ['right', 'Right', 'alignR']], a0 = AL.find(x => x[0] === (alignNow(c, null) || c.align || 'left')) || AL[0];
+      const noteEl = () => canvas().querySelector(`.card[data-id="${CSS.escape(c.id)}"]`);
       const al = h('button', Object.assign({ type: 'button', class: 'tb-text', title: 'Align: ' + a0[1], 'aria-label': 'Align text: ' + a0[1], 'aria-haspopup': 'true' }, keep), lic(a0[2]), h('span', { class: 'tbcaret', 'aria-hidden': 'true' }, lic('caret')));
-      al.onclick = () => openPop(al, h('div', { class: 'menu ctbpop', role: 'group', 'aria-label': 'Align' }, drow(null, AL.map(([v, t, ic]) => h('button', Object.assign({ type: 'button', class: (c.align || 'left') === v ? 'on' : '', title: t, 'aria-label': 'Align ' + t, 'aria-pressed': String((c.align || 'left') === v), onclick: () => { closePop(); c.align = v; restyle(); al.title = 'Align: ' + t; al.setAttribute('aria-label', 'Align text: ' + t); al.firstChild.replaceWith(lic(ic)); } }, keep), lic(ic))))));
+      al.onclick = () => { const parts = alignParts(c, noteEl()); openPop(al, h('div', { class: 'menu ctbpop' + (parts.length > 1 ? ' alpop' : ''), role: 'group', 'aria-label': 'Align' }, ...parts.map(([name, keys]) => { const now = alignNow(c, keys); // #181: a row for each part
+        return drow(parts.length > 1 ? name : null, AL.map(([v, t, ic]) => h('button', Object.assign({ type: 'button', class: now === v ? 'on' : '', title: parts.length > 1 ? name + ': ' + t : t, 'aria-label': 'Align ' + (parts.length > 1 ? name.toLowerCase() + ': ' : '') + t, 'aria-pressed': String(now === v), onclick: () => { closePop(); setAlign(c, keys, v); save(); showAlign(c, noteEl()); queueOverlays(); const w = alignNow(c, null), s = AL.find(x => x[0] === (w || c.align || 'left')); al.title = 'Align: ' + s[1]; al.setAttribute('aria-label', 'Align text: ' + s[1]); al.firstChild.replaceWith(lic(s[2])); } }, keep), lic(ic)))); }))); };
       tb.append(al);
     }
   if (['note', 'todo', 'link'].includes(c.type)) tb.append(h('button', { class: 'tb-text tbdone', title: 'Done typing (Esc)', onpointerdown: e => e.preventDefault(), onclick: () => { const a = document.activeElement; if (a && a.closest('.card')) a.blur(); } }, 'Done'));
@@ -1569,7 +1573,7 @@ function addCard(type, x, y, props = {}, opts = {}) {
     if (at.x !== c.x || at.y !== c.y) { c.x = at.x; c.y = at.y; el.style.left = at.x + 'px'; el.style.top = at.y + 'px'; save(); sizeCanvas(); queueOverlays(); }
   }
   const f = el && el.querySelector(type === 'todo' ? 'input.tt' : type === 'board' ? 'input.bt' : type === 'note' || type === 'shape' ? 'textarea' : type === 'frame' ? '.ftitle input' : null);
-  f && f.focus({ preventScroll: true }); // a text cursor, and the board doesn't move
+  if (f) { el.classList.add('typing'); f.focus({ preventScroll: true }); } // a text cursor, and the board doesn't move. A new note starts in its heading line, which shows while you type (#183)
   if (el && !opts.exact && !opts.stay) showNew(c.id); // … unless the card would be out of sight (#90)
 }
 /* Link previews (picture, title, description). The 📌 button reads them from the page itself. For links you add
@@ -1940,15 +1944,17 @@ function onCanvasPointerDown(e) {
       else { save(); sizeCanvas(); }
     } else if (e.altKey && typeof openPeek === 'function') openPeek(id); // Alt+click (Option+click): side peek, #86 (PEEK_CLICK)
     else if (c.type === 'board' && e.target.closest('.tile')) openBoard(id);
-    else { // a click on the card's text (or a title) types there, the caret where you clicked; a click elsewhere on the card
-      // selects it; a double-click / double-tap anywhere on it types in its main text
+    else { // #183: one click (or tap) only selects the card, so it can be moved or deleted at once. A double-click / double-tap
+      // types: in the field under the pointer, the caret where you clicked, else in its main text
       const FIELDS = 'textarea, input:not([type=checkbox])', fi = editable ? [...cardEl_.querySelectorAll(FIELDS)].indexOf(e.target) : -1;
-      const off = editable ? caretAt(e.target, e.clientX, e.clientY) : null; // before selecting: the card may grow a heading line and move its text
+      const md = e.target.closest('.card.note .md'), was = selected === id;
+      const off = editable ? caretAt(e.target, e.clientX, e.clientY) : md ? mdCaret(md, e.clientX, e.clientY, c.text) : null; // before selecting: the card may grow a heading line and move its text
       select(id); // may draw the card again: find the same field in it
       const now = Date.now(), dbl = lastTap.id === id && now - lastTap.t < 450 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24;
       lastTap = dbl ? { id: null, t: 0, x: 0, y: 0 } : { id, t: now, x: e.clientX, y: e.clientY };
       const live = fi >= 0 ? (ensureCardEl(id) || cardEl_).querySelectorAll(FIELDS)[fi] : null;
-      if (editable || dbl) editCard(id, live, live && off != null ? { offset: off } : null);
+      const body = md && dbl ? (ensureCardEl(id) || cardEl_).querySelector('textarea:not(.nhead):not(.nsub)') : null;
+      if (dbl || (was && e.target.matches('.td .add'))) editCard(id, live || body, (live || body) && off != null ? { offset: off } : null); // “+ Add a task” works like a button on a selected list
     }
   };
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
@@ -1972,9 +1978,10 @@ function editCard(id, field, at) {
   const el = ensureCardEl(id); if (!el) return false;
   if (selected !== id) select(id);
   raiseCard(c, el);
-  const f = field && el.contains(field) && field.matches('textarea, input:not([type=checkbox])') ? field : el.querySelector('textarea:not(.nhead):not(.nsub), .ftitle input, input.tt, input.bt, textarea');
+  const f = field && el.contains(field) && field.matches('textarea, input:not([type=checkbox])') ? field : el.querySelector('textarea:not(.nhead):not(.nsub):not(.tdx), .ftitle input, input.tt, input.bt') || el.querySelector('textarea');
   if (!f) return false;
   const n = !at || f !== field ? null : at.offset != null ? at.offset : caretAt(f, at.x, at.y);
+  el.classList.add('typing'); // shows the text box of a note with headings or lists, which can't take the cursor while hidden
   f.focus({ preventScroll: true }); try { const i = n == null ? f.value.length : n; f.setSelectionRange(i, i); } catch {}
   return true;
 }
@@ -2034,20 +2041,34 @@ function autoScroll(ev) {
 }
 function startResize(e, el, c) {
   e.preventDefault(); e.stopPropagation();
+  const wrap = $('#wrap'), sl0 = wrap.scrollLeft, st0 = wrap.scrollTop;
   const sx = e.clientX, sy = e.clientY, ow = c.w, oh = c.h, ox = c.x, edge = e.target.closest('.rz').dataset.edge; // edge: l, r or b; none = the corner
   const both = sizesBoth(c), wide = edge !== 'b', tall = both && (!edge || edge === 'b');
   const minW = c.type === 'shape' || c.type === 'draw' ? 30 : 160, maxW = c.type === 'frame' ? 4000 : 1400;
-  const mv = ev => {
-    const dx = (ev.clientX - sx) / zoom;
+  // #182: a long note gets taller or shorter as its text wraps again. When its top is above the window, the text you were looking at stays put
+  const box0 = el.getBoundingClientRect(), view0 = wrap.getBoundingClientRect(), hold = !both && box0.top < view0.top ? Math.min(1, Math.max(0, (sy - box0.top) / (box0.height || 1))) : null;
+  let last = e, raf = 0, since = 0;
+  const stay = () => { if (hold == null) return; const r = el.getBoundingClientRect(); wrap.scrollTop += r.top + hold * r.height - sy; };
+  const edgeScroll = () => { // at the window's side the board moves along, so a card can become wider than what you see (zoomed in)
+    raf = 0; const r = wrap.getBoundingClientRect(), m = 36, a = wrap.scrollLeft, b = wrap.scrollTop;
+    if (!((wide && (last.clientX > r.right - m || last.clientX < r.left + m)) || (tall && (last.clientY > r.bottom - m || last.clientY < r.top + m)))) { since = 0; return; }
+    if (!since) since = performance.now(); if (performance.now() - since < 300) { raf = requestAnimationFrame(edgeScroll); return; } // only when you stay there
+    if (wide) wrap.scrollLeft += last.clientX > r.right - m ? 14 : last.clientX < r.left + m ? -14 : 0;
+    if (tall) wrap.scrollTop += last.clientY > r.bottom - m ? 14 : last.clientY < r.top + m ? -14 : 0;
+    if (wrap.scrollLeft !== a || wrap.scrollTop !== b) { apply(last); raf = requestAnimationFrame(edgeScroll); }
+  };
+  const mv = ev => { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 2 && last === e) return; last = ev; apply(ev); if (!raf) raf = requestAnimationFrame(edgeScroll); };
+  const apply = ev => {
+    const dx = (ev.clientX - sx + wrap.scrollLeft - sl0) / zoom;
     if (edge === 'l') { const right = ox + ow; c.w = Math.max(minW, Math.min(maxW, right, Math.round(ow - dx))); c.x = right - c.w; el.style.left = c.x + 'px'; } // the right side stays where it is
     else if (wide) c.w = Math.max(minW, Math.min(maxW, Math.round(ow + dx)));
     el.style.width = c.w + 'px';
-    if (tall) { c.h = Math.max(30, Math.round(oh + (ev.clientY - sy) / zoom)); el.style.height = c.h + 'px'; }
+    if (tall) { c.h = Math.max(30, Math.round(oh + (ev.clientY - sy + wrap.scrollTop - st0) / zoom)); el.style.height = c.h + 'px'; }
     if (c.type === 'shape' && c.kind !== 'text') { const o = el.querySelector('.shp'); o && o.replaceWith(shapeSvg(c)); }
     if (c.type === 'draw') el.style.height = Math.round(c.w * c.vh / c.vw) + 'px';
-    el.querySelectorAll('textarea').forEach(grow); drawConns();
+    el.querySelectorAll('textarea').forEach(grow); drawConns(); stay();
   };
-  const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); dragCover(null); if (c.w !== ow || c.h !== oh) { save(); sizeCanvas(); queueOverlays(); } };
+  const up = () => { cancelAnimationFrame(raf); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); dragCover(null); if (c.w !== ow || c.h !== oh) { save(); sizeCanvas(); stay(); queueOverlays(); } };
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   dragCover(edge === 'b' ? 'ns-resize' : edge ? 'ew-resize' : 'nwse-resize'); $('#tools').classList.remove('carddrag'); // nothing is going to the trash here
 }

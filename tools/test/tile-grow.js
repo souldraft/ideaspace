@@ -46,7 +46,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     }));
     if (r.none || !near(r.box, r.tile)) throw new Error(JSON.stringify(r)); await sleep(500); return true; });
   await check('(2) A click 100 ms after opening reaches the editor (the moving box never takes clicks)', async () => {
-    await ev(() => { window.__hit = null; document.addEventListener('click', e => { window.__hit = e.target.closest('#toolView .tvwrap[data-doc]') ? 'editor' : (e.target.className || e.target.tagName); }, { capture: true }); });
+    await ev(() => { window.__hit = null; document.addEventListener('pointerdown', e => { window.__hit = e.target.closest('#toolView .tvwrap[data-doc]') ? 'editor' : (e.target.className || e.target.tagName); }, { capture: true }); });
     await ev(() => document.querySelector('#toolView .tvcard[data-doc] .tvopen').click());
     await sleep(100);
     const pt = await ev(() => { const box = !!document.querySelector('.tgrow'), tv = document.querySelector('#toolView').getBoundingClientRect(); return { box, x: tv.left + tv.width / 2, y: tv.top + tv.height / 2 }; });

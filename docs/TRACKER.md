@@ -191,6 +191,7 @@ A row is Done only when it was run and checked (browser test or by hand); the ch
 | 184 | The list of steps in the Claude app shows many as “Failed”: explain why, and make failed checks rarer and clearer | Idea | P2 | Todo | | asked 31 Dec, for 1 Jan |
 | 185 | Move the website to getideaspace.com (Shiva: “update website and domain too”). Safe order in docs/VISION.md section 0: first an extension version that knows both addresses, then the note about moving boards, then the switch at Hostinger | Feature | P1 | Todo | | asked 31 Dec, for 1 Jan |
 | 186 | Opening a link inside Ideaspace: websites that forbid being shown in other apps (Google, YouTube, banks, social media) leave a blank page. That rule is theirs and can’t be switched off; instead play YouTube with its own embedded player, and show a preview with a big “Open in browser” button for the others | UX | P1 | Todo | | asked 31 Dec, for the next day |
+| 187 | A Boards button in the left bar: it shows only all the boards, no notes, text or new cards; a board clicked there has Colour, Icon, Rename and ··· | Feature | P1 | In progress | | asked 1 Jan, with two pictures |
 
 ## Notes per row
 

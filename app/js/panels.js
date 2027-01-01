@@ -399,6 +399,9 @@ function initApp() {
     if (e.key === 'Tab' && selected && S.cards[selected] && !['board', 'frame', 'draw'].includes(S.cards[selected].type)) { e.preventDefault(); return addChild(selected); }
     if (e.key === 'Enter' && selected && S.cards[selected]) { e.preventDefault(); return Object.values(S.conns).some(c => c.to === selected) ? addSibling(selected) : focusCard(selected); }
     if (mod || e.altKey) return;
+    // #183: one click no longer puts the cursor in the text, so if you start typing with a card selected, the letters go into that card: they
+    // must never add cards or switch tools. Z, V, / and ? keep their use (zoom to the selection, Select, Add, shortcuts).
+    if (e.key.length === 1 && !' zv/?'.includes(k) && selected && !msel.size && !spaceHeld && S.cards[selected] && ['note', 'shape', 'todo', 'link', 'image'].includes(S.cards[selected].type) && !S.cards[selected].locked && !document.body.classList.contains('co-viewer')) { const el = ensureCardEl(selected); return void editCard(selected, S.cards[selected].type === 'todo' && S.cards[selected].title && el ? el.querySelector('.add') : null); }
     const keyTool = { n: 'note', r: 'rect', d: 'diamond', o: 'ellipse', t: 'text', f: 'frame', k: 'link', c: 'todo' }[k];
     if (keyTool) { e.preventDefault(); const p = viewCenter(); addCard(keyTool, p.x, p.y, {}, { centre: true }); }
     if (k === 'i' && $('#picTool')) { e.preventDefault(); $('#picTool').click(); } // #113: the Picture tool

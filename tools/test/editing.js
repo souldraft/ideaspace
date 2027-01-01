@@ -44,7 +44,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     return ev(id => {
       const el = document.querySelector(`.card[data-id="${id}"]`), parts = [document.activeElement, el.querySelector('.ctb')];
       return parts.every(x => { const r = x.getBoundingClientRect(); return [[.1, .3], [.9, .3], [.1, .7], [.9, .7], [.5, .5]].map(([fx, fy]) => [r.left + r.width * fx, r.top + r.height * fy])
-        .every(([x0, y0]) => { const hit = document.elementFromPoint(x0, y0); return hit && el.contains(hit); }); }) && document.activeElement.value.endsWith(' more') && el.contains(document.activeElement); }, ids.A); });
+        .every(([x0, y0]) => { const hit = document.elementFromPoint(x0, y0); return hit && el.contains(hit); }); }) && document.activeElement.value.includes(' more') && el.contains(document.activeElement); }, ids.A); });
   await check('Esc stops typing and keeps the card selected; Esc again deselects', async () => {
     await p.keyboard.press('Escape'); await sleep(150);
     const one = await ev(id => selected === id, ids.A) && !(await typingIn(ids.A));
@@ -55,10 +55,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     return typingIn(ids.A); });
   await check('A click outside stops typing', async () => {
     await p.mouse.click(900, 650); await sleep(200); return !(await typingIn(ids.A)); });
-  await check('One click on a card’s text types there (so the first letters are never taken as shortcuts)', async () => {
+  await check('#183: one click on a card’s text only selects it; typing then goes into the card (the first letters are never taken as shortcuts)', async () => {
     await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
     const t = await ev(id => { const f = document.querySelector(`.card[data-id="${id}"] textarea:not(.nhead):not(.nsub)`); const r = f.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, ids.A);
-    await p.mouse.click(t.x, t.y); await sleep(250); return typingIn(ids.A); });
+    await p.mouse.click(t.x, t.y); await sleep(250); const one = await typingIn(ids.A), n = await ev(() => Object.keys(S.cards).length); await p.keyboard.type('nt'); await sleep(200); return !one && typingIn(ids.A) && ev((id, n) => S.cards[id].text.endsWith('nt') && Object.keys(S.cards).length === n, ids.A, n); });
   await check('Clicking another card’s edge while typing stops typing and selects that card (without typing in it)', async () => {
     await ev(id => editCard(id), ids.A); await sleep(150);
     const eB = await edgeOf(ids.B); await p.mouse.click(eB.x, eB.y); await sleep(250);
@@ -82,15 +82,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const bb = await box(ids.B); await p.mouse.click(bb.x + bb.w - 30, bb.y + bb.h - 12, { button: 'right' }); await sleep(200);
     await ev(() => [...document.querySelectorAll('.cardmenu .cmi')].find(x => x.textContent === 'Bring to front').click()); await sleep(200);
     return back && await ev(ids => S.cards[ids.B].z > S.cards[ids.A].z, ids); });
-  await check('Touch: one tap on a card’s text starts typing there; dragging the card still moves it', async () => {
+  await check('Touch: one tap on a card’s text selects it, a double tap types there; dragging the card still moves it', async () => {
     await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await ev(() => { document.activeElement.blur(); select(null); });
     // Turning on touch makes Chrome reload the page, so wait for the app to start and the card to be drawn again
     // (a fixed 300 ms was a race: start-up can take seconds on a busy machine).
     await p.setViewport({ width: 1280, height: 820, hasTouch: true });
     await p.waitForFunction(id => typeof started !== 'undefined' && started && !!document.querySelector(`.card[data-id="${id}"] textarea:not(.nhead):not(.nsub)`), { timeout: 60000 }, ids.A); await sleep(300);
-    const t = await ev(id => { const f = document.querySelector(`.card[data-id="${id}"] textarea:not(.nhead):not(.nsub)`); const r = f.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, ids.A);
-    await p.touchscreen.tap(t.x, t.y); await sleep(400);
-    const typed = await typingIn(ids.A);
+    const t = await ev(id => { const f = document.querySelector(`.card[data-id="${id}"] textarea:not(.nhead):not(.nsub)`); const r = f.getBoundingClientRect(); return { x: r.x + 60, y: r.y + 20 }; }, ids.A); // a part the other card doesn't cover
+    await p.touchscreen.tap(t.x, t.y); await sleep(600); const one = await typingIn(ids.A);
+    await p.touchscreen.tap(t.x, t.y); await p.touchscreen.tap(t.x, t.y); await sleep(400);
+    const typed = !one && await typingIn(ids.A);
     await ev(() => { document.activeElement.blur(); });
     const x0 = await ev(id => S.cards[id].x, ids.A);
     await p.touchscreen.touchStart(t.x, t.y); await p.touchscreen.touchMove(t.x + 40, t.y + 10); await p.touchscreen.touchMove(t.x + 80, t.y + 20); await p.touchscreen.touchEnd(); await sleep(400);

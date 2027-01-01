@@ -104,6 +104,7 @@ const CR_KIND = { note: 'note', link: 'link', image: 'picture', todo: 'to-do lis
 /** Runs with the card's other overlays, at most once a frame; it only builds again when something it shows has changed. */
 function syncCardRail() {
   const rail = $('#tools'); if (!rail || !S) return;
+  if (typeof boardsOn !== 'undefined' && boardsOn) { crKey = null; return; } // #187: the Boards page has its own
   const c = selected && S.cards[selected]; if (crBack && crBack !== selected) crBack = null;
   const on = !!c && !crBack && !msel.size && !mode && tool === 'board' && CR_WIDE.matches && !document.body.classList.contains('co-viewer');
   const key = !on ? '' : JSON.stringify([c.id, c.type, c.kind, c.locked, c.color, c.align, c.icon, c.stroke, c.fill, c.bold, c.fs, c.w, c.h, c.url].slice(0, c.type === 'frame' ? 13 : 11).concat(c.url || ''));

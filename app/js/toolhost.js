@@ -57,6 +57,7 @@ function setTool(t) {
 }
 async function setToolNow(t) {
   if (t !== 'board' && !TOOL_INFO[t]) return;
+  if (typeof closeBoards === 'function') closeBoards(); // #187
   const tv = $('#toolView');
   if (lastToolDoc) { await flushEditor(lastToolDoc.tool); await dropIfEmpty(); } // leaving a document for another tool
   if (t === 'board') {
@@ -78,9 +79,21 @@ async function setToolNow(t) {
 
 const fmtWhen = ts => { if (!ts) return ''; const d = new Date(ts), now = new Date(); return d.toDateString() === now.toDateString() ? 'today, ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(); };
 
-async function renderTool() {
+/* #180: drawing waits for the saved documents, so it can be asked for again meanwhile. Only the last one asked for draws, and the
+   page on screen stays until then; whoever asked earlier waits for that one. Two at once cleared each other's page. */
+let rtNo = 0, rtLast = null;
+function renderTool() { const no = ++rtNo, p = drawTool(no); if (no === rtNo) rtLast = p; return p; }
+async function drawTool(no) {
   const info = TOOL_INFO[tool], tv = $('#toolView'); if (!info) return;
-  const st = toolStore(), keep = tv.scrollTop;
+  const st = toolStore(), a = document.activeElement; if (a && tv.contains(a)) a.blur(); // what was being typed is handed over first
+  const late = () => no !== rtNo;
+  let docs = [];
+  if (st) {
+    if (!toolDocOpen && lastToolDoc) await dropIfEmpty(); // back to the list: an empty document you just left goes
+    docs = autoDocs(info.store, await st.toolDocs(info.store));
+    if (late()) return rtLast; if (TOOL_INFO[tool] !== info) return; // the board was opened meanwhile
+  }
+  const keep = tv.scrollTop;
   // #117: remember where we come from, so an open grows from its tile and a back shrinks to it
   const prevWrap = tv.querySelector(':scope > .tvwrap'), prevDoc = prevWrap && prevWrap.dataset.doc || null;
   const fromTile = toolDocOpen && prevWrap && !prevDoc && prevWrap.querySelector(`.tvcard[data-doc="${CSS.escape(toolDocOpen)}"]`);
@@ -93,8 +106,6 @@ async function renderTool() {
       h('div', { class: 'tvempty' }, h('b', {}, 'Not available here yet'), h('p', {}, 'This tool keeps its documents in the browser’s storage, which isn’t in use here (the Windows app, or a browser that blocks it). It comes to the Windows app in a later update.')));
     return;
   }
-  if (!toolDocOpen && lastToolDoc) await dropIfEmpty(); // back to the list: an empty document you just left goes
-  const docs = autoDocs(info.store, await st.toolDocs(info.store));
   if (toolDocOpen) { const d = docs.find(x => x.id === toolDocOpen); if (d) { lastToolDoc = { tool, store: info.store, id: d.id }; if (typeof noteOpened === 'function') noteOpened(tool, d.id);
     wrap.dataset.doc = d.id; const r = await renderToolDoc(wrap, info, d);
     if (fromRect && typeof tileGrow === 'function') tileGrow(fromRect, tv.getBoundingClientRect(), wrap, 'open'); // #117

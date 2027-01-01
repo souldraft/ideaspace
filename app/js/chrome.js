@@ -88,8 +88,8 @@ function setSpellcheck(on) { try { localStorage.setItem('ideaspace.spellcheck', 
 document.body.spellcheck = spellOn();
 addEventListener('storage', e => { if (e.key === 'ideaspace.spellcheck' || e.key === null) document.body.spellcheck = spellOn(); });
 // typing in a card: its bar shrinks to the text controls (.card.typing)
-document.addEventListener('focusin', e => { const t = e.target, card = t.closest && t.closest('#canvas .card'); if (card && t.matches('textarea, input.plain, [contenteditable="true"]')) { card.classList.add('typing'); queueOverlays(); } });
-document.addEventListener('focusout', e => { const card = e.target.closest && e.target.closest('#canvas .card'); if (card) { card.classList.remove('typing'); queueOverlays(); } });
+document.addEventListener('focusin', e => { const t = e.target, card = t.closest && t.closest('#canvas .card'); if (card && t.matches('textarea, input.plain, [contenteditable="true"]')) { const was = card.classList.contains('typing'); card.classList.add('typing'); if (!was && !FIELD_SIZING) card.querySelectorAll('textarea').forEach(grow); queueOverlays(); } });
+document.addEventListener('focusout', e => { const card = e.target.closest && e.target.closest('#canvas .card'); if (card && !(e.relatedTarget && card.contains(e.relatedTarget) && e.relatedTarget.matches('textarea, input.plain')) && document.activeElement !== e.target) { card.classList.remove('typing'); queueOverlays(); } }); // not when another window comes to the front: the cursor is still here
 // keep the style popover beside its card while the board scrolls, zooms or the window changes size
 // (and the card's bar, "+" and popovers): one pass per animation frame, on pan, zoom, resize, drag and pointer up
 (function () { const later = () => queueOverlays();

@@ -21,6 +21,7 @@ function sanitizeCard(c, keepTrash) {
     if (/colou?r|fill|stroke|^gc$|bg/i.test(k)) { const col = safeColor(v); if (col !== undefined) out[k] = col; continue; }
     if (k === 'items') { if (Array.isArray(v)) out.items = v.slice(0, CARD_LIMITS.items).filter(i => i && typeof i === 'object').map(i => ({ id: ID_RE.test(String(i.id)) ? String(i.id) : uid(), t: String(i.t == null ? '' : i.t).slice(0, CARD_LIMITS.short), d: !!i.d })); continue; }
     if (k === 'pts') { if (Array.isArray(v)) out.pts = v.slice(0, CARD_LIMITS.points).filter(p => Array.isArray(p) && p.length >= 2).map(p => [num(p[0]) || 0, num(p[1]) || 0]); continue; }
+    if (k === 'la') { if (v && typeof v === 'object' && !Array.isArray(v)) { const la = {}; for (const [n, al] of Object.entries(v).slice(0, 5000)) if (/^(title|sub|\d{1,6})$/.test(n) && ['left', 'center', 'right'].includes(al)) la[n] = al; if (Object.keys(la).length) out.la = la; } continue; } // #181
     if (k === 'bend') { if (v && typeof v === 'object') out.bend = { dx: num(v.dx) || 0, dy: num(v.dy) || 0 }; continue; }
     if (typeof v === 'number') { const n = num(v, -1e13, 1e13); if (n !== undefined) out[k] = n; }
     else if (typeof v === 'boolean') out[k] = v;

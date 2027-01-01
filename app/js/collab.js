@@ -340,7 +340,7 @@ function coRedraw() {
   if (card && /^(TEXTAREA|INPUT)$/.test(a.tagName)) { const all = [...card.querySelectorAll('textarea, input')]; where = { id: card.dataset.id, i: all.indexOf(a), s: a.selectionStart, e: a.selectionEnd }; }
   if (coShared().has(cur) || isRoot(cur)) { selected = keepSel && S.cards[keepSel] ? keepSel : null; render(); }
   if (where) { const el = document.querySelector(`.card[data-id="${CSS.escape(where.id)}"]`), f = el && el.querySelectorAll('textarea, input')[where.i];
-    if (f) { f.focus({ preventScroll: true }); try { f.setSelectionRange(Math.min(where.s, f.value.length), Math.min(where.e, f.value.length)); } catch {} } }
+    if (f) { if (el.closest('#canvas')) el.classList.add('typing'); f.focus({ preventScroll: true }); try { f.setSelectionRange(Math.min(where.s, f.value.length), Math.min(where.e, f.value.length)); } catch {} } }
   if (sorting) { const n = document.querySelector('.card.sel .tbmove'); if (n) n.focus({ preventScroll: true }); }
   coDecorate(); coViewerUi();
 }
