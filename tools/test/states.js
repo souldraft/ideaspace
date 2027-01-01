@@ -24,7 +24,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
     if (!(dragging && r.length === 0)) throw new Error(JSON.stringify({ dragging, r })); return true; });
   await check('A card being typed in does not lift', async () => {
     await p.evaluate(() => select(null)); await sleep(200);
-    const [x, y] = await center(ids[1]); await p.mouse.click(x, y, { clickCount: 2 }); await sleep(400);
+    const [x, y] = await center(ids[1]); await p.mouse.click(x, y, { count: 2 }); await sleep(400);
     const typing = await p.evaluate(s => document.querySelector(s).classList.contains('typing'), S(ids[1])); await p.mouse.move(x, y + 5); await sleep(350);
     const r = await st(ids[1]); await p.keyboard.press('Escape'); await p.evaluate(() => { document.activeElement.blur(); select(null); }); await sleep(200);
     if (!(typing && r.tr === 'none')) throw new Error(JSON.stringify({ typing, r })); return true; });

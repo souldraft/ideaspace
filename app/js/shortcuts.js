@@ -18,6 +18,7 @@ const SHORTCUTS = [
     ['C', 'New to-do list (checklist)'],
     ['S', 'Draw menu: shapes, text, pen, frames'],
     ['M', 'Templates'],
+    ['B', 'Boards: see all your boards'],
     ['I', 'Picture: choose a file or paste a picture link'],
     ['R / D / O', 'Rectangle / diamond / ellipse'],
     ['T', 'Text'],

@@ -76,12 +76,13 @@ function drawBoardsRail() {
 }
 /* While the page is open the board behind it takes no keys, paste or dropped files. Ctrl+K, Ctrl+Z and Ctrl+Y still work. */
 window.addEventListener('keydown', e => {
-  if (!boardsOn || document.querySelector('.modal-bg, .pop:not(.closing)') || isTypingTarget(e.target) || e.altKey || e.isComposing) return;
+  if (!boardsOn || document.querySelector('.modal-bg:not(.closing), .pop:not(.closing)') || isTypingTarget(e.target) || e.altKey || e.isComposing) return;
   const mod = e.ctrlKey || e.metaKey, k = (e.key || '').toLowerCase(); if (mod) { if (['a', 'd', 'g', 'f'].includes(k)) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
   if (k === 'tab' || k === 'shift' || (e.target.closest && e.target.closest('button'))) { if (k !== 'escape') { if (k.length === 1 || k === 'delete' || k === 'backspace') e.stopImmediatePropagation(); return; } }
   e.stopImmediatePropagation();
   const tiles = [...bdView().querySelectorAll('.bdtile')], at = tiles.indexOf(document.activeElement), t = tiles[at], stop = () => e.preventDefault();
   if (k === 'escape') { stop(); return bdSel ? pickBoard(null) : closeBoards(); }
+  if (k === 'b') { stop(); return closeBoards(); }
   if (k === 'enter' && t) { stop(); return openBoard(t.dataset.id); }
   if (k === ' ' && t) { stop(); return pickBoard(t.dataset.id); }
   if (k === 'f2' && bdSel && $('#boardsRail')) { stop(); return $('#boardsRail')._rename(); }

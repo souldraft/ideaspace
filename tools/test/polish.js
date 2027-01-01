@@ -52,7 +52,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
     const shown = await ev(() => [...document.querySelectorAll('.card.sel > .ctb > *')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.getAttribute('aria-label') || e.textContent.trim()));
     /* #91: the typing bar is Text style, Align, Done; size lives in Text style. Align from the popover keeps the caret. */
     await p.click('.card.sel > .ctb .tb-text[aria-label^="Align text"]'); await sleep(200);
-    await p.click('.ctbpop button[aria-label="Align Centre"]'); await sleep(200);
+    await p.click('.ctbpop button[aria-label="Align whole note: Centre"]'); await sleep(200);
     const after = await ev(id => [S.cards[id].align, document.activeElement.tagName, document.querySelector('.card.sel').classList.contains('typing')], note);
     if (shown.join('|') !== 'Text style|Align text: Left|Done' || !(after[0] === 'center' && after[1] === 'TEXTAREA' && after[2])) throw new Error(JSON.stringify({ shown, after })); return true;
   });

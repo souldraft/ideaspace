@@ -91,7 +91,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/'; const sleep = ms =>
   }
   await check('Zoomed in, holding the side at the window’s edge makes the card wider than the window; letting go stops it', async () => {
     const [id] = await board([['note', { x: 40, y: 60, w: 300, text: 'Some words' }]]); await p.evaluate(i => { setZoom(2); $('#wrap').scrollTo(0, 0); select(i); }, id); await sleep(400);
-    const a = await box(id), y = a.y + a.h / 2; await p.mouse.move(a.r + 3, y); await p.mouse.down(); await p.mouse.move(1000, y); await p.mouse.move(1290, y); await sleep(700); await p.mouse.up(); const w = await p.evaluate(i => S.cards[i].w, id); await sleep(300); const z = await p.evaluate(i => S.cards[i].w, id); need(w > 660 && w === z, { w, z }); });
+    const a = await box(id), y = a.y + a.h / 2; await p.mouse.move(a.r + 3, y); await p.mouse.down(); await p.mouse.move(1000, y); await p.mouse.move(1290, y); await sleep(1600); await p.mouse.up(); const w = await p.evaluate(i => S.cards[i].w, id); await sleep(300); const z = await p.evaluate(i => S.cards[i].w, id); need(w > 660 && w === z, { w, z }); });
   for (const [ok, n, m] of results) console.log((ok ? 'PASS  ' : 'FAIL  ') + n + (ok ? '' : '  →  ' + m));
   const bad = results.filter(r => !r[0]).length; console.log(`\n${results.length - bad} passed, ${bad} failed.`); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

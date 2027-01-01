@@ -407,6 +407,7 @@ function initApp() {
     if (k === 'i' && $('#picTool')) { e.preventDefault(); $('#picTool').click(); } // #113: the Picture tool
     if (k === 's') { e.preventDefault(); $('#drawTool').click(); } // #125: every rail tool has a key
     if (k === 'm') { e.preventDefault(); $('#tplTool').click(); }
+    if (k === 'b') { e.preventDefault(); openBoards(); } // #187
     if (k === 'p') { e.preventDefault(); setMode(mode === 'pen' ? null : 'pen'); }
     if (k === 'v') { e.preventDefault(); setMode(null); } // #84: V selects, as in the other tools (the Select tool's tooltip promised it)
   });

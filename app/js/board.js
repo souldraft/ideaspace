@@ -1565,6 +1565,7 @@ function addCard(type, x, y, props = {}, opts = {}) {
   if (type === 'link' && !c.img) fillPreview(c);
   if (type === 'board' && FS_OK && isRoot(cur) && cur !== 'unsorted') setTimeout(() => toast('New board added (kept ' + (store.desktop ? 'in the app' : 'in this browser') + ').', 'Save it to a file…', () => saveBoardAs(c.id)), 50);
   let el = canvas().querySelector(`.card[data-id="${c.id}"]`);
+  if (el && ['note', 'shape', 'todo', 'board', 'frame'].includes(type)) el.classList.add('typing'); // as high as it will be while you type in it, so the free place found for it is big enough (#183)
   if (el && !opts.exact) { // from the rail, a key or a command: the middle of the view; from a click or the Add menu: that spot.
     // Either way, the nearest free space: never on top of another card.
     const w = $('#wrap'), cam = camXY(w), want = opts.centre ? { x: (cam.x + w.clientWidth / 2) / zoom - el.offsetWidth / 2, y: (cam.y + w.clientHeight / 2) / zoom - el.offsetHeight / 2 } : { x: c.x, y: c.y };
@@ -1786,7 +1787,7 @@ function noteParts(text) { const out = []; while (text.length > NOTE_FULL) { let
 /** Pasted text as notes side by side. #162: a long one is wider, and one with headings, lists or a table shows them at once. */
 function pasteNotes(parts, x, y, stay) {
   for (const [i, t] of parts.entries()) { const w = noteWidth(t); addCard('note', x, y, Object.assign({ text: t }, w ? { w } : {}), { stay: stay || i > 0 }); x += (w || 260) + 40; }
-  if (parts.some(t => noteWidth(t) && hasMd(t))) select(null);
+  if (parts.some(t => noteWidth(t) && hasMd(t))) { const a = document.activeElement; if (a && a.closest('#canvas .card')) a.blur(); select(null); }
 }
 function addFromText(text, pos) {
   const raw = String(text || '').replace(/\r/g, ''); text = raw.trim(); if (!text) return;

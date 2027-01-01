@@ -2680,6 +2680,28 @@ aside#tools.forcard{width:76px}
   aside#tools.forcard{overflow:hidden auto}
   #tools.forcard .crl{display:none}#tools.forcard .tool.big{height:32px}
 }
+/* #187: the Boards page */
+#boardsView{position:absolute;inset:0;overflow:auto;z-index:20;background:var(--bg)}
+#boardsView .bdtitle:focus{outline:none}
+.bdgroup{margin-bottom:var(--sp-6)}
+.bdgroup h2{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-3);font:600 var(--fs-m)/1.3 var(--font-ui);color:var(--ink)}
+.bdgroup h2 span{font-weight:500;font-size:var(--fs-s);color:var(--muted);font-variant-numeric:tabular-nums}
+.bdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:var(--sp-4)}
+.bdtile{min-width:0;padding:var(--sp-2) var(--sp-2) var(--sp-3);border-radius:var(--r-l);background:var(--paper);box-shadow:var(--elev-1);cursor:pointer;user-select:none;-webkit-user-select:none}
+.bdtile:hover{box-shadow:var(--elev-2,var(--shadow))}
+.bdtile.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--sel-strong)}
+.bdtile:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.bdtile .tile.bpv{position:relative;display:block;width:auto;height:116px;margin:0 0 10px;padding:6px;font-size:inherit;border-radius:var(--r-m);background:color-mix(in srgb,var(--bc) 38%,var(--c-paper));box-shadow:none;pointer-events:none}
+.bdtile .tile.bpv.empty{display:grid;place-items:center;background:transparent;border:1.5px dashed var(--line2)}
+.bdtile b{display:block;padding:0 var(--sp-1);font:400 var(--fs-l)/1.25 var(--font-title);color:var(--c-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bdtile :is(.mini,.bpv-empty){color:var(--c-ink)}.bdtile .bpv-empty{opacity:.62}.bdtile .tile.bpv.empty{border-color:rgba(20,17,15,.28)}
+.bdmeta{display:block;padding:2px var(--sp-1) 0;font-size:var(--fs-s);color:rgba(20,17,15,.66);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.boardsview :is(#zoompill,#minimap,#mmGrip,#mselbar,#findbar,#stylePanel,#rightbar,#slidesPanel,#boardInsp){display:none}
+body.boardsview #tools>:not(#boardsTool,#boardsRail,.hlpill){display:none}
+body.boardsview #tools.forboard>#boardsTool{display:none}
+#boardsRail{display:flex;flex-direction:column;align-items:center;gap:inherit;width:100%}
+#tools.forboard>#boardsRail{display:flex}
+@media (max-width:720px){#boardsRail{flex-direction:row;justify-content:space-around}#boardsRail .rdiv{display:none}aside#tools.forboard{width:auto}.bdgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--sp-3)}}
 }
 
 /* ==================== HOW TO ADD RULES (#104) ====================
@@ -2729,26 +2751,3 @@ html:root body .tipbox .qrbox{background:#fff;padding:var(--sp-2)} /* phones nee
 @media (min-width:991px) and (max-width:1360px){header .statuspill .fchip .fname{display:none}} /* the save place as a dot rather than cut-off words */
 @media (min-width:1461px) and (max-width:1740px){header .logo span,header .statuspill .fchip .fname{display:none}} /* room for “Tip the developer” and the board’s name */
 }
-
-/* #187: the Boards page */
-#boardsView{position:absolute;inset:0;overflow:auto;z-index:20;background:var(--bg)}
-#boardsView .bdtitle:focus{outline:none}
-.bdgroup{margin-bottom:var(--sp-6)}
-.bdgroup h2{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-3);font:600 var(--fs-m)/1.3 var(--font-ui);color:var(--ink)}
-.bdgroup h2 span{font-weight:500;font-size:var(--fs-s);color:var(--muted);font-variant-numeric:tabular-nums}
-.bdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:var(--sp-4)}
-.bdtile{min-width:0;padding:var(--sp-2) var(--sp-2) var(--sp-3);border-radius:var(--r-l);background:var(--paper);box-shadow:var(--elev-1);cursor:pointer;user-select:none;-webkit-user-select:none}
-.bdtile:hover{box-shadow:var(--elev-2,var(--shadow))}
-.bdtile.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--sel-strong)}
-.bdtile:focus-visible{outline:none;box-shadow:var(--focus-ring)}
-.bdtile .tile.bpv{position:relative;display:block;width:auto;height:116px;margin:0 0 10px;padding:6px;font-size:inherit;border-radius:var(--r-m);background:color-mix(in srgb,var(--bc) 38%,var(--c-paper));box-shadow:none;pointer-events:none}
-.bdtile .tile.bpv.empty{display:grid;place-items:center;background:transparent;border:1.5px dashed var(--line2)}
-.bdtile b{display:block;padding:0 var(--sp-1);font:400 var(--fs-l)/1.25 var(--font-title);color:var(--c-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bdtile :is(.mini,.bpv-empty){color:var(--c-ink)}.bdtile .bpv-empty{opacity:.62}.bdtile .tile.bpv.empty{border-color:rgba(20,17,15,.28)}
-.bdmeta{display:block;padding:2px var(--sp-1) 0;font-size:var(--fs-s);color:rgba(20,17,15,.66);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body.boardsview :is(#zoompill,#minimap,#mmGrip,#mselbar,#findbar,#stylePanel,#rightbar,#slidesPanel,#boardInsp){display:none}
-body.boardsview #tools>:not(#boardsTool,#boardsRail,.hlpill){display:none}
-body.boardsview #tools.forboard>#boardsTool{display:none}
-#boardsRail{display:flex;flex-direction:column;align-items:center;gap:inherit;width:100%}
-#tools.forboard>#boardsRail{display:flex}
-@media (max-width:720px){#boardsRail{flex-direction:row;justify-content:space-around}#boardsRail .rdiv{display:none}aside#tools.forboard{width:auto}.bdgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--sp-3)}}
