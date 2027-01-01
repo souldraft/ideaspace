@@ -13,7 +13,7 @@ If you have 2.12.0 or newer installed, this version arrives by itself.
 - **Browser extension 1.4.0:** `ideaspace-extension.zip` (unchanged).
 - **Web app:** updates by itself.
 
-SHA-256 of Ideaspace.exe: `EXESHA`
-SHA-256 of Ideaspace-Windows.zip: `ZIPSHA`
+SHA-256 of Ideaspace.exe: `40a0ffc87ce3dd8b821c03c1c6a5a28ad663bf58fc7ae2494bfa0c4a406fe52d`
+SHA-256 of Ideaspace-Windows.zip: `51750c49738e05c69cbc6b57408d6c9ca68439cfb02821ff72d4fe8bc2c0dca0`
 
 *The Source code zips below contain only the code, not the app.*

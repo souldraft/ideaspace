@@ -7,8 +7,8 @@
     "Windows app: on a very busy PC, a window you close stays closed."
   ],
   "windows": {
-    "version": "2.12.5",
-    "sha256": "0ae81d7b6541f4097596cb52f2a878aba4440bb8a383c11eb277df4cf875c697",
-    "size": 29966949
+    "version": "2.12.6",
+    "sha256": "40a0ffc87ce3dd8b821c03c1c6a5a28ad663bf58fc7ae2494bfa0c4a406fe52d",
+    "size": 29969537
   }
 }
