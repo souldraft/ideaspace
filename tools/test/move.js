@@ -20,7 +20,7 @@ const check = async (name, fn) => { const n = errors.length; try { const r = awa
       await store.tools.putToolDoc('maps', { id: 'mOld', title: 'Old map', kind: 'mind', rootId: 'a', nodes: { a: { text: 'Centre' } }, edges: [] }); }, PNG); await sleep(700); const s = await state(p); await p.close(); return s; };
   const state = p => p.evaluate(async () => canonJSON({ cards: S.cards, conns: S.conns, spaces: S.spaces, maps: (await store.tools.toolDocs('maps')).map(m => [m.id, m.title, m.nodes]) }));
   const popup = async (p, act) => { const w = new Promise(r => p.once('popup', r)); await act(); const q = await w; if (q) q.on('pageerror', e => errors.push(e.message)); return q; };
-  const says = (p, re, ms = 30000) => p.waitForFunction(x => [...document.querySelectorAll('#toast, .toast, #moveVeil')].some(t => new RegExp(x).test(t.textContent)), { timeout: ms }, re).then(() => true);
+  const says = async (p, re, ms = 30000) => { let t = ''; for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) { t = await p.evaluate(() => [...document.querySelectorAll('#toast, .toast, #moveVeil')].map(t => t.textContent).join(' | ')).catch(() => t); if (new RegExp(re).test(t)) return true; } throw new Error('never said “' + re + '”, only: ' + t); }; // asked from outside: a tab behind another window is paused
   const btn = (p, sel, text) => p.evaluate((sel, text) => { const x = [...document.querySelectorAll(sel + ' button, ' + sel + ' a')].find(x => x.textContent.trim() === text); if (!x) throw new Error('no button ' + text); x.click(); }, sel, text);
 
   await fresh(); let was = await fill(), p, q;
@@ -47,9 +47,15 @@ const check = async (name, fn) => { const n = errors.length; try { const r = awa
   await check('Nothing at the old address: it says so, and nothing changes', async () => { p = await open(NEW + '?moved'); const a = await state(p); await popup(p, () => p.evaluate(() => moveBring())); await says(p, 'no boards of yours at the old address'); return await state(p) === a; });
   await check('Without boards of your own, the old address leads straight to the new one, also with a shared link', async () => { q = await ctx.newPage(); await q.goto(OLD + '?moving#share=abc'); await q.waitForFunction(x => location.href.startsWith(x), { timeout: 30000 }, NEW); return /#share=abc|\?moved/.test(q.url()) || q.url(); });
 
+  await check('If stored boards could not be opened, the old address never sends you away as if it were empty', async () => { await fresh(); const o = await open(OLD); return o.evaluate(async () => { const a = await moveUntouched(); store.upgradeFailed = 'test'; const b = await moveUntouched(); return a === true && b === false; }); });
+
   await fresh(); was = await fill();
   await check('The other window is closed too early: it says so, and the boards are still at the old address', async () => { p = await open(NEW + '?moved'); const w = await popup(p, () => p.evaluate(() => { moveBring(); })); await w.close(); await says(p, 'closed before the boards came over'); q = await open(OLD); return await state(q) === was; });
   await check('Saving fails at the new address: it says so, and the old address doesn’t think the boards have moved', async () => { await p.evaluate(() => { store.save = () => Promise.reject(new Error('full')); }); errors.length = 0; const w = await popup(p, () => p.evaluate(() => { moveBring(); })); await says(p, 'Not everything could be brought over'); await sleep(300); errors.length = 0; const at = await q.evaluate(() => localStorage.getItem('ideaspace.movedAt')); return at === null || at; });
+  await check('The old address never answers: after the waiting time it says so; Cancel stops at once; the page is free again', async () => {
+    const r = await p.evaluate(async () => { const w = { closed: false, postMessage() {} }, now = Date.now, t = now(); const a = moveTake(w); const up = !!document.getElementById('moveVeil'); Date.now = () => now() + 46000; const x = moveSays(await a); Date.now = now;
+      const b = moveTake(w); document.querySelector('#moveVeil button').click(); const y = moveSays(await b); moveFinished({ ok: false, cancelled: true }); return { up, x, y, veil: !!document.getElementById('moveVeil') }; });
+    return r.up && /didn’t answer/.test(r.x) && /^Stopped/.test(r.y) && !r.veil || r; });
   await check('Any other website gets nothing: boards go only to the new address, and only boards from the old one are taken', async () => {
     const o = await ctx.newPage(); await o.goto(NEW.replace('/app/', '/privacy.html')); // the same computer, but not the window that asked
     const r = await p.evaluate(async () => { const w = { closed: false, postMessage() {} }; let got = false; moveTake(w).then(() => { got = true; }); window.postMessage({ ideaspaceMove: 'boards', data: { cards: {}, spaces: [] } }, '*'); await new Promise(r => setTimeout(r, 600)); w.closed = true; return got; });

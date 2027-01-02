@@ -3,6 +3,7 @@
 // each other (postMessage, only between these two addresses), nothing goes over the internet, and the old boards stay where they are.
 const MOVE_OLD = { at: 'https://souldraft.github.io', app: 'https://souldraft.github.io/ideaspace/app/' };
 const MOVE_NEW = { at: 'https://getideaspace.com', app: 'https://getideaspace.com/app/' };
+const MOVE_WAIT = 45000; // how long the new address waits for a sign of the old one
 const MOVED_AT = 'ideaspace.movedAt', MOVED_SPACES = 'ideaspace.movedSpaces';
 const moveHash = /^#(share|join)=/.test(location.hash) ? location.hash : ''; // before the app opens it and takes it out of the address
 const moveMode = ['handover', 'receive', 'moving', 'moved'].find(moveFlag) || null;
@@ -16,6 +17,7 @@ const shareBase = () => DOMAIN_MOVE || moveSide() === 'new' ? moveSides().now.ap
 
 /** Nothing of yours here: only the welcome cards, exactly as they came. */
 async function moveUntouched() {
+  if (store.upgradeFailed || SAVE_STATE.failed) return false; // what is on screen may not be all there is
   const plain = s => JSON.stringify([s.spaces.map(x => x.id), Object.values(s.cards).map(c => JSON.stringify([c.type, c.board, c.title || '', c.text || '', c.url || '', (c.items || []).map(i => [i.t, !!i.d]), !!c.trashed])).sort()]);
   if (Object.keys(S.conns || {}).length || (S.myTemplates || []).length || plain(S) !== plain(seed())) return false;
   if (store.tools) for (const k of TOOL_KINDS) if ((await store.tools.toolDocs(k)).length) return false;
@@ -23,8 +25,8 @@ async function moveUntouched() {
 }
 function moveVeil(text) {
   let v = document.getElementById('moveVeil');
-  if (!v) document.body.append(v = h('div', { id: 'moveVeil', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Moving your boards' }, h('div', { class: 'mvbox' }, h('h2', {}, 'Ideaspace'), h('p', { role: 'status' }))));
-  v.querySelector('p').textContent = text; return v;
+  if (!v) document.body.append(v = h('div', { id: 'moveVeil', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Moving your boards' }, h('div', { class: 'mvbox' }, h('h2', {}, 'Ideaspace'), h('p', { role: 'status' }), h('button', { class: 'btn', type: 'button' }, 'Cancel'))));
+  v.querySelector('p').textContent = text; v.querySelector('button').hidden = !/^Bringing/.test(text); return v;
 }
 
 /* ---------- the old address gives ---------- */
@@ -34,7 +36,7 @@ function moveSend(win) {
   return new Promise(res => {
     const on = async e => {
       if (e.origin !== to || e.source !== win || !e.data || typeof e.data !== 'object') return;
-      if (e.data.ideaspaceMove === 'ready') { let data = null; try { if (!(await moveUntouched())) { await saveNow(); await saveChain; data = await fullBackupData(); } } catch (err) { console.error(err); win.postMessage({ ideaspaceMove: 'error' }, to); return; } win.postMessage({ ideaspaceMove: 'boards', data }, to); }
+      if (e.data.ideaspaceMove === 'ready') { win.postMessage({ ideaspaceMove: 'packing' }, to); let data = null; try { if (!(await moveUntouched())) { await saveNow(); await saveChain; data = await fullBackupData(); } } catch (err) { console.error(err); win.postMessage({ ideaspaceMove: 'error' }, to); return; } win.postMessage({ ideaspaceMove: 'boards', data }, to); }
       if (e.data.ideaspaceMove === 'done') { removeEventListener('message', on); if (e.data.ok && !e.data.none) { try { localStorage.setItem(MOVED_AT, String(Date.now())); } catch {} } res(e.data); }
     };
     addEventListener('message', on);
@@ -79,25 +81,28 @@ async function moveIn(raw) {
 function moveTake(win) {
   const from = moveSides().old.at;
   return new Promise(res => {
-    let busy = false, nudge = 0; const end = r => { clearInterval(nudge); removeEventListener('message', on); res(r); };
+    let busy = false, heard = false, nudge = 0; const since = Date.now(), end = r => { clearInterval(nudge); removeEventListener('message', on); res(r); };
     const on = async e => {
       if (busy || e.origin !== from || e.source !== win || !e.data || typeof e.data !== 'object') return;
+      heard = true;
       if (e.data.ideaspaceMove === 'error') { busy = true; return end({ ok: false }); }
       if (e.data.ideaspaceMove === 'hello') return win.postMessage({ ideaspaceMove: 'ready' }, from);
       if (e.data.ideaspaceMove !== 'boards') return;
       busy = true; let r; try { r = e.data.data ? await moveIn(e.data.data) : { ok: true, n: 0, none: true }; } catch (err) { console.error(err); r = { ok: false }; }
       try { win.postMessage({ ideaspaceMove: 'done', ...r }, from); } catch {} end(r);
     };
-    addEventListener('message', on); nudge = setInterval(() => { if (win.closed && !busy) end({ ok: false, closed: true }); }, 1000);
+    addEventListener('message', on); nudge = setInterval(() => { if (busy) return; if (win.closed) end({ ok: false, closed: true }); else if (!heard && Date.now() - since > MOVE_WAIT) end({ ok: false, silent: true }); }, 1000);
+    moveVeil('Bringing your boards over…').querySelector('button').onclick = () => { if (!busy) end({ ok: false, cancelled: true }); }; // once they are being written, it finishes
     if (win === window.opener) win.postMessage({ ideaspaceMove: 'ready' }, from);
   });
 }
 const moveSays = r => r.ok ? r.none ? 'There are no boards of yours at the old address in this browser.' : `Your boards are here: ${plural(r.n, 'card')} came over.` + (r.kept ? ` ${plural(r.kept, 'card')} had been changed in both places; the version here was kept, the other one is still at the old address.` : '')
+  : r.cancelled ? 'Stopped. Your boards are still at the old address.' : r.silent ? 'The old address didn’t answer. Nothing is lost. Check your internet connection, close the small window and try again.'
   : r.closed ? 'The other window was closed before the boards came over. Nothing is lost; try again.' : 'Not everything could be brought over. Nothing is lost: your boards are still at the old address. Try again, or use a backup file.';
 /** From the start screen or Settings at the new address. */
 async function moveBring() {
   const w = open(moveSides().old.app + '?handover', 'ideaspaceMove', 'width=520,height=420'); if (!w) return toast('Your browser stopped the small window. Allow pop-ups for this page, then try again.');
-  moveVeil('Bringing your boards over…'); const r = await moveTake(w); moveFinished(r);
+  moveFinished(await moveTake(w));
 }
 function moveFinished(r) {
   const v = document.getElementById('moveVeil'); if (v) v.remove(); document.querySelectorAll('.modal-bg').forEach(m => m.remove());
@@ -113,7 +118,7 @@ async function moveStart() {
     moveVeil('Handing your boards to getideaspace.com…'); const done = moveSend(peer); peer.postMessage({ ideaspaceMove: 'hello' }, moveSides().now.at);
     const r = await done; moveVeil(r.ok ? 'Done. You can close this window.' : 'That didn’t work. Your boards are still here. Close this window and try again.'); if (r.ok) setTimeout(() => window.close(), 600); return;
   }
-  if (side === 'new' && moveMode === 'receive' && peer) { moveVeil('Bringing your boards over…'); return moveFinished(await moveTake(peer)); }
+  if (side === 'new' && moveMode === 'receive' && peer) return moveFinished(await moveTake(peer));
   if (side === 'old' && onOldAddress() && moveMode !== 'handover') {
     let gone = false; try { gone = !!localStorage.getItem(MOVED_AT); } catch {}
     if (gone ? moveHash : await moveUntouched()) return location.replace(moveSides().now.app + (moveMode === 'moving' ? '?moved' : '') + moveHash); // nothing of yours here, or a link somebody sent: straight to the new address
