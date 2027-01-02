@@ -1,6 +1,6 @@
 # 031: Moving to getideaspace.com without losing anyone's boards (#185)
 
-**Status: option B chosen by Shiva on 2 Jan 2027 ("Keep both addresses"). Being prepared; nothing is switched.**
+**Status: option B chosen by Shiva on 2 Jan 2027 ("Keep both addresses"). https://getideaspace.com works since 2 Jan; the old address does not point to it yet.**
 
 ## Problem (plain English)
 Boards made on the website are kept in the browser, separately for each web address. At getideaspace.com Ideaspace therefore starts empty.
@@ -42,4 +42,10 @@ Until step 6 nothing changes for anybody. After it: take the "moved" message out
 - Tried with the real address names in a test browser (both served from this PC over HTTPS): 1,517 cards and 12 pictures of 4 MB came over in 9 s; after
   the switch somebody without boards lands at the new address, and the banner's button brings the others over.
 - Live since 2.12.7 (hidden at the old address). souldraft/getideaspace is filled and has the address getideaspace.com; waiting for the records at Hostinger.
+- 2 Jan 2027, afternoon: with Shiva's yes, Claude entered the records in Shiva's Hostinger account. Earlier tries were not saved: after "Update" Hostinger
+  shows an advert, and only "No thanks, point my domain" saves. Before: A @ 2.57.91.91 (TTL 60), www CNAME getideaspace.com (TTL 300). After: A @ 185.199.108/109/110/111.153
+  (TTL 60), www CNAME souldraft.github.io. To go back: put the two old values in again and delete the three extra A records.
+- GitHub made the certificate only after the address was taken out of souldraft/getideaspace and entered again (valid to 2 Apr 2027, renewed by GitHub). HTTPS is enforced.
+- Checked at the real address: site, app, privacy page, www and http lead to https; a card is saved and the app opens without internet; moving boards between the two
+  real addresses 14/14; live sessions through the real relay 35/36 (the one left forbids any contact outside this PC, which a real website cannot meet).
 - Full run 142/143, the one fault (spacing sizes) fixed and passed; Windows program 13/13 and 9/9.

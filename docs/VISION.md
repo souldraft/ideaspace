@@ -15,8 +15,8 @@ GitHub sends everybody away from the old address once the main project gets an o
 
 ### 0b. Steps
 
-1. DNS (Shiva, at Hostinger): the A record for @ becomes 185.199.108.153; three more A records for @: 185.199.109.153, 185.199.110.153, 185.199.111.153; the CNAME record www points to souldraft.github.io. TXT and MX records stay.
-2. HTTPS: Claude switches it on in souldraft/getideaspace once GitHub has made the certificate (up to 24 hours).
+1. DONE 2 Jan 2027. DNS (at Hostinger): the A record for @ becomes 185.199.108.153; three more A records for @: 185.199.109.153, 185.199.110.153, 185.199.111.153; the CNAME record www points to souldraft.github.io. TXT and MX records stay.
+2. DONE 2 Jan 2027. HTTPS: Claude switches it on in souldraft/getideaspace once GitHub has made the certificate (up to 24 hours).
 3. Check the new address with a real browser, then DOMAIN_MOVE = true in app/js/storage-ui.js, 0c, and extension 1.5.0 (branch extension-1.5.0).
 4. After every release: python tools/new-address.py <clone of souldraft/getideaspace>, commit, push there.
 
