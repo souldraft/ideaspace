@@ -905,7 +905,6 @@ function recentChanges(close) {
 }
 
 /* --- Share a board as a link: the board is packed inside the link — nothing is uploaded anywhere --- */
-const SHARE_BASE = 'https://souldraft.github.io/ideaspace/app/';
 const b64u = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 async function shareBoard() {
   if (cur === 'unsorted' || !children(cur).length) return toast('Open a board with something on it to share it.');
@@ -915,7 +914,7 @@ async function shareBoard() {
   const ids = new Set(cards.map(c => c.id)), conns = Object.values(S.conns).filter(k => ids.has(k.from) && ids.has(k.to));
   const data = new TextEncoder().encode(JSON.stringify({ v: 1, title: boardTitle(cur), root: cur, cards, conns }));
   const packed = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
-  const url = SHARE_BASE + '#share=' + b64u(packed);
+  const url = shareBase() + '#share=' + b64u(packed);
   const box = h('input', { class: 'inp', readOnly: true, value: url, onfocus() { this.select(); } });
   const copy = btn => (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => doneFlash(btn, 'Copied ✓'), () => { box.focus(); document.execCommand('copy'); doneFlash(btn, 'Copied ✓'); }); // #80
   const close = modal('Share “' + boardTitle(cur) + '”', h('div', {},

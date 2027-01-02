@@ -19,14 +19,9 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kA
     await p.waitForFunction(() => typeof S !== 'undefined' && S && S.cards && typeof started !== 'undefined' && started && !!document.querySelector('#canvas'), { timeout: 60000 }); await sleep(900);
     return p;
   };
-  const wipe = async () => { // a fresh browser profile at the new address: no IndexedDB, no localStorage
-    const p = await b.newPage(); await p.goto(new URL('../tools/', APP).href, { waitUntil: 'load' }).catch(() => {});
-    await p.evaluate(async () => { localStorage.clear(); for (const d of (await indexedDB.databases())) await new Promise(r => { const q = indexedDB.deleteDatabase(d.name); q.onsuccess = q.onerror = q.onblocked = () => r(); }); });
-    await p.close();
-  };
 
   // ---- the old address (the ?moving flag stands in for souldraft.github.io) ----
-  let p = await open(APP + '?moving');
+  let p = await open(APP);
   const made = await p.evaluate(async png => {
     const bd = makeCard('board', firstSpace(), { title: 'Move test', x: 100, y: 100 });
     const pic = makeCard('image', bd.id, { x: 120, y: 120, w: 200, src: png });
@@ -38,9 +33,10 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kA
   const before = await p.evaluate(() => canon({ cards: S.cards, conns: S.conns, spaces: S.spaces }));
   const mapBefore = await p.evaluate(async () => { const m = await store.tools.toolDoc('maps', 'm121'); return JSON.stringify({ nodes: m.nodes, edges: m.edges, title: m.title, kind: m.kind, rootId: m.rootId }); });
 
-  await check('At the old address the moving banner shows, with the exact words and a Download backup button', async () => {
+  await p.goto(APP + '?moving', { waitUntil: 'load' }); await p.waitForFunction(() => typeof started !== 'undefined' && started && document.getElementById('moveBanner'), { timeout: 60000 });
+  await check('At the old address the banner shows, with the exact words, one button to take everything along and Download backup', async () => {
     const st = await p.evaluate(() => { const m = document.getElementById('moveBanner'); return m && { text: m.querySelector('p').textContent, btn: [...m.querySelectorAll('button')].map(x => x.textContent.trim() || x.getAttribute('aria-label')) }; });
-    if (!(st && st.text === 'We are moving to getideaspace.com. Download a backup of all your boards first.' && st.btn.includes('Download backup') && st.btn.includes('Hide this message'))) throw new Error(JSON.stringify(st)); return true; });
+    if (!(st && st.text === 'Ideaspace has moved to getideaspace.com. Your boards come along with one click.' && st.btn.includes('Take my boards along') && st.btn.includes('Download backup') && st.btn.includes('Hide this message'))) throw new Error(JSON.stringify(st)); return true; });
 
   await check('The banner is reachable by keyboard (Tab reaches Download backup)', async () => {
     await p.evaluate(() => document.activeElement && document.activeElement.blur());
@@ -57,33 +53,27 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kA
     const ok = d.cards[made.pic] && d.cards[made.pic].src === PNG && d.tools && d.tools.maps.some(m => m.id === 'm121') && !/"(api[-_]?key|apikey|token|secret|password)"\s*:/i.test(text);
     if (!ok) throw new Error('content'); return true; });
 
-  await check('After the download the banner goes away and stays away (dismissal remembered)', async () => {
-    await sleep(300); if (await p.$('#moveBanner')) throw new Error('still there');
-    await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => typeof started !== 'undefined' && started, { timeout: 60000 }); await sleep(900);
-    return !(await p.$('#moveBanner')); });
-
-  await check('Hide this message also dismisses it for good', async () => {
-    await p.evaluate(() => { localStorage.removeItem('ideaspace.moveBannerDone'); moveBanner(); document.querySelector('#moveBanner button[aria-label="Hide this message"]').click(); });
-    return await p.evaluate(() => !document.getElementById('moveBanner') && !!localStorage.getItem('ideaspace.moveBannerDone')); });
+  await check('Hide this message takes the banner away; it is back at the next visit, as the boards are still only here', async () => {
+    await p.evaluate(() => document.querySelector('#moveBanner button[aria-label="Hide this message"]').click()); if (await p.$('#moveBanner')) throw new Error('still there');
+    await p.reload({ waitUntil: 'load' }); return !!(await p.waitForSelector('#moveBanner', { timeout: 60000 })); });
   await p.close();
 
   // ---- a normal address: no banner ----
   p = await open(APP);
   await check('At any other address (localhost, getideaspace.com) there is no banner', async () => {
-    await p.evaluate(() => { localStorage.removeItem('ideaspace.moveBannerDone'); moveBanner(); });
-    return !(await p.$('#moveBanner')); });
+    await p.evaluate(() => moveBanner()); return !(await p.$('#moveBanner')) && await p.evaluate(() => moveSide() === null && shareBase() === 'https://souldraft.github.io/ideaspace/app/'); });
   await p.close();
 
   // ---- the new address: empty, import from the start screen ----
-  await wipe();
-  p = await open(APP + '?moved', false);   // the move is on hold (DOMAIN_MOVE false): ?moved stands in for getideaspace.com
-  await check('The empty start screen says "Moving from the old address? Import your backup here." with an Import backup button', async () => {
+  const NEW = APP.replace('localhost', '127.0.0.1'); // another address, so another storage; with ?moved it stands in for getideaspace.com
+  p = await open(NEW + '?moved', false);
+  await check('The empty start screen asks "Used Ideaspace at the old address before?", with Bring my boards over and Import backup', async () => {
     if (!(await p.$('#startScreen'))) await p.evaluate(() => openStart());
-    const st = await p.evaluate(() => { const m = document.querySelector('#startScreen .stmove'); return m && { text: m.textContent, btn: m.querySelector('button').textContent.trim() }; });
-    if (!(st && st.text.startsWith('Moving from the old address? Import your backup here.') && st.btn === 'Import backup')) throw new Error(JSON.stringify(st)); return true; });
+    const st = await p.evaluate(() => { const m = document.querySelector('#startScreen .stmove'); return m && { text: m.textContent, btn: [...m.querySelectorAll('button')].map(x => x.textContent.trim()).join() }; });
+    if (!(st && st.text.startsWith('Used Ideaspace at the old address before?') && st.btn === 'Bring my boards over,Import backup')) throw new Error(JSON.stringify(st)); return true; });
 
   await check('Importing the file there brings back every board, the picture bytes and the map, identical', async () => {
-    const [chooser] = await Promise.all([p.waitForFileChooser({ timeout: 5000 }), p.evaluate(() => document.querySelector('#startScreen .stmove button').click())]);
+    const [chooser] = await Promise.all([p.waitForFileChooser({ timeout: 5000 }), p.evaluate(() => document.querySelector('#startScreen .stmove button:last-child').click())]);
     await chooser.accept([file]);
     await p.waitForFunction(() => !!S.cards && Object.values(S.cards).some(c => c.title === 'Move test'), { timeout: 15000 });
     await p.waitForFunction(() => [...document.querySelectorAll('.toast, [role=status]')].some(t => /Backup imported/.test(t.textContent)), { timeout: 15000 }).catch(() => {}); await sleep(1200);

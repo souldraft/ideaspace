@@ -83,7 +83,8 @@ function openSettings() {
     h('p', {}, 'Your boards are stored in this browser only. Export a backup to move them to another browser or computer.'),
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
       h('button', { class: 'btn', onclick: exportData }, ...il('download', 'Export backup')),
-      h('button', { class: 'btn', onclick: () => $('#importIn').click() }, ...il('upload', 'Import backup'))),
+      h('button', { class: 'btn', onclick: () => $('#importIn').click() }, ...il('upload', 'Import backup')),
+      moveSide() === 'new' ? h('button', { class: 'btn', onclick: moveBring }, 'Bring boards from the old address') : null),
     store.desktop ? null : h('label', { style: 'display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin-top:12px' }, // #124
       h('input', { type: 'checkbox', id: 'backupToggle', checked: nagOn(), style: '--mt:2px', onchange(e) { setBackupReminder(e.target.checked); toast(e.target.checked ? 'Backup reminder is on' : 'Backup reminder is off'); } }),
       h('span', {}, h('b', {}, 'Backup reminder'), ' — ask every 3 weeks if you want to download a backup. Never asks when your boards save to a file.')),
@@ -325,15 +326,19 @@ async function exportData() {
   const a = h('a', { href: URL.createObjectURL(blob), download: `ideaspace-backup-${new Date().toISOString().slice(0, 10)}.json` });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-async function importData(file) {
-  try {
-    const data = JSON.parse(await file.text());
+/** A backup's boards, each card and line checked. Throws when it isn't a backup. */
+function cleanBackup(data) {
     if (!data || typeof data.cards !== 'object' || Array.isArray(data.cards)) throw 0;
     const cards = {}; for (const c of Object.values(data.cards)) { const n = sanitizeCard(c, true); if (n) cards[n.id] = n; }
     const conns = {}; for (const k of Object.values(data.conns || {})) { const n = sanitizeConn(k); if (n) conns[n.id] = n; }
     data.cards = cards; data.conns = conns;
     if (Array.isArray(data.spaces)) data.spaces = data.spaces.filter(sp => sp && ID_RE.test(String(sp.id))).map(sp => ({ id: sp.id, name: String(sp.name || 'Space').slice(0, 80) }));
     if (Array.isArray(data.myTemplates)) data.myTemplates = data.myTemplates.filter(t => t && Array.isArray(t.cards)).map(t => Object.assign({}, t, { title: String(t.title || 'Template').slice(0, 120), cards: t.cards.map(c => sanitizeCard(c)).filter(Boolean), conns: (t.conns || []).map(sanitizeConn).filter(Boolean) }));
+    return data;
+}
+async function importData(file) {
+  try {
+    const data = cleanBackup(JSON.parse(await file.text()));
     if (!confirm('Replace everything in Ideaspace with this backup?')) return;
     const tools = data.tools; delete data.tools; delete data.backupKind; delete data.exportedAt; delete data.incomplete; // #121: maps, outlines, pages and decks travel beside the boards
     S = migrate(data); await saveNow();

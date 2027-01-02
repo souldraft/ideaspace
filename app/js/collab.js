@@ -499,7 +499,7 @@ async function coStart(scope, kind, keep) {
   s.secret = crypto.getRandomValues(new Uint8Array(16)); s.pin = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0');
   Object.assign(s, await coKeys(s.secret, s.pin)); s.roomId = s.room;
   // A link to this computer (the Windows app) opens nowhere else, so with the online relay it leads to the website.
-  s.link = (!coRelayHere() && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? SHARE_BASE : location.origin + location.pathname) + '#join=' + coB64(s.secret);
+  s.link = (!coRelayHere() && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? shareBase() : location.origin + location.pathname) + '#join=' + coB64(s.secret);
   coUi();
   try { await coConnect(); } catch (e) { CO.s = null; coUi(); return coRelayProblem(e); }
   s.state = 'in'; s.last = coSnapshot(); coUi(); coStatus(); coWarm();

@@ -2204,6 +2204,10 @@ body[data-motion="reduce"] .tgrow{display:none}
 @layer components{
 #moveBanner p{margin:0;flex:1;line-height:var(--lh-s,18px)}
 #moveBanner .btn{flex:none}
+#moveVeil{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;background:var(--bg,#fff);color:var(--ink)}
+#moveVeil .mvbox{max-width:420px;padding:24px;text-align:center}
+#moveVeil h2{margin:0 0 8px;font-size:22px}
+#moveVeil p{margin:0;font-size:var(--fs-m,15px);line-height:1.5}
 #startScreen .stmove{margin:var(--sp-3) 0 0;font-size:var(--fs-s);color:var(--muted);display:flex;align-items:center;justify-content:center;gap:var(--sp-2);flex-wrap:wrap}
 }
 

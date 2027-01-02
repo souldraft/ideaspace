@@ -22,6 +22,7 @@ const SHELL = [
   './js/savepopup.js',
   './js/boot.js',
   './js/storage-ui.js',
+  './js/move.js',
   './js/views.js',
   './js/toolhost.js',
   './js/cardrail.js',
