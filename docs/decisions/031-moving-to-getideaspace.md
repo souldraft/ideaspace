@@ -39,3 +39,7 @@ Until step 6 nothing changes for anybody. After it: take the "moved" message out
 - Extension 1.5.0 waits on branch `extension-1.5.0`. getideaspace.com is a choice in its Settings, and Chrome asks there. As a fixed permission, Chrome
   would have switched the extension off for everybody until they agreed. After the move it warns when you still save to the old address.
 - Never set the own address (or a CNAME file) on the main repo: GitHub would then send everybody away from the old address.
+- Tried with the real address names in a test browser (both served from this PC over HTTPS): 1,517 cards and 12 pictures of 4 MB came over in 9 s; after
+  the switch somebody without boards lands at the new address, and the banner's button brings the others over.
+- Live since 2.12.7 (hidden at the old address). souldraft/getideaspace is filled and has the address getideaspace.com; waiting for the records at Hostinger.
+- Full run 142/143, the one fault (spacing sizes) fixed and passed; Windows program 13/13 and 9/9.
