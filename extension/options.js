@@ -6,6 +6,7 @@ const apply = () => chrome.runtime.sendMessage({ to: 'background', do: 'register
 
 async function store() {
   const target = (radios.find(r => r.checked) || {}).value || 'web', url = custom.value.trim();
+  if (target === 'new' && !(await chrome.permissions.request({ origins: ['https://getideaspace.com/*'] }).catch(() => false))) return flash('Chrome needs your OK for getideaspace.com. Choose it again to be asked.');
   if (target === 'custom') {
     let at; try { at = new URL(url); } catch { at = null; }
     if (!at || !/^https?:$/.test(at.protocol)) return flash('Type the address of your Ideaspace (https://…)');

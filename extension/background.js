@@ -4,6 +4,7 @@
 // Ideaspace, which this file reaches through a hidden page (offscreen.html). See docs/decisions/017.
 
 const WEB_APP = 'https://souldraft.github.io/ideaspace/app/';
+const NEW_APP = 'https://getideaspace.com/app/'; // #185: a choice in Settings; Chrome asks for it there, so an update never switches the extension off
 const DESKTOP_APP = 'http://127.0.0.1:47123/';
 const MAX_CLIPS = 10, MAX_QUOTE = 200000, MAX_NOTE = 50000; // letters; ten clips of this size still fit in the extension's storage
 const web = u => /^https?:\/\//i.test(u || '');
@@ -13,6 +14,7 @@ const cut = (s, n) => String(s == null ? '' : s).slice(0, n);
 async function appBase() {
   const { target = 'web', custom = '' } = await chrome.storage.sync.get(['target', 'custom']);
   if (target === 'desktop') return DESKTOP_APP;
+  if (target === 'new') return NEW_APP;
   if (target === 'custom' && /^https?:\/\/[^\s]+$/i.test(custom)) return custom.replace(/[?#].*$/, '');
   return WEB_APP;
 }
@@ -124,10 +126,11 @@ async function ask(op, args) {
   return r.ok;
 }
 async function sayWhy(e) {
-  const base = await appBase(), at = base === DESKTOP_APP ? 'desktop' : base === WEB_APP ? 'web' : 'custom';
+  const base = await appBase(), at = base === DESKTOP_APP ? 'desktop' : base === WEB_APP || base === NEW_APP ? 'web' : 'custom';
   switch (e && e.message) {
     case 'not-running': return 'Ideaspace app isn’t running. Start Ideaspace.exe, then try again.';
     case 'no-access': return 'Open Settings and save your Ideaspace address again, so Chrome can allow it.';
+    case 'moved-away': return 'Your boards moved to getideaspace.com. Open the extension’s Settings and choose it there.';
     case 'no-answer': return at === 'web' ? 'Can’t reach Ideaspace. Check your internet connection.' : at === 'desktop' ? 'The Ideaspace app didn’t answer. Restart it, then try again.' : 'No Ideaspace answers at your own address.';
     case 'no-board': return 'That board is gone. Choose another one.';
     case 'no-session': return 'The live session has ended. Choose one of your own boards.';

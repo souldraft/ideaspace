@@ -20,7 +20,7 @@ const check = async (name, fn) => { const n = errors.length; try { const r = awa
       await store.tools.putToolDoc('maps', { id: 'mOld', title: 'Old map', kind: 'mind', rootId: 'a', nodes: { a: { text: 'Centre' } }, edges: [] }); }, PNG); await sleep(700); const s = await state(p); await p.close(); return s; };
   const state = p => p.evaluate(async () => canonJSON({ cards: S.cards, conns: S.conns, spaces: S.spaces, maps: (await store.tools.toolDocs('maps')).map(m => [m.id, m.title, m.nodes]) }));
   const popup = async (p, act) => { const w = new Promise(r => p.once('popup', r)); await act(); const q = await w; if (q) q.on('pageerror', e => errors.push(e.message)); return q; };
-  const says = (p, re, ms = 30000) => p.waitForFunction(x => [...document.querySelectorAll('#toast, .toast, #moveVeil')].some(t => new RegExp(x).test(t.textContent)), { timeout: ms }, re).then(() => true);
+  const says = (p, re, ms = 30000) => p.waitForFunction(x => [...document.querySelectorAll('#toast, .toast, #moveVeil')].some(t => new RegExp(x).test(t.textContent)), { timeout: ms, polling: 250 }, re).then(() => true);
   const btn = (p, sel, text) => p.evaluate((sel, text) => { const x = [...document.querySelectorAll(sel + ' button, ' + sel + ' a')].find(x => x.textContent.trim() === text); if (!x) throw new Error('no button ' + text); x.click(); }, sel, text);
 
   await fresh(); let was = await fill(), p, q;
@@ -35,7 +35,7 @@ const check = async (name, fn) => { const n = errors.length; try { const r = awa
     r.maps = await w.evaluate(async () => (await store.tools.toolDocs('maps')).length); const had = Object.keys(JSON.parse(was).cards).length; return r.kept === 'changed at the new address' && r.late === 'made later' && r.n === had + 1 && r.maps === 1 && /1 card had been changed in both places/.test(r.said) || { r, had }; });
 
   await fresh(); was = await fill();
-  await check('Old address, banner: “Take my boards along” opens the new address with everything in it', async () => { q = await open(OLD + '?moving'); const w = await popup(q, () => btn(q, '#moveBanner', 'Take my boards along')); await says(w, 'Your boards are here'); const now = await state(w); await q.bringToFront(); await q.waitForFunction(() => /Your boards moved/.test(document.getElementById('moveBanner').textContent), { timeout: 15000 }); return now === was || now.slice(0, 900); });
+  await check('Old address, banner: “Take my boards along” opens the new address with everything in it', async () => { q = await open(OLD + '?moving'); const w = await popup(q, () => btn(q, '#moveBanner', 'Take my boards along')); await says(w, 'Your boards are here'); const now = await state(w); await q.bringToFront(); await q.waitForFunction(() => /Your boards moved/.test(document.getElementById('moveBanner').textContent), { timeout: 15000, polling: 250 }); return now === was || now.slice(0, 900); });
 
   await fresh(); await fill();
   await check('Boards already made at the new address: the old ones are added beside them, in spaces of their own, nothing is replaced', async () => {

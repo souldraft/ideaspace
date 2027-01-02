@@ -51,6 +51,9 @@
     return out;
   };
 
+  /** #185: after the move, a clip saved at the old address would be missed. The app notes the move in this address's storage. */
+  const here = () => { let at = 0; try { at = +localStorage.getItem('ideaspace.movedAt') || 0; } catch { /* no storage */ } if (at && !store.desktop) throw new Error('moved-away'); };
+
   const ops = {
     async boards({ pages }) {
       await fresh();
@@ -113,6 +116,6 @@
     if (!Object.hasOwn(ops, m.op)) return;
     const answer = o => document.dispatchEvent(new CustomEvent('ideaspace-clip-answer', { detail: JSON.stringify(Object.assign({ n: m.n }, o)) }));
     answer({ here: true });
-    chain = chain.then(async () => { try { await ready(); answer({ ok: await ops[m.op](m.args || {}) }); } catch (err) { answer({ error: String(err && err.message || err) }); } });
+    chain = chain.then(async () => { try { await ready(); here(); answer({ ok: await ops[m.op](m.args || {}) }); } catch (err) { answer({ error: String(err && err.message || err) }); } });
   });
 })();
