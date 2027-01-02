@@ -1,0 +1,32 @@
+# 031: Moving to getideaspace.com without losing anyone's boards (#185)
+
+**Status: proposed on 2 Jan 2027, waiting for Shiva's choice. Nothing is switched.**
+
+## Problem (plain English)
+Boards made on the website are kept in the browser, separately for each web address. At getideaspace.com Ideaspace therefore starts empty.
+The plan of 18 Dec (docs/VISION.md, section 0) gives the repo its new address in GitHub's settings. GitHub then sends everybody from the old
+address to the new one, with no setting to stop it. Whoever did not download a backup before that day can't reach their boards any more.
+The Windows app is not affected: its boards are in a file on the PC.
+
+## Options
+- **A. The plan of 18 Dec:** a banner asks everybody to download a backup, then the switch. Risk: whoever misses the banner loses access.
+  Going back (taking the address out again) would make the old boards reachable again.
+- **B. Keep both addresses alive (recommended):** the new address is served from a second GitHub repo with the same files. The old address
+  stays, says "Ideaspace has moved", and hands the boards over with one button. Nobody needs a file, and there is no deadline.
+  Costs: a second public repo, and each release goes to both (done by a script).
+- **C. Serve the new address from another host (Cloudflare Pages, Hostinger).** Also keeps both alive, but needs more steps by Shiva.
+
+## Checked on 2 Jan
+- getideaspace.com shows Hostinger's parking page (2.57.91.91, Hostinger name servers); GitHub Pages has no own address set.
+- Website (site.js 15/15) and app work at a main address; no internal /ideaspace/ paths. Backup and import: domain-backup.js 11/11.
+- Option B tried with two separate local addresses: a board, a note and a picture went over by a button, the picture identical. A trial, not yet
+  built into Ideaspace. Not tried in Firefox or Safari.
+- The Windows app's updater and the relay's code already accept the new address.
+
+## Order for B
+1. Build and test the handing over. 2. Extension 1.5.0 that knows both addresses (Chrome will ask people to allow the new one); send it after
+1.4.0 is through review. 3. Second repo with the new address. 4. Shiva's DNS step at Hostinger. 5. Check with HTTPS. 6. Only then the old
+address says "moved", and share links use the new address.
+
+## How to go back
+Until step 6 nothing changes for anybody. After it: take the "moved" message out; the old address still has all files and boards.
