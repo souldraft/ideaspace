@@ -1,10 +1,11 @@
 // #186: websites that forbid being shown inside other apps left a blank page. A YouTube video plays in YouTube's own player, a website
 // that refuses shows its preview and a big “Open in browser”, others open as before. Nothing is sent that was not sent before.
-// Usage: node test/link-viewer.js [appUrl] [shotDir]
+// Usage: node test/link-viewer.js [appUrl] [shotDir]      (BROWSER=firefox FIREFOX=<program>: without the phone check)
 const puppeteer = require('puppeteer-core'), path = require('path');
 const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.argv[3]; const sleep = ms => new Promise(r => setTimeout(r, ms)); const results = [];
 (async () => {
-  const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  const fox = process.env.BROWSER === 'firefox';
+  const b = await puppeteer.launch(fox ? { browser: 'firefox', executablePath: process.env.FIREFOX, headless: true, defaultViewport: null, args: ['--width=1300', '--height=940'] } : { executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   const p = await b.newPage(), errors = []; let asked = [], rules = {}, slow = 0; p.on('pageerror', e => errors.push(e.message));
   await p.setRequestInterception(true); p.on('request', async r => { const u = r.url();
     if (/^(http:\/\/localhost|data:|blob:)/.test(u)) return r.continue();
@@ -12,7 +13,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.arg
     if (/^https:\/\/(fine|plain)\.example\.org/.test(u)) return r.respond({ contentType: 'text/html', body: '<h1>Shown</h1>' });
     r.abort(); });
   await p.evaluateOnNewDocument(() => { for (const k of ['saveme.seenHowTo', 'ideaspace.seenStart', 'ideaspace.tourDone']) localStorage.setItem(k, '1'); });
-  await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof started !== 'undefined' && started, { timeout: 30000 }); await sleep(900);
+  if (!fox) await p.setViewport({ width: 1300, height: 860 }); await p.goto(APP, { waitUntil: 'load' }); await p.waitForFunction(() => typeof started !== 'undefined' && started, { timeout: 30000 }); await sleep(900);
   await p.evaluate(() => { window.__opened = []; window.open = (...a) => { __opened.push(a[0]); return null; }; });
   const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r === true && errors.length === n, name, JSON.stringify(r) + errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
   const view = () => p.evaluate(() => { const v = document.getElementById('viewer'); if (!v) return null; const f = v.querySelector('iframe'), g = v.querySelector('.vgo'), n = v.querySelector('.vnote'); return { frame: f && f.src, ref: f && f.referrerPolicy, big: g && g.textContent, h: g && g.getBoundingClientRect().height, text: v.querySelector('.vbody').textContent, pic: !!v.querySelector('.vshot'), note: n.hidden ? '' : n.textContent }; });
@@ -39,7 +40,7 @@ const APP = process.argv[2] || 'http://localhost:8765/app/', SHOTS = process.arg
   await check('No answer within five seconds: the page opens anyway; closed meanwhile, nothing comes back', async () => {
     slow = 7000; const v = await open({ url: 'https://plain.example.org/slow', title: 'Slow', desc: 'x' }, 400), w = (await sleep(5600), await view()); await open({ url: 'https://plain.example.org/slow2', title: 'Slow', desc: 'x' }, 300); await p.keyboard.press('Escape'); await sleep(5600); const z = await view(); slow = 0;
     return /Opening/.test(v.text) && !v.frame && /slow$/.test(w.frame) && z === null || { v, w, z }; });
-  await check('On a phone the preview fits without scrolling sideways, and the button is in view', async () => { await p.setViewport({ width: 375, height: 700 }); await open({ url: 'https://www.instagram.com/p/abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz/', title: 'A very long title that goes on and on, with averyveryveryveryveryveryveryveryverylongword in it', desc: 'x '.repeat(190) }); await shot('viewer-phone');
+  if (!fox) await check('On a phone the preview fits without scrolling sideways, and the button is in view', async () => { await p.setViewport({ width: 375, height: 700 }); await open({ url: 'https://www.instagram.com/p/abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz/', title: 'A very long title that goes on and on, with averyveryveryveryveryveryveryveryverylongword in it', desc: 'x '.repeat(190) }); await shot('viewer-phone');
     return await p.evaluate(() => { const v = document.querySelector('#viewer .vbody'), g = v.querySelector('.vgo').getBoundingClientRect(); return v.scrollWidth <= v.clientWidth && g.left >= 0 && g.right <= innerWidth && g.bottom <= innerHeight; }); });
 
   await b.close(); results.forEach(([ok, n, w]) => console.log((ok ? 'PASS  ' : 'FAIL  ') + n + (ok ? '' : '  →  ' + w)));

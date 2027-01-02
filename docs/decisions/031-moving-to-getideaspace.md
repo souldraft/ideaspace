@@ -35,7 +35,7 @@ Until step 6 nothing changes for anybody. After it: take the "moved" message out
 - `app/js/move.js`: at the new address "Bring my boards over" (empty start screen, Settings › Backup), at the old one a banner "Take my boards along".
   Two windows talk to each other, only between the two addresses. Nothing is replaced: what is new is added, what was changed at the new address stays,
   the old copies stay. Not carried over: settings of the browser, such as dark mode, and the version history.
-- `tools/test/move.js` (14 checks, Chrome). Firefox and Safari not tested: Firefox is not on this PC any more.
+- `tools/test/move.js` (14 checks; pass in Chrome and in Firefox 162, there also with real clicks and its normal pop-up blocker). Safari not tested.
 - Extension 1.5.0 waits on branch `extension-1.5.0`. getideaspace.com is a choice in its Settings, and Chrome asks there. As a fixed permission, Chrome
   would have switched the extension off for everybody until they agreed. After the move it warns when you still save to the old address.
 - Never set the own address (or a CNAME file) on the main repo: GitHub would then send everybody away from the old address.

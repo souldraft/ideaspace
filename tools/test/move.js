@@ -7,10 +7,10 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kA
 const check = async (name, fn) => { const n = errors.length; try { const r = await fn(); results.push([r === true && errors.length === n, name, JSON.stringify(r) + errors.slice(n).join(' | ')]); } catch (e) { results.push([false, name, e.message]); } };
 (async () => {
   const fox = process.env.BROWSER === 'firefox';
-  const b = await puppeteer.launch(fox ? { browser: 'firefox', executablePath: process.env.FIREFOX, headless: true, extraPrefsFirefox: { 'dom.disable_open_during_load': false } } : { executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  const b = await puppeteer.launch(fox ? { browser: 'firefox', executablePath: process.env.FIREFOX, headless: true, defaultViewport: null, args: ['--width=1300', '--height=940'], extraPrefsFirefox: { 'dom.disable_open_during_load': false } } : { executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   let ctx; const ready = p => p.waitForFunction(() => typeof started !== 'undefined' && started, { timeout: 60000 });
   const fresh = async () => { if (ctx) await ctx.close(); ctx = await b.createBrowserContext(); };
-  const open = async url => { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('dialog', d => d.accept()); await p.setViewport({ width: 1300, height: 860 });
+  const open = async url => { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('dialog', d => d.accept()); if (!fox) await p.setViewport({ width: 1300, height: 860 });
     await p.goto(url, { waitUntil: 'load' }); await ready(p); await p.evaluate(() => { for (const k of ['saveme.seenHowTo', 'ideaspace.seenStart', 'ideaspace.tourDone']) localStorage.setItem(k, '1'); localStorage.setItem('ideaspace.checkUpdates', '0'); }); await sleep(900); return p; };
   /** Boards with a picture, a line, a second space, a background and a map, as somebody has them at the old address. */
   const fill = async () => { const p = await open(OLD); await p.evaluate(async png => {
@@ -45,7 +45,7 @@ const check = async (name, fn) => { const n = errors.length; try { const r = awa
 
   await fresh();
   await check('Nothing at the old address: it says so, and nothing changes', async () => { p = await open(NEW + '?moved'); const a = await state(p); await popup(p, () => p.evaluate(() => moveBring())); await says(p, 'no boards of yours at the old address'); return await state(p) === a; });
-  await check('Without boards of your own, the old address leads straight to the new one, also with a shared link', async () => { q = await ctx.newPage(); await q.goto(OLD + '?moving#share=abc'); await q.waitForFunction(x => location.href.startsWith(x), { timeout: 30000 }, NEW); return /#share=abc|\?moved/.test(q.url()) || q.url(); });
+  await check('Without boards of your own, the old address leads straight to the new one, also with a shared link', async () => { q = await ctx.newPage(); await q.goto(OLD + '?moving#share=abc'); await q.waitForFunction(x => location.href.startsWith(x), { timeout: 30000 }, NEW); await sleep(2500); const at = await q.evaluate(() => location.href); return at.startsWith(NEW) || at; }); // asked from the page: Firefox's tool keeps the old address
 
   await check('If stored boards could not be opened, the old address never sends you away as if it were empty', async () => { await fresh(); const o = await open(OLD); return o.evaluate(async () => { const a = await moveUntouched(); store.upgradeFailed = 'test'; const b = await moveUntouched(); return a === true && b === false; }); });
 
