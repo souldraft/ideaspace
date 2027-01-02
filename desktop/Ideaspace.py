@@ -26,6 +26,7 @@ import webbrowser
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urljoin, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
@@ -34,7 +35,7 @@ import updater
 import window_watch
 
 APP_NAME = "Ideaspace"
-VERSION = "2.12.6"
+VERSION = "2.12.7"
 OLD_NAME = "Save Me"  # the app's name before 2.0
 TEST_PORT = os.environ.get("IDEASPACE_TEST_PORT")  # only for testing a build beside the Ideaspace in use; needs its own APPDATA too
 HOST, PORT = "127.0.0.1", int(TEST_PORT or 47123)
@@ -390,6 +391,26 @@ def fetch_preview(url):
     }
 
 
+def can_frame(url):
+    """#186: may this public page be shown inside Ideaspace? Reads only the website's own rules. None: it doesn't say."""
+    p = urlparse(url)
+    if p.scheme not in ("http", "https") or not p.hostname or not _public_host(p.hostname):
+        raise ValueError("blocked address")
+    req = Request(url, headers={"User-Agent": f"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Ideaspace/{VERSION}", "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en"})
+    try:
+        with build_opener(_SafeRedirect).open(req, timeout=5) as r:
+            return frame_rule(r.headers)
+    except HTTPError as e: # a page that answers "no" to us may still say what its rules are
+        return False if frame_rule(e.headers) is False else None
+
+
+def frame_rule(headers):
+    rules = [x.strip() for v in headers.get_all("Content-Security-Policy") or [] for x in re.split("[;,]", v) if x.strip().lower().split(" ")[0] == "frame-ancestors"]
+    if rules:
+        return all(any(s in ("*", "http:", ORIGIN) for s in r.lower().split()[1:]) for r in rules)
+    return not any(v.strip().lower().startswith(("deny", "sameorigin")) for v in headers.get_all("X-Frame-Options") or [])
+
+
 def static_file(path):
     """The bytes of one of the app's own files (css/js/...), or None. Refuses anything outside app/."""
     if ".." in path or not STATIC_RE.match(path):
@@ -440,7 +461,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0].split("#")[0]
-        if not self._allowed(api=path in ("/api/state", "/api/rev", "/api/preview", "/api/tools", "/api/update")):
+        if not self._allowed(api=path in ("/api/state", "/api/rev", "/api/preview", "/api/frame", "/api/tools", "/api/update")):
             return self._send(403, b"Forbidden")
         if path == "/api/preview":
             url = (parse_qs(urlparse(self.path).query).get("url") or [""])[0]
@@ -449,6 +470,12 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 return self._send(422, b"No preview")
             return self._send(200, json.dumps(data).encode(), "application/json")
+        if path == "/api/frame":
+            try:
+                ok = can_frame((parse_qs(urlparse(self.path).query).get("url") or [""])[0])
+            except Exception:
+                return self._send(422, b"Not known")
+            return self._send(200, json.dumps({"ok": ok}).encode(), "application/json")
         if path == "/api/ping":
             return self._send(200, json.dumps({"app": "saveme", "version": VERSION}).encode(), "application/json")
         if path == "/api/update":
@@ -853,6 +880,15 @@ def selftest():
     check("preview refuses home-network address", call("GET", "/api/preview?url=http%3A%2F%2F127.0.0.1%2F", headers={"X-SaveMe": "1"})[0] == 422)
     check("preview refuses non-web link", call("GET", "/api/preview?url=file%3A%2F%2F%2FC%3A%2F", headers={"X-SaveMe": "1"})[0] == 422)
     check("preview needs X-SaveMe header", call("GET", "/api/preview?url=https%3A%2F%2Fexample.com")[0] == 403)
+    check("frame check refuses home-network address, other websites and a missing header", call("GET", "/api/frame?url=http%3A%2F%2F127.0.0.1%2F", headers={"X-SaveMe": "1"})[0] == 422 and call("GET", "/api/frame?url=https%3A%2F%2Fexample.com")[0] == 403)
+    from email.message import Message
+    def rule(**h):
+        m = Message()
+        for k, v in h.items():
+            m[k.replace("_", "-")] = v
+        return frame_rule(m)
+    check("frame rules: none and * may be shown; DENY, SAMEORIGIN, 'none' and another site may not", rule() and rule(Content_Security_Policy="default-src 'self'; frame-ancestors *") and not rule(X_Frame_Options="DENY")
+          and not rule(x_frame_options="SAMEORIGIN") and not rule(content_security_policy="frame-ancestors 'none'") and not rule(Content_Security_Policy="frame-ancestors https://a.example") and rule(X_Frame_Options="DENY", Content_Security_Policy="frame-ancestors *"))
     parser = _MetaParser()
     parser.feed('<html><head><title>T</title><meta property="og:image" content="/pic.png"><meta name="description" content="D"></head></html>')
     check("reads page title / picture / description", parser.title == "T" and parser.meta.get("og:image") == "/pic.png" and parser.meta.get("description") == "D")

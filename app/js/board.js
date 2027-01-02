@@ -1666,22 +1666,54 @@ async function autoPreviews() {
   pvRunning = false;
 }
 
-/* Viewer: opens a link in a panel inside Ideaspace instead of a new browser window. */
+/* Viewer: opens a link in a panel inside Ideaspace instead of a new browser window.
+   #186: many websites forbid being shown inside other apps, which left a blank page. Their rule can't be switched off, so: a YouTube video
+   plays in YouTube's own player, and a website that refuses gets its preview with a big “Open in browser”. */
+const NO_FRAME = /(^|\.)(google\.(com?\.)?[a-z]{2,3}|youtube\.com|facebook\.com|instagram\.com|threads\.net|x\.com|twitter\.com|linkedin\.com|whatsapp\.com|tiktok\.com|reddit\.com|pinterest\.com|github\.com|amazon\.(com?\.)?[a-z]{2,3}|netflix\.com|paypal\.com|chatgpt\.com|claude\.ai|medium\.com|quora\.com|stackoverflow\.com)$/i;
+/** What a website's own rules say about being shown inside Ideaspace: false = no, true = nothing against it. */
+function frameRule(headers) {
+  const low = {}; for (const [k, v] of Object.entries(headers || {})) low[k.toLowerCase()] = String(v);
+  const rules = (low['content-security-policy'] || '').split(/[;,]/).map(x => x.trim()).filter(x => /^frame-ancestors(\s|$)/i.test(x));
+  if (rules.length) return rules.every(r => r.split(/\s+/).slice(1).some(x => x === '*' || x.toLowerCase() === location.protocol || x.toLowerCase() === location.origin));
+  return !/^\s*(deny|sameorigin)/i.test(low['x-frame-options'] || '');
+}
+/** false: it can't be shown here. true: it can. null: not known. */
+async function canFrame(url) {
+  const u = new URL(url);
+  if (u.protocol === 'http:' && location.protocol === 'https:') return false; // browsers block it
+  if (NO_FRAME.test(u.hostname) && !/\/(embed|preview|pub|pubhtml)\b|[?&]output=embed/.test(u.pathname + u.search)) return false;
+  if (store.desktop) { const r = await getJSON('/api/frame?url=' + encodeURIComponent(url), { headers: { 'X-SaveMe': '1' } }, 6000); return r && typeof r.ok === 'boolean' ? r.ok : null; }
+  // in a browser only the preview service can tell; it is asked only about an address it got before, for the preview on the card
+  if (!previewsOn() || !Object.values(S.cards).some(c => c.type === 'link' && c.url === url && c.pv && !c.clipped && (c.desc || c.img))) return null;
+  const j = await getJSON('https://api.microlink.io/?url=' + encodeURIComponent(url), {}, 5000); return j && j.headers ? frameRule(j.headers) : null;
+}
 function openViewer(url, title) {
   if (!safeUrl(url)) return;
   closeViewer();
-  const frame = h('iframe', { src: url, referrerPolicy: 'no-referrer', allow: 'fullscreen; clipboard-write', title: title || url });
+  const host = hostOf(url), yt = ytId(url), c = Object.values(S.cards).find(c => c.type === 'link' && c.url === url) || {}, shot = safeUrl(c.img) || (/^data:image\//.test(c.img || '') ? c.img : '') || (yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : '');
+  const at = yt && +((url.match(/[?&#](?:t|start)=(\d+)s?\b/) || [])[1] || 0), name = title || c.title || host;
+  const note = h('div', { class: 'vnote' }), body = h('div', { class: 'vbody' });
+  const frame = src => h('iframe', { src, referrerPolicy: yt ? 'strict-origin-when-cross-origin' : 'no-referrer', allow: yt ? 'autoplay; encrypted-media; picture-in-picture; fullscreen' : 'fullscreen; clipboard-write', title: name });
+  const page = () => { note.textContent = 'Blank page? This website may not allow being shown inside other apps. Use “Open in browser”.'; note.hidden = false; body.replaceChildren(frame(url)); };
+  const card = (...words) => h('div', { class: 'vcard' },
+    shot ? h('img', { class: 'vshot', src: shot, alt: '', referrerPolicy: 'no-referrer', onerror() { this.remove(); } }) : null,
+    h('h3', {}, name), c.desc ? h('p', { class: 'vdesc' }, c.desc) : null, ...words);
+  const refuses = () => { note.hidden = true; body.replaceChildren(card(
+    h('button', { class: 'btn pri vgo', onclick: () => openExternal(url) }, ...il('external', 'Open in browser')),
+    h('p', { class: 'muted' }, `${host} doesn’t allow being shown inside other apps.`), h('button', { class: 'linkbtn', onclick: page }, 'Try it here anyway'))); };
   const panel = h('div', { id: 'viewer' },
     h('div', { class: 'vbar' },
       h('img', { src: favicon(url), alt: '', referrerPolicy: 'no-referrer', onerror() { this.style.visibility = 'hidden'; } }),
-      h('div', { class: 'vt' }, h('b', {}, title || hostOf(url)), h('span', {}, url)),
+      h('div', { class: 'vt' }, h('b', {}, name), h('span', {}, url)),
       h('button', { class: 'btn', title: 'Wider / narrower', onclick: () => panel.classList.toggle('wide') }, lic('fit')),
       h('button', { class: 'btn', onclick: () => openExternal(url) }, ...il('external', 'Open in browser')),
       h('button', { class: 'btn', title: 'Close (Esc)', onclick: closeViewer }, lic('close'))),
-    h('div', { class: 'vnote' }, 'Some websites (Google, YouTube, banks, social media…) don’t allow being shown inside other apps. If the page stays blank, use “Open in browser ↗”.'),
-    frame);
+    note, body);
   document.body.append(panel);
   document.addEventListener('keydown', viewerKey, true);
+  if (yt) { note.hidden = true; body.replaceChildren(h('div', { class: 'vplay' }, frame(`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1${at ? '&start=' + at : ''}`))); return; }
+  note.hidden = true; body.replaceChildren(card(h('p', { class: 'muted', role: 'status' }, 'Opening…')));
+  canFrame(url).catch(() => null).then(ok => { if (!panel.isConnected) return; if (ok === false) refuses(); else page(); });
 }
 function viewerKey(e) { if (e.key === 'Escape' && $('#viewer')) { e.stopPropagation(); closeViewer(); } }
 function closeViewer() { const v = $('#viewer'); if (v) v.remove(); document.removeEventListener('keydown', viewerKey, true); }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.12.7 — 2027-01-02
+- **New:** a YouTube link you open inside Ideaspace plays in YouTube's own player, from the second in the link. (#186)
+- **Fixed:** websites that forbid being shown inside other apps (Google, Instagram, banks…) no longer leave a blank page: you see their preview and a big "Open in browser" button. (#186)
+- **Getting ready:** Ideaspace will also live at getideaspace.com. Boards will come along with one click, and the old address stays. Nothing is switched yet. (#185)
+
 ## 2.12.6 — 2027-01-01
 - **Fixed (Windows app):** after your PC sleeps, Ideaspace no longer takes its own window for crashed and closes and reopens it. (#189)
 - **Fixed (Windows app):** on a very busy PC, a window you close stays closed. (#188)

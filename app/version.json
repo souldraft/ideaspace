@@ -1,10 +1,11 @@
 {
-  "version": "2.12.6",
-  "build": 149,
-  "date": "2027-01-01",
+  "version": "2.12.7",
+  "build": 150,
+  "date": "2027-01-02",
   "notes": [
-    "Windows app: after your PC sleeps, Ideaspace no longer closes and reopens its own window.",
-    "Windows app: on a very busy PC, a window you close stays closed."
+    "YouTube links you open inside Ideaspace now play, in YouTube’s own player.",
+    "Websites that can’t be shown inside other apps now show their preview and a big “Open in browser” button, not a blank page.",
+    "Ideaspace gets ready for its new address, getideaspace.com. Nothing changes for you yet."
   ],
   "windows": {
     "version": "2.12.6",

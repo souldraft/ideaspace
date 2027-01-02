@@ -7,29 +7,22 @@ What changed from v1.1: a safe domain move that protects existing boards (sectio
 ## 0. Domain (read this first)
 
 - The name stays Ideaspace. The official domain is getideaspace.com, bought 17 Dec 2026, auto-renew on, paid until 17 Dec 2029.
-- Today the website is still at souldraft.github.io/ideaspace and the app at souldraft.github.io/ideaspace/app. After the switch, the website is at https://getideaspace.com and the app at https://getideaspace.com/app. GitHub sends the old addresses to the new ones by itself.
+- Today the website is still at souldraft.github.io/ideaspace and the app at souldraft.github.io/ideaspace/app. After the switch, the website is at https://getideaspace.com and the app at https://getideaspace.com/app. The old address stays too (0a).
 
-### 0a. Protect existing boards before switching (v1.2)
+### 0a. Both addresses stay (decision 031, 2 Jan 2027; replaces the plan of 18 Dec)
 
-Boards are stored in the browser (IndexedDB), and browser storage belongs to one web address. At getideaspace.com the app starts empty, even though the old boards are still in the browser under souldraft.github.io. Once the custom domain is set, GitHub redirects the old address, so nobody can reach the old storage any more. So the backup must happen BEFORE step 2 below.
+GitHub sends everybody away from the old address once the main project gets an own address, and boards stored there become unreachable. So the main project NEVER gets one (no CNAME file, no Custom domain in its settings). getideaspace.com is served by a second public project, souldraft/getideaspace, with the same files. The old address stays, later says "Ideaspace has moved", and hands the boards over with one button (app/js/move.js).
 
-Claude Code task, shipped and live at the old address before Shiva does step 2:
-1. A banner in the app: "We are moving to getideaspace.com. Download a backup of all your boards first." with a Download backup button that exports all boards, including their pictures, as one .ideaspace.json file.
-2. At the new address, an Import backup button on the empty start screen, with the text "Moving from the old address? Import your backup here."
-3. A test that exports a board with a picture, clears storage, imports the file, and checks the board and picture are identical.
-4. The service worker: bump its cache version for the move, and make sure it never keeps serving old /ideaspace/ files after the move.
-5. Shiva downloads his own backup first, and checks it opens at the new address, before telling anyone.
+### 0b. Steps
 
-### 0b. The switch (four steps)
-
-1. DNS (Shiva, at the registrar's DNS page): delete any old "parking" A or CNAME records for @ and www. Add four A records with host @: 185.199.108.153, 185.199.109.153, 185.199.110.153 and 185.199.111.153. Add a CNAME record for www pointing to souldraft.github.io (no repo name).
-2. Custom domain (Shiva, in GitHub): repo Settings, then Pages, then Custom domain: enter getideaspace.com and Save. GitHub then adds a CNAME file to the repo. Only do this after 0a is live. (v1.2) Also verify the domain in GitHub account settings under Pages, "Verified domains", so nobody else can claim it.
-3. Wait for DNS to spread, up to 24 hours.
-4. HTTPS (Shiva, in GitHub): tick Enforce HTTPS on the same Pages screen once it's offered, which can take up to 24 hours.
+1. DNS (Shiva, at Hostinger): the A record for @ becomes 185.199.108.153; three more A records for @: 185.199.109.153, 185.199.110.153, 185.199.111.153; the CNAME record www points to souldraft.github.io. TXT and MX records stay.
+2. HTTPS: Claude switches it on in souldraft/getideaspace once GitHub has made the certificate (up to 24 hours).
+3. Check the new address with a real browser, then DOMAIN_MOVE = true in app/js/storage-ui.js, 0c, and extension 1.5.0 (branch extension-1.5.0).
+4. After every release: python tools/new-address.py <clone of souldraft/getideaspace>, commit, push there.
 
 ### 0c. Task for Claude Code after the switch
 
-Once the repo has a CNAME file that says getideaspace.com: make every internal link and asset path on the website and in the app work at the domain root (https://getideaspace.com/ and https://getideaspace.com/app/), not only under /ideaspace/. Use relative paths, and leave no hard-coded /ideaspace/ path or souldraft.github.io link except links to the GitHub repo itself. Update README and the website's share-image (OG) links. Keep the CNAME file and never delete it. Add a test that fails on any internal /ideaspace/ path, and check the site and app load with the repo served at the root. The bookmarklet's href stays exactly as it is: if it still points at the old address, write that under "Questions for Shiva" in HANDOFF.md instead of changing it.
+Once the new address works: make every internal link and asset path on the website and in the app work at the domain root (https://getideaspace.com/ and https://getideaspace.com/app/), not only under /ideaspace/. Use relative paths, and leave no hard-coded /ideaspace/ path or souldraft.github.io link except links to the GitHub repo itself. Update README and the website's share-image (OG) links. The CNAME file is only in souldraft/getideaspace. Add a test that fails on any internal /ideaspace/ path, and check the site and app load with the repo served at the root. The bookmarklet's href stays exactly as it is: if it still points at the old address, write that under "Questions for Shiva" in HANDOFF.md instead of changing it.
 
 ## 1. What Ideaspace is
 

@@ -372,7 +372,15 @@ body.slidesopen #wrap{left:230px}
 #mselbar select{font:inherit;border:1px solid var(--line);border-radius:var(--r-xs);padding:var(--sp-1) var(--sp-2);background:var(--c-surface);max-width:240px}
 #viewer{position:fixed;top:0;right:0;bottom:0;width:min(760px,100%);background:var(--c-surface);box-shadow:var(--elev-3);z-index:100000;display:flex;flex-direction:column;animation:vin var(--dur-3) ease-out}
 #viewer .vnote{font-size:var(--fs-s);color:var(--muted);padding:var(--sp-1) var(--sp-4);background:var(--c-surface);border-bottom:1px solid var(--line)}
+#viewer .vbody{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
 #viewer iframe{flex:1;border:0;width:100%;background:var(--c-surface)}
+#viewer .vplay{margin:auto 0;width:100%;aspect-ratio:16/9;max-height:100%;display:flex;background:#000}
+#viewer .vcard{margin:auto;width:min(480px,100%);padding:var(--sp-5,24px);display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+#viewer .vcard>*{margin:0;max-width:100%}
+#viewer .vshot{width:100%;max-height:260px;object-fit:cover;border-radius:var(--r-m);border:1px solid var(--line)}
+#viewer .vcard h3{font-size:20px;line-height:1.3;overflow-wrap:anywhere}
+#viewer .vdesc{color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+#viewer .vgo{min-height:44px;padding:0 24px;font-size:16px}
 #toast button{background:none;border:none;color:#ffb088;font-weight:600;cursor:pointer}
 .sv-card .inp:focus{border-color:var(--accent);background:var(--c-surface)}
 #penbar{top:12px;left:50%;transform:translateX(-50%)}
