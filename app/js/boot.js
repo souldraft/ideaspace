@@ -51,6 +51,7 @@ setTimeout(storageWatch, 8000);
     await startEngine();
     if (!SAVE_MODE) autoRecover(S); // #176: a change made just before the window was closed
     await saveNow('load');
+    if (SAVE_MODE && await moveSaveAway()) { started = true; return; } // #185
     if (SAVE_MODE) initSaveView(); else { initApp(); afterStart(); setTimeout(slidesStartNote, 1200); refreshBacklinks(); }
     if (!SAVE_MODE) autoStart().catch(e => console.warn(e));
     started = true; bootStage = 'done'; if (bootSlow) { bootSlow.remove(); bootSlow = null; }

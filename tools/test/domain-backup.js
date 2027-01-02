@@ -61,7 +61,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kA
   // ---- a normal address: no banner ----
   p = await open(APP);
   await check('At any other address (localhost, getideaspace.com) there is no banner', async () => {
-    await p.evaluate(() => moveBanner()); return !(await p.$('#moveBanner')) && await p.evaluate(() => moveSide() === null && shareBase() === 'https://souldraft.github.io/ideaspace/app/'); });
+    await p.evaluate(() => moveBanner()); return !(await p.$('#moveBanner')) && await p.evaluate(() => moveSide() === null && shareBase() === 'https://getideaspace.com/app/'); });
   await p.close();
 
   // ---- the new address: empty, import from the start screen ----

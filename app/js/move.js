@@ -125,6 +125,13 @@ async function moveStart() {
     moveBanner();
   }
 }
+/** A bookmark button made at the old address: when the boards have moved, or none were ever here, the page is saved at the new one. */
+async function moveSaveAway() {
+  if (moveSide() !== 'old' || !onOldAddress() || window !== window.top) return false;
+  let gone = false; try { gone = !!localStorage.getItem(MOVED_AT); } catch {}
+  if (!gone && !(await moveUntouched())) return false;
+  location.replace(moveSides().now.app + location.search); return true;
+}
 /** The calm banner at the old address. After the move it says where your boards are, so nobody goes on working here by mistake. */
 function moveBanner() {
   if (!onOldAddress() || store.desktop || document.getElementById('moveBanner')) return;

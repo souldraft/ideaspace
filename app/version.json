@@ -1,11 +1,11 @@
 {
-  "version": "2.12.7",
-  "build": 150,
+  "version": "2.12.8",
+  "build": 151,
   "date": "2027-01-02",
   "notes": [
-    "YouTube links you open inside Ideaspace now play, in YouTube’s own player.",
-    "Websites that can’t be shown inside other apps now show their preview and a big “Open in browser” button, not a blank page.",
-    "Ideaspace gets ready for its new address, getideaspace.com. Nothing changes for you yet."
+    "Ideaspace has a new address: getideaspace.com. At the old address, one click takes all your boards along. Nothing is deleted there.",
+    "Share links now use the new address. Old links keep working.",
+    "A 📌 bookmark button from the old address keeps working after your boards have moved."
   ],
   "windows": {
     "version": "2.12.7",

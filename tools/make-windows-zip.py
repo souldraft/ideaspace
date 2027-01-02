@@ -27,7 +27,7 @@ boards.json (boards) and tools.json (maps, outlines, pages,
 slides).
 
 Help: https://github.com/souldraft/ideaspace/issues
-Website: https://souldraft.github.io/ideaspace/
+Website: https://getideaspace.com/
 """
 exe, out = ROOT / "dist" / "Ideaspace.exe", ROOT / "dist" / "Ideaspace-Windows.zip"
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:

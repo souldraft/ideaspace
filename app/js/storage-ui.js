@@ -102,9 +102,9 @@ function moveStrip(v, d = 0) {
   if (Array.isArray(v)) return v.map(x => moveStrip(x, d + 1));
   const o = {}; for (const [k, x] of Object.entries(v)) if (!MOVE_SECRET.test(k)) o[k] = moveStrip(x, d + 1); return o;
 }
-/** The domain move (#185, decision 031, app/js/move.js): set DOMAIN_MOVE to true when getideaspace.com works. From then on the old
- *  address says so and share links use the new one. Until then that shows only with ?moving, for the tests. */
-const DOMAIN_MOVE = false;
+/** The domain move (#185, decision 031, app/js/move.js): on since 2.12.8: the old address says so
+ *  and share links use the new one. With false, that shows only with ?moving, for the tests. */
+const DOMAIN_MOVE = true;
 function moveFlag(f) { try { return new URLSearchParams(location.search).has(f); } catch { return false; } }
 /** The old address (souldraft.github.io) once the move is on, or ?moving for tests. */
 function onOldAddress() { try { return (DOMAIN_MOVE && /(^|\.)github\.io$/i.test(location.hostname)) || moveFlag('moving'); } catch { return false; } }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.12.8 — 2027-01-02
+- **New address:** Ideaspace now lives at https://getideaspace.com. At the old address a banner carries your boards, pictures, maps and slides over with one click. Nothing is deleted at the old address, and it stays open. (#185)
+- Share links, and invitations from the Windows app, use the new address. Old links keep working. (#185)
+- A 📌 bookmark button made at the old address keeps working: once your boards have moved, it saves at the new address. (#185)
+
 ## 2.12.7 — 2027-01-02
 - **New:** a YouTube link you open inside Ideaspace plays in YouTube's own player, from the second in the link. (#186)
 - **Fixed:** websites that forbid being shown inside other apps (Google, Instagram, banks…) no longer leave a blank page: you see their preview and a big "Open in browser" button. (#186)

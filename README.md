@@ -6,7 +6,7 @@
 
 <br clear="left">
 
-**[▶ Open Ideaspace](https://souldraft.github.io/ideaspace/app/)** · **[⬇ Download for Windows](https://github.com/souldraft/ideaspace/releases/latest/download/Ideaspace-Windows.zip)** · [Website](https://souldraft.github.io/ideaspace/) · [What's new](CHANGELOG.md) · [The story behind it](https://souldraft.github.io/ideaspace/blog/second-brain-you-can-see.html)
+**[▶ Open Ideaspace](https://getideaspace.com/app/)** · **[⬇ Download for Windows](https://github.com/souldraft/ideaspace/releases/latest/download/Ideaspace-Windows.zip)** · [Website](https://getideaspace.com/) · [What's new](CHANGELOG.md) · [The story behind it](https://getideaspace.com/blog/second-brain-you-can-see.html)
 
 ![Ideaspace home board](docs/screenshot-main.png)
 
@@ -14,7 +14,7 @@
 
 | | How |
 |---|---|
-| **🌐 In your browser** | Open **[souldraft.github.io/ideaspace/app](https://souldraft.github.io/ideaspace/app/)**. No account, nothing to install. Works in Chrome, Edge, Firefox, Safari, Opera and Brave |
+| **🌐 In your browser** | Open **[getideaspace.com/app](https://getideaspace.com/app/)**. No account, nothing to install. Works in Chrome, Edge, Firefox, Safari, Opera and Brave |
 | **🪟 Windows app** | Download **[Ideaspace-Windows.zip](https://github.com/souldraft/ideaspace/releases/latest/download/Ideaspace-Windows.zip)**, right-click it → **Extract All**, open the folder and double-click **Ideaspace.exe**. Or get the bare **[Ideaspace.exe](https://github.com/souldraft/ideaspace/releases/latest/download/Ideaspace.exe)** |
 | **🧩 Browser extension** | **[Chrome Web Store](https://chromewebstore.google.com/detail/efgkogmmomnijpfcampomebmnlcokfdh)** for Chrome, Edge, Brave and Opera ([more about it](#browser-extension-chrome-edge-brave-opera)) |
 
@@ -66,7 +66,7 @@ Full list in the [changelog](CHANGELOG.md).
 
 ## Why
 
-Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find *visible*, next to your own notes and ideas, so you can connect it, use it, and explain it. Read the full idea in **[A second brain you can see](https://souldraft.github.io/ideaspace/blog/second-brain-you-can-see.html)**.
+Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find *visible*, next to your own notes and ideas, so you can connect it, use it, and explain it. Read the full idea in **[A second brain you can see](https://getideaspace.com/blog/second-brain-you-can-see.html)**.
 
 ## What it does
 
@@ -166,11 +166,11 @@ Bookmarks are where good links go to be forgotten. Ideaspace keeps what you find
 
 **Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/efgkogmmomnijpfcampomebmnlcokfdh)**; it then updates by itself. A new version can reach the store some days later than this page.
 
-**Or install the newest version by hand** (remove the store version first, so you don't get two): download **[ideaspace-extension.zip](https://souldraft.github.io/ideaspace/site/download/ideaspace-extension.zip)**, unzip it into a folder you'll keep, open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and choose the folder. Updating from an older version: replace the files in that folder with the new ones and press the round arrow on the extension's card. The extension reads a page only when you ask it to save and collects nothing — see the [privacy policy](https://souldraft.github.io/ideaspace/privacy.html). Publishing steps and store texts are in [extension/STORE.md](extension/STORE.md).
+**Or install the newest version by hand** (remove the store version first, so you don't get two): download **[ideaspace-extension.zip](https://getideaspace.com/site/download/ideaspace-extension.zip)**, unzip it into a folder you'll keep, open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and choose the folder. Updating from an older version: replace the files in that folder with the new ones and press the round arrow on the extension's card. The extension reads a page only when you ask it to save and collects nothing — see the [privacy policy](https://getideaspace.com/privacy.html). Publishing steps and store texts are in [extension/STORE.md](extension/STORE.md).
 
 ## Use it in your browser
 
-1. Open **https://souldraft.github.io/ideaspace/app/**. No account, nothing to install.
+1. Open **https://getideaspace.com/app/**. No account, nothing to install.
 2. A short **How to use** guide opens the first time (**? How to use** reopens it).
 3. Open **⚙ Settings** and drag the **📌 Ideaspace** button onto your bookmarks bar (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> shows the bar).
 4. In Chrome or Edge you can press **⬇ Install app** to give it its own window.
@@ -216,7 +216,7 @@ Get-FileHash .\Ideaspace.exe -Algorithm SHA256
 
 Every feature is free, and the code is open source under the [MIT License](LICENSE). There's no paid version, trial or account.
 
-If Ideaspace helps you, you can tip any amount you like by UPI (GPay, PhonePe, Paytm…): press **♡ Tip the developer** at the top of the app or use the [donate box on the website](https://souldraft.github.io/ideaspace/#donate). Tips don't buy or unlock anything.
+If Ideaspace helps you, you can tip any amount you like by UPI (GPay, PhonePe, Paytm…): press **♡ Tip the developer** at the top of the app or use the [donate box on the website](https://getideaspace.com/#donate). Tips don't buy or unlock anything.
 
 ## Troubleshooting
 

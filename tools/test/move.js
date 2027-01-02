@@ -47,6 +47,12 @@ const check = async (name, fn) => { const n = errors.length; try { const r = awa
   await check('Nothing at the old address: it says so, and nothing changes', async () => { p = await open(NEW + '?moved'); const a = await state(p); await popup(p, () => p.evaluate(() => moveBring())); await says(p, 'no boards of yours at the old address'); return await state(p) === a; });
   await check('Without boards of your own, the old address leads straight to the new one, also with a shared link', async () => { q = await ctx.newPage(); await q.goto(OLD + '?moving#share=abc'); await q.waitForFunction(x => location.href.startsWith(x), { timeout: 30000 }, NEW); await sleep(2500); const at = await q.evaluate(() => location.href); return at.startsWith(NEW) || at; }); // asked from the page: Firefox's tool keeps the old address
 
+  await check('A bookmark button made at the old address: without boards there, or after the move, the page is offered at the new address', async () => {
+    const clip = '&save=1&url=' + encodeURIComponent('https://example.com/a?b=1&c=2') + '&title=Saved%20page', go = async () => { const w = await ctx.newPage(); await w.goto(OLD + '?moving' + clip); await w.waitForSelector('.savebtn', { timeout: 30000 }); await sleep(800); const r = await w.evaluate(() => ({ at: location.href, url: document.querySelector('.sv input.inp').value, title: document.querySelector('.sv-title').value })); return { w, r }; };
+    await fresh(); const a = await go(); await a.w.click('.savebtn'); await sleep(1500); p = await open(NEW); const there = await p.evaluate(() => Object.values(S.cards).some(c => c.url === 'https://example.com/a?b=1&c=2'));
+    await fresh(); await fill(); const b = await go(); await b.w.evaluate(() => localStorage.setItem('ideaspace.movedAt', '1')); const c = await go();
+    return a.r.at.startsWith(NEW) && a.r.url === 'https://example.com/a?b=1&c=2' && a.r.title === 'Saved page' && there && b.r.at.startsWith(OLD) && c.r.at.startsWith(NEW) || { a: a.r, there, b: b.r, c: c.r }; });
+
   await check('If stored boards could not be opened, the old address never sends you away as if it were empty', async () => { await fresh(); const o = await open(OLD); return o.evaluate(async () => { const a = await moveUntouched(); store.upgradeFailed = 'test'; const b = await moveUntouched(); return a === true && b === false; }); });
 
   await fresh(); was = await fill();

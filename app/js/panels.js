@@ -59,7 +59,7 @@ function openSettings() {
     h('h4', {}, 'Save from any website'),
     h('p', {}, 'Drag this button onto your browser’s bookmarks bar. On any web page, click it and choose a board — just like a browser extension, but it works in Chrome, Edge, Firefox, Safari, Opera and Brave.'),
     bm,
-    h('p', { style: 'font-size:var(--fs-s)' }, 'Using Chrome, Edge, Brave or Opera? You can also add the ', h('a', { href: 'https://souldraft.github.io/ideaspace/#extension', target: '_blank', rel: 'noopener' }, 'Ideaspace extension'), ' — it adds right-click saving and Alt+Shift+S.'),
+    h('p', { style: 'font-size:var(--fs-s)' }, 'Using Chrome, Edge, Brave or Opera? You can also add the ', h('a', { href: 'https://getideaspace.com/#extension', target: '_blank', rel: 'noopener' }, 'Ideaspace extension'), ' — it adds right-click saving and Alt+Shift+S.'),
     h('p', { style: 'font-size:var(--fs-s)' }, 'Tip: select some text on the page first and it is saved as a note with the link. Bookmarks bar hidden? Press Ctrl+Shift+B (⌘+Shift+B on Mac).'),
     store.desktop ? h('p', { class: 'warn', style: 'background:#eaf6ee;border-color:#b7e1c4;color:#1d5a32!important' }, 'You are using the Ideaspace desktop app. This button saves straight into it, as long as Ideaspace is running (look for its icon near the clock). Your boards are kept in a file on this PC.') : null,
     isFile ? h('p', { class: 'warn' }, 'You opened Ideaspace as a local file. Websites are not allowed to open local files, so the bookmark button only works once Ideaspace is online (e.g. GitHub Pages). Until then use “Save link” in the left toolbar.') : null,
