@@ -7,20 +7,20 @@ What changed from v1.1: a safe domain move that protects existing boards (sectio
 ## 0. Domain (read this first)
 
 - The name stays Ideaspace. The official domain is getideaspace.com, bought 17 Dec 2026, auto-renew on, paid until 17 Dec 2029.
-- Today the website is still at souldraft.github.io/ideaspace and the app at souldraft.github.io/ideaspace/app. After the switch, the website is at https://getideaspace.com and the app at https://getideaspace.com/app. The old address stays too (0a).
+- Since 2.12.8 (2 Jan 2027) the website is at https://getideaspace.com and the app at https://getideaspace.com/app. The old address stays too (0a).
 
 ### 0a. Both addresses stay (decision 031, 2 Jan 2027; replaces the plan of 18 Dec)
 
-GitHub sends everybody away from the old address once the main project gets an own address, and boards stored there become unreachable. So the main project NEVER gets one (no CNAME file, no Custom domain in its settings). getideaspace.com is served by a second public project, souldraft/getideaspace, with the same files. The old address stays, later says "Ideaspace has moved", and hands the boards over with one button (app/js/move.js).
+GitHub sends everybody away from the old address once the main project gets an own address, and boards stored there become unreachable. So the main project NEVER gets one (no CNAME file, no Custom domain in its settings). getideaspace.com is served by a second public project, souldraft/getideaspace, with the same files. The old address stays, says "Ideaspace has moved", and hands the boards over with one button (app/js/move.js).
 
 ### 0b. Steps
 
 1. DONE 2 Jan 2027. DNS (at Hostinger): the A record for @ becomes 185.199.108.153; three more A records for @: 185.199.109.153, 185.199.110.153, 185.199.111.153; the CNAME record www points to souldraft.github.io. TXT and MX records stay.
 2. DONE 2 Jan 2027. HTTPS: Claude switches it on in souldraft/getideaspace once GitHub has made the certificate (up to 24 hours).
-3. Check the new address with a real browser, then DOMAIN_MOVE = true in app/js/storage-ui.js, 0c, and extension 1.5.0 (branch extension-1.5.0).
+3. DONE with 2.12.8 (2 Jan 2027), except extension 1.5.0. Check the new address with a real browser, then DOMAIN_MOVE = true in app/js/storage-ui.js, 0c, and extension 1.5.0 (branch extension-1.5.0).
 4. After every release: python tools/new-address.py <clone of souldraft/getideaspace>, commit, push there.
 
-### 0c. Task for Claude Code after the switch
+### 0c. Task for Claude Code after the switch (done with 2.12.8; tests/unit/addresses.test.mjs watches it)
 
 Once the new address works: make every internal link and asset path on the website and in the app work at the domain root (https://getideaspace.com/ and https://getideaspace.com/app/), not only under /ideaspace/. Use relative paths, and leave no hard-coded /ideaspace/ path or souldraft.github.io link except links to the GitHub repo itself. Update README and the website's share-image (OG) links. The CNAME file is only in souldraft/getideaspace. Add a test that fails on any internal /ideaspace/ path, and check the site and app load with the repo served at the root. The bookmarklet's href stays exactly as it is: if it still points at the old address, write that under "Questions for Shiva" in HANDOFF.md instead of changing it.
 

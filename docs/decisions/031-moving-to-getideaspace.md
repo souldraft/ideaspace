@@ -1,6 +1,6 @@
 # 031: Moving to getideaspace.com without losing anyone's boards (#185)
 
-**Status: option B chosen by Shiva on 2 Jan 2027 ("Keep both addresses"). https://getideaspace.com works since 2 Jan; the old address does not point to it yet.**
+**Status: option B chosen by Shiva on 2 Jan 2027 ("Keep both addresses"). https://getideaspace.com works since 2 Jan; the switch is live since 2.12.8; only extension 1.5.0 is left.**
 
 ## Problem (plain English)
 Boards made on the website are kept in the browser, separately for each web address. At getideaspace.com Ideaspace therefore starts empty.
@@ -29,7 +29,7 @@ The Windows app is not affected: its boards are in a file on the PC.
 address says "moved", and share links use the new address.
 
 ## How to go back
-Until step 6 nothing changes for anybody. After it: take the "moved" message out; the old address still has all files and boards.
+Set `DOMAIN_MOVE` to false in app/js/storage-ui.js and release (or start from `git checkout before-domain-switch`); the old address still has all files and boards.
 
 ## Built on 2 Jan
 - `app/js/move.js`: at the new address "Bring my boards over" (empty start screen, Settings › Backup), at the old one a banner "Take my boards along".
@@ -49,3 +49,14 @@ Until step 6 nothing changes for anybody. After it: take the "moved" message out
 - Checked at the real address: site, app, privacy page, www and http lead to https; a card is saved and the app opens without internet; moving boards between the two
   real addresses 14/14; live sessions through the real relay 35/36 (the one left forbids any contact outside this PC, which a real website cannot meet).
 - Full run 142/143, the one fault (spacing sizes) fixed and passed; Windows program 13/13 and 9/9.
+
+## The switch, 2.12.8 (2 Jan 2027, Shiva: "Publish 2.12.8")
+- Old address: a banner offers to take the boards along; without boards of your own you land at the new address. Share links and invitations use the new address.
+- Found in the review: a bookmark button made at the old address would have gone on saving there, out of sight. Now it is forwarded once the boards have moved
+  (or none were there): `moveSaveAway()` in move.js.
+- Extension: 1.5.0 should have come before this step; Google is still checking 1.4.0. Not waiting is safe: the extension saves through a hidden page that is never
+  forwarded, so nothing is lost, and "Send again" brings late clips over. 1.2.0 and 1.4.0 save to the new address with Settings > Another address (tried with both);
+  the website's questions say so.
+- The Windows app keeps reading version.json at the old address, which does not depend on the domain being paid for.
+- Checked: 143 suites (142, the last one expected the old address and was corrected); Windows program 13/13 and 9/9; public exe identical to the tested one; 10 changed
+  files identical at both addresses; the move between the two live addresses 15/15, without any test words.
